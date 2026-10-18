@@ -62,6 +62,7 @@ class Guards(unittest.TestCase):
         oo=pd.DataFrame([dict(id='o1',animal_id='A',intake_date='2025-06-01T10:00:00',outcome_date='2025-06-01T09:00:00',outcome_status='Adopted',days_in_shelter=0)])
         d,_,_=build_austin(ii,oo,'current','2026-10-11T19:00:00-05:00')
         self.assertEqual(d.status.iloc[0],'quarantine_time_order')
+        self.assertNotIn('long_stay_30d',d.columns)
 
 def row(animal,start,end=None,cause='adoption',status='paired',eligible=True):
     exited=end is not None

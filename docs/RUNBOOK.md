@@ -40,12 +40,11 @@ The wrapper uses fixed prior-snapshot cutoffs. To specify different observation/
 python furcast_data.py austin --era current \
   --intakes /path/to/pyqf-r2dc.json --outcomes /path/to/gsvs-ypi7.json \
   --cutoff 2026-10-11T19:00:00-05:00 \
-  --validation-start 2026-01-01T00:00:00-06:00 \
-  --test-start 2026-07-01T00:00:00-05:00 --out results_current
-python export_austin_arrays.py --input results_current --out results_current_arrays
+  --out results_current
+python export_competing_arrays.py --input results_current --out results_current_arrays
 ```
 
-The dates above reproduce the prior run; do not present a refreshed snapshot as the same experiment without comparing source hashes and coverage.
+The current exporter creates the train/validation/test labels with competing-risk events and per-split censoring cutoffs, then fits preprocessing on train only. Do not pass legacy `--validation-start` or `--test-start` dates to the current label-building command. The dates above reproduce the prior run; do not present a refreshed snapshot as the same experiment without comparing source hashes and coverage.
 
 ## Breed image stages
 

@@ -120,10 +120,10 @@ def build_austin(intakes, outcomes, era, cutoff, horizon=30):
     i['event_observed']=i.status.eq('paired')
     i['event_cause']=np.where(i.outcome_type.isin({'Adoption'} if era=='legacy' else NEW_ADOPTIONS),'adoption',
                             np.where(i.event_observed,'other_exit','unresolved'))
-    # No numerical days are invented for adoption-speed classes or missing outcomes.
-    i['long_stay_30d']=pd.Series(pd.NA,index=i.index,dtype='Int64')
     paired=i.event_observed
-    i.loc[paired,'long_stay_30d']=(i.loc[paired,'duration_days']>horizon).astype(int)
+    if era=='legacy':
+        i['long_stay_30d']=pd.Series(pd.NA,index=i.index,dtype='Int64')
+        i.loc[paired,'long_stay_30d']=(i.loc[paired,'duration_days']>horizon).astype(int)
     i['label_available_at']=i.outcome_time.copy()  # conservative: observed event, not assumed status log
     i['snapshot_cutoff']=cutoff;i['source_dataset']='austin_'+era
     if era=='legacy':
@@ -146,13 +146,17 @@ def build_austin(intakes, outcomes, era, cutoff, horizon=30):
     else: i['cohort_eligible'] &= ~features.intake_type.str.contains('Euthanasia Request',case=False) & ~features.intake_condition.str.contains(r'\b(?:dead|DOA)\b',case=False)
     columns=['episode_id','source_dataset','animal_id','species','prediction_time','outcome_time','snapshot_cutoff',
              'duration_days','followup_candidate_days','event_observed','event_cause','outcome_type','status',
-             'long_stay_30d','label_available_at','cohort_eligible']
+             'label_available_at','cohort_eligible']
+    if era=='legacy':
+        columns.insert(columns.index('label_available_at'),'long_stay_30d')
     report={'raw_intakes':profile(intakes),'raw_outcomes':profile(outcomes),
-            'cutoff':str(cutoff),'horizon_days':horizon,'bad_timeline_animal_count':len(bad_animals),
+            'cutoff':str(cutoff),'bad_timeline_animal_count':len(bad_animals),
             'status_counts':i.status.value_counts().to_dict(),'unmatched_outcome_records':int(matched.row_id.isna().sum()),
             'baseline_cat_dog_paired_rows':int((i.cohort_eligible & paired).sum()),
             'censoring_policy':'Unmatched records are unresolved, not confirmed still in care; no survival cohort claimed.',
             'timestamp_policy':'Naive Austin local times; offset-bearing or DST-ambiguous events quarantine the animal timeline.'}
+    if era=='legacy':
+        report['horizon_days']=horizon
     return i[columns],features,report
 
 def temporal_split(labels, validation_start, test_start):
@@ -410,8 +414,10 @@ def main():
     args=p.parse_args();out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
     if args.command=='austin':
         labels,X,report=build_austin(pd.read_json(args.intakes,convert_dates=False),pd.read_json(args.outcomes,convert_dates=False),args.era,args.cutoff)
-        if bool(args.validation_start)!=bool(args.test_start):raise ValueError('Pass both split dates')
-        if args.validation_start:
+        if args.era=='current' and (args.validation_start or args.test_start):
+            raise ValueError('Current Austin splits are created by export_competing_arrays.py; do not pass legacy split dates')
+        if args.era=='legacy' and bool(args.validation_start)!=bool(args.test_start):raise ValueError('Pass both split dates')
+        if args.era=='legacy' and args.validation_start:
             labels=temporal_split(labels,args.validation_start,args.test_start)
             report['split_counts']=labels.split.value_counts().to_dict()
             report['split_positive_counts']=labels.groupby('split').long_stay_30d.sum().to_dict()

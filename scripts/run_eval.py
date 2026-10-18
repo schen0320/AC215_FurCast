@@ -151,7 +151,7 @@ def step8_checks(results):
     return checks
 
 
-def table_markdown(results, ridge=None):
+def table_markdown(results):
     f = lambda x, d=3: '' if x is None or not np.isfinite(x) else f'{x:.{d}f}'
     lines = ['| Model | Brier@30 | Brier@60 | Brier@90 | BSS@90 | C-index | C-index (robust) | Days MAE | Days MedAE | Signed error | Interval coverage |',
              '|---|---|---|---|---|---|---|---|---|---|---|']
@@ -160,78 +160,7 @@ def table_markdown(results, ridge=None):
         lines.append(f"| {m} | {f(r['brier'][30])} | {f(r['brier'][60])} | {f(r['brier'][90])} | {f(r['bss'][90])} | "
                      f"{f(r['c_index']['all']['c_index'])} | {f(r['c_index']['robust']['c_index'])} | "
                      f"{f(d['mae'], 2)} | {f(d['medae'], 2)} | {f(d['mean_signed_error'], 2)} | {f(d.get('coverage'))} |")
-    if ridge is not None:
-        d = ridge['days']
-        lines.append(f"| Ridge | — | — | — | — | — | — | {f(d['mae'], 2)} | {f(d['medae'], 2)} | "
-                     f"{f(d['mean_signed_error'], 2)} | — |")
     return '\n'.join(lines)
-
-
-def ridge_days_plot(pred_days, actual_days):
-    fig, ax = plt.subplots(figsize=(7, 4.5))
-    edges = np.histogram_bin_edges(np.concatenate([pred_days, actual_days]), bins='auto')
-    ax.hist(pred_days, bins=edges, alpha=.6, label='Ridge predicted', color='#2f6f73')
-    ax.hist(actual_days, bins=edges, alpha=.55, label='Actual adoption days', color='#d47a45')
-    ax.set_xlabel('Days from intake to adoption')
-    ax.set_ylabel('Animals')
-    ax.set_title('Ridge predictions vs actual days (90-day complete-follow-up subset)')
-    ax.legend()
-    fig.tight_layout()
-    fig.savefig(FIG / 'ridge_days_distribution.png', dpi=140)
-    plt.close(fig)
-
-
-def load_days_prediction(filename, val):
-    path = PRED / filename
-    if not path.exists():
-        return None
-    frame = pd.read_csv(path)
-    if frame.episode_id.duplicated().any() or set(frame.episode_id) != set(val.episode_id):
-        raise ValueError(f'{path.name}: episode_id values must match labels_validation.csv exactly')
-    aligned = frame.set_index('episode_id').reindex(val.episode_id)
-    pred = aligned.pred_days.to_numpy(dtype=float)
-    if not np.isfinite(pred).all():
-        raise ValueError(f'{path.name}: pred_days must be finite')
-    return pred
-
-
-def ridge_days_diagnostics(val, raw, days_mask, pred_days, complete_pred_days):
-    time, event = val.time.to_numpy(), val.event_type.to_numpy()
-    eval_mask = days_mask & (event == 1) & (time <= em.H)
-    actual = time[eval_mask]
-    predicted = pred_days[eval_mask]
-    ridge_days_plot(predicted, actual)
-    percentiles = {'predicted': np.percentile(predicted, [25, 50, 75]).tolist(),
-                   'actual': np.percentile(actual, [25, 50, 75]).tolist()}
-
-    m1_cif = load_cif('M1', None, len(val))
-    m1_median = em.conditional_quantile_days(m1_cif, em.GRID)[:, 1] if m1_cif is not None else None
-    by_intake = {}
-    for intake_type in sorted(raw.intake_type.unique()):
-        group_mask = eval_mask & (raw.intake_type.to_numpy() == intake_type)
-        n = int(group_mask.sum())
-        if n < MIN_GROUP_N:
-            continue
-        group_result = {'n': n, 'ridge_mean_signed_error': float(np.mean(pred_days[group_mask] - time[group_mask]))}
-        if m1_median is not None:
-            m1_group_days = em.days_errors(time[group_mask], event[group_mask], m1_median[group_mask])
-            group_result['M1_n'] = m1_group_days['n']
-            group_result['M1_mean_signed_error'] = m1_group_days['mean_signed_error']
-        by_intake[str(intake_type)] = group_result
-
-    full_days = em.days_errors(time[days_mask], event[days_mask], pred_days[days_mask])
-    complete_days = (em.days_errors(time[days_mask], event[days_mask], complete_pred_days[days_mask])
-                     if complete_pred_days is not None else None)
-    return {
-        'days': full_days,
-        'prediction_summary': {'min': float(pred_days.min()), 'median': float(np.median(pred_days)),
-                              'max': float(pred_days.max()), 'over_90': int((pred_days > 90).sum())},
-        'evaluation_n': int(eval_mask.sum()),
-        'evaluation_percentiles': {'predicted_p25_p50_p75': percentiles['predicted'],
-                                   'actual_p25_p50_p75': percentiles['actual']},
-        'intake_type_signed_error': by_intake,
-        'complete_followup_diagnostic': complete_days,
-    }
 
 
 def main():
@@ -271,20 +200,14 @@ def main():
         ipcw['floor_triggered'] = any('Censoring survival below' in str(w.message) for w in caught)
     for w in caught:
         warnings.warn_explicit(w.message, w.category, w.filename, w.lineno)
-    ridge_pred = load_days_prediction('ridge_validation.csv', val)
-    ridge_complete_pred = load_days_prediction('ridge_complete_followup_validation.csv', val)
-    ridge_result = (ridge_days_diagnostics(val, raw, days_mask, ridge_pred, ridge_complete_pred)
-                    if ridge_pred is not None else None)
     checks = step8_checks(results)
     notes = ipcw_notes(ipcw) + [f'check failed: {c["check"]} (expected {c["expected"]}, observed {c["observed"]})' for c in checks if not c['ok']]
     out = {'config': {'H': em.H, 'T_EVAL': em.T_EVAL, 'MIN_P': em.MIN_P, 'G_FLOOR': em.G_FLOOR, 'MIN_BIN_N': em.MIN_BIN_N,
                       'min_group_n': MIN_GROUP_N, 'split': 'validation', 'n': len(val),
                       'days_eval_admitted_on_or_before': str(DAYS_ADMITTED_ON_OR_BEFORE), 'days_eval_n_animals': int(days_mask.sum())},
            'ipcw': ipcw, 'models': results, 'checks': checks, 'skipped_models': skipped, 'sanity_notes': notes}
-    if ridge_result is not None:
-        out['ridge_days'] = ridge_result
     (OUT / 'metrics_validation.json').write_text(json.dumps(clean(out), indent=2))
-    table = table_markdown(results, ridge_result)
+    table = table_markdown(results)
     (OUT / 'metrics_validation_table.md').write_text(table + '\n')
     print(table)
     print('IPCW: G =', {t: round(v, 4) for t, v in ipcw['G'].items()}, '| max weight =',

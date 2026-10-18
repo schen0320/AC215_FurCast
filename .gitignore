@@ -1,5 +1,6 @@
 .venv/
 __pycache__/
 raw/
+results/
 *.pyc
 kaggle.json

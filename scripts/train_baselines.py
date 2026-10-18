@@ -10,13 +10,16 @@ import time
 from pathlib import Path
 import joblib
 import numpy as np
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from furcast_data import CURRENT_CUTOFFS  # noqa: E402
 from src.data_io import SRC, load_train_validation  # noqa: E402
 from src.models.b0_lookup import GroupLookupCIF  # noqa: E402
 from src.models.base import curves_to_outputs, self_check  # noqa: E402
 from src.models.cox_cr import CauseSpecificCox, ph_check_plots  # noqa: E402
+from src.models.ridge_days import RidgeDays  # noqa: E402
 
 SEED = 42
 OUT = ROOT / 'results/baseline_v1'
@@ -68,6 +71,39 @@ def main():
                  'selected_path_index': {e: int(path[(path.event == e) & path.selected].path_index.iloc[0]) for e in ('adopt', 'other')},
                  'path_length': {e: int((path.event == e).sum()) for e in ('adopt', 'other')}, 'p_adopt_summary': summary}
     print(f'[M1] fit+select+predict {log["M1"]["seconds"]:.1f}s; {log["M1"]["selected_path_index"]} of {log["M1"]["path_length"]}')
+
+    t0 = time.time()
+    ridge = RidgeDays().fit(X_tr, y_tr)
+    ridge_pred = ridge.predict_days(X_va)
+    pd.DataFrame({'episode_id': y_va.episode_id, 'pred_days': ridge_pred}).to_csv(
+        PRED / 'ridge_validation.csv', index=False)
+    joblib.dump(ridge, MODELS / 'ridge_days.joblib')
+    ridge_summary = {'min': float(ridge_pred.min()), 'median': float(np.median(ridge_pred)),
+                     'max': float(ridge_pred.max()), 'over_90': int((ridge_pred > 90).sum())}
+    ridge.alpha_path_.to_csv(COEF / 'ridge_alpha_path.csv', index=False)
+    log['Ridge'] = {'seconds': time.time() - t0, 'alpha': ridge.alpha_, 'n_train_adopted': ridge.n_train_,
+                    'cv_scores': ridge.alpha_path_.to_dict('records'), 'prediction_summary': ridge_summary}
+    print(f'[Ridge] alpha={ridge.alpha_}; n={ridge.n_train_}; validation days={ridge_summary}')
+
+    train_admitted_on_or_before = (pd.Timestamp(CURRENT_CUTOFFS['train']).tz_convert('UTC')
+                                   - pd.Timedelta(days=90))
+    prediction_time = pd.to_datetime(y_tr.prediction_time, utc=True)
+    complete_mask = ((prediction_time <= train_admitted_on_or_before).to_numpy()
+                     & (y_tr.event_type.to_numpy() == 1) & (y_tr.time.to_numpy() <= 90))
+    t0 = time.time()
+    ridge_complete = RidgeDays().fit(X_tr[complete_mask], y_tr.loc[complete_mask].reset_index(drop=True))
+    complete_pred = ridge_complete.predict_days(X_va)
+    pd.DataFrame({'episode_id': y_va.episode_id, 'pred_days': complete_pred}).to_csv(
+        PRED / 'ridge_complete_followup_validation.csv', index=False)
+    joblib.dump(ridge_complete, MODELS / 'ridge_complete_followup.joblib')
+    ridge_complete.alpha_path_.to_csv(COEF / 'ridge_complete_followup_alpha_path.csv', index=False)
+    log['Ridge_complete_followup'] = {
+        'seconds': time.time() - t0, 'alpha': ridge_complete.alpha_, 'n_train_adopted': ridge_complete.n_train_,
+        'admitted_on_or_before_utc': str(train_admitted_on_or_before),
+        'cv_scores': ridge_complete.alpha_path_.to_dict('records'),
+    }
+    print(f'[Ridge complete-follow-up] alpha={ridge_complete.alpha_}; n={ridge_complete.n_train_}')
+
     (OUT / 'train_log.json').write_text(json.dumps(log, indent=2, default=str))
 
 

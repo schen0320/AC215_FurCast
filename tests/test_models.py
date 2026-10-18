@@ -9,7 +9,7 @@ import eval_metrics as em
 from src.data_io import FEATURES, SRC, check_feature_names, load_train_validation
 from src.models.b0_lookup import GroupLookupCIF
 from src.models.base import combine_cause_specific, curves_to_outputs, self_check
-from src.models.cox_cr import CauseSpecificCox
+from src.models.ridge_days import RidgeDays
 
 
 def frame(groups):
@@ -87,6 +87,8 @@ class CoxOnSimulatedData(unittest.TestCase):
         return X, pd.DataFrame({'time': np.maximum(time, 0.5), 'event_type': event})
 
     def test_fit_select_predict(self):
+        from src.models.cox_cr import CauseSpecificCox
+
         rng = np.random.default_rng(42)
         X, y = self.simulate(500, rng)
         X_tr, y_tr, X_va, y_va = X[:350], y[:350], X[350:], y[350:].reset_index(drop=True)
@@ -97,6 +99,34 @@ class CoxOnSimulatedData(unittest.TestCase):
         coefs = model.coef_table(['x', 'noise']).set_index('feature')
         self.assertGreater(coefs.loc['x', 'coef_adopt'], 0)
         self_check(*model.predict_curves(X_va), tol_sum=0.02, name='sim')
+
+
+class RidgeDaysTests(unittest.TestCase):
+    def test_fit_uses_only_adopted_rows(self):
+        X = np.arange(20, dtype=float).reshape(10, 2)
+        labels = pd.DataFrame({
+            'time': np.arange(1, 11, dtype=float),
+            'event_type': [1, 0, 2, 1, 1, 0, 1, 2, 1, 1],
+            'animal_id': [f'a{i}' for i in range(10)],
+        })
+        model = RidgeDays(alphas=(0.1, 1, 10)).fit(X, labels)
+        self.assertEqual(model.n_train_, 6)
+
+    def test_group_kfold_keeps_animals_together(self):
+        X = np.arange(20, dtype=float).reshape(10, 2)
+        labels = pd.DataFrame({
+            'time': np.arange(1, 11, dtype=float),
+            'event_type': np.ones(10, dtype=int),
+            'animal_id': np.repeat([f'a{i}' for i in range(5)], 2),
+        })
+        model = RidgeDays(alphas=(1, 10, 100)).fit(X, labels)
+        for train_idx, validation_idx in model.cv_splits_:
+            train_animals = set(labels.animal_id.iloc[train_idx])
+            validation_animals = set(labels.animal_id.iloc[validation_idx])
+            self.assertTrue(train_animals.isdisjoint(validation_animals))
+
+    def test_log1p_prediction_is_restored_to_days(self):
+        np.testing.assert_allclose(RidgeDays.to_days([np.log1p(10)]), [10])
 
 
 @unittest.skipUnless((SRC / 'X_train.npz').exists() and FEATURES.exists(), 'rebuilt matrices not available')

@@ -1,0 +1,766 @@
+{
+  "config": {
+    "H": 90,
+    "T_EVAL": [
+      30,
+      60,
+      90
+    ],
+    "MIN_P": 0.1,
+    "G_FLOOR": 0.05,
+    "MIN_BIN_N": 30,
+    "min_group_n": 50,
+    "split": "validation",
+    "n": 5755,
+    "days_eval_admitted_on_or_before": "2026-04-02 05:00:00+00:00",
+    "days_eval_n_animals": 2172,
+    "ridge_prediction_file": "predictions/ridge_validation.csv",
+    "ridge_complete_followup_prediction_file": "predictions/ridge_complete_followup_validation.csv"
+  },
+  "ipcw": {
+    "G": {
+      "30": 0.7413234860755153,
+      "60": 0.5364807826843032,
+      "90": 0.35416819249504367
+    },
+    "max_weight": {
+      "30": 1.348938781494553,
+      "60": 1.863999666486579,
+      "90": 2.82351724742756
+    },
+    "G_FLOOR": 0.05,
+    "floor_triggered": false
+  },
+  "models": {
+    "null": {
+      "brier": {
+        "30": 0.21592737777176355,
+        "60": 0.24334974167069978,
+        "90": 0.25389245270557664
+      },
+      "bss": {
+        "30": 0.0,
+        "60": 0.0,
+        "90": 0.0
+      },
+      "mean_p_adopt_90": 0.5251138281031196,
+      "calibration_t90": [
+        {
+          "bin": "all",
+          "n": 5755,
+          "mean_pred": 0.5251138281031196,
+          "observed": 0.43506070977729056,
+          "diff": 0.09005311832582902,
+          "unreliable": false
+        }
+      ],
+      "citl_t90": 0.09005311832582902,
+      "c_index": {
+        "all": {
+          "c_index": 0.5,
+          "n_used": 5755,
+          "n_events": 2041,
+          "n_concordant": 0.0,
+          "n_discordant": 0.0,
+          "n_tied_risk": 4230352.0,
+          "tied_risk_share": 1.0
+        },
+        "robust": {
+          "c_index": 0.5,
+          "n_used": 4976,
+          "n_events": 2027,
+          "n_concordant": 0.0,
+          "n_discordant": 0.0,
+          "n_tied_risk": 3967798.0,
+          "tied_risk_share": 1.0,
+          "excluded": {
+            "sex_unknown": 663,
+            "age_missing": 335,
+            "both": 219,
+            "total_excluded": 779
+          }
+        }
+      },
+      "days": {
+        "n": 1001,
+        "n_nan_dropped": 0,
+        "mae": 17.32492201085951,
+        "medae": 17.59420138888889,
+        "mean_signed_error": 4.076451314888814,
+        "coverage": 0.4245754245754246
+      },
+      "days_all_animals": {
+        "n": 2041,
+        "n_nan_dropped": 0,
+        "mae": 15.78747447579255,
+        "medae": 16.688981481481484,
+        "mean_signed_error": 6.244762093518065,
+        "coverage": 0.46741793238608526
+      },
+      "brier_90_by_group": {
+        "intake_type": {
+          "ACO - Impound": {
+            "n": 1513,
+            "small_sample": false,
+            "brier": 0.27802796217825515
+          },
+          "ACO - Owner Surrender": {
+            "n": 49,
+            "small_sample": true,
+            "brier": 0.15916119286555952
+          },
+          "Abandoned": {
+            "n": 30,
+            "small_sample": true,
+            "brier": 0.23904778858838094
+          },
+          "Agency": {
+            "n": 103,
+            "small_sample": false,
+            "brier": 0.29197849848804786
+          },
+          "Ambulance": {
+            "n": 18,
+            "small_sample": true,
+            "brier": 0.24005088806427435
+          },
+          "Community Animal - General Public": {
+            "n": 1,
+            "small_sample": true,
+            "brier": 0.2355338824925223
+          },
+          "Community Animal - Program": {
+            "n": 1408,
+            "small_sample": false,
+            "brier": 0.25079942826975704
+          },
+          "Cruelty Case Offspring": {
+            "n": 3,
+            "small_sample": true,
+            "brier": 0.30548095614517984
+          },
+          "Foster Offspring": {
+            "n": 11,
+            "small_sample": true,
+            "brier": 0.32049176237951177
+          },
+          "Humane Officer Surrendered": {
+            "n": 4,
+            "small_sample": true,
+            "brier": 0.3163300454821443
+          },
+          "Owner Surrender": {
+            "n": 629,
+            "small_sample": false,
+            "brier": 0.2552852191552082
+          },
+          "Returns": {
+            "n": 116,
+            "small_sample": false,
+            "brier": 0.20636519877861212
+          },
+          "Shelter Offspring": {
+            "n": 17,
+            "small_sample": true,
+            "brier": 0.299847638445907
+          },
+          "Stray": {
+            "n": 1853,
+            "small_sample": false,
+            "brier": 0.23877563304049085
+          }
+        },
+        "sex_unknown": {
+          "False": {
+            "n": 5092,
+            "small_sample": false,
+            "brier": 0.25166429932176165
+          },
+          "True": {
+            "n": 663,
+            "small_sample": false,
+            "brier": 0.2710052084075167
+          }
+        }
+      },
+      "group_sum_check": {
+        "intake_type": {
+          "groups_n": 5755,
+          "weighted_group_brier": 0.2538924527055767,
+          "overall_brier": 0.25389245270557664
+        },
+        "sex_unknown": {
+          "groups_n": 5755,
+          "weighted_group_brier": 0.2538924527055767,
+          "overall_brier": 0.25389245270557664
+        }
+      }
+    },
+    "B0b": {
+      "brier": {
+        "30": 0.19776378658695265,
+        "60": 0.21723770431401743,
+        "90": 0.22383758189558348
+      },
+      "bss": {
+        "30": 0.0841189819107141,
+        "60": 0.10730250699019472,
+        "90": 0.11837638531479289
+      },
+      "mean_p_adopt_90": 0.505587210818474,
+      "calibration_t90": [
+        {
+          "bin": "(-0.001, 0.015]",
+          "n": 600,
+          "mean_pred": 0.0099091009675504,
+          "observed": 0.008450803927840311,
+          "diff": 0.0014582970397100884,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.015, 0.356]",
+          "n": 1381,
+          "mean_pred": 0.35517814926310015,
+          "observed": 0.3640260647101498,
+          "diff": -0.008847915447049659,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.356, 0.63]",
+          "n": 1376,
+          "mean_pred": 0.609378151277003,
+          "observed": 0.4772826858290666,
+          "diff": 0.13209546544793643,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.63, 0.634]",
+          "n": 1653,
+          "mean_pred": 0.6336946906383819,
+          "observed": 0.5329807537872605,
+          "diff": 0.1007139368511214,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.634, 0.692]",
+          "n": 629,
+          "mean_pred": 0.6916257662778033,
+          "observed": 0.6086844790875652,
+          "diff": 0.08294128719023808,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.692, 0.795]",
+          "n": 116,
+          "mean_pred": 0.7946004032440197,
+          "observed": 0.7026243659651333,
+          "diff": 0.09197603727888637,
+          "unreliable": false
+        }
+      ],
+      "citl_t90": 0.07052650104118346,
+      "c_index": {
+        "all": {
+          "c_index": 0.5778022076136689,
+          "n_used": 5755,
+          "n_events": 2041,
+          "n_concordant": 2077444.0,
+          "n_discordant": 1245648.0,
+          "n_tied_risk": 907260.0,
+          "tied_risk_share": 0.2144644228187158
+        },
+        "robust": {
+          "c_index": 0.5610233330641001,
+          "n_used": 4976,
+          "n_events": 2027,
+          "n_concordant": 1853771.0,
+          "n_discordant": 1219838.0,
+          "n_tied_risk": 894189.0,
+          "tied_risk_share": 0.22536152294043194,
+          "excluded": {
+            "sex_unknown": 663,
+            "age_missing": 335,
+            "both": 219,
+            "total_excluded": 779
+          }
+        }
+      },
+      "days": {
+        "n": 1001,
+        "n_nan_dropped": 0,
+        "mae": 16.340397114459616,
+        "medae": 15.7834375,
+        "mean_signed_error": 2.6858419242794245,
+        "coverage": 0.4245754245754246
+      },
+      "days_all_animals": {
+        "n": 2037,
+        "n_nan_dropped": 4,
+        "mae": 15.433582894688993,
+        "medae": 15.207638888888887,
+        "mean_signed_error": 5.629580469644902,
+        "coverage": 0.4580265095729013
+      },
+      "brier_90_by_group": {
+        "intake_type": {
+          "ACO - Impound": {
+            "n": 1513,
+            "small_sample": false,
+            "brier": 0.22726986751797762
+          },
+          "ACO - Owner Surrender": {
+            "n": 49,
+            "small_sample": true,
+            "brier": 0.15916119286555952
+          },
+          "Abandoned": {
+            "n": 30,
+            "small_sample": true,
+            "brier": 0.25745039455929075
+          },
+          "Agency": {
+            "n": 103,
+            "small_sample": false,
+            "brier": 0.26159717895255596
+          },
+          "Ambulance": {
+            "n": 18,
+            "small_sample": true,
+            "brier": 0.2257087216998899
+          },
+          "Community Animal - General Public": {
+            "n": 1,
+            "small_sample": true,
+            "brier": 0.2355338824925223
+          },
+          "Community Animal - Program": {
+            "n": 1408,
+            "small_sample": false,
+            "brier": 0.21597697016461373
+          },
+          "Cruelty Case Offspring": {
+            "n": 3,
+            "small_sample": true,
+            "brier": 0.30548095614517984
+          },
+          "Foster Offspring": {
+            "n": 11,
+            "small_sample": true,
+            "brier": 0.32049176237951177
+          },
+          "Humane Officer Surrendered": {
+            "n": 4,
+            "small_sample": true,
+            "brier": 0.3163300454821443
+          },
+          "Owner Surrender": {
+            "n": 629,
+            "small_sample": false,
+            "brier": 0.2551237719184535
+          },
+          "Returns": {
+            "n": 116,
+            "small_sample": false,
+            "brier": 0.13559560204689933
+          },
+          "Shelter Offspring": {
+            "n": 17,
+            "small_sample": true,
+            "brier": 0.299847638445907
+          },
+          "Stray": {
+            "n": 1853,
+            "small_sample": false,
+            "brier": 0.21935168106095249
+          }
+        },
+        "sex_unknown": {
+          "False": {
+            "n": 5092,
+            "small_sample": false,
+            "brier": 0.24761566723475542
+          },
+          "True": {
+            "n": 663,
+            "small_sample": false,
+            "brier": 0.04121614818960517
+          }
+        }
+      },
+      "group_sum_check": {
+        "intake_type": {
+          "groups_n": 5755,
+          "weighted_group_brier": 0.22383758189558348,
+          "overall_brier": 0.22383758189558348
+        },
+        "sex_unknown": {
+          "groups_n": 5755,
+          "weighted_group_brier": 0.22383758189558348,
+          "overall_brier": 0.22383758189558348
+        }
+      }
+    },
+    "M1": {
+      "brier": {
+        "30": 0.19431939544082616,
+        "60": 0.20740154599169333,
+        "90": 0.21245883116889142
+      },
+      "bss": {
+        "30": 0.10007060037461835,
+        "60": 0.14772234986652033,
+        "90": 0.16319359277974765
+      },
+      "mean_p_adopt_90": 0.48388582293767257,
+      "calibration_t90": [
+        {
+          "bin": "(-0.000857, 0.0878]",
+          "n": 576,
+          "mean_pred": 0.03767864762177941,
+          "observed": 0.008166762489767204,
+          "diff": 0.029511885132012205,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.0878, 0.319]",
+          "n": 575,
+          "mean_pred": 0.23178490699231308,
+          "observed": 0.21737682615461645,
+          "diff": 0.014408080837696624,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.319, 0.406]",
+          "n": 576,
+          "mean_pred": 0.3652588225607729,
+          "observed": 0.3801298308331788,
+          "diff": -0.014871008272405895,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.406, 0.491]",
+          "n": 575,
+          "mean_pred": 0.447787885418352,
+          "observed": 0.39708764932935403,
+          "diff": 0.050700236088997985,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.491, 0.551]",
+          "n": 576,
+          "mean_pred": 0.5229635931746808,
+          "observed": 0.48758303152002175,
+          "diff": 0.035380561654659026,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.551, 0.594]",
+          "n": 576,
+          "mean_pred": 0.5727671821901645,
+          "observed": 0.5900651253224024,
+          "diff": -0.01729794313223787,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.594, 0.627]",
+          "n": 574,
+          "mean_pred": 0.611101239586444,
+          "observed": 0.5457579183334877,
+          "diff": 0.06534332125295628,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.627, 0.653]",
+          "n": 576,
+          "mean_pred": 0.6408656079110041,
+          "observed": 0.57039638493174,
+          "diff": 0.07046922297926406,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.653, 0.69]",
+          "n": 575,
+          "mean_pred": 0.6703174182203113,
+          "observed": 0.5357438176891129,
+          "diff": 0.13457360053119838,
+          "unreliable": false
+        },
+        {
+          "bin": "(0.69, 0.874]",
+          "n": 576,
+          "mean_pred": 0.7385979666299236,
+          "observed": 0.6892010567834363,
+          "diff": 0.04939690984648726,
+          "unreliable": false
+        }
+      ],
+      "citl_t90": 0.04882511316038202,
+      "c_index": {
+        "all": {
+          "c_index": 0.614490974292095,
+          "n_used": 5755,
+          "n_events": 2041,
+          "n_concordant": 2663715.0,
+          "n_discordant": 1566451.0,
+          "n_tied_risk": 186.0,
+          "tied_risk_share": 4.396797240513319e-05
+        },
+        "robust": {
+          "c_index": 0.5975346277580189,
+          "n_used": 4976,
+          "n_events": 2027,
+          "n_concordant": 2423606.0,
+          "n_discordant": 1544007.0,
+          "n_tied_risk": 185.0,
+          "tied_risk_share": 4.66253574400713e-05,
+          "excluded": {
+            "sex_unknown": 663,
+            "age_missing": 335,
+            "both": 219,
+            "total_excluded": 779
+          }
+        }
+      },
+      "days": {
+        "n": 1001,
+        "n_nan_dropped": 0,
+        "mae": 16.28168483137233,
+        "medae": 15.134930555555556,
+        "mean_signed_error": 3.5200077584452587,
+        "coverage": 0.42657342657342656
+      },
+      "days_all_animals": {
+        "n": 2037,
+        "n_nan_dropped": 4,
+        "mae": 15.437428646429934,
+        "medae": 14.995833333333334,
+        "mean_signed_error": 6.152408157421044,
+        "coverage": 0.4653902798232695
+      },
+      "brier_90_by_group": {
+        "intake_type": {
+          "ACO - Impound": {
+            "n": 1513,
+            "small_sample": false,
+            "brier": 0.2224121594646068
+          },
+          "ACO - Owner Surrender": {
+            "n": 49,
+            "small_sample": true,
+            "brier": 0.1266877508890209
+          },
+          "Abandoned": {
+            "n": 30,
+            "small_sample": true,
+            "brier": 0.19390696411200856
+          },
+          "Agency": {
+            "n": 103,
+            "small_sample": false,
+            "brier": 0.24383698233895165
+          },
+          "Ambulance": {
+            "n": 18,
+            "small_sample": true,
+            "brier": 0.23251619069961224
+          },
+          "Community Animal - General Public": {
+            "n": 1,
+            "small_sample": true,
+            "brier": 0.2582008532112513
+          },
+          "Community Animal - Program": {
+            "n": 1408,
+            "small_sample": false,
+            "brier": 0.20994259800149703
+          },
+          "Cruelty Case Offspring": {
+            "n": 3,
+            "small_sample": true,
+            "brier": 0.16896644154915416
+          },
+          "Foster Offspring": {
+            "n": 11,
+            "small_sample": true,
+            "brier": 0.20833772778336632
+          },
+          "Humane Officer Surrendered": {
+            "n": 4,
+            "small_sample": true,
+            "brier": 0.12133387390822764
+          },
+          "Owner Surrender": {
+            "n": 629,
+            "small_sample": false,
+            "brier": 0.226548037902087
+          },
+          "Returns": {
+            "n": 116,
+            "small_sample": false,
+            "brier": 0.13233214184667647
+          },
+          "Shelter Offspring": {
+            "n": 17,
+            "small_sample": true,
+            "brier": 0.014596675665275114
+          },
+          "Stray": {
+            "n": 1853,
+            "small_sample": false,
+            "brier": 0.20918880212112226
+          }
+        },
+        "sex_unknown": {
+          "False": {
+            "n": 5092,
+            "small_sample": false,
+            "brier": 0.2388473455645721
+          },
+          "True": {
+            "n": 663,
+            "small_sample": false,
+            "brier": 0.00978867234112995
+          }
+        }
+      },
+      "group_sum_check": {
+        "intake_type": {
+          "groups_n": 5755,
+          "weighted_group_brier": 0.21245883116889142,
+          "overall_brier": 0.21245883116889142
+        },
+        "sex_unknown": {
+          "groups_n": 5755,
+          "weighted_group_brier": 0.21245883116889147,
+          "overall_brier": 0.21245883116889142
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "check": "null BSS@90 == 0",
+      "expected": "0",
+      "observed": 0.0,
+      "ok": true
+    },
+    {
+      "check": "B0b CITL@90 close to +0.09 (drift)",
+      "expected": "0.05-0.13",
+      "observed": 0.07052650104118346,
+      "ok": true
+    },
+    {
+      "check": "M1 CITL@90 close to +0.09 (drift)",
+      "expected": "0.05-0.13",
+      "observed": 0.04882511316038202,
+      "ok": false
+    },
+    {
+      "check": "B0b BSS@90 > 0",
+      "expected": "> 0",
+      "observed": 0.11837638531479289,
+      "ok": true
+    },
+    {
+      "check": "B0b C-index clearly above 0.5",
+      "expected": "> 0.55",
+      "observed": {
+        "c_index": 0.5778022076136689,
+        "n_used": 5755,
+        "n_events": 2041,
+        "n_concordant": 2077444.0,
+        "n_discordant": 1245648.0,
+        "n_tied_risk": 907260.0,
+        "tied_risk_share": 0.2144644228187158
+      },
+      "ok": true
+    },
+    {
+      "check": "M1 mean p_adopt near train level",
+      "expected": "0.525 +- 0.05",
+      "observed": 0.48388582293767257,
+      "ok": true
+    },
+    {
+      "check": "M1 BSS@90 and C-index above B0b",
+      "expected": "both higher",
+      "observed": {
+        "M1": [
+          0.16319359277974765,
+          0.614490974292095
+        ],
+        "B0b": [
+          0.11837638531479289,
+          0.5778022076136689
+        ]
+      },
+      "ok": true
+    }
+  ],
+  "skipped_models": [],
+  "sanity_notes": [
+    "check failed: M1 CITL@90 close to +0.09 (drift) (expected 0.05-0.13, observed 0.04882511316038202)"
+  ],
+  "ridge_days": {
+    "days": {
+      "n": 1001,
+      "n_nan_dropped": 0,
+      "mae": 14.23070304207264,
+      "medae": 9.655461287404144,
+      "mean_signed_error": -5.464591841532062
+    },
+    "prediction_summary": {
+      "min": 3.606069606796613,
+      "median": 22.270816406028658,
+      "max": 76.75586594906686,
+      "over_90": 0
+    },
+    "evaluation_n": 1001,
+    "evaluation_percentiles": {
+      "predicted_p25_p50_p75": [
+        11.46338926092161,
+        15.580182506837772,
+        18.605473506767662
+      ],
+      "actual_p25_p50_p75": [
+        6.124212962962963,
+        12.082962962962965,
+        30.099108796296296
+      ]
+    },
+    "intake_type_signed_error": {
+      "ACO - Impound": {
+        "n": 222,
+        "ridge_mean_signed_error": -9.387904706981486,
+        "M1_n": 222,
+        "M1_mean_signed_error": 0.12623769602936274
+      },
+      "Community Animal - Program": {
+        "n": 255,
+        "ridge_mean_signed_error": 0.049080975995412904,
+        "M1_n": 255,
+        "M1_mean_signed_error": 7.162135711692084
+      },
+      "Owner Surrender": {
+        "n": 222,
+        "ridge_mean_signed_error": -5.567260550345488,
+        "M1_n": 222,
+        "M1_mean_signed_error": 5.83630703620287
+      },
+      "Stray": {
+        "n": 254,
+        "ridge_mean_signed_error": -7.284630825313727,
+        "M1_n": 254,
+        "M1_mean_signed_error": 0.634259760498688
+      }
+    },
+    "complete_followup_diagnostic": {
+      "n": 1001,
+      "n_nan_dropped": 0,
+      "mae": 16.176178509739657,
+      "medae": 13.780249321827641,
+      "mean_signed_error": 1.818836167970442
+    }
+  }
+}

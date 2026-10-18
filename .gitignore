@@ -3,3 +3,13 @@ __pycache__/
 raw/
 *.pyc
 kaggle.json
+
+*.joblib
+*.npy
+*.parquet
+
+results/**
+!results/**/
+!results/**/*.md
+!results/**/*.png
+!results/**/*.json 

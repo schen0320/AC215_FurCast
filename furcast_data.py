@@ -175,6 +175,116 @@ def temporal_split(labels, validation_start, test_start):
     assert (d.loc[d.split.eq('validation'),'label_available_at']<t).all()
     return d
 
+CURRENT_CUTOFFS={'train':'2026-01-01T00:00:00-06:00','validation':'2026-07-01T00:00:00-05:00',
+                 'test':'2026-10-11T19:00:00-05:00'}  # per-split censoring day C; test C = data snapshot time
+EVENT_CODE={'adoption':1,'other_exit':2}
+MIN_TIME_DAYS=0.5
+
+def _utc(s): return pd.to_datetime(s,utc=True)
+
+def _los_quantiles(x):
+    return {k:float(x.quantile(p)) for k,p in [('p50',.5),('p90',.9),('p95',.95),('p99',.99),('max',1.)]}
+
+def _plain(obj): return json.loads(obj.to_json(orient='index') if isinstance(obj,pd.DataFrame) else obj.to_json())
+
+def step1_exclusions(d,as_of):
+    """Rule-based exclusions of unresolved episodes. Returns (reason series, info dict)."""
+    p99=float(d.loc[d.cohort_eligible & d.event_cause.eq('adoption'),'duration_days'].quantile(.99))
+    threshold=pd.Timestamp(as_of).tz_convert('UTC')-pd.Timedelta(days=p99)
+    unresolved=d.event_cause.eq('unresolved')
+    status_bad=d.status.str.startswith('quarantine_') | d.status.eq('unresolved_before_reintake')
+    missing=unresolved & ~status_bad & (_utc(d.prediction_time)<threshold)
+    reason=pd.Series(np.select([status_bad,missing],['unresolved_status_quarantine','unresolved_outcome_record_missing'],''),index=d.index)
+    el=d.cohort_eligible
+    info={'adoption_los_p99_days':p99,'missing_record_threshold_intake_before':str(threshold.tz_convert(TZ)),
+          'excluded_status_quarantine_all':int((status_bad&unresolved).sum()),
+          'excluded_status_quarantine_cohort_eligible':int((status_bad&unresolved&el).sum()),
+          'excluded_missing_record_all':int(missing.sum()),
+          'excluded_missing_record_cohort_eligible':int((missing&el).sum()),
+          'unresolved_kept_as_still_in_shelter_cohort_eligible':int((unresolved&~status_bad&~missing&el).sum())}
+    return reason,info
+
+def step1_inspection(d,as_of):
+    """Read-only descriptive statistics of the labels table."""
+    pt=_utc(d.prediction_time);local=pt.dt.tz_convert(TZ)
+    exited=d.event_cause.isin(EVENT_CODE);el=d.cohort_eligible
+    unresolved=d.event_cause.eq('unresolved')
+    los={'all_exits':{c:_los_quantiles(g.duration_days) for c,g in d[exited].groupby('event_cause')},
+         'cohort_eligible_exits':{c:_los_quantiles(g.duration_days) for c,g in d[exited&el].groupby('event_cause')}}
+    zero={}
+    for c,g in d[exited].groupby('event_cause'):
+        zero[c]={'exactly_0_days':int((g.duration_days==0).sum()),'under_0.5_days':int((g.duration_days<.5).sum()),
+                 'under_1_day':int((g.duration_days<1).sum()),'total':len(g)}
+    return {'status_by_event_cause':_plain(pd.crosstab(d.status,d.event_cause)),
+            'cohort_eligible_counts':{str(k):int(v) for k,v in el.value_counts().items()},
+            'exit_los_days_quantiles':los,
+            'unresolved_intake_by_month_all':{str(k):int(v) for k,v in local[unresolved].dt.strftime('%Y-%m').value_counts().sort_index().items()},
+            'unresolved_intake_by_month_cohort_eligible':{str(k):int(v) for k,v in local[unresolved&el].dt.strftime('%Y-%m').value_counts().sort_index().items()},
+            'zero_day_exits_by_cause':zero,
+            'prediction_time_range':{'min':str(local.min()),'max':str(local.max())}}
+
+def competing_split(d,cutoffs=CURRENT_CUTOFFS):
+    """Temporal/animal-disjoint split with per-split administrative censoring at C.
+
+    Labels are recoded as of each split's own cutoff, so no row is excluded for
+    outcomes landing after the boundary; those rows become censored (event_type 0).
+    """
+    v=pd.Timestamp(cutoffs['train']);t=pd.Timestamp(cutoffs['validation']);as_of=pd.Timestamp(cutoffs['test'])
+    if not (v<t<as_of):raise ValueError('ordered timezone-aware cutoffs required')
+    d=d.copy();pt=_utc(d.prediction_time);ot=_utc(d.outcome_time)
+    period=pd.Series(np.select([pt<v,pt<t],['train','validation'],'test'),index=d.index)
+    crossing=period.groupby(d.animal_id).transform('nunique')>1
+    step1,info=step1_exclusions(d,as_of)
+    keep=d.cohort_eligible & step1.eq('') & ~crossing
+    d['split']=period.where(keep,'excluded')
+    d['split_exclusion_reason']=np.select([crossing,~d.cohort_eligible,step1.ne('')],
+        ['animal_crosses_time_boundary','not_cohort_eligible',step1],'')
+    C=_utc(period.map({k:pd.Timestamp(x).tz_convert('UTC').isoformat() for k,x in cutoffs.items()}))
+    exited=d.event_cause.isin(EVENT_CODE) & ot.le(C)
+    event=pd.Series(np.where(exited,d.event_cause.map(EVENT_CODE),0),index=d.index).astype(int)
+    time=np.maximum(((ot.where(exited,C)-pt).dt.total_seconds()/86400),MIN_TIME_DAYS)
+    d['event_type']=event.astype('Int64').where(keep)
+    d['time']=time.where(keep)
+    d['censor_cutoff']=C.dt.tz_convert(TZ).map(lambda x:x.isoformat())
+    d=d.rename(columns={'event_cause':'event_cause_snapshot','duration_days':'duration_days_snapshot'})
+    d=d.drop(columns=['long_stay_30d','label_available_at'],errors='ignore')
+    return d,info
+
+def verify_competing(d,cutoffs=CURRENT_CUTOFFS):
+    """Raise ValueError if the recoded labels violate the censoring/leakage contract."""
+    x=d.loc[d.split.isin(['train','validation','test'])]
+    if set(x.split)!={'train','validation','test'}:raise ValueError('Need nonempty train/validation/test')
+    if x.episode_id.duplicated().any():raise ValueError('Duplicate episode_id')
+    if (x.groupby('animal_id').split.nunique()>1).any():raise ValueError('animal_id shared across splits')
+    if not x.event_type.isin([0,1,2]).all():raise ValueError('event_type must be 0/1/2')
+    if not (x.time>0).all():raise ValueError('time must be > 0')
+    pt=_utc(x.prediction_time);ot=_utc(x.outcome_time)
+    for name,c in cutoffs.items():
+        m=x.split.eq(name);C=pd.Timestamp(c).tz_convert('UTC')
+        ev=m&x.event_type.ne(0)
+        # Rows lifted by the 0.5-day floor are exempt from the end-time check; their true exit is checked via outcome_time.
+        end=pt[ev]+pd.to_timedelta(x.time[ev],unit='D')
+        if ((end>C+pd.Timedelta(microseconds=1)) & x.time[ev].ne(MIN_TIME_DAYS)).any():
+            raise ValueError(f'{name}: event row with prediction_time + time > C')
+        if (ot[ev]>C).any():raise ValueError(f'{name}: event row with outcome_time > C')
+        if (ot[m&x.event_type.eq(0)]<=C).any():raise ValueError(f'{name}: censored row has exit before C')
+        if (pt[m]>C).any():raise ValueError(f'{name}: intake after C')
+
+def competing_audit(d,cutoffs=CURRENT_CUTOFFS):
+    x=d.loc[d.split.isin(['train','validation','test'])];out={}
+    pt=_utc(x.prediction_time)
+    for name in ['train','validation','test']:
+        g=x[x.split.eq(name)];n=len(g);counts={int(k):int(v) for k,v in g.event_type.value_counts().items()}
+        q=[.5,.9,.95,.99]
+        floored_past_C=(g.event_type.ne(0)&((pt[g.index]+pd.to_timedelta(g.time,unit='D'))>pd.Timestamp(cutoffs[name]).tz_convert('UTC')+pd.Timedelta(microseconds=1))).sum()
+        out[name]={'cutoff_C':cutoffs[name],'n':n,'event_1_adoption':counts.get(1,0),'event_2_other_exit':counts.get(2,0),
+            'event_0_censored':counts.get(0,0),'censoring_rate':counts.get(0,0)/n,
+            'time_floored_to_min':int((g.time==MIN_TIME_DAYS).sum()),
+            'event_rows_where_floor_pushes_end_past_C':int(floored_past_C),
+            'time_quantiles_by_event_type':{str(k):{**{f'p{int(p*100)}':float(s.quantile(p)) for p in q},'max':float(s.max())}
+                                             for k,s in g.groupby('event_type').time}}
+    return out
+
 def verify_splits(df,key,group):
     require(df,[key,group,'split'])
     if df[key].isna().any() or df[key].duplicated().any(): raise ValueError('Missing or duplicate record ID')

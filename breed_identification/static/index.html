@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FurCast · 品种识别</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;background:#f3f6f4;color:#18332d;margin:0}main{max-width:760px;margin:48px auto;padding:28px;background:white;border-radius:20px}h1{margin-top:0}button{background:#205d4e;color:white;border:0;padding:12px 22px;border-radius:8px;cursor:pointer}button:disabled{opacity:.55}input{display:block;margin:20px 0}img{display:block;max-width:100%;max-height:340px;margin:20px 0;border-radius:12px}li{margin:12px 0}small{color:#59665f}#status{min-height:28px}a{color:#205d4e}
+</style>
+<style>img[hidden]{display:none}</style>
+<main><small>FurCast · Breed Identification Demo</small><h1>上传猫狗照片，查看候选品种</h1>
+<p>支持 Oxford 数据集中的 37 个品种。结果仅供辅助，混血或不支持的品种仍会得到一个候选答案，请由工作人员确认。</p>
+<form id="form"><label for="photo">选择 JPEG / PNG 照片（最大 8 MB）</label><input id="photo" name="file" type="file" accept="image/jpeg,image/png" required><button id="submit">识别品种</button></form>
+<img id="preview" alt="所选宠物照片" hidden><p id="status" role="status"></p><ol id="results"></ol><small id="version"></small><p><a href="/docs">查看接口说明</a></p></main>
+<script>
+const form=document.querySelector('#form'),photo=document.querySelector('#photo'),preview=document.querySelector('#preview'),statusLine=document.querySelector('#status'),results=document.querySelector('#results'),button=document.querySelector('#submit');let previewUrl;
+photo.addEventListener('change',()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);results.replaceChildren();document.querySelector('#version').textContent='';if(photo.files[0]){previewUrl=URL.createObjectURL(photo.files[0]);preview.src=previewUrl;preview.hidden=false;}});
+form.addEventListener('submit',async e=>{e.preventDefault();if(!photo.files[0])return;button.disabled=true;results.replaceChildren();statusLine.textContent='正在识别…';try{const response=await fetch('/predict-breed',{method:'POST',body:new FormData(form)});const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'上传失败');for(const p of data.predictions){const li=document.createElement('li');li.textContent=p.breed.replaceAll('_',' ')+' — '+(p.probability*100).toFixed(2)+'%';results.append(li);}statusLine.textContent='Top 3 候选（百分比是模型分数，未经概率校准）';document.querySelector('#version').textContent='模型版本：'+data.model_version;}catch(error){statusLine.textContent=error.message;}finally{button.disabled=false;}});
+</script></html>

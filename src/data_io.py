@@ -1,12 +1,22 @@
 """Loading of the rebuilt competing-risks matrices with leakage guards."""
 import json
+import os
 from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import sparse
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'results/austin_current_competing'
+AUSTIN_DATA_ENV = 'AUSTIN_DATA_DIR'
+DEFAULT_SRC = ROOT / 'results/austin_current_competing'
+
+
+def resolve_data_dir():
+    configured = os.environ.get(AUSTIN_DATA_ENV)
+    return Path(configured).expanduser().resolve() if configured else DEFAULT_SRC
+
+
+SRC = resolve_data_dir()
 FEATURES = SRC / 'intake_features.csv'
 LEAK_WORDS = ('outcome', 'event', 'duration', 'split', 'label', 'status', 'followup')
 REQUIRED_RAW = ['species', 'intake_type', 'sex_at_intake']
@@ -21,6 +31,8 @@ def check_feature_names(names):
 
 def load_split(split):
     """Return (X, labels, raw): dense (n, 86) matrix, labels sorted by matrix_row, labels joined with intake features."""
+    if not SRC.is_dir():
+        raise FileNotFoundError(f'Austin matrices not found at {SRC}; set {AUSTIN_DATA_ENV} to their directory')
     names = json.loads((SRC / 'feature_names.json').read_text())
     check_feature_names(names)
     X = sparse.load_npz(SRC / f'X_{split}.npz').toarray().astype(np.float64)

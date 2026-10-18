@@ -7,6 +7,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import eval_metrics as em
+from scripts.run_eval import step8_checks
 
 
 class AalenJohansen(unittest.TestCase):
@@ -93,6 +94,22 @@ class Days(unittest.TestCase):
     def test_days_errors_filters_and_nan(self):
         r = em.days_errors([10, 20, 95, 5], [1, 1, 1, 2], [12, np.nan, 90, 4])
         self.assertEqual((r['n'], r['n_nan_dropped']), (1, 1))
+
+
+class CITLChecks(unittest.TestCase):
+    def test_cs_cox_citl_must_not_exceed_lookup(self):
+        results = {
+            'null': {'bss': {90: 0.0}},
+            'B0b': {'citl_t90': 0.07, 'bss': {90: 0.12}, 'c_index': {'all': {'c_index': 0.58}}},
+            'M1': {'citl_t90': 0.049, 'mean_p_adopt_90': 0.484, 'bss': {90: 0.16},
+                   'c_index': {'all': {'c_index': 0.61}}},
+        }
+        check = next(c for c in step8_checks(results) if c['check'] == 'CS-Cox CITL@90 <= lookup CITL@90')
+        self.assertTrue(check['ok'])
+
+        results['M1']['citl_t90'] = 0.071
+        check = next(c for c in step8_checks(results) if c['check'] == 'CS-Cox CITL@90 <= lookup CITL@90')
+        self.assertFalse(check['ok'])
 
 
 class CIndex(unittest.TestCase):

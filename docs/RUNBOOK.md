@@ -46,6 +46,16 @@ python export_competing_arrays.py --input results_current --out results_current_
 
 The current exporter creates the train/validation/test labels with competing-risk events and per-split censoring cutoffs, then fits preprocessing on train only. Do not pass legacy `--validation-start` or `--test-start` dates to the current label-building command. The dates above reproduce the prior run; do not present a refreshed snapshot as the same experiment without comparing source hashes and coverage.
 
+Model training/evaluation loads the prepared competing-risk matrices from `AUSTIN_DATA_DIR`. If unset, it defaults to `results/austin_current_competing/`:
+
+```bash
+export AUSTIN_DATA_DIR="$PWD/results/austin_current_competing"
+python scripts/train_baselines.py
+python scripts/run_eval.py
+```
+
+For Docker, mount the prepared directory read-only and point the variable at the container mount, for example `AUSTIN_DATA_DIR=/data/austin_current_competing`. Keep the matrices and fitted preprocessor outside the image; they are data artifacts, not application source.
+
 ## Breed image stages
 
 ```bash

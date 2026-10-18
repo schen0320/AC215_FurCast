@@ -15,14 +15,13 @@ import pandas as pd
 from lifelines import AalenJohansenFitter
 import train_only_preprocessing  # noqa: F401  (needed to unpickle the fitted preprocessor)
 from furcast_data import AAC_FEATURES, TZ
+from src.data_io import FEATURES, SRC
 
 SEED = 215
 H = 90
 GRID = np.arange(0, H + 1)
 EVAL = (30, 60, 90)
 ROOT = Path(__file__).resolve().parent
-SRC = ROOT / 'results/austin_current_competing'
-FEATURES = SRC / 'intake_features.csv'
 OUT = ROOT / 'results/baseline_v1'
 FIG = OUT / 'figures'
 CATEGORICAL = [c for c in AAC_FEATURES if c not in ('age_days_approx', 'intake_month')]

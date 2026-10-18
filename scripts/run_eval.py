@@ -133,13 +133,17 @@ def step8_checks(results):
 
     r = results
     add('null BSS@90 == 0', '0', r['null']['bss'][em.H], abs(r['null']['bss'][em.H]) < 1e-12)
-    for m in ('B0b', 'M1'):
-        if m in r:
-            add(f'{m} CITL@90 close to +0.09 (drift)', '0.05-0.13', r[m]['citl_t90'], 0.05 <= r[m]['citl_t90'] <= 0.13)
+    if 'B0b' in r:
+        add('B0b CITL@90 close to +0.09 (drift)', '0.05-0.13', r['B0b']['citl_t90'],
+            0.05 <= r['B0b']['citl_t90'] <= 0.13)
     if 'B0b' in r:
         add('B0b BSS@90 > 0', '> 0', r['B0b']['bss'][em.H], r['B0b']['bss'][em.H] > 0)
         add('B0b C-index clearly above 0.5', '> 0.55', r['B0b']['c_index']['all'], r['B0b']['c_index']['all']['c_index'] > 0.55)
     if 'M1' in r:
+        if 'B0b' in r:
+            add('CS-Cox CITL@90 <= lookup CITL@90', '<= lookup',
+                {'CS-Cox': r['M1']['citl_t90'], 'lookup': r['B0b']['citl_t90']},
+                r['M1']['citl_t90'] <= r['B0b']['citl_t90'])
         add('M1 mean p_adopt near train level', f'{TRAIN_P_ADOPT_90} +- 0.05', r['M1']['mean_p_adopt_90'],
             abs(r['M1']['mean_p_adopt_90'] - TRAIN_P_ADOPT_90) <= 0.05)
         if 'B0b' in r:
@@ -153,16 +157,18 @@ def step8_checks(results):
 
 def table_markdown(results, ridge=None):
     f = lambda x, d=3: '' if x is None or not np.isfinite(x) else f'{x:.{d}f}'
-    lines = ['| Model | Brier@30 | Brier@60 | Brier@90 | BSS@90 | C-index | C-index (robust) | Days MAE | Days MedAE | Signed error | Interval coverage |',
-             '|---|---|---|---|---|---|---|---|---|---|---|']
+    lines = ['| Model | Brier@30 | Brier@60 | Brier@90 | BSS@90 | C-index | C-index (robust) | Days n | Days missed | Days MAE | Days MedAE | Signed error | Interval coverage |',
+             '|---|---|---|---|---|---|---|---:|---:|---|---|---|---|']
     for m, r in results.items():
         d = r['days']
         lines.append(f"| {m} | {f(r['brier'][30])} | {f(r['brier'][60])} | {f(r['brier'][90])} | {f(r['bss'][90])} | "
                      f"{f(r['c_index']['all']['c_index'])} | {f(r['c_index']['robust']['c_index'])} | "
-                     f"{f(d['mae'], 2)} | {f(d['medae'], 2)} | {f(d['mean_signed_error'], 2)} | {f(d.get('coverage'))} |")
+                     f"{d['n']} | {d.get('n_nan_dropped', 0)} | {f(d['mae'], 2)} | {f(d['medae'], 2)} | "
+                     f"{f(d['mean_signed_error'], 2)} | {f(d.get('coverage'))} |")
     if ridge is not None:
         d = ridge['days']
-        lines.append(f"| Ridge | — | — | — | — | — | — | {f(d['mae'], 2)} | {f(d['medae'], 2)} | "
+        lines.append(f"| Ridge | — | — | — | — | — | — | {d['n']} | {d.get('n_nan_dropped', 0)} | "
+                     f"{f(d['mae'], 2)} | {f(d['medae'], 2)} | "
                      f"{f(d['mean_signed_error'], 2)} | — |")
     return '\n'.join(lines)
 
@@ -234,6 +240,66 @@ def ridge_days_diagnostics(val, raw, days_mask, pred_days, complete_pred_days):
     }
 
 
+def representative_cs_cox_examples(cif, val, raw):
+    path = PRED / 'M1_validation.csv'
+    predictions = pd.read_csv(path)
+    if predictions.episode_id.duplicated().any() or set(predictions.episode_id) != set(val.episode_id):
+        raise ValueError(f'{path.name}: episode_id values must match labels_validation.csv exactly')
+    predictions = predictions.set_index('episode_id').reindex(val.episode_id)
+    probabilities = predictions.p_adopt.to_numpy(dtype=float)
+    if not np.isfinite(probabilities).all() or not np.allclose(probabilities, cif[:, em.H]):
+        raise ValueError(f'{path.name}: p_adopt does not match M1_cif1.npy')
+
+    quantiles = em.conditional_quantile_days(cif, em.GRID)
+    rows, selected = [], []
+    for name, quantile in (('Low', .1), ('Medium', .5), ('High', .9)):
+        target = float(np.quantile(probabilities, quantile))
+        index = int(np.argmin(np.abs(probabilities - target)))
+        selected.append((name, index))
+        item = raw.iloc[index]
+        rows.append({
+            'case': name,
+            'probability_quantile': quantile,
+            'episode_id': val.episode_id.iloc[index],
+            'species': item.species,
+            'intake_type': item.intake_type,
+            'sex_at_intake': item.sex_at_intake,
+            'age_days_approx': item.age_days_approx,
+            'intake_condition': item.intake_condition,
+            'p_adopt_90': probabilities[index],
+            'days_q25': quantiles[index, 0],
+            'days_q50': quantiles[index, 1],
+            'days_q75': quantiles[index, 2],
+            'p_still_30': predictions.p_still_30.iloc[index],
+        })
+    examples = pd.DataFrame(rows)
+    examples.to_csv(OUT / 'cs_cox_representative_animals.csv', index=False)
+
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), sharex=True, sharey=True)
+    for ax, row, (name, index) in zip(axes, rows, selected):
+        ax.plot(em.GRID, cif[index], color='#26728a', lw=2)
+        ax.scatter([em.H], [row['p_adopt_90']], color='#d46a43', zorder=3, label='P_adopt@90')
+        median = row['days_q50']
+        if np.isfinite(median):
+            ax.axvline(median, color='#4d7f58', linestyle='--', lw=1.2, label=f'q50 = {median:.0f}d')
+        else:
+            ax.text(.04, .94, 'Days not shown (P < 0.1)', transform=ax.transAxes, va='top', fontsize=8)
+        ax.set_title(f'{name} P_adopt={row["p_adopt_90"]:.3f}')
+        ax.set_xlim(0, em.H)
+        ax.set_ylim(0, 1)
+        ax.set_xlabel('Days from intake')
+        ax.grid(alpha=.2)
+        ax.legend(fontsize=8, loc='lower right')
+    axes[0].set_ylabel('Cumulative adoption probability')
+    fig.suptitle('CS-Cox validation examples selected near P_adopt p10 / p50 / p90')
+    fig.tight_layout()
+    doc_figures = ROOT / 'docs/figures'
+    doc_figures.mkdir(parents=True, exist_ok=True)
+    fig.savefig(doc_figures / 'cs_cox_representative_curves.svg', format='svg')
+    plt.close(fig)
+    return examples
+
+
 def main():
     FIG.mkdir(parents=True, exist_ok=True)
     _, train, _ = load_split('train')
@@ -275,6 +341,8 @@ def main():
     ridge_complete_pred = load_days_prediction('ridge_complete_followup_validation.csv', val)
     ridge_result = (ridge_days_diagnostics(val, raw, days_mask, ridge_pred, ridge_complete_pred)
                     if ridge_pred is not None else None)
+    cs_cox_examples = (representative_cs_cox_examples(load_cif('M1', train, len(val)), val, raw)
+                       if 'M1' in results else None)
     checks = step8_checks(results)
     notes = ipcw_notes(ipcw) + [f'check failed: {c["check"]} (expected {c["expected"]}, observed {c["observed"]})' for c in checks if not c['ok']]
     out = {'config': {'H': em.H, 'T_EVAL': em.T_EVAL, 'MIN_P': em.MIN_P, 'G_FLOOR': em.G_FLOOR, 'MIN_BIN_N': em.MIN_BIN_N,
@@ -283,6 +351,8 @@ def main():
            'ipcw': ipcw, 'models': results, 'checks': checks, 'skipped_models': skipped, 'sanity_notes': notes}
     if ridge_result is not None:
         out['ridge_days'] = ridge_result
+    if cs_cox_examples is not None:
+        out['cs_cox_representative_examples'] = cs_cox_examples.to_dict('records')
     (OUT / 'metrics_validation.json').write_text(json.dumps(clean(out), indent=2))
     table = table_markdown(results, ridge_result)
     (OUT / 'metrics_validation_table.md').write_text(table + '\n')

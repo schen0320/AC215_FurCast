@@ -1,12 +1,14 @@
+import os
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import eval_metrics as em
-from src.data_io import FEATURES, SRC, check_feature_names, load_train_validation
+from src.data_io import DEFAULT_SRC, FEATURES, SRC, check_feature_names, load_train_validation, resolve_data_dir
 from src.models.b0_lookup import GroupLookupCIF
 from src.models.base import combine_cause_specific, curves_to_outputs, self_check
 from src.models.ridge_days import RidgeDays
@@ -19,6 +21,17 @@ def frame(groups):
         rows += [(species, intake_type, 10.0, 1)] * n_adopt + [(species, intake_type, 20.0, 2)] * n_other
     raw = pd.DataFrame(rows, columns=['species', 'intake_type', 'time', 'event_type'])
     return raw[['time', 'event_type']], raw[['species', 'intake_type']]
+
+
+class DataDirectoryTests(unittest.TestCase):
+    def test_environment_variable_selects_data_directory(self):
+        with patch.dict(os.environ, {'AUSTIN_DATA_DIR': '/tmp/austin-mounted'}):
+            self.assertEqual(resolve_data_dir(), Path('/tmp/austin-mounted').resolve())
+
+    def test_default_data_directory_preserves_repository_layout(self):
+        with patch.dict(os.environ):
+            os.environ.pop('AUSTIN_DATA_DIR', None)
+            self.assertEqual(resolve_data_dir(), DEFAULT_SRC)
 
 
 class GroupLookup(unittest.TestCase):

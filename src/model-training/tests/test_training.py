@@ -168,6 +168,58 @@ class PreparedTrainingTests(unittest.TestCase):
         self.assertEqual(manifest["error_type"], "ConvergenceWarning")
         self.assertFalse((run_dir / "baseline_model.joblib").exists())
 
+    def train_fixture(self):
+        self.assertEqual(main(self.arguments()), 0)
+        return next(self.output_dir.iterdir())
+
+    def test_heldout_evaluation_uses_saved_model_and_threshold_without_fitting(self):
+        from adoption_training.evaluate_test import evaluate_run
+
+        run_dir = self.train_fixture()
+        before = {p.name: sha256(p) for p in run_dir.iterdir() if p.is_file()}
+        source_before = {name: sha256(self.data_dir / name) for name in REQUIRED_FILES}
+        bundle = joblib.load(run_dir / "baseline_model.joblib")
+        with patch("adoption_training.train.LogisticRegression.fit", side_effect=AssertionError("No test fitting")), \
+             patch("adoption_training.train.DummyClassifier.fit", side_effect=AssertionError("No test fitting")), \
+             patch("adoption_training.metrics.select_threshold", side_effect=AssertionError("No test tuning")), \
+             patch("adoption_training.train.select_threshold", side_effect=AssertionError("No test tuning")):
+            output = evaluate_run(run_dir, self.data_dir, self.manifest)
+        metrics = json.loads((output / "test_metrics.json").read_text())
+        self.assertEqual(metrics["threshold"], bundle["threshold"])
+        exported = pd.read_csv(output / "test_predictions.csv")
+        x = csr_matrix([[-2., 0.], [-1., 1.], [1., 0.], [2., 1.]])
+        np.testing.assert_allclose(exported.p_slow, bundle["model"].predict_proba(x)[:, 1], atol=1e-14)
+        manifest = json.loads((output / "evaluation_manifest.json").read_text())
+        self.assertEqual(manifest["status"], "succeeded")
+        self.assertTrue(manifest["test_evaluated"])
+        self.assertFalse(manifest["model_refitted"])
+        self.assertFalse(manifest["threshold_retuned"])
+        self.assertEqual(before, {p.name: sha256(p) for p in run_dir.iterdir() if p.is_file()})
+        self.assertEqual(source_before, {name: sha256(self.data_dir / name) for name in REQUIRED_FILES})
+        with self.assertRaisesRegex(FileExistsError, "already exists"):
+            evaluate_run(run_dir, self.data_dir, self.manifest)
+
+    def test_heldout_evaluation_rejects_modified_model(self):
+        from adoption_training.evaluate_test import evaluate_run
+
+        run_dir = self.train_fixture()
+        with (run_dir / "baseline_model.joblib").open("ab") as stream:
+            stream.write(b"changed")
+        with self.assertRaisesRegex(ValueError, "model checksum"):
+            evaluate_run(run_dir, self.data_dir, self.manifest)
+        self.assertFalse((run_dir / "test_evaluation").exists())
+
+    def test_heldout_evaluation_rejects_different_snapshot(self):
+        from adoption_training.evaluate_test import evaluate_run
+
+        run_dir = self.train_fixture()
+        with (self.data_dir / "feature_names.json").open("a") as stream:
+            stream.write(" ")
+        self.refresh_manifest()
+        with self.assertRaisesRegex(ValueError, "training snapshot"):
+            evaluate_run(run_dir, self.data_dir, self.manifest)
+        self.assertFalse((run_dir / "test_evaluation").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

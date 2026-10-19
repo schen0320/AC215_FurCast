@@ -1,8 +1,9 @@
 ADOPTION_DATA_DIR ?= $(CURDIR)/Data_ingestion_and_preprocessing/FurCast_Data_Starter/results/petfinder_adoption
 ADOPTION_OUTPUT_DIR ?= $(CURDIR)/outputs/adoption_training
+ADOPTION_RUN_DIR ?=
 export ADOPTION_DATA_DIR ADOPTION_OUTPUT_DIR
 
-.PHONY: adoption-train adoption-train-bind adoption-test adoption-train-local adoption-test-local
+.PHONY: adoption-train adoption-train-bind adoption-test adoption-train-local adoption-test-local adoption-evaluate-test
 
 # Copy prepared inputs to a temporary container; works with external drives too.
 adoption-train:
@@ -23,3 +24,8 @@ adoption-train-local:
 
 adoption-test-local:
 	cd src/model-training && uv run --locked python -m unittest discover -s tests -v
+
+# Score a frozen model on held-out data; adoption-test above runs software tests.
+adoption-evaluate-test:
+	@test -n "$(ADOPTION_RUN_DIR)" || (echo 'Set ADOPTION_RUN_DIR to the saved training run directory.' >&2; exit 2)
+	cd src/model-training && uv run --locked python -m adoption_training.evaluate_test --run-dir "$(abspath $(ADOPTION_RUN_DIR))" --data-dir "$(ADOPTION_DATA_DIR)"

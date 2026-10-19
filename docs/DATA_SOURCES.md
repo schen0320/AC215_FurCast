@@ -5,6 +5,7 @@
 - 流水线（`run_data_pipeline.py` 及之后所有阶段）**不联网**，只读本地文件。
 - 原始数据是 Austin 开放数据平台（Socrata）上的 4 个数据集，导出为 JSON，放在 `RAW_DATA_DIR`（默认 `./raw`）。
 - 获取数据有两种方式：团队数据包，或运行 `fetch_public.py` 下载。**只有 `fetch_public.py` 需要联网。**
+- shelter-facing 业务输出和评估指标是基于这些 Austin 数据及模型曲线派生的，不是新增的外部数据源；产物写入 `RESULTS_DIR/product_v1/`。
 - `raw/` 和 `results/` 都在 `.gitignore` 中，**不进 git、不进镜像**，运行时挂载。
 
 ## 需要的文件
@@ -30,7 +31,29 @@
 export RAW_DATA_DIR=/path/to/FurCast_Data_Starter/raw
 ```
 
-用这份数据跑出的结果可以与 `reference/metrics_validation_baseline_v1.json` 对比（差异 < 1e-9）。
+用这份数据跑出的 at-intake 基线评估结果可以与 `reference/metrics_validation_baseline_v1.json` 对比（差异 < 1e-9）；该 reference 不包含下文的 product_v1 业务输出。
+
+## 派生的业务输出与指标
+
+业务输出沿用同一批 Austin intakes/outcomes，经本地数据处理、模型训练和评估生成；无需新增数据下载或联网。准备好 `AUSTIN_DATA_DIR` 后运行：
+
+```bash
+uv run python scripts/run_product_v1.py
+```
+
+产物写入 `RESULTS_DIR/product_v1/`，包括：
+
+| 产物 | 内容 |
+|---|---|
+| `validation_landmark_outputs.csv` | 验证集逐 episode 的未来 30 天 adoption、other-exit、仍在 shelter 概率，剩余停留时间中位数及分层 |
+| `landmark_metrics.csv`、`validation_landmark_metrics.csv` | 不同 landmark 的预测评估指标 |
+| `tier_calibration.csv` | attention / moderate / soon 分层的校准结果 |
+| `snapshot_tiers.csv` | 每周 shelter snapshot 的分层及回顾性结果 |
+| `window_support.csv`、`early_exit_hazard.csv`、`decisions.json` | 支持度和早期退出检查，以及 dashboard 分层边界的记录 |
+
+这些是从模型曲线与现有 intake/outcome 标签计算出的派生指标，并非 Austin 平台直接提供的业务 KPI。分层和“long stay”等定义是当前业务规则/代理变量；weekly snapshot 是回顾性评估，不代表线上实时表现。指标定义、假设和解释见 [furcast_baseline_report.md](furcast_baseline_report.md)。
+
+下载最新快照会改变派生结果；不能将其视为原有冻结实验，也不能与基线 reference 文件直接比较。要复现实验或比较 product_v1 指标，应使用相同原始数据快照（核对 `manifest.json` 中的 sha256）、配置和代码版本。
 
 ## 方式 B：从网上下载
 

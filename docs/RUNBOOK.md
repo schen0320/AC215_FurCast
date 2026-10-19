@@ -54,10 +54,11 @@ Model training, EDA and evaluation are described in the next section (流水线�
 
 | 阶段 | 命令（`uv run ...`） | 输入 | 输出 | 依赖的前一阶段 | 大致耗时 |
 |---|---|---|---|---|---|
-| 数据处理 | `python run_data_pipeline.py`（内部依次调用 `furcast_data.py austin` 和 `export_competing_arrays.py`） | `RAW_DATA_DIR` | `$RESULTS_DIR/austin_current/`、`austin_current_competing/`（另有 `austin_legacy/`、`austin_legacy_arrays/`、`run_status.json`） | — | 约 1 分钟（含 legacy） |
-| EDA | `python baseline_eda.py` | `austin_current_competing/` | `baseline_v1/eda_*.csv\|json`、`baseline_v1/figures/eda_*.png` | 数据处理 | 约 10 秒 |
-| 训练 | `python scripts/train_baselines.py` | `austin_current_competing/` | `baseline_v1/models/`、`predictions/`、`coef_tables/`、`train_log.json` | 数据处理 | 约 20 秒 |
-| 评估 | `python scripts/run_eval.py` | `baseline_v1/predictions/`、`austin_current_competing/` 的标签 | `baseline_v1/metrics_validation.json`、`metrics_validation_table.md`、`figures/calibration_*`、`figures/cs_cox_representative_curves.svg` | 训练 | 约 2 秒 |
+| 数据处理 | `python run_data_pipeline.py`（内部依次调用 `furcast_data.py austin` 和 `export_competing_arrays.py`） | `raw/` | `results/austin_current/`、`results/austin_current_competing/`（另有 `austin_legacy/`、`austin_legacy_arrays/`、`run_status.json`） | — | 约 1 分钟（含 legacy） |
+| EDA | `python baseline_eda.py` | `results/austin_current_competing/` | `results/product_v1/eda_*.csv\|json`、`results/product_v1/figures/eda_*.png` | 数据处理 | 约 10 秒 |
+| 训练 | `python scripts/train_baselines.py` | `results/austin_current_competing/` | `results/product_v1/models/`、`predictions/`、`coef_tables/`、`train_log.json` | 数据处理 | 约 20 秒 |
+| 评估 | `python scripts/run_eval.py` | `results/product_v1/predictions/`、`results/austin_current_competing/` 的标签 | `results/product_v1/metrics_validation.json`、`metrics_validation_table.md`、`figures/calibration_*`、`figures/cs_cox_representative_curves.svg` | 训练 | 约 2 秒 |
+| 样本预测 | `python scripts/predict_sample.py` | `results/austin_current_competing/`、`results/product_v1/models/M1.joblib` | `results/product_v1/sample_predictions.csv`（默认 5 行） | 训练 | 数秒 |
 | 测试 | `pytest` | 小型合成数据；若 `austin_current_competing/` 存在则额外跑 2 项真实输出检查 | — | —（可选依赖数据处理） | 约 3 秒 |
 
 耗时为 Apple Silicon Mac、全新 clone 实测（依赖已缓存），仅供参考。依赖关系：EDA 和训练都只依赖数据处理，评估依赖训练。
@@ -66,25 +67,26 @@ Model training, EDA and evaluation are described in the next section (流水线�
 
 ```bash
 uv sync
-uv run python run_data_pipeline.py            # RAW_DATA_DIR -> RESULTS_DIR
+uv run python run_data_pipeline.py            # ./raw -> ./results
 uv run python baseline_eda.py
 uv run python scripts/train_baselines.py
 uv run python scripts/run_eval.py
+uv run python scripts/predict_sample.py       # 写 5 行样本输入/输出 CSV
 uv run python scripts/compare_metrics.py       # 与 reference/ 对比，差异 >= 1e-9 则退出码 1
 uv run pytest
 ```
 
-注意：`run_data_pipeline.py` 的输出目录必须不存在或为空（保护已冻结的结果），所以要先跑它；重跑时换一个空的 `RESULTS_DIR`，或用 `--out` 指定新目录后把 `AUSTIN_DATA_DIR` 指向其中的 `austin_current_competing/`。数据处理阶段在缺少 `pyqf-r2dc.json` / `gsvs-ypi7.json` 或任一子进程失败时退出码非 0；图像类组件（Oxford/Stanford/PetFinder/Pawpularity）未提供输入时只在 `run_status.json` 里记为 `missing_input`，不影响退出码。
+注意：`run_data_pipeline.py` 的输出目录必须不存在或为空（保护已冻结的结果），所以要先跑它；重跑时使用新的空目录。`--data-root` 和 `--out` 是该脚本提供的命令行参数；其他阶段默认从项目根目录下的 `results/austin_current_competing/` 读取，因此若输出到了其他目录，需将生成的该子目录放到默认位置再运行后续阶段。数据处理阶段在缺少 `pyqf-r2dc.json` / `gsvs-ypi7.json` 或任一子进程失败时退出码非 0；图像类组件（Oxford/Stanford/PetFinder/Pawpularity）未提供输入时只在 `run_status.json` 里记为 `missing_input`，不影响退出码。
 
-### 环境变量
+### 路径配置
 
-| 名称 | 含义 | 默认值 |
+| 设置 | 含义 | 默认值 |
 |---|---|---|
-| `RAW_DATA_DIR` | 原始 Austin JSON 所在目录 | `./raw` |
-| `RESULTS_DIR` | 所有阶段的输出根目录 | `./results` |
-| `AUSTIN_DATA_DIR` | 重建后的竞争风险数据（EDA/训练/评估读取） | `$RESULTS_DIR/austin_current_competing` |
+| `FURCAST_ROOT` | 项目根目录；代码从这里解析 `raw/`、`results/` 和 `configs/` | 当前仓库根目录 |
+| `run_data_pipeline.py --data-root` | 原始数据目录 | `<FURCAST_ROOT>/raw` |
+| `run_data_pipeline.py --out` | 数据处理输出目录 | `<FURCAST_ROOT>/results` |
 
-`export_competing_arrays.py` 不带参数时读 `$RESULTS_DIR/austin_current`、写 `$RESULTS_DIR/austin_current_competing`。
+`RAW_DATA_DIR`、`RESULTS_DIR` 和 `AUSTIN_DATA_DIR` 不是当前代码读取的环境变量。`export_competing_arrays.py` 不带参数时读 `<FURCAST_ROOT>/results/austin_current`、写 `<FURCAST_ROOT>/results/austin_current_competing`。
 
 ### 数据来源
 
@@ -92,8 +94,8 @@ uv run pytest
 
 ### 如何验证跑对了
 
-1. `$RESULTS_DIR/austin_current_competing/audit.json` 的 `splits.<name>.n`：train 7,398 / validation 5,755 / test 3,440。
-2. `baseline_v1/metrics_validation.json` 中 `models.M1`：`brier["90"]` = 0.212，`bss["90"]` = 0.163，`c_index.all.c_index` = 0.614；训练日志中选中的 alpha 为 0.00159（adopt）和 0.00222（other）。
+1. `results/austin_current_competing/audit.json` 的 `splits.<name>.n`：train 7,398 / validation 5,755 / test 3,440。
+2. `results/product_v1/metrics_validation.json` 中 `models.M1`：`brier["90"]` = 0.212，`bss["90"]` = 0.163，`c_index.all.c_index` = 0.614；训练日志中选中的 alpha 为 0.00159（adopt）和 0.00222（other）。
 3. `uv run python scripts/compare_metrics.py`：把新的 `metrics_validation.json` 与仓库中的 `reference/metrics_validation_baseline_v1.json` 逐项对比，差异必须 < 1e-9。
 4. 随机种子：训练脚本用 42；EDA 里 lifelines 的 ties 抖动种子和数据划分（`furcast_data.py`）为 215，影响划分结果，不要改。
 
@@ -101,10 +103,10 @@ uv run pytest
 
 - 一个镜像即可覆盖全部阶段，各阶段只是命令不同；工作目录设为仓库根目录。
 - 安装依赖用 `uv sync --frozen --no-dev`（跑测试时去掉 `--no-dev`）。**注意**：`default-groups` 包含 `train`，所以该命令仍会安装 scikit-survival / lifelines / matplotlib（训练、EDA、评估需要）；如果以后只做推理镜像，用 `uv sync --frozen --no-default-groups`。
-- 镜像里只放代码；挂载 `RAW_DATA_DIR`（只读）和 `RESULTS_DIR`（可写），不需要设置 `MPLBACKEND`。
+- 镜像里只放代码；将原始数据（若需要完整重建）挂载到项目根目录下的 `raw/`（只读），将训练/评估数据和产物挂载到 `results/`（可写），不需要设置 `MPLBACKEND`。
 - 数据处理阶段不需要网络。
 - compose 中依赖顺序：数据处理 → (EDA 和训练并行) → 评估等待训练完成；以退出码判断成败。
-- `scripts/run_eval.py` 把 `cs_cox_representative_curves.svg` 写到 `RESULTS_DIR/baseline_v1/figures/`；若要更新 `docs/figures/` 里的报告图，需要手动复制。
+- `scripts/run_eval.py` 把 `cs_cox_representative_curves.svg` 写到 `results/product_v1/figures/`；若要更新 `docs/figures/` 里的报告图，需要手动复制。
 - `train_fitted_preprocessor.joblib` 依赖项目内模块 `train_only_preprocessing`；反序列化时仓库根目录必须在 `sys.path` 上（从仓库根目运行即可）。
 
 ## Breed image stages

@@ -270,3 +270,9 @@ downloads/
 *.bin
 *.partial
 *.assembling
+
+# Container experiment artifacts
+artifacts/
+
+# Generated snapshots pinned by team_sources.json
+team_components/

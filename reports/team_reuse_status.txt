@@ -1,0 +1,7 @@
+NAME                                            IMAGE                         COMMAND                  SERVICE                CREATED              STATUS                              PORTS
+furcast-team-reuse-001-adoption-1               furcast-team-adoption:local   "python /integration…"   adoption               About a minute ago   Exited (0) 53 seconds ago
+furcast-team-reuse-001-austin-eda-1             furcast-team-austin:local     "python baseline_eda…"   austin-eda             About a minute ago   Exited (0) 42 seconds ago
+furcast-team-reuse-001-austin-evaluate-1        furcast-team-austin:local     "python scripts/run_…"   austin-evaluate        About a minute ago   Exited (0) 49 seconds ago
+furcast-team-reuse-001-austin-preprocessing-1   furcast-team-austin:local     "python /integration…"   austin-preprocessing   About a minute ago   Exited (0) About a minute ago
+furcast-team-reuse-001-austin-train-1           furcast-team-austin:local     "python /integration…"   austin-train           About a minute ago   Exited (0) 58 seconds ago
+furcast-team-reuse-001-breed-evaluate-1         furcast-team-breed:local      "python -m breed_ide…"   breed-evaluate         About a minute ago   Exited (0) Less than a second ago

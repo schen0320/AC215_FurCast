@@ -1,0 +1,7 @@
+NAME                                          IMAGE                                                                     COMMAND                  SERVICE          CREATED         STATUS                              PORTS
+furcast-real-baselines-002-adoption-1         sha256:31eafcca5c077a687e4285a29418516712e8c190d7e8faeb4e693e350fc1ccd7   "python scripts/task…"   adoption         3 minutes ago   Exited (0) 3 minutes ago
+furcast-real-baselines-002-austin-current-1   sha256:31eafcca5c077a687e4285a29418516712e8c190d7e8faeb4e693e350fc1ccd7   "python scripts/task…"   austin-current   3 minutes ago   Exited (0) 3 minutes ago
+furcast-real-baselines-002-austin-legacy-1    sha256:31eafcca5c077a687e4285a29418516712e8c190d7e8faeb4e693e350fc1ccd7   "python scripts/task…"   austin-legacy    3 minutes ago   Exited (0) 3 minutes ago
+furcast-real-baselines-002-oxford-1           sha256:31eafcca5c077a687e4285a29418516712e8c190d7e8faeb4e693e350fc1ccd7   "python scripts/task…"   oxford           3 minutes ago   Exited (0) 2 minutes ago
+furcast-real-baselines-002-preprocessing-1    sha256:31eafcca5c077a687e4285a29418516712e8c190d7e8faeb4e693e350fc1ccd7   "python scripts/prep…"   preprocessing    3 minutes ago   Exited (0) 3 minutes ago
+furcast-real-baselines-002-stanford-1         sha256:31eafcca5c077a687e4285a29418516712e8c190d7e8faeb4e693e350fc1ccd7   "python scripts/task…"   stanford         3 minutes ago   Exited (0) Less than a second ago

@@ -12,6 +12,7 @@ dependencies = [            # 推理所需，镜像只装这些
   "uvicorn",
   "pydantic",
   "PyYAML==6.0.2",
+  "dvc>=3.67.1",
 ]
 
 [dependency-groups]

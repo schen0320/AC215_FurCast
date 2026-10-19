@@ -1,9 +1,10 @@
 """Step A: EDA for the competing-risks baseline. Train drives all conclusions; validation is only compared.
 
 python baseline_eda.py
-Outputs: results/baseline_v1/eda_*.csv|json and results/baseline_v1/figures/eda_*.png
+Outputs: results/product_v1/eda_*.csv|json and results/product_v1/figures/eda_*.png
 """
 import json
+import argparse
 import warnings
 import joblib
 import matplotlib
@@ -15,12 +16,13 @@ from lifelines import AalenJohansenFitter
 import train_only_preprocessing  # noqa: F401  (needed to unpickle the fitted preprocessor)
 from furcast_data import AAC_FEATURES, TZ
 from src.data_io import FEATURES, SRC, results_dir
+from src.paths import load_config
 
-SEED = 215
+SEED = 42
 H = 90
 GRID = np.arange(0, H + 1)
 EVAL = (30, 60, 90)
-OUT = results_dir() / 'baseline_v1'
+OUT = results_dir() / 'product_v1'
 FIG = OUT / 'figures'
 CATEGORICAL = [c for c in AAC_FEATURES if c not in ('age_days_approx', 'intake_month')]
 COLORS = {'adopt': 'tab:green', 'other': 'tab:red', 'shelter': 'lightgray'}
@@ -247,8 +249,13 @@ def a5(train, val):
     return pd.DataFrame(summary), m
 
 
-def main():
+def main(argv=None):
+    global SEED
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', default=None)
+    config = load_config(parser.parse_args(argv).config)
     FIG.mkdir(parents=True, exist_ok=True)
+    SEED = int(config['seed'])
     np.random.seed(SEED)
     train, val = load('train'), load('validation')
     comp, qs = a1(train, val)

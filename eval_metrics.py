@@ -95,6 +95,26 @@ def brier_cr(time, event, pred_t, t, G, G_minus):
     return float(np.sum(weight * loss) / len(time))
 
 
+def brier_still(time, event, pred_t, t, G, G_minus):
+    """IPCW Brier score for still being in shelter at t; either exit cause is a non-stay."""
+    time, event = _arrays(time, event)
+    pred = np.asarray(pred_t, dtype=float)
+    if pred.shape != time.shape:
+        raise ValueError('pred_t must match time and event')
+    exits = (event != 0) & (time <= t)
+    still = ~exits & (time >= t)
+    censored_before = (event == 0) & (time < t)
+    weight = np.zeros(len(time))
+    loss = np.zeros(len(time))
+    weight[exits] = 1.0 / G_minus(time[exits])
+    weight[still & (time > t)] = 1.0 / G(t)
+    weight[still & (time == t)] = 1.0 / G_minus(t)
+    loss[exits] = pred[exits] ** 2
+    loss[still] = (1.0 - pred[still]) ** 2
+    weight[censored_before] = 0.0
+    return float(np.sum(weight * loss) / len(time))
+
+
 def brier_skill(bs_model, bs_null):
     return 1.0 - bs_model / bs_null
 
@@ -120,10 +140,16 @@ def c_index_adopt(time, event, risk, train_time, train_event, tau=H, mask=None):
     Cause-specific approximation: other exits and censoring are both treated as censored, so
     the censoring distribution estimated by scikit-survival also absorbs competing exits.
     """
+    return c_index_ipcw(time, np.asarray(event) == 1, risk, train_time,
+                        np.asarray(train_event) == 1, tau=tau, mask=mask)
+
+
+def c_index_ipcw(time, event, risk, train_time, train_event, tau=H, mask=None):
+    """Generic IPCW C-index for an event indicator, with censoring estimated from training labels."""
     from sksurv.metrics import concordance_index_ipcw
     from sksurv.util import Surv
-    train_time, train_event = np.asarray(train_time, dtype=float), np.asarray(train_event)
-    time, event, risk = np.asarray(time, dtype=float), np.asarray(event), np.asarray(risk, dtype=float)
+    train_time, train_event = np.asarray(train_time, dtype=float), np.asarray(train_event, dtype=bool)
+    time, event, risk = np.asarray(time, dtype=float), np.asarray(event, dtype=bool), np.asarray(risk, dtype=float)
     if not (time.shape == event.shape == risk.shape):
         raise ValueError('time, event, and risk must have matching shapes')
     if mask is not None:
@@ -133,11 +159,11 @@ def c_index_adopt(time, event, risk, train_time, train_event, tau=H, mask=None):
         time, event, risk = time[mask], event[mask], risk[mask]
     if len(time) == 0:
         raise ValueError('C-index mask selected no validation rows')
-    y_train = Surv.from_arrays(event=train_event == 1, time=train_time)
-    y_test = Surv.from_arrays(event=event == 1, time=time)
+    y_train = Surv.from_arrays(event=train_event, time=train_time)
+    y_test = Surv.from_arrays(event=event, time=time)
     score, concordant, discordant, tied_risk, _ = concordance_index_ipcw(y_train, y_test, risk, tau=tau)
     comparable = concordant + discordant + tied_risk
-    return {'c_index': float(score), 'n_used': int(len(time)), 'n_events': int(((event == 1) & (time <= tau)).sum()),
+    return {'c_index': float(score), 'n_used': int(len(time)), 'n_events': int((event & (time <= tau)).sum()),
             'n_concordant': float(concordant), 'n_discordant': float(discordant), 'n_tied_risk': float(tied_risk),
             'tied_risk_share': float(tied_risk / comparable) if comparable else 0.0}
 

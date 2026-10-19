@@ -1,9 +1,10 @@
-"""Train B0b and M1 on train only; tune M1's alpha on validation; save validation predictions.
+"""Train the unchanged baseline models on train and save validation outputs.
 
-python scripts/train_baselines.py   then   python scripts/run_eval.py
+Run with scripts/run_product_v1.py for the full configured phase-one pipeline.
 The test split is never loaded.
 """
 import json
+import argparse
 import random
 import sys
 import time
@@ -14,15 +15,16 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+import eval_metrics as em  # noqa: E402
 from furcast_data import CURRENT_CUTOFFS  # noqa: E402
 from src.data_io import SRC, load_train_validation, results_dir  # noqa: E402
 from src.models.b0_lookup import GroupLookupCIF  # noqa: E402
 from src.models.base import curves_to_outputs, self_check  # noqa: E402
 from src.models.cox_cr import CauseSpecificCox, ph_check_plots  # noqa: E402
 from src.models.ridge_days import RidgeDays  # noqa: E402
+from src.paths import load_config  # noqa: E402
 
-SEED = 42
-OUT = results_dir() / 'baseline_v1'
+OUT = results_dir() / 'product_v1'
 PRED, MODELS, COEF, FIG = OUT / 'predictions', OUT / 'models', OUT / 'coef_tables', OUT / 'figures'
 
 
@@ -32,15 +34,31 @@ def save_curves(name, ids, cifs):
     curves_to_outputs(ids, cifs[0], cifs[2]).to_csv(PRED / f'{name}_validation.csv', index=False)
 
 
-def main():
-    random.seed(SEED)
-    np.random.seed(SEED)
+def save_product_curves(curve_dir, name, ids, cifs):
+    np.savez_compressed(curve_dir / f'{name}_val.npz', episode_id=np.asarray(ids, dtype=str),
+                        cif_adopt=cifs[0], cif_other=cifs[1], survival=cifs[2], grid=np.arange(91))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', default=None)
+    args = parser.parse_args(argv)
+    config = load_config(args.config)
+    seed = int(config['seed'])
+    random.seed(seed)
+    np.random.seed(seed)
     for d in (PRED, MODELS, COEF, FIG):
         d.mkdir(parents=True, exist_ok=True)
+    product_curve_dir = OUT / 'curves'
+    product_curve_dir.mkdir(parents=True, exist_ok=True)
     (X_tr, y_tr, raw_tr), (X_va, y_va, raw_va) = load_train_validation()
     feature_names = json.loads((SRC / 'feature_names.json').read_text())
     print(f'train n={len(y_tr)}, validation n={len(y_va)}, features={X_tr.shape[1]}')
     log = {}
+
+    population_cifs = em.aalen_johansen_cif(y_tr.time, y_tr.event_type, np.arange(91))
+    population_cifs = tuple(np.tile(curve, (len(y_va), 1)) for curve in population_cifs)
+    save_product_curves(product_curve_dir, 'population_average', y_va.episode_id, population_cifs)
 
     lookups = {'B0b': GroupLookupCIF(['intake_type', 'sex_unknown'], ['intake_type'])}
     for name, model in lookups.items():
@@ -49,6 +67,7 @@ def main():
         cifs, usage = model.predict_curves_with_usage(raw_va)
         self_check(*cifs, tol_sum=1e-9, name=name)
         save_curves(name, y_va.episode_id, cifs)
+        save_product_curves(product_curve_dir, 'lookup', y_va.episode_id, cifs)
         joblib.dump(model, MODELS / f'{name}.joblib')
         sizes = model.group_sizes()
         log[name] = {'seconds': time.time() - t0, 'validation_usage': usage,
@@ -62,6 +81,7 @@ def main():
     cifs = m1.predict_curves(X_va)
     summary = self_check(*cifs, tol_sum=0.02, name='M1')
     save_curves('M1', y_va.episode_id, cifs)
+    save_product_curves(product_curve_dir, 'cs_cox', y_va.episode_id, cifs)
     joblib.dump(m1, MODELS / 'M1.joblib')
     m1.coef_table(feature_names).to_csv(COEF / 'm1_coef.csv', index=False)
     m1.alpha_path_.to_csv(COEF / 'm1_alpha_path.csv', index=False)

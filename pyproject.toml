@@ -11,6 +11,7 @@ dependencies = [            # 推理所需，镜像只装这些
   "fastapi",
   "uvicorn",
   "pydantic",
+  "PyYAML==6.0.2",
 ]
 
 [dependency-groups]

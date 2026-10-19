@@ -1,10 +1,11 @@
 """Validation-only evaluation of baseline models. The test split is never read.
 
 null is computed here from the train AJ CIF. B0b and M1 are read from
-results/baseline_v1/predictions/{name}_cif1.npy ((n_validation, 91), rows in labels_validation.csv order,
+results/product_v1/predictions/{name}_cif1.npy ((n_validation, 91), rows in labels_validation.csv order,
 column t = adoption CIF at day t). Models without a prediction file are skipped and reported.
 """
 import json
+import argparse
 import sys
 import warnings
 from pathlib import Path
@@ -19,8 +20,9 @@ sys.path.insert(0, str(ROOT))
 import eval_metrics as em  # noqa: E402
 from furcast_data import CURRENT_CUTOFFS  # noqa: E402
 from src.data_io import load_split, results_dir  # noqa: E402
+from src.paths import load_config  # noqa: E402
 
-OUT = results_dir() / 'baseline_v1'
+OUT = results_dir() / 'product_v1'
 PRED, FIG = OUT / 'predictions', OUT / 'figures'
 MODELS = ['null', 'B0b', 'M1']
 MIN_GROUP_N = 50
@@ -299,7 +301,10 @@ def representative_cs_cox_examples(cif, val, raw):
     return examples
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', default=None)
+    load_config(parser.parse_args(argv).config)
     FIG.mkdir(parents=True, exist_ok=True)
     _, train, _ = load_split('train')
     _, val, raw = load_split('validation')

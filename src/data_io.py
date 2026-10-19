@@ -1,35 +1,26 @@
 """Loading of the rebuilt competing-risks matrices with leakage guards."""
 import json
-import os
 from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import sparse
-
-ROOT = Path(__file__).resolve().parents[1]
-AUSTIN_DATA_ENV = 'AUSTIN_DATA_DIR'
-RAW_DATA_ENV = 'RAW_DATA_DIR'
-RESULTS_ENV = 'RESULTS_DIR'
-
+from src.paths import CURRENT_ARRAYS_DIR, DATA_DIR, RESULTS_DIR
 
 def raw_data_dir():
-    """Original Austin JSON files; defaults to ./raw."""
-    configured = os.environ.get(RAW_DATA_ENV)
-    return Path(configured).resolve() if configured else ROOT / 'raw'
+    """Original acquired input data, treated as read-only."""
+    return DATA_DIR
 
 
 def results_dir():
-    """Root for every pipeline output; defaults to ./results."""
-    configured = os.environ.get(RESULTS_ENV)
-    return Path(configured).resolve() if configured else ROOT / 'results'
+    """Root for every pipeline output."""
+    return RESULTS_DIR
 
 
-DEFAULT_SRC = results_dir() / 'austin_current_competing'
+DEFAULT_SRC = CURRENT_ARRAYS_DIR
 
 
 def resolve_data_dir():
-    configured = os.environ.get(AUSTIN_DATA_ENV)
-    return Path(configured).resolve() if configured else DEFAULT_SRC
+    return DEFAULT_SRC
 
 
 SRC = resolve_data_dir()
@@ -48,7 +39,7 @@ def check_feature_names(names):
 def load_split(split):
     """Return (X, labels, raw): dense (n, 86) matrix, labels sorted by matrix_row, labels joined with intake features."""
     if not SRC.is_dir():
-        raise FileNotFoundError(f'Austin matrices not found at {SRC}; set {AUSTIN_DATA_ENV} to their directory')
+           raise FileNotFoundError(f'Austin matrices not found at {SRC}; set FURCAST_ROOT to the project root')
     names = json.loads((SRC / 'feature_names.json').read_text())
     check_feature_names(names)
     X = sparse.load_npz(SRC / f'X_{split}.npz').toarray().astype(np.float64)

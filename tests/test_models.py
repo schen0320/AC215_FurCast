@@ -24,14 +24,8 @@ def frame(groups):
 
 
 class DataDirectoryTests(unittest.TestCase):
-    def test_environment_variable_selects_data_directory(self):
-        with patch.dict(os.environ, {'AUSTIN_DATA_DIR': '/tmp/austin-mounted'}):
-            self.assertEqual(resolve_data_dir(), Path('/tmp/austin-mounted').resolve())
-
-    def test_default_data_directory_preserves_repository_layout(self):
-        with patch.dict(os.environ):
-            os.environ.pop('AUSTIN_DATA_DIR', None)
-            self.assertEqual(resolve_data_dir(), DEFAULT_SRC)
+    def test_data_directory_is_resolved_from_project_paths(self):
+        self.assertEqual(resolve_data_dir(), DEFAULT_SRC)
 
 
 class GroupLookup(unittest.TestCase):

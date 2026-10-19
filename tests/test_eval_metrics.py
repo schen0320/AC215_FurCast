@@ -62,6 +62,11 @@ class Brier(unittest.TestCase):
     def test_skill(self):
         self.assertAlmostEqual(em.brier_skill(0.15, 0.2), 0.25)
 
+    def test_still_brier_perfect_predictions(self):
+        time, event = np.array([5, 10, 30, 40, 50]), np.array([1, 2, 0, 0, 0])
+        G, Gm = em.censoring_km(time, event)
+        self.assertAlmostEqual(em.brier_still(time, event, [0, 0, 1, 1, 1], 30, G, Gm), 0.0)
+
 
 class Calibration(unittest.TestCase):
     def test_constant_prediction_and_citl(self):
@@ -154,6 +159,15 @@ class CIndex(unittest.TestCase):
         result = em.c_index_adopt(time, event, np.ones(n), time, event)
         self.assertAlmostEqual(result['c_index'], 0.5)
         self.assertAlmostEqual(result['tied_risk_share'], 1.0)
+
+    def test_generic_ipcw_c_index_supports_any_exit(self):
+        rng = np.random.default_rng(22)
+        n = 250
+        risk = rng.uniform(size=n)
+        time = 60 * (1 - risk) + rng.uniform(0.1, 1, n)
+        event = rng.integers(0, 2, n).astype(bool)
+        result = em.c_index_ipcw(time, event, risk, time, event, tau=30)
+        self.assertGreater(result['c_index'], 0.9)
 
 
 if __name__ == '__main__':

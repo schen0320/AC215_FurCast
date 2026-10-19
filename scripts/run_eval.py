@@ -18,16 +18,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import eval_metrics as em  # noqa: E402
 from furcast_data import CURRENT_CUTOFFS  # noqa: E402
-from src.data_io import load_split  # noqa: E402
+from src.data_io import load_split, results_dir  # noqa: E402
 
-OUT = ROOT / 'results/baseline_v1'
+OUT = results_dir() / 'baseline_v1'
 PRED, FIG = OUT / 'predictions', OUT / 'figures'
 MODELS = ['null', 'B0b', 'M1']
 MIN_GROUP_N = 50
 GROUPINGS = ['intake_type', 'sex_unknown']
 TRAIN_P_ADOPT_90 = 0.525  # overall train CIF_adopt(90) from the EDA
 # Days are scored only on animals admitted early enough to have a full 90 days before the validation cutoff.
-DAYS_ADMITTED_ON_OR_BEFORE = pd.Timestamp(CURRENT_CUTOFFS['validation']).tz_convert('UTC') - pd.Timedelta(days=em.H)
+DAYS_ADMITTED_ON_OR_BEFORE = pd.Timestamp(CURRENT_CUTOFFS['validation']).tz_convert('UTC') - pd.DateOffset(days=int(em.H))
 
 
 def clean(obj):
@@ -293,9 +293,8 @@ def representative_cs_cox_examples(cif, val, raw):
     axes[0].set_ylabel('Cumulative adoption probability')
     fig.suptitle('CS-Cox validation examples selected near P_adopt p10 / p50 / p90')
     fig.tight_layout()
-    doc_figures = ROOT / 'docs/figures'
-    doc_figures.mkdir(parents=True, exist_ok=True)
-    fig.savefig(doc_figures / 'cs_cox_representative_curves.svg', format='svg')
+    FIG.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIG / 'cs_cox_representative_curves.svg', format='svg')
     plt.close(fig)
     return examples
 
@@ -362,7 +361,8 @@ def main():
     for c in checks:
         print(('PASS ' if c['ok'] else 'CHECK'), c['check'], '| expected', c['expected'], '| observed', c['observed'])
     print('skipped (no prediction file):', skipped)
-
+    if skipped:
+        raise SystemExit(f'missing prediction files for {skipped}; run scripts/train_baselines.py first')
 
 if __name__ == '__main__':
     main()

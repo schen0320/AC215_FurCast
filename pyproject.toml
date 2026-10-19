@@ -18,7 +18,8 @@ train = ["scikit-survival", "lifelines==0.30.3", "matplotlib"]
 dev   = ["pytest", "httpx"]
 
 [tool.uv]
-default-groups = ["train", "dev"]   # 本地 uv sync 默认装全部
+default-groups = ["train", "dev"]  
+package = false                     # 暂不建包；src/furcast 就绪后删除此行
 
 [build-system]
 requires = ["hatchling"]

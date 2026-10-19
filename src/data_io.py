@@ -8,12 +8,28 @@ from scipy import sparse
 
 ROOT = Path(__file__).resolve().parents[1]
 AUSTIN_DATA_ENV = 'AUSTIN_DATA_DIR'
-DEFAULT_SRC = ROOT / 'results/austin_current_competing'
+RAW_DATA_ENV = 'RAW_DATA_DIR'
+RESULTS_ENV = 'RESULTS_DIR'
+
+
+def raw_data_dir():
+    """Original Austin JSON files; defaults to ./raw."""
+    configured = os.environ.get(RAW_DATA_ENV)
+    return Path(configured).resolve() if configured else ROOT / 'raw'
+
+
+def results_dir():
+    """Root for every pipeline output; defaults to ./results."""
+    configured = os.environ.get(RESULTS_ENV)
+    return Path(configured).resolve() if configured else ROOT / 'results'
+
+
+DEFAULT_SRC = results_dir() / 'austin_current_competing'
 
 
 def resolve_data_dir():
     configured = os.environ.get(AUSTIN_DATA_ENV)
-    return Path(configured).expanduser().resolve() if configured else DEFAULT_SRC
+    return Path(configured).resolve() if configured else DEFAULT_SRC
 
 
 SRC = resolve_data_dir()

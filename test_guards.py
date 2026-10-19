@@ -1,5 +1,6 @@
 import json,unittest
 from pathlib import Path
+from src.data_io import results_dir
 import numpy as np
 import pandas as pd
 from furcast_data import (build_austin,connected_groups,feature_guard,temporal_split,local_times,age_days,prepare_petfinder,PF_REQUIRED,
@@ -120,7 +121,7 @@ class CompetingRisks(unittest.TestCase):
         bad=self.d.copy();bad.loc[bad.animal_id.eq('T1'),'event_type']=1
         with self.assertRaises(ValueError):verify_competing(bad)
 
-OUT=Path(__file__).resolve().parent/'results/austin_current_competing'
+OUT=results_dir()/'austin_current_competing'
 
 @unittest.skipUnless((OUT/'audit.json').exists(),'run export_competing_arrays.py first')
 class CompetingOutputs(unittest.TestCase):
@@ -197,7 +198,7 @@ class CompetingRisks(unittest.TestCase):
         bad=self.d.copy();bad.loc[bad.animal_id.eq('T1'),'event_type']=1
         with self.assertRaises(ValueError):verify_competing(bad)
 
-OUT=Path(__file__).resolve().parent/'results/austin_current_competing'
+OUT=results_dir()/'austin_current_competing'
 
 @unittest.skipUnless((OUT/'audit.json').exists(),'run export_competing_arrays.py first')
 class CompetingOutputs(unittest.TestCase):

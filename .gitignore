@@ -270,3 +270,7 @@ downloads/
 *.bin
 *.partial
 *.assembling
+
+
+.git/
+*.pyc

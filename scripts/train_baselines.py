@@ -15,14 +15,14 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from furcast_data import CURRENT_CUTOFFS  # noqa: E402
-from src.data_io import SRC, load_train_validation  # noqa: E402
+from src.data_io import SRC, load_train_validation, results_dir  # noqa: E402
 from src.models.b0_lookup import GroupLookupCIF  # noqa: E402
 from src.models.base import curves_to_outputs, self_check  # noqa: E402
 from src.models.cox_cr import CauseSpecificCox, ph_check_plots  # noqa: E402
 from src.models.ridge_days import RidgeDays  # noqa: E402
 
 SEED = 42
-OUT = ROOT / 'results/baseline_v1'
+OUT = results_dir() / 'baseline_v1'
 PRED, MODELS, COEF, FIG = OUT / 'predictions', OUT / 'models', OUT / 'coef_tables', OUT / 'figures'
 
 
@@ -86,7 +86,7 @@ def main():
     print(f'[Ridge] alpha={ridge.alpha_}; n={ridge.n_train_}; validation days={ridge_summary}')
 
     train_admitted_on_or_before = (pd.Timestamp(CURRENT_CUTOFFS['train']).tz_convert('UTC')
-                                   - pd.Timedelta(days=90))
+                                   - pd.DateOffset(days=90))
     prediction_time = pd.to_datetime(y_tr.prediction_time, utc=True)
     complete_mask = ((prediction_time <= train_admitted_on_or_before).to_numpy()
                      & (y_tr.event_type.to_numpy() == 1) & (y_tr.time.to_numpy() <= 90))

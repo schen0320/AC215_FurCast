@@ -1,24 +1,26 @@
 """One entry point; missing inputs remain explicit instead of fake success.
 
+python run_data_pipeline.py            # RAW_DATA_DIR (default ./raw) -> RESULTS_DIR (default ./results)
 python run_data_pipeline.py --out results_rebuild --oxford-images /path/to/oxford_images.tar.gz
 """
 import argparse,json,subprocess,sys
 from pathlib import Path
 from furcast_data import CURRENT_CUTOFFS
+from src.data_io import raw_data_dir,results_dir
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('--out',required=True,help='New output directory; existing paths are not overwritten')
-    p.add_argument('--data-root',type=Path,help='Austin JSONs and Oxford annotations; defaults to ./raw beside this script')
-    p.add_argument('--reference-results',type=Path,help='Prior frozen image manifests; defaults to ./results beside this script')
+    p.add_argument('--out',type=Path,help='Output directory, must be new or empty; defaults to RESULTS_DIR (./results)')
+    p.add_argument('--data-root',type=Path,help='Austin JSONs and Oxford annotations; defaults to RAW_DATA_DIR (./raw)')
+    p.add_argument('--reference-results',type=Path,help='Prior frozen image manifests; defaults to RESULTS_DIR (./results)')
     p.add_argument('--skip-austin',action='store_true',help='Run only the requested image/competition stages')
     p.add_argument('--oxford-images');p.add_argument('--petfinder-csv');p.add_argument('--pawpularity-csv');p.add_argument('--reviewed-edges')
     p.add_argument('--stanford-raw',help='Directory containing the authorized official Stanford archives')
     p.add_argument('--petfinder-raw',help='Full authorized official PetFinder extraction; runs image audit, dedup and conservative preparation')
     p.add_argument('--pawpularity-raw',help='Authorized Pawpularity extraction; requires train.csv and train images, rejects incomplete data')
-    a=p.parse_args();root=Path(__file__).resolve().parent;out=Path(a.out).resolve()
-    data=(a.data_root or root/'raw').resolve()
-    reference=(a.reference_results or root/'results').resolve()
+    a=p.parse_args();root=Path(__file__).resolve().parent;out=(a.out or results_dir()).resolve()
+    data=(a.data_root or raw_data_dir()).resolve()
+    reference=(a.reference_results or results_dir()).resolve()
     if a.pawpularity_raw and a.pawpularity_csv:raise SystemExit('Choose full --pawpularity-raw OR schema-only --pawpularity-csv')
     if a.petfinder_raw and a.petfinder_csv:raise SystemExit('Choose full --petfinder-raw OR provisional --petfinder-csv')
     # Validate requested dependencies before starting any expensive stage.
@@ -43,8 +45,8 @@ def main():
             if any(x.exists() for x in pair):required.extend(pair)
     missing=sorted({str(x) for x in required if not x.exists()})
     if missing:raise SystemExit('Missing requested input/dependency:\n'+'\n'.join(missing))
-    if out.exists():raise SystemExit('Choose a new output directory to preserve frozen results.')
-    out.mkdir(parents=True);status={}
+    if out.exists() and any(out.iterdir()):raise SystemExit(f'{out} is not empty; choose a new output directory to preserve frozen results.')
+    out.mkdir(parents=True,exist_ok=True);status={}
     def run(name,script,args):
         command=[sys.executable,str(root/script)]+[str(x) for x in args]+['--out',str(out/name)]
         status[name]={'execution':'running'}
@@ -69,8 +71,8 @@ def main():
             if era=='legacy':
                 build_args.extend(['--validation-start',v,'--test-start',t])
             run('austin_'+era,'furcast_data.py',build_args)
-            exporter='export_austin_arrays.py' if era=='legacy' else 'export_competing_arrays.py'
-            run('austin_'+era+'_arrays',exporter,['--input',out/('austin_'+era)])
+            exporter,arrays=('export_austin_arrays.py','austin_legacy_arrays') if era=='legacy' else ('export_competing_arrays.py','austin_current_competing')
+            run(arrays,exporter,['--input',out/('austin_'+era)])
         if a.oxford_images:
             run('oxford','audit_oxford_images.py',['--images',Path(a.oxford_images).resolve(),'--annotations',data/'oxford_annotations.tar.gz'])
         else:
@@ -116,5 +118,7 @@ def main():
             'all_components_complete':bool(status) and all(s['execution']=='completed' for s in status.values()),
             'scope':'Preprocessing execution only. Completed execution does not certify causal validity, prospective feature availability or production readiness.'},indent=2))
     print(json.dumps(status,indent=2))
+    absent=[k for k,s in status.items() if k=='austin_current' and s['execution']=='missing_input']
+    if absent:raise SystemExit(f'Current-era Austin JSON (pyqf-r2dc, gsvs-ypi7) not found in {data}; set RAW_DATA_DIR or pass --skip-austin')
 
 if __name__=='__main__':main()

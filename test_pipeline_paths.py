@@ -20,7 +20,8 @@ class PipelinePaths(unittest.TestCase):
     def test_empty_clone_cannot_claim_completed_data(self):
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
             root = Path(directory)
-            invoke(['--data-root', root/'raw', '--reference-results', root/'prior', '--out', root/'out'])
+            with self.assertRaises(SystemExit):
+                invoke(['--data-root', root/'raw', '--reference-results', root/'prior', '--out', root/'out'])
             status = json.loads((root/'out/run_status.json').read_text())
             self.assertEqual(status['completed_stages'], 0)
             self.assertFalse(status['all_components_complete'])
@@ -54,7 +55,7 @@ class PipelinePaths(unittest.TestCase):
             self.assertNotIn('--validation-start', current_build)
             self.assertEqual(current_build[current_build.index('--cutoff')+1], CURRENT_CUTOFFS['test'])
             self.assertEqual(exports['export_competing_arrays.py'][exports['export_competing_arrays.py'].index('--out')+1],
-                             str((root/'out/austin_current_arrays').resolve()))
+                             str((root/'out/austin_current_competing').resolve()))
 
     def test_paw_cannot_skip_missing_cross_source_fingerprints(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -83,7 +84,7 @@ class PipelinePaths(unittest.TestCase):
                         '--petfinder-raw', pf])
             command = next(c.args[0] for c in run.call_args_list if c.args[0][1].endswith('find_petfinder_duplicates.py'))
             self.assertEqual(command[command.index('--breed-manifest')+1],
-                             str(root/'out/stanford_dogs/joint_duplicate_split_guard.csv'))
+                             str((root/'out/stanford_dogs/joint_duplicate_split_guard.csv').resolve()))
 
 
 if __name__ == '__main__':

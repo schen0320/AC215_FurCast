@@ -73,6 +73,11 @@
       "validate_delivery"
     ],
     "runbook": "docs/DVC.md",
-    "real_delivery_roundtrip_passed": true
+    "real_delivery_roundtrip_passed": true,
+    "local_zip_entrypoint": "run_pawpularity_rebuild.py",
+    "local_zip_entrypoint_synthetic_test_passed": true,
+    "colab_notebook": "notebooks/Pawpularity_DVC_Rebuild.ipynb",
+    "colab_runtime_executed": false,
+    "pinned_rebuild_commit": "485f2a56ff006a862e69fce8c93684a5cec0d832"
   }
 }

@@ -1,5 +1,9 @@
 # Local preprocessing runbook
 
+**Existing Pawpularity raw ZIP:** use the [local / Colab instructions](PAWPULARITY_LOCAL_COLAB_ZH.md).
+That frozen DVC release requires Python **3.12.14** and `requirements-dvc.lock.txt`,
+instead of the general environment below.
+
 Run commands from the repository root with Python 3.11+ and `requirements.txt` installed. Use new output paths for each run. Examples use POSIX line continuations; on PowerShell put a command on one line or use PowerShell continuation syntax. Never run Python with `-O`: the inherited image/split scripts contain correctness assertions.
 
 ## Existing data package

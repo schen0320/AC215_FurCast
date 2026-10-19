@@ -1,5 +1,9 @@
 # Pawpularity data versions and reproduction
 
+For an existing raw ZIP, use the [local / Colab two-ZIP entry point](PAWPULARITY_LOCAL_COLAB_ZH.md)
+(added October 19). It pins the code/environment, runs this pipeline and compares every output
+with the October 16 release before exporting a data-free evidence package.
+
 Updated 2026-10-17. This change builds on PR #1 (`27d8e87`), which already
 processed real Pawpularity data on October 16. Do not restart from the older
 main-branch claim that only synthetic data have been processed.

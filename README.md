@@ -20,6 +20,12 @@ Oxford, Stanford, PetFinder Adoption and Austin entries describe earlier snapsho
 
 The real October 16 delivery has been independently revalidated (7,811 photos) and versioned with DVC. Raw-data reconstruction is wired and tested with synthetic inputs; this environment could not retrieve the 1 GB raw ZIP. See [DVC reproduction and exact access findings](docs/DVC.md). No shared or paid cloud remote has been selected.
 
+**Have the original ZIP?** Use the [local / Colab workflow](docs/PAWPULARITY_LOCAL_COLAB_ZH.md)
+added October 19, or [open the Colab notebook](https://colab.research.google.com/github/schen0320/AC215-furcast/blob/data/pawpularity-dvc/notebooks/Pawpularity_DVC_Rebuild.ipynb).
+Supply the raw ZIP and the existing October 16 processed delivery. The entry point rebuilds with
+DVC, compares every generated file and exports a small evidence package. Its synthetic integration
+test passed; a real raw rebuild and a user Colab execution remain pending.
+
 ## Start here
 
 Python 3.11+:

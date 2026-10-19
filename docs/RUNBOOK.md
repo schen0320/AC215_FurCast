@@ -1,6 +1,6 @@
 # Local preprocessing runbook
 
-Run commands from the repository root with Python 3.11+ and `requirements.txt` installed. Use new output paths for each run. Examples use POSIX line continuations; on PowerShell put a command on one line or use PowerShell continuation syntax. Never run Python with `-O`: the inherited image/split scripts contain correctness assertions.
+Run commands from the repository root with Python 3.12.15 and the environment installed by `uv sync` (full local install; the image installs only the base dependencies). Use new output paths for each run. Examples use POSIX line continuations; on PowerShell put a command on one line or use PowerShell continuation syntax. Never run Python with `-O`: the inherited image/split scripts contain correctness assertions.
 
 ## Existing data package
 
@@ -18,9 +18,9 @@ Only load serialized transformers from your trusted, verified team package. `rep
 ## Restore source archives
 
 ```bash
-python restore_petfinder_archive.py --parts-dir /path/to/authorized_parts --out snapshots/petfinder.zip
-python -m zipfile -e snapshots/petfinder.zip snapshots/petfinder_original
-python restore_oxford_images.py --parts /path/to/authorized_parts --out snapshots/oxford_images.tar.gz
+uv run python restore_petfinder_archive.py --parts-dir /path/to/authorized_parts --out snapshots/petfinder.zip
+uv run python -m zipfile -e snapshots/petfinder.zip snapshots/petfinder_original
+uv run python restore_oxford_images.py --parts /path/to/authorized_parts --out snapshots/oxford_images.tar.gz
 ```
 
 PetFinder expects the official extraction layout: `train/train.csv`, `test/test.csv`, `train_images/`, `test_images/`, `breed_labels.csv`, `color_labels.csv`, `state_labels.csv`. Optional metadata/sentiment directories are audited if present. Do not silently substitute another competition or image-expanded dataset.
@@ -28,7 +28,7 @@ PetFinder expects the official extraction layout: `train/train.csv`, `test/test.
 ## Rebuild Austin and Oxford annotation stages
 
 ```bash
-python run_data_pipeline.py \
+uv run python run_data_pipeline.py \
   --data-root /path/to/FurCast_Data_Starter/raw \
   --reference-results /path/to/FurCast_Data_Starter/results \
   --out results_rebuild
@@ -37,21 +37,21 @@ python run_data_pipeline.py \
 The wrapper uses fixed prior-snapshot cutoffs. To specify different observation/split dates, use the explicit Austin entry point, then export train-fitted arrays:
 
 ```bash
-python furcast_data.py austin --era current \
+uv run python furcast_data.py austin --era current \
   --intakes /path/to/pyqf-r2dc.json --outcomes /path/to/gsvs-ypi7.json \
   --cutoff 2026-10-11T19:00:00-05:00 \
   --out results_current
-python export_competing_arrays.py --input results_current --out results_current_arrays
+uv run python export_competing_arrays.py --input results_current --out results_current_arrays
 ```
 
 The current exporter creates the train/validation/test labels with competing-risk events and per-split censoring cutoffs, then fits preprocessing on train only. Do not pass legacy `--validation-start` or `--test-start` dates to the current label-building command. The dates above reproduce the prior run; do not present a refreshed snapshot as the same experiment without comparing source hashes and coverage.
 
-Model training/evaluation loads the prepared competing-risk matrices from `AUSTIN_DATA_DIR`. If unset, it defaults to `results/austin_current_competing/`:
+Model training/evaluation loads the prepared competing-risk matrices from `AUSTIN_DATA_DIR`. If unset, it defaults to `results/baseline_v1/austin_current_competing/`:
 
 ```bash
-export AUSTIN_DATA_DIR="$PWD/results/austin_current_competing"
-python scripts/train_baselines.py
-python scripts/run_eval.py
+export AUSTIN_DATA_DIR="$PWD/results/baseline_v1/austin_current_competing"
+uv run python scripts/train_baselines.py
+uv run python scripts/run_eval.py
 ```
 
 For Docker, mount the prepared directory read-only and point the variable at the container mount, for example `AUSTIN_DATA_DIR=/data/austin_current_competing`. Keep the matrices and fitted preprocessor outside the image; they are data artifacts, not application source.
@@ -59,11 +59,11 @@ For Docker, mount the prepared directory read-only and point the variable at the
 ## Breed image stages
 
 ```bash
-python audit_oxford_images.py --images snapshots/oxford_images.tar.gz \
+uv run python audit_oxford_images.py --images snapshots/oxford_images.tar.gz \
   --annotations /path/to/FurCast_Data_Starter/raw/oxford_annotations.tar.gz \
   --out results_oxford_new
-python fetch_stanford_dogs.py --out snapshots/stanford_new
-python prepare_stanford_dogs.py --raw snapshots/stanford_new \
+uv run python fetch_stanford_dogs.py --out snapshots/stanford_new
+uv run python prepare_stanford_dogs.py --raw snapshots/stanford_new \
   --oxford-manifest results_oxford_new/image_splits.csv \
   --out results_stanford_new --export-zip outputs/Stanford_Dogs_224.zip
 ```
@@ -73,7 +73,7 @@ Create the `outputs/` parent directory before direct image export commands. Stan
 ## PetFinder full pipeline using existing breed fingerprints
 
 ```bash
-python run_data_pipeline.py --skip-austin \
+uv run python run_data_pipeline.py --skip-austin \
   --data-root /path/to/empty_or_source_data_directory \
   --reference-results /path/to/FurCast_Data_Starter/results \
   --petfinder-raw snapshots/petfinder_original \
@@ -104,7 +104,7 @@ Do not append every column from the labels/audit CSVs to X. The ID, split, targe
 After obtaining authorized real data, extract it to a directory containing `train.csv` and `train/{Id}.jpg`. Record archive hash and acquisition time, then:
 
 ```bash
-python run_data_pipeline.py --skip-austin \
+uv run python run_data_pipeline.py --skip-austin \
   --data-root /path/to/empty_or_source_data_directory \
   --reference-results /path/to/FurCast_Data_Starter/results \
   --pawpularity-raw /path/to/pawpularity_original \
@@ -114,7 +114,7 @@ python run_data_pipeline.py --skip-austin \
 Alternatively run only Pawpularity with explicit fingerprint inputs:
 
 ```bash
-python prepare_pawpularity.py --raw /path/to/pawpularity_original \
+uv run python prepare_pawpularity.py --raw /path/to/pawpularity_original \
   --external-manifest /path/to/FurCast_Data_Starter/results/stanford_dogs/joint_duplicate_split_guard.csv \
   --external-manifest /path/to/FurCast_Data_Starter/results/petfinder_images/image_manifest.csv \
   --out results_pawpularity_direct --export-images outputs/Pawpularity_Photos_300.zip
@@ -125,8 +125,9 @@ Expected outputs include separate image inputs, target labels, auxiliary visual 
 ## Checks and run status
 
 ```bash
-python -m unittest discover -v
-python -m compileall -q .
+uv run pytest
+uv run python -m unittest discover -v
+uv run python -m compileall -q .
 ```
 
 The suite covers episode pairing, future outcomes, transfer/adoption distinctions, unresolved episodes, group isolation, feature exclusions, image duplicate radius search, Pawpularity synthetic export/input checks and wrapper path dependencies. It does not certify model performance or eliminate unknown timestamp/identity risks.

@@ -279,6 +279,7 @@ downloads/
 /artifacts/raw/
 /artifacts/processed/
 /artifacts/validation/
+/artifacts/reproduction/
 /artifacts/delivery/
 /artifacts/.delivery-*/
 /artifacts/raw/.pawpularity-*/

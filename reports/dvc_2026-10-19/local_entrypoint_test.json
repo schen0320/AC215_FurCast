@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "data": "synthetic_only",
+  "raw_rows": 25,
+  "retained_rows": 23,
+  "forced_rebuild_identical_lock": true,
+  "no_op_identical_lock": true,
+  "changed_reference_rejected": true,
+  "local_push_empty_cache_pull_validated": true,
+  "two_zip_entrypoint_passed": true,
+  "changed_score_missing_output_bad_zip_rejected": true,
+  "evidence_excludes_data_and_credentials": true,
+  "unit_tests_passed": 27,
+  "python": "3.12.14",
+  "real_raw_rebuild_proven": false,
+  "colab_runtime_executed": false
+}

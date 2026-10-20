@@ -1,5 +1,6 @@
 name: furcast-team
 x-runtime: &runtime
+  user: "${FURCAST_UID:-0}:${FURCAST_GID:-0}"
   init: true
   read_only: true
   tmpfs: [/tmp]

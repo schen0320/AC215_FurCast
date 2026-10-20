@@ -1,5 +1,6 @@
 name: furcast
 x-common: &common
+  user: "${FURCAST_UID:-0}:${FURCAST_GID:-0}"
   image: furcast-baselines:local
   build:
     context: .

@@ -2,6 +2,9 @@
 # Standalone Pawpularity train/verify or single-image inference.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Match bind-mount ownership on native Linux as well as Docker Desktop.
+export FURCAST_UID="${FURCAST_UID:-$(id -u)}"
+export FURCAST_GID="${FURCAST_GID:-$(id -g)}"
 export RUN_ID="${RUN_ID:-pawpularity-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 case "$RUN_ID" in .|..|*/*) echo 'RUN_ID must be one directory name' >&2; exit 2;; esac
 export TEAM_OUTPUT_ROOT="${TEAM_OUTPUT_ROOT:-$PWD/artifacts/$RUN_ID}"

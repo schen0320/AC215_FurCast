@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Match bind-mount ownership on native Linux as well as Docker Desktop.
+export FURCAST_UID="${FURCAST_UID:-$(id -u)}"
+export FURCAST_GID="${FURCAST_GID:-$(id -g)}"
 export DATA_ROOT="${DATA_ROOT:-$PWD/artifacts/team-inputs}"
 export SOURCE_ROOT="${SOURCE_ROOT:-$PWD/artifacts/drive-handoff/starter}"
 export PREPROCESS_OUTPUT_ROOT="${PREPROCESS_OUTPUT_ROOT:-$PWD/artifacts/preprocessing-$(date -u +%Y%m%dT%H%M%SZ)-$$}"

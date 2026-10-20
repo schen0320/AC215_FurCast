@@ -3,6 +3,9 @@
 set -euo pipefail
 export COMPOSE_FILE=compose.reference.yaml
 cd "$(dirname "$0")/.."
+# Match bind-mount ownership on native Linux as well as Docker Desktop.
+export FURCAST_UID="${FURCAST_UID:-$(id -u)}"
+export FURCAST_GID="${FURCAST_GID:-$(id -g)}"
 if [[ -z "${RUN_ID:-}" ]]; then
   export RUN_ID="baseline-$(date -u +%Y%m%dT%H%M%SZ)-$$"
 fi

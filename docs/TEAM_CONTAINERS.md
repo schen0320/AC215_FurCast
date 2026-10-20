@@ -75,3 +75,8 @@ Pawpularity 已完成真实原始数据重建、模型训练与容器复用验�
 
 
 Adoption/Breed preprocessing is now run before model stages by default. See [raw inputs, commands, and validation limits](ADOPTION_BREED_PREPROCESSING.md). Adoption currently validates prepared data; full raw verification requires the official dataset.
+
+
+## Linux 输出目录权限
+
+所有 shell 入口自动传入当前用户的 UID/GID，容器以相同数字身份写入挂载的输出目录。这样在原生 Linux 上也无需放宽目录权限或恢复 root capabilities。直接使用 Compose 时请先执行 `export FURCAST_UID="$(id -u)" FURCAST_GID="$(id -g)"`，并自行创建所需输出目录。

@@ -1,5 +1,8 @@
 # 团队实际 baseline：容器入口
 
+品种识别的独立完整验证入口（测试、全量图片审计、外部集、Oxford test、API）见
+[BREED_CONTAINERS.md](BREED_CONTAINERS.md)。
+
 默认 `bash scripts/run_containers.sh` 使用品种、Adoption、Austin 与 Pawpularity 实际分支。Pawpularity 的独立依赖、数据重建和运行说明见 [PAWPULARITY_CONTAINERS.md](PAWPULARITY_CONTAINERS.md)。不会切换当前分支或自动合并其他人的修改。`team_sources.json` 固定各来源的完整 commit；`scripts/sync_team_sources.py` 从本地 Git 对象导出到被忽略的 team_components/，每个模型在独立镜像中运行，避免模块名和依赖冲突。新 clone 需要先 `git fetch origin`，然后运行入口。
 
 | 来源分支 | 实际任务 | 容器 |

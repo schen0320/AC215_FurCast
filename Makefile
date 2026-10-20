@@ -3,7 +3,19 @@ ADOPTION_OUTPUT_DIR ?= $(CURDIR)/outputs/adoption_training
 ADOPTION_RUN_DIR ?=
 export ADOPTION_DATA_DIR ADOPTION_OUTPUT_DIR
 
-.PHONY: adoption-train adoption-train-bind adoption-test adoption-train-local adoption-test-local adoption-evaluate-test
+.PHONY: adoption-train adoption-train-bind adoption-test adoption-train-local adoption-test-local adoption-evaluate-test breed-run breed-api
+
+# Full breed verification: tests, image audit, external set, Oxford test set.
+# Set OXFORD_IMAGE_ROOT to the extracted dataset root containing images/.
+breed-run:
+	bash scripts/run_breed_containers.sh
+
+breed-api:
+	TEAM_OUTPUT_ROOT="$${TEAM_OUTPUT_ROOT:-$(CURDIR)/artifacts/breed-api}" \
+	TEAM_MODELS_ROOT="$${TEAM_MODELS_ROOT:-$(CURDIR)/artifacts/breed-api}" \
+	DATA_ROOT="$${DATA_ROOT:-$(CURDIR)/artifacts/team-inputs}" \
+	SOURCE_ROOT="$${SOURCE_ROOT:-$(CURDIR)/artifacts/drive-handoff/starter}" \
+	docker compose --profile api up --build breed-api
 
 # Copy prepared inputs to a temporary container; works with external drives too.
 adoption-train:

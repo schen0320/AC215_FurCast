@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-21",
+  "status": "implementation_ready_runtime_pending",
+  "source_commit": "5829faa53ddcd472a16d95919b679c845286438e",
+  "checkpoint_sha256": "bf48b4d645343c2e844a01ea24b1c087b8a2bdc5666a23f2c958b8809f4d2008",
+  "pinned_snapshot_tests": {
+    "passed": 14,
+    "failed": 0
+  },
+  "locked_environments_checked": [
+    "breed_identification",
+    "containers/team/breed-env"
+  ],
+  "compose_yaml_parsed": true,
+  "compose_services": [
+    "breed-tests",
+    "breed-data-audit",
+    "breed-evaluate",
+    "breed-test-evaluate",
+    "breed-api"
+  ],
+  "docker_available_on_validation_host": false,
+  "required_runtime_command": "OXFORD_IMAGE_ROOT=/absolute/path/to/oxford_extracted bash scripts/run_breed_containers.sh"
+}

@@ -38,7 +38,54 @@ services:
     network_mode: none
     volumes:
       - ${TEAM_OUTPUT_ROOT:?Set TEAM_OUTPUT_ROOT}/breed:/outputs
-    command: [python, -m, breed_identification.external_evaluate, --output-dir, /outputs]
+    command: [python, -m, breed_identification.external_evaluate, --output-dir, /outputs/external-commons]
+
+  breed-tests:
+    <<: *breed
+    profiles: [breed-validation]
+    network_mode: none
+    command: [python, -m, unittest, discover, -s, breed_identification/tests, -v]
+
+  breed-data-audit:
+    <<: *breed
+    profiles: [breed-validation]
+    network_mode: none
+    volumes:
+      - type: bind
+        source: ${OXFORD_IMAGE_ROOT:-./artifacts/team-inputs/oxford}
+        target: /data/oxford
+        read_only: true
+        bind:
+          create_host_path: false
+      - ${TEAM_OUTPUT_ROOT:?Set TEAM_OUTPUT_ROOT}/breed:/outputs
+    command: [python, -m, breed_identification.audit_data, --manifest, /app/breed_identification/data/oxford/image_splits.csv, --image-root, /data/oxford, --output, /outputs/data-audit.json]
+
+  breed-test-evaluate:
+    <<: *breed
+    profiles: [breed-validation]
+    network_mode: none
+    volumes:
+      - type: bind
+        source: ${OXFORD_IMAGE_ROOT:-./artifacts/team-inputs/oxford}
+        target: /data/oxford
+        read_only: true
+        bind:
+          create_host_path: false
+      - ${TEAM_OUTPUT_ROOT:?Set TEAM_OUTPUT_ROOT}/breed:/outputs
+    command:
+      - sh
+      - -c
+      - >-
+        python -m breed_identification.evaluate
+        --manifest /app/breed_identification/data/oxford/image_splits.csv
+        --image-root /data/oxford
+        --checkpoint /app/breed_identification/artifacts/oxford_b3_v1/best_model.pth
+        --output-dir /outputs/oxford-test --batch-size 8 &&
+        python -m breed_identification.error_analysis
+        --manifest /app/breed_identification/data/oxford/image_splits.csv
+        --image-root /data/oxford
+        --checkpoint /app/breed_identification/artifacts/oxford_b3_v1/best_model.pth
+        --output-dir /outputs/oxford-test
 
   breed-api:
     <<: *breed

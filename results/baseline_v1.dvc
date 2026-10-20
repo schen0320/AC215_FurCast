@@ -4,3 +4,4 @@ outs:
   nfiles: 58
   hash: md5
   path: baseline_v1
+  remote: austin_los

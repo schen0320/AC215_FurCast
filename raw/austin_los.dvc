@@ -4,3 +4,4 @@ outs:
   nfiles: 4
   hash: md5
   path: austin_los
+  remote: austin_los

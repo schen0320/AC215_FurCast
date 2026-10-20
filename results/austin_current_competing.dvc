@@ -4,3 +4,4 @@ outs:
   nfiles: 11
   hash: md5
   path: austin_current_competing
+  remote: austin_los

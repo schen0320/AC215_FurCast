@@ -1,5 +1,9 @@
 # Local preprocessing runbook
 
+**Existing Pawpularity raw ZIP:** use the [local / Colab instructions](PAWPULARITY_LOCAL_COLAB_ZH.md).
+That frozen DVC release requires Python **3.12.14** and `requirements-dvc.lock.txt`,
+instead of the general environment below.
+
 Run commands from the repository root with Python 3.11+ and `requirements.txt` installed. Use new output paths for each run. Examples use POSIX line continuations; on PowerShell put a command on one line or use PowerShell continuation syntax. Never run Python with `-O`: the inherited image/split scripts contain correctness assertions.
 
 ## Existing data package
@@ -40,12 +44,11 @@ The wrapper uses fixed prior-snapshot cutoffs. To specify different observation/
 python furcast_data.py austin --era current \
   --intakes /path/to/pyqf-r2dc.json --outcomes /path/to/gsvs-ypi7.json \
   --cutoff 2026-10-11T19:00:00-05:00 \
-  --validation-start 2026-01-01T00:00:00-06:00 \
-  --test-start 2026-07-01T00:00:00-05:00 --out results_current
-python export_austin_arrays.py --input results_current --out results_current_arrays
+  --out results_current
+python export_competing_arrays.py --input results_current --out results_current_arrays
 ```
 
-The dates above reproduce the prior run; do not present a refreshed snapshot as the same experiment without comparing source hashes and coverage.
+The current exporter creates the train/validation/test labels with competing-risk events and per-split censoring cutoffs, then fits preprocessing on train only. Do not pass legacy `--validation-start` or `--test-start` dates to the current label-building command. The dates above reproduce the prior run; do not present a refreshed snapshot as the same experiment without comparing source hashes and coverage.
 
 ## Breed image stages
 
@@ -90,7 +93,7 @@ y = labels['AdoptionSpeed'].astype(int)
 
 Do not append every column from the labels/audit CSVs to X. The ID, split, target, duplicate group and outcome-review fields are not ordinary model features.
 
-## Pawpularity — pending real input
+## Pawpularity — real preprocessing completed 2026-10-16
 
 After obtaining authorized real data, extract it to a directory containing `train.csv` and `train/{Id}.jpg`. Record archive hash and acquisition time, then:
 
@@ -111,7 +114,13 @@ python prepare_pawpularity.py --raw /path/to/pawpularity_original \
   --out results_pawpularity_direct --export-images outputs/Pawpularity_Photos_300.zip
 ```
 
-Expected outputs include separate image inputs, target labels, auxiliary visual labels, duplicate candidates, review tables, audit and prepared photos. Missing inputs must not be replaced with test fixtures. Official synthetic example test data are excluded from modeling. The real command above has **not** been executed successfully in this handoff.
+Expected outputs include separate image inputs, target labels, auxiliary visual labels, duplicate candidates, review tables, audit and prepared photos. Missing inputs must not be replaced with test fixtures. Official synthetic example test data are excluded from modeling. The direct command was executed on real files on 2026-10-16, using 4 workers and 300-pixel images. It produced 7,811 eligible images; see `reports/pawpularity_2026-10-16/audit.json`. Validate saved outputs with:
+
+```bash
+python validate_pawpularity_outputs.py --out results_pawpularity_direct --photos outputs/Pawpularity_Photos_300.zip
+```
+
+Use `requirements-pawpularity.lock.txt` for the exact preprocessing package versions of that run.
 
 ## Checks and run status
 
@@ -123,3 +132,7 @@ python -m compileall -q .
 The suite covers episode pairing, future outcomes, transfer/adoption distinctions, unresolved episodes, group isolation, feature exclusions, image duplicate radius search, Pawpularity synthetic export/input checks and wrapper path dependencies. It does not certify model performance or eliminate unknown timestamp/identity risks.
 
 The wrapper writes `run_status.json` after execution begins, including partial/failed stages. Input preflight failures exit before creating an output directory. With no data, it can produce a status report with zero completed stages; this is not a successful dataset build. Never infer acquisition from a zero exit code alone. Keep failed outputs for diagnosis and choose a new directory for retries.
+
+## DVC-managed Pawpularity reproduction
+
+Use [docs/DVC.md](DVC.md) for the pinned environment, verified delivery import, raw-data preflight, DVC pipeline and local remote roundtrip. `dvc repro validate_delivery` revalidates existing real outputs; `dvc repro validate_pawpularity` requires the original ZIP and rebuilds from raw data. These are separate evidence claims.

@@ -4,6 +4,7 @@ python run_data_pipeline.py --out results_rebuild --oxford-images /path/to/oxfor
 """
 import argparse,json,subprocess,sys
 from pathlib import Path
+from furcast_data import CURRENT_CUTOFFS
 
 def main():
     p=argparse.ArgumentParser()
@@ -56,16 +57,20 @@ def main():
     try:
         for era,intakes,outcomes,cutoff,v,t in [
             ('legacy','wter-evkm','9t4d-g238','2025-05-05T00:00:00-05:00','2023-01-01T00:00:00-06:00','2024-01-01T00:00:00-06:00'),
-            ('current','pyqf-r2dc','gsvs-ypi7','2026-10-11T19:00:00-05:00','2026-01-01T00:00:00-06:00','2026-07-01T00:00:00-05:00')]:
+            ('current','pyqf-r2dc','gsvs-ypi7',CURRENT_CUTOFFS['test'],None,None)]:
             if a.skip_austin:
                 status['austin_'+era]={'execution':'not_requested'}
                 continue
             if not (data/f'{intakes}.json').is_file():
                 status['austin_'+era]={'execution':'missing_input','required':str(data)}
                 continue
-            run('austin_'+era,'furcast_data.py',['austin','--era',era,'--intakes',data/f'{intakes}.json',
-                '--outcomes',data/f'{outcomes}.json','--cutoff',cutoff,'--validation-start',v,'--test-start',t])
-            run('austin_'+era+'_arrays','export_austin_arrays.py',['--input',out/('austin_'+era)])
+            build_args=['austin','--era',era,'--intakes',data/f'{intakes}.json',
+                        '--outcomes',data/f'{outcomes}.json','--cutoff',cutoff]
+            if era=='legacy':
+                build_args.extend(['--validation-start',v,'--test-start',t])
+            run('austin_'+era,'furcast_data.py',build_args)
+            exporter='export_austin_arrays.py' if era=='legacy' else 'export_competing_arrays.py'
+            run('austin_'+era+'_arrays',exporter,['--input',out/('austin_'+era)])
         if a.oxford_images:
             run('oxford','audit_oxford_images.py',['--images',Path(a.oxford_images).resolve(),'--annotations',data/'oxford_annotations.tar.gz'])
         else:

@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!adoption_training/
+!adoption_training/**
+!tests/
+!tests/**
+**/__pycache__/
+**/*.pyc

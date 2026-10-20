@@ -270,3 +270,15 @@ downloads/
 *.bin
 *.partial
 *.assembling
+
+# Runtime artifacts stay local; DVC pointer files remain visible.
+/artifacts/*
+!/artifacts/*.dvc
+!/artifacts/.gitignore
+!/artifacts/inputs/
+/artifacts/inputs/*
+!/artifacts/inputs/*.dvc
+!/artifacts/inputs/.gitignore
+/team_components/
+.venv-*
+

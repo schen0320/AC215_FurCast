@@ -1,0 +1,100 @@
+test_average_precision_and_brier_definitions (test_training.MetricsTests.test_average_precision_and_brier_definitions) ... ok
+test_invalid_probability_is_rejected (test_training.MetricsTests.test_invalid_probability_is_rejected) ... ok
+test_ranking_uses_total_positives_for_recall_and_rounds_up (test_training.MetricsTests.test_ranking_uses_total_positives_for_recall_and_rounds_up) ... ok
+test_threshold_maximizes_actual_f1 (test_training.MetricsTests.test_threshold_maximizes_actual_f1) ... ok
+test_tied_scores_are_reproducible (test_training.MetricsTests.test_tied_scores_are_reproducible) ... ok
+test_checksums_reject_modified_input (test_training.PreparedTrainingTests.test_checksums_reject_modified_input) ... ok
+test_complete_run_exports_reloadable_model_and_preserves_inputs (test_training.PreparedTrainingTests.test_complete_run_exports_reloadable_model_and_preserves_inputs) ... 2026-10-19 20:05:15,003 INFO Validating prepared inputs: /tmp/tmpp5_8g364/prepared
+2026-10-19 20:05:15,017 INFO Inputs valid: train=(4, 2), validation=(4, 2); test targets remain unused
+2026-10-19 20:05:15,017 INFO Training dummy_prior on 4 rows
+2026-10-19 20:05:15,021 INFO dummy_prior: AP=0.5000, P@20%=0.0000, R@20%=0.0000
+2026-10-19 20:05:15,021 INFO Training logistic_C0.1 on 4 rows
+2026-10-19 20:05:15,029 INFO logistic_C0.1: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:15,029 INFO Training logistic_C1 on 4 rows
+2026-10-19 20:05:15,037 INFO logistic_C1: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:15,037 INFO Training logistic_C10 on 4 rows
+2026-10-19 20:05:15,041 INFO logistic_C10: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:15,287 INFO Selected logistic_C0.1; F1 threshold=0.560630 flags 50.0% of validation profiles
+2026-10-19 20:05:15,287 INFO Top 20%: 1 reviewed, 1 slow cases found out of 2
+2026-10-19 20:05:15,287 INFO SUCCESS: /tmp/tmpp5_8g364/outputs/petfinder_20261019T200514988597Z
+ok
+test_derived_target_mismatch_is_rejected (test_training.PreparedTrainingTests.test_derived_target_mismatch_is_rejected) ... ok
+test_group_overlap_is_rejected (test_training.PreparedTrainingTests.test_group_overlap_is_rejected) ... ok
+test_heldout_evaluation_rejects_different_snapshot (test_training.PreparedTrainingTests.test_heldout_evaluation_rejects_different_snapshot) ... 2026-10-19 20:05:15,354 INFO Validating prepared inputs: /tmp/tmpl0j2mvts/prepared
+2026-10-19 20:05:15,360 INFO Inputs valid: train=(4, 2), validation=(4, 2); test targets remain unused
+2026-10-19 20:05:15,360 INFO Training dummy_prior on 4 rows
+2026-10-19 20:05:15,364 INFO dummy_prior: AP=0.5000, P@20%=0.0000, R@20%=0.0000
+2026-10-19 20:05:15,364 INFO Training logistic_C0.1 on 4 rows
+2026-10-19 20:05:15,368 INFO logistic_C0.1: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:15,368 INFO Training logistic_C1 on 4 rows
+2026-10-19 20:05:15,372 INFO logistic_C1: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:15,372 INFO Training logistic_C10 on 4 rows
+2026-10-19 20:05:15,376 INFO logistic_C10: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:15,550 INFO Selected logistic_C0.1; F1 threshold=0.560630 flags 50.0% of validation profiles
+2026-10-19 20:05:15,550 INFO Top 20%: 1 reviewed, 1 slow cases found out of 2
+2026-10-19 20:05:15,550 INFO SUCCESS: /tmp/tmpl0j2mvts/outputs/petfinder_20261019T200515344676Z
+ok
+test_heldout_evaluation_rejects_modified_model (test_training.PreparedTrainingTests.test_heldout_evaluation_rejects_modified_model) ... 2026-10-19 20:05:15,571 INFO Validating prepared inputs: /tmp/tmp6njrfcnm/prepared
+2026-10-19 20:05:15,577 INFO Inputs valid: train=(4, 2), validation=(4, 2); test targets remain unused
+2026-10-19 20:05:15,577 INFO Training dummy_prior on 4 rows
+2026-10-19 20:05:15,581 INFO dummy_prior: AP=0.5000, P@20%=0.0000, R@20%=0.0000
+2026-10-19 20:05:15,581 INFO Training logistic_C0.1 on 4 rows
+2026-10-19 20:05:15,586 INFO logistic_C0.1: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:15,587 INFO Training logistic_C1 on 4 rows
+2026-10-19 20:05:15,593 INFO logistic_C1: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:15,593 INFO Training logistic_C10 on 4 rows
+2026-10-19 20:05:15,598 INFO logistic_C10: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:15,803 INFO Selected logistic_C0.1; F1 threshold=0.560630 flags 50.0% of validation profiles
+2026-10-19 20:05:15,803 INFO Top 20%: 1 reviewed, 1 slow cases found out of 2
+2026-10-19 20:05:15,803 INFO SUCCESS: /tmp/tmp6njrfcnm/outputs/petfinder_20261019T200515561421Z
+ok
+test_heldout_evaluation_uses_saved_model_and_threshold_without_fitting (test_training.PreparedTrainingTests.test_heldout_evaluation_uses_saved_model_and_threshold_without_fitting) ... 2026-10-19 20:05:15,818 INFO Validating prepared inputs: /tmp/tmpknz_n5ss/prepared
+2026-10-19 20:05:15,827 INFO Inputs valid: train=(4, 2), validation=(4, 2); test targets remain unused
+2026-10-19 20:05:15,827 INFO Training dummy_prior on 4 rows
+2026-10-19 20:05:15,833 INFO dummy_prior: AP=0.5000, P@20%=0.0000, R@20%=0.0000
+2026-10-19 20:05:15,833 INFO Training logistic_C0.1 on 4 rows
+2026-10-19 20:05:15,838 INFO logistic_C0.1: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:15,838 INFO Training logistic_C1 on 4 rows
+2026-10-19 20:05:15,842 INFO logistic_C1: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:15,843 INFO Training logistic_C10 on 4 rows
+2026-10-19 20:05:15,852 INFO logistic_C10: AP=1.0000, P@20%=1.0000, R@20%=0.5000
+2026-10-19 20:05:16,143 INFO Selected logistic_C0.1; F1 threshold=0.560630 flags 50.0% of validation profiles
+2026-10-19 20:05:16,143 INFO Top 20%: 1 reviewed, 1 slow cases found out of 2
+2026-10-19 20:05:16,143 INFO SUCCESS: /tmp/tmpknz_n5ss/outputs/petfinder_20261019T200515809194Z
+ok
+test_invalid_adoption_speed_is_rejected (test_training.PreparedTrainingTests.test_invalid_adoption_speed_is_rejected) ... ok
+test_matrix_row_misalignment_is_rejected (test_training.PreparedTrainingTests.test_matrix_row_misalignment_is_rejected) ... ok
+test_nonconvergence_fails_with_recorded_status (test_training.PreparedTrainingTests.test_nonconvergence_fails_with_recorded_status) ... 2026-10-19 20:05:16,206 INFO Validating prepared inputs: /tmp/tmpee_u5c_m/prepared
+2026-10-19 20:05:16,212 INFO Inputs valid: train=(4, 2), validation=(4, 2); test targets remain unused
+2026-10-19 20:05:16,212 INFO Training dummy_prior on 4 rows
+2026-10-19 20:05:16,215 INFO dummy_prior: AP=0.5000, P@20%=0.0000, R@20%=0.0000
+2026-10-19 20:05:16,215 INFO Training logistic_C0.1 on 4 rows
+2026-10-19 20:05:16,215 ERROR Training failed; inspect /tmp/tmpee_u5c_m/outputs/petfinder_20261019T200516197915Z/training.log
+Traceback (most recent call last):
+  File "/app/adoption_training/train.py", line 150, in main
+    execute(args, run_dir, manifest)
+  File "/app/adoption_training/train.py", line 74, in execute
+    models, probabilities, experiments, best_name = train_candidates(data, args.c_values, args.seed)
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/adoption_training/train.py", line 44, in train_candidates
+    model.fit(data.x_train, data.y_train)
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/unittest/mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tests/test_training.py", line 161, in nonconverged
+    warnings.warn("Synthetic convergence failure", ConvergenceWarning)
+sklearn.exceptions.ConvergenceWarning: Synthetic convergence failure
+ok
+test_nonfinite_features_are_rejected (test_training.PreparedTrainingTests.test_nonfinite_features_are_rejected) ... ok
+test_test_targets_and_test_matrix_are_not_used (test_training.PreparedTrainingTests.test_test_targets_and_test_matrix_are_not_used) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 1.271s
+
+OK

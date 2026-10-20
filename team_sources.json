@@ -1,0 +1,33 @@
+{
+  "breed": {
+    "ref": "origin/breed-identification",
+    "commit": "7d3c40c9f50016e2033ec4ade9ff900189881cc4",
+    "paths": [
+      "breed_identification"
+    ]
+  },
+  "adoption": {
+    "ref": "origin/adoption_prediction",
+    "commit": "b9963610dcb34ed41d45a62e66f0200b2df73233",
+    "paths": [
+      "src/model-training"
+    ]
+  },
+  "austin": {
+    "ref": "origin/aurfu-LOS-predict",
+    "commit": "564d28abef314688b8de6f3b9030688dd0f2d0c4",
+    "paths": []
+  },
+  "pawpularity": {
+    "ref": "origin/model/pawpularity-photo-baseline",
+    "commit": "5a3ad081d358715ddd3995c98b42d9aaeaf1f453",
+    "paths": [
+      "photo_assessment"
+    ]
+  },
+  "pawpularity-data": {
+    "ref": "origin/data/pawpularity-preprocessing",
+    "commit": "27d8e87a148993b35dd4ae9d4ed0b8af92918192",
+    "paths": []
+  }
+}

@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from furcast_data import CURRENT_CUTOFFS
 from run_data_pipeline import main
 
 
@@ -31,6 +32,29 @@ class PipelinePaths(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 invoke(['--data-root', root, '--out', root/'out'])
             self.assertFalse((root/'out').exists())
+
+    def test_current_uses_competing_export_legacy_keeps_binary_export(self):
+        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
+            root = Path(directory); data = root/'raw'; data.mkdir()
+            for name in ('wter-evkm.json', '9t4d-g238.json', 'pyqf-r2dc.json', 'gsvs-ypi7.json'):
+                (data/name).write_text('[]')
+            with patch('run_data_pipeline.subprocess.run') as run:
+                invoke(['--data-root', data, '--out', root/'out'])
+
+            commands = [call.args[0] for call in run.call_args_list]
+            exports = {Path(command[1]).name: command for command in commands
+                       if Path(command[1]).name in {'export_austin_arrays.py', 'export_competing_arrays.py'}}
+            self.assertIn('export_austin_arrays.py', exports)
+            self.assertIn('export_competing_arrays.py', exports)
+            legacy_build = next(command for command in commands if Path(command[1]).name == 'furcast_data.py'
+                                and 'legacy' in command)
+            current_build = next(command for command in commands if Path(command[1]).name == 'furcast_data.py'
+                                 and 'current' in command)
+            self.assertIn('--validation-start', legacy_build)
+            self.assertNotIn('--validation-start', current_build)
+            self.assertEqual(current_build[current_build.index('--cutoff')+1], CURRENT_CUTOFFS['test'])
+            self.assertEqual(exports['export_competing_arrays.py'][exports['export_competing_arrays.py'].index('--out')+1],
+                             str((root/'out/austin_current_arrays').resolve()))
 
     def test_paw_cannot_skip_missing_cross_source_fingerprints(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -59,7 +83,7 @@ class PipelinePaths(unittest.TestCase):
                         '--petfinder-raw', pf])
             command = next(c.args[0] for c in run.call_args_list if c.args[0][1].endswith('find_petfinder_duplicates.py'))
             self.assertEqual(command[command.index('--breed-manifest')+1],
-                             str(root/'out/stanford_dogs/joint_duplicate_split_guard.csv'))
+                             str((root/'out/stanford_dogs/joint_duplicate_split_guard.csv').resolve()))
 
 
 if __name__ == '__main__':

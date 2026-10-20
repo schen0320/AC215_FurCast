@@ -12,7 +12,7 @@ import torch
 from PIL import Image, ImageOps
 
 from breed_identification.dataset import build_transform, load_manifest
-from breed_identification.predict import BreedPredictor, predict_top_k
+from breed_identification.predict import BreedPredictor, assess_uncertainty, predict_top_k
 from breed_identification.evaluate import verify_manifest_identity
 
 
@@ -93,6 +93,29 @@ class BreedCoreTests(unittest.TestCase):
         actual = predictor.model.call_args.args[0]
         expected = predictor.transform(ImageOps.exif_transpose(image).convert("RGB")).unsqueeze(0)
         self.assertTrue(torch.equal(actual, expected))
+
+    def test_uncertainty_policy_flags_low_or_ambiguous_predictions(self) -> None:
+        low = assess_uncertainty(0.60, 0.10)
+        self.assertTrue(low["is_uncertain"])
+        self.assertEqual(low["reason_codes"], ["low_top1_confidence"])
+        close = assess_uncertainty(0.80, 0.65)
+        self.assertTrue(close["is_uncertain"])
+        self.assertEqual(close["reason_codes"], ["small_top2_margin"])
+        confident = assess_uncertainty(0.80, 0.20)
+        self.assertFalse(confident["is_uncertain"])
+        self.assertFalse(confident["requires_human_review"])
+
+    def test_real_prediction_contract_includes_uncertainty_assessment(self) -> None:
+        predictor = BreedPredictor.__new__(BreedPredictor)
+        predictor.device = torch.device("cpu")
+        predictor.class_names = ["a", "b", "c"]
+        predictor.model_name = predictor.model_version = predictor.dataset_version = "test"
+        predictor.model_sha256 = "test-hash"
+        predictor.transform = build_transform("test", 224)
+        predictor.model = Mock(return_value=torch.tensor([[0.0, 0.0, 0.0]]))
+        result = predictor.predict_image(Image.new("RGB", (20, 20)), top_k=3)
+        self.assertEqual(result["assessment"]["status"], "uncertain")
+        self.assertEqual(result["assessment"]["display_label"], "Possibly mixed breed / uncertain")
 
 
 if __name__ == "__main__":

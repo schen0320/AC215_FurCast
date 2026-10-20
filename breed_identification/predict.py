@@ -18,6 +18,50 @@ else:
     from model import build_model
 
 
+UNCERTAINTY_POLICY_VERSION = "breed-uncertainty-v1"
+MIN_TOP1_PROBABILITY = 0.65
+MIN_TOP1_MARGIN = 0.20
+UNCERTAIN_DISPLAY_LABEL = "Possibly mixed breed / uncertain"
+
+
+def assess_uncertainty(
+    top1_probability: float,
+    top2_probability: float,
+    *,
+    min_top1_probability: float = MIN_TOP1_PROBABILITY,
+    min_top1_margin: float = MIN_TOP1_MARGIN,
+) -> dict:
+    """Apply a transparent review rule to closed-set classifier scores.
+
+    This rule does not diagnose mixed ancestry. It only identifies predictions
+    that should be reviewed because the leading score is low or the two best
+    candidates are close together.
+    """
+    if not 0.0 <= top2_probability <= top1_probability <= 1.0:
+        raise ValueError("Expected 0 <= top2_probability <= top1_probability <= 1")
+    margin = top1_probability - top2_probability
+    reason_codes = []
+    if top1_probability < min_top1_probability:
+        reason_codes.append("low_top1_confidence")
+    if margin < min_top1_margin:
+        reason_codes.append("small_top2_margin")
+    is_uncertain = bool(reason_codes)
+    return {
+        "status": "uncertain" if is_uncertain else "candidate",
+        "is_uncertain": is_uncertain,
+        "requires_human_review": is_uncertain,
+        "display_label": UNCERTAIN_DISPLAY_LABEL if is_uncertain else None,
+        "reason_codes": reason_codes,
+        "top1_probability": top1_probability,
+        "top1_margin": margin,
+        "policy": {
+            "version": UNCERTAINTY_POLICY_VERSION,
+            "min_top1_probability": min_top1_probability,
+            "min_top1_margin": min_top1_margin,
+        },
+    }
+
+
 class BreedPredictor:
     """Load one trusted checkpoint once, then reuse it for many images."""
 
@@ -48,11 +92,13 @@ class BreedPredictor:
         with torch.inference_mode():
             probabilities = self.model(tensor).softmax(dim=1)[0]
         values, indices = probabilities.topk(top_k)
+        top_two_values = probabilities.topk(2).values.tolist()
         return {
             "model_name": self.model_name,
             "model_version": self.model_version,
             "model_sha256": self.model_sha256,
             "dataset_version": self.dataset_version,
+            "assessment": assess_uncertainty(top_two_values[0], top_two_values[1]),
             "predictions": [
                 {"breed": self.class_names[index], "probability": value}
                 for value, index in zip(values.tolist(), indices.tolist())
@@ -90,6 +136,9 @@ def main() -> None:
         return
 
     print(f"Image: {result['image']}")
+    assessment = result["assessment"]
+    if assessment["is_uncertain"]:
+        print(f"Assessment: {assessment['display_label']} (staff review recommended)")
     print(f"Top {len(result['predictions'])} predictions:")
     for rank, prediction in enumerate(result["predictions"], start=1):
         breed = prediction["breed"].replace("_", " ")

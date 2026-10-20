@@ -20,7 +20,9 @@ EfficientNet-B3，冻结视觉骨干并用 Oxford 训练 37 类分类头。Stanf
 
 B3 在测试集答对 3,443/3,669 张；真实品种落在前三名的有
 3,644/3,669 张。它只覆盖 Oxford 的 37 个品种，不能保证对混血动物、
-未知品种或收容所现场照片有相同准确率。产品界面应允许工作人员确认或修改。
+未知品种或收容所现场照片有相同准确率。产品界面允许工作人员确认或修改，
+并在 Top-1 低于 65% 或 Top-1 与 Top-2 差距小于 20 个百分点时显示
+`Possibly mixed breed / uncertain`。这只是人工复核规则，不是混血血统鉴定。
 
 每轮权重按验证集 Top-1 选取。开发过程中也曾查看同一测试集来比较 B0、B3
 及微调候选，所以以上测试数值是真实的开发基准，**不是从未查看过的最终盲测**。
@@ -79,8 +81,9 @@ predictor = BreedPredictor("breed_identification/artifacts/oxford_b3_v1/best_mod
 result = predictor.predict_image(Image.open(uploaded_file.file), top_k=3)
 ```
 
-返回 `model_name`、`model_version`、`dataset_version` 及按概率排序的
-`predictions`，每项包含 `breed` 与 0～1 的 `probability`。
+返回 `model_name`、`model_version`、`dataset_version`、`assessment` 及按概率排序的
+`predictions`，每项包含 `breed` 与 0～1 的 `probability`。`assessment` 包含
+`is_uncertain`、`requires_human_review`、触发原因、Top-1 margin 和规则版本。
 同时返回 `model_sha256`；分数是未经校准的 softmax 输出，不是血统鉴定概率。
 本模块同时提供最小 FastAPI 接口。后端可直接复用，也可以将 `BreedPredictor`
 接入团队现有服务：
@@ -95,8 +98,9 @@ uv run --project .\breed_identification uvicorn breed_identification.api:app --h
 不需要模型文件或训练代码。
 
 **不想输入命令：双击根目录 `run_breed_demo.cmd`，等服务启动后在浏览器打开
-http://127.0.0.1:8000，选择照片并点“识别品种”。窗口要保持打开，Ctrl+C 停止服务。**
-`GET /` 是最小上传页面，已通过本地浏览器真实上传验证；它不是团队最终前端。
+http://127.0.0.1:8000，选择照片并点 `Analyze breed`。窗口要保持打开，Ctrl+C 停止服务。**
+`GET /` 是参考团队 `FE-AC215` 视觉语言重新制作的英文上传页面，包含 New Intake、
+Estimated Attributes、Top 3 和人工混血确认状态；它不是团队最终前端。
 团队前端和服务不在同一个来源时，由后端同学配置同源代理或明确的 CORS 白名单。
 
 后端同学接收整个 `breed_identification/` 模块（至少 dataset.py、model.py、predict.py、
@@ -166,6 +170,7 @@ uv run --project .\breed_identification python -m breed_identification.external_
 `artifacts/oxford_b3_v1/` 包含模型权重、类别映射、训练记录和汇总评估证据。
 逐图预测 CSV 和错误案例图片已包含在 `reports/oxford_recheck_20261018/`，
 外部照片和报告也在本模块；`.gitignore` 已为这些明确交付项添加例外。
+不确定性规则及其描述性检查在 `reports/uncertainty_policy_20261021.json`。
 唯一要用于产品预测的权重是这里的 `best_model.pth`；旧目录
 `oxford_b3_head` 和微调候选不应接入前后端。数据包里的
 `image_splits.csv` SHA-256 和模型 SHA-256 都在 `provenance.json`，

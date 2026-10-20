@@ -24,6 +24,12 @@ class FakePredictor:
             "model_name": "efficientnet_b3",
             "model_version": self.model_version,
             "dataset_version": "test",
+            "assessment": {
+                "status": "candidate",
+                "is_uncertain": False,
+                "requires_human_review": False,
+                "display_label": None,
+            },
             "predictions": [{"breed": "pug", "probability": 0.9}],
         }
 
@@ -42,6 +48,7 @@ class ApiTests(unittest.TestCase):
                 )
                 self.assertEqual(good.status_code, 200)
                 self.assertEqual(good.json()["predictions"][0]["breed"], "pug")
+                self.assertFalse(good.json()["assessment"]["is_uncertain"])
                 bad = client.post(
                     "/predict-breed",
                     files={"file": ("pet.jpg", b"invalid", "image/jpeg")},

@@ -1,0 +1,6 @@
+outs:
+- md5: 0127ecb3def369c472a67fbe4652d610.dir
+  size: 98678702
+  nfiles: 64
+  hash: md5
+  path: product_v1

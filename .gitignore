@@ -242,16 +242,8 @@ access_token
 *.key
 
 # Source data, outputs, images and fitted artifacts stay outside Git.
-raw/
 data/
 snapshots/
-/results/*
-!/results/*.dvc
-!/results/.gitignore
-!/results/product_v1/
-/results/product_v1/*
-!/results/product_v1/*.dvc
-!/results/product_v1/.gitignore
 results_*/
 outputs/
 downloads/

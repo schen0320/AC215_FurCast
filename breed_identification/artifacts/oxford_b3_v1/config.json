@@ -1,0 +1,21 @@
+{
+  "manifest": "D:\\AC215\\data\\starter\\FurCast_Data_Starter\\results\\oxford\\image_splits.csv",
+  "image_root": "D:\\AC215\\data\\oxford_extracted",
+  "output_dir": "D:\\AC215\\models\\oxford_b3_corrected",
+  "torch_cache": "D:\\AC215\\torch_cache",
+  "dataset_version": "oxford_clean_split_v1",
+  "model": "efficientnet_b3",
+  "image_size": 300,
+  "epochs": 5,
+  "batch_size": 8,
+  "learning_rate": 0.001,
+  "num_workers": 0,
+  "seed": 215,
+  "unfreeze": false,
+  "max_train_batches": null,
+  "max_val_batches": null,
+  "device": "cuda",
+  "num_classes": 37,
+  "train_samples": 2922,
+  "validation_samples": 730
+}

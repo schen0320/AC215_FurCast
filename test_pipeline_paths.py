@@ -83,7 +83,7 @@ class PipelinePaths(unittest.TestCase):
                         '--petfinder-raw', pf])
             command = next(c.args[0] for c in run.call_args_list if c.args[0][1].endswith('find_petfinder_duplicates.py'))
             self.assertEqual(command[command.index('--breed-manifest')+1],
-                             str(root/'out/stanford_dogs/joint_duplicate_split_guard.csv'))
+                             str((root/'out/stanford_dogs/joint_duplicate_split_guard.csv').resolve()))
 
 
 if __name__ == '__main__':

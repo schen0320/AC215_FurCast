@@ -8,3 +8,6 @@ RUN uv sync --locked --no-dev
 COPY team_components/adoption/src/model-training/ /app/
 COPY scripts/team_stage.py /integration/team_stage.py
 CMD ["python", "-m", "adoption_training", "--help"]
+
+# Numeric host UIDs need a username hint and writable runtime cache directories.
+ENV USER=furcast LOGNAME=furcast HOME=/tmp TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor

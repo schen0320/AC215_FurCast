@@ -9,3 +9,6 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY team_components/austin/ /app/
 COPY scripts/team_stage.py /integration/team_stage.py
 CMD ["python", "scripts/train_baselines.py", "--help"]
+
+# Numeric host UIDs need a username hint and writable runtime cache directories.
+ENV USER=furcast LOGNAME=furcast HOME=/tmp TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor

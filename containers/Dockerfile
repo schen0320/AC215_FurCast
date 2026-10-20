@@ -9,3 +9,6 @@ COPY *.py ./
 COPY baselines/ ./baselines/
 COPY scripts/ ./scripts/
 CMD ["python", "-m", "baselines.run", "--help"]
+
+# Numeric host UIDs need a username hint and writable runtime cache directories.
+ENV USER=furcast LOGNAME=furcast HOME=/tmp TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor

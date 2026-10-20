@@ -8,3 +8,6 @@ RUN uv sync --project /environment --locked --no-dev
 COPY team_components/breed/ /app/
 ENV PATH="/environment/.venv/bin:$PATH"
 CMD ["python", "-m", "breed_identification.predict", "--help"]
+
+# Numeric host UIDs need a username hint and writable runtime cache directories.
+ENV USER=furcast LOGNAME=furcast HOME=/tmp TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor

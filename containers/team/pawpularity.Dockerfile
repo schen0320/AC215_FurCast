@@ -13,3 +13,6 @@ CMD ["python", "pawpularity_baseline.py", "--help"]
 COPY team_components/pawpularity/snapshot_source.json /app/snapshot_source.json
 COPY team_components/pawpularity-data/ /preprocessing/
 COPY scripts/pawpularity_prepare.py /integration/pawpularity_prepare.py
+
+# Numeric host UIDs need a username hint and writable runtime cache directories.
+ENV USER=furcast LOGNAME=furcast HOME=/tmp TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor

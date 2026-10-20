@@ -99,3 +99,14 @@
 不包含 `artifacts/`、`team_components/`、原始数据、模型缓存、`.venv/` 或凭据。`team_components/` 由固定提交导出，需先获取远程分支 Git 对象。运行时所需授权数据不随代码提交。
 
 默认入口为 `bash scripts/run_containers.sh`。四模型最近一次本机集成运行通过；Adoption 默认校验已处理数据，无图片的原始表格重建流程仍待接通；全新 clone 复现尚未完成。完整工作说明见 [容器化工作说明](CONTAINERIZATION_WORK_SUMMARY_ZH.md)。
+
+## GCP 验证追加文件与修复
+
+- `docs/GCP_CONTAINER_RUNBOOK_ZH.md`：云端运行账号、路径和复跑命令。
+- `reports/gcp_container_validation.md`：云端训练与复用结论、修复及范围。
+- `reports/gcp_container_summary.json`：聚合指标、退出码和模型哈希比较。
+- `reports/gcp_train_status.txt`、`reports/gcp_reuse_status.txt`：两轮模型服务状态。
+- `reports/gcp_pipeline_run.txt`：云端完整流水线运行日志。
+- Compose、Dockerfiles 和 shell 入口已追加原生 Linux UID/GID、运行时用户名及临时缓存适配。
+
+新设备复现已经通过；Adoption 原始表格重建仍未接通。实例上的实际数据和训练模型没有提交到 Git。

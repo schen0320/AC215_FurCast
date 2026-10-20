@@ -6,6 +6,12 @@
 
 **目前四个团队模型已接入独立 Docker 环境，可以用一条命令运行。真实数据训练、已有模型复用和评估均有执行记录。Adoption 从原始表格重新生成特征矩阵的无图片流程尚未接通；全新 clone 复现和 GitHub 提交整理也尚未完成。**
 
+## GCP 验证更新（2026-10-19，美东）
+
+四模块已在一台新的 Debian 13／x86_64 Compute Engine 实例完成从 GitHub clone、镜像构建、首次训练到保存模型复用的验证。训练和复用各七个服务全部退出码为 0，10 个保存模型及配套产物哈希相同。原生 Linux 输出权限和 PyTorch 数字 UID 缓存问题已修复并推送到 `containerization` 分支；测试代码提交为 `4389aafa52a741cbff603586cf076ddad3ca1caf`。
+
+以下原始总结中的“全新 clone 尚未验证”现已由这次验证补齐，其他未完成项仍保留。详情见 [GCP 验证报告](../reports/gcp_container_validation.md) 和 [云端运行说明](GCP_CONTAINER_RUNBOOK_ZH.md)。
+
 ## 1. 本次工作的范围
 
 接入团队已有的模型和预处理代码，编写 Dockerfiles、Compose、运行适配器、模型复用逻辑和验证文档。四个模型的算法、训练方案和历史权重来自团队分支；不能把已有模型开发成果计为本次新增的容器化工作。

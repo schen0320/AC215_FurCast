@@ -4,6 +4,8 @@ Harvard AC215 Group 17 project: pet breed identification, adoption risk predicti
 
 ## Team branch baseline containers
 
+GCP Debian/x86_64 training and saved-model reuse both passed. See [云端运行说明](docs/GCP_CONTAINER_RUNBOOK_ZH.md) and [GCP execution evidence](reports/gcp_container_validation.md).
+
 已完成的容器化工作、验证证据与剩余事项见 [容器化工作说明（中文）](docs/CONTAINERIZATION_WORK_SUMMARY_ZH.md)。
 
 The default runner now uses the actual `breed-identification`, `adoption_prediction`, `aurfu-LOS-predict`, and `model/pawpularity-photo-baseline` implementations, pinned in `team_sources.json`. It runs the released EfficientNet-B3 checkpoint, slow-adoption classification, and Austin competing-risk/Ridge baselines. Pawpularity is also integrated through its pinned photo-model and preprocessing branches; see [Pawpularity containers](docs/PAWPULARITY_CONTAINERS.md).

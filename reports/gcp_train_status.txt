@@ -1,0 +1,8 @@
+NAME                                           IMAGE                            COMMAND                  SERVICE                CREATED         STATUS                              PORTS
+furcast-gcp-train-003-adoption-1               furcast-team-adoption:local      "python /integration…"   adoption               6 minutes ago   Exited (0) 6 minutes ago
+furcast-gcp-train-003-austin-eda-1             furcast-team-austin:local        "python baseline_eda…"   austin-eda             6 minutes ago   Exited (0) 5 minutes ago
+furcast-gcp-train-003-austin-evaluate-1        furcast-team-austin:local        "python scripts/run_…"   austin-evaluate        6 minutes ago   Exited (0) 4 minutes ago
+furcast-gcp-train-003-austin-preprocessing-1   furcast-team-austin:local        "python /integration…"   austin-preprocessing   6 minutes ago   Exited (0) 6 minutes ago
+furcast-gcp-train-003-austin-train-1           furcast-team-austin:local        "python /integration…"   austin-train           6 minutes ago   Exited (0) 5 minutes ago
+furcast-gcp-train-003-breed-evaluate-1         furcast-team-breed:local         "python -m breed_ide…"   breed-evaluate         6 minutes ago   Exited (0) 5 minutes ago
+furcast-gcp-train-003-pawpularity-1            furcast-team-pawpularity:local   "python /integration…"   pawpularity            6 minutes ago   Exited (0) Less than a second ago

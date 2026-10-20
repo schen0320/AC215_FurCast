@@ -1,0 +1,199 @@
+{
+  "project": "llm-tutorial-508918",
+  "instance": "instance-20261020-000623",
+  "zone": "us-central1-a",
+  "source_commit": "4389aafa52a741cbff603586cf076ddad3ca1caf",
+  "architecture": "x86_64",
+  "os": "Debian 13",
+  "machine_type": "e2-standard-4",
+  "boot_disk_gb": 100,
+  "docker_version": "29.9.1",
+  "compose_version": "5.6.0",
+  "uploaded_files_verified": 55,
+  "train_services": {
+    "austin-evaluate": 0,
+    "austin-eda": 0,
+    "austin-train": 0,
+    "pawpularity": 0,
+    "adoption": 0,
+    "austin-preprocessing": 0,
+    "breed-evaluate": 0
+  },
+  "reuse_services": {
+    "austin-evaluate": 0,
+    "austin-train": 0,
+    "austin-eda": 0,
+    "pawpularity": 0,
+    "austin-preprocessing": 0,
+    "adoption": 0,
+    "breed-evaluate": 0
+  },
+  "train_mode": "train",
+  "reuse_mode": "reuse",
+  "pawpularity_train": {
+    "mode": "train",
+    "source": {
+      "ref": "origin/model/pawpularity-photo-baseline",
+      "commit": "5a3ad081d358715ddd3995c98b42d9aaeaf1f453",
+      "paths": [
+        "photo_assessment"
+      ]
+    },
+    "model_refitted": true,
+    "test_evaluated": false
+  },
+  "pawpularity_reuse": {
+    "mode": "reuse",
+    "source": {
+      "ref": "origin/model/pawpularity-photo-baseline",
+      "commit": "5a3ad081d358715ddd3995c98b42d9aaeaf1f453",
+      "paths": [
+        "photo_assessment"
+      ]
+    },
+    "model_refitted": false,
+    "test_evaluated": false
+  },
+  "saved_artifact_comparisons": {
+    "adoption/baseline_model.joblib": {
+      "train_sha256": "e8f9bb7353f1ba1b2308bf515b9a5288bb0f0f294a0a5125a35391b58161640b",
+      "reuse_sha256": "e8f9bb7353f1ba1b2308bf515b9a5288bb0f0f294a0a5125a35391b58161640b",
+      "identical": true
+    },
+    "austin/product_v1/models/B0b.joblib": {
+      "train_sha256": "53732ece46856e495103e970e080348dd1db6ca4ff0b475514f34b325c2be522",
+      "reuse_sha256": "53732ece46856e495103e970e080348dd1db6ca4ff0b475514f34b325c2be522",
+      "identical": true
+    },
+    "austin/product_v1/models/M1.joblib": {
+      "train_sha256": "4b299608634abcb5bebbca494f8ddd62e82e0db779800b8b5a8b48c8cec105d6",
+      "reuse_sha256": "4b299608634abcb5bebbca494f8ddd62e82e0db779800b8b5a8b48c8cec105d6",
+      "identical": true
+    },
+    "austin/product_v1/models/ridge_complete_followup.joblib": {
+      "train_sha256": "34109bff664ba583be6087d9a2db31ec9c882279c9b307bff30678932c049b07",
+      "reuse_sha256": "34109bff664ba583be6087d9a2db31ec9c882279c9b307bff30678932c049b07",
+      "identical": true
+    },
+    "austin/product_v1/models/ridge_days.joblib": {
+      "train_sha256": "7a168b017e10c686a38335dab7f39fa4c9c5f5b9c1e4df558b548a26d046ed66",
+      "reuse_sha256": "7a168b017e10c686a38335dab7f39fa4c9c5f5b9c1e4df558b548a26d046ed66",
+      "identical": true
+    },
+    "pawpularity/model/encoder.pt": {
+      "train_sha256": "d3b2c639702cd6e2169f32c1b3eed4143aea274d0669d1d487aa270d50c79e6b",
+      "reuse_sha256": "d3b2c639702cd6e2169f32c1b3eed4143aea274d0669d1d487aa270d50c79e6b",
+      "identical": true
+    },
+    "pawpularity/model/head.npz": {
+      "train_sha256": "5102ebff5fcbc96d1689edd6615d382cef82bb1accb0c88d877277437afb73cc",
+      "reuse_sha256": "5102ebff5fcbc96d1689edd6615d382cef82bb1accb0c88d877277437afb73cc",
+      "identical": true
+    },
+    "pawpularity/model/features.npz": {
+      "train_sha256": "31416ccc446db8bd09fa743f27008e9a3494cb9ceca1eab4a76c743b6e6be33f",
+      "reuse_sha256": "31416ccc446db8bd09fa743f27008e9a3494cb9ceca1eab4a76c743b6e6be33f",
+      "identical": true
+    },
+    "pawpularity/model/metrics.json": {
+      "train_sha256": "a600f3da4a2faa27020b438eb28b13f3be5b67e100a0cbb52e396379b763c526",
+      "reuse_sha256": "a600f3da4a2faa27020b438eb28b13f3be5b67e100a0cbb52e396379b763c526",
+      "identical": true
+    },
+    "pawpularity/model/validation_predictions.csv": {
+      "train_sha256": "c69365a2d78e390e572c508fbccef675863384d40a8de2a0e1dc260b537404ed",
+      "reuse_sha256": "c69365a2d78e390e572c508fbccef675863384d40a8de2a0e1dc260b537404ed",
+      "identical": true
+    }
+  },
+  "breed_metrics": {
+    "downloaded": 95,
+    "scored": 86,
+    "top1_accuracy": 0.8837209302325582,
+    "top3_accuracy": 0.9767441860465116,
+    "matches_original_frozen_model": true
+  },
+  "adoption_test_metrics": {
+    "ap": 0.6000342201630846,
+    "roc_auc": 0.6141705077759041,
+    "brier": 0.24036785815429546,
+    "f1": 0.6506172839506172,
+    "precision": 0.4983451536643026,
+    "recall": 0.9368888888888889,
+    "threshold": 0.3238092665774817,
+    "flagged_count": 2115,
+    "flagged_fraction": 0.9151882302033751,
+    "k_at_10pct": 232,
+    "hits_at_10pct": 160,
+    "precision_at_10pct": 0.6896551724137931,
+    "recall_at_10pct": 0.14222222222222222,
+    "k_at_20pct": 463,
+    "hits_at_20pct": 307,
+    "precision_at_20pct": 0.6630669546436285,
+    "recall_at_20pct": 0.2728888888888889
+  },
+  "austin_validation_models": {
+    "null": {
+      "brier": {
+        "30": 0.21592737777176355,
+        "60": 0.24334974167069978,
+        "90": 0.25389245270557664
+      },
+      "bss": {
+        "30": 0.0,
+        "60": 0.0,
+        "90": 0.0
+      },
+      "mean_p_adopt_90": 0.5251138281031196
+    },
+    "B0b": {
+      "brier": {
+        "30": 0.19776378658695265,
+        "60": 0.21723770431401743,
+        "90": 0.22383758189558348
+      },
+      "bss": {
+        "30": 0.0841189819107141,
+        "60": 0.10730250699019472,
+        "90": 0.11837638531479289
+      },
+      "mean_p_adopt_90": 0.505587210818474
+    },
+    "M1": {
+      "brier": {
+        "30": 0.19431939544082621,
+        "60": 0.20740154599169333,
+        "90": 0.21245883116889147
+      },
+      "bss": {
+        "30": 0.10007060037461801,
+        "60": 0.14772234986652033,
+        "90": 0.16319359277974743
+      },
+      "mean_p_adopt_90": 0.4838858229376727
+    }
+  },
+  "pawpularity_metrics": {
+    "selected_alpha": 10000.0,
+    "selected_validation": {
+      "rmse": 19.148078148962057,
+      "mae": 14.066945529766238,
+      "r2": 0.19279844430155313,
+      "spearman": 0.39510103196890656
+    },
+    "constant_validation": {
+      "rmse": 21.3150185711158,
+      "mae": 15.928254047053214,
+      "r2": -0.00023728278540668946,
+      "spearman": null
+    },
+    "duration_seconds": 303.81896584899994,
+    "test_labels_opened": false,
+    "test_images_scored": false
+  },
+  "limits": [
+    "Adoption uses frozen prepared matrices; CSV-only rebuilding is pending.",
+    "Pawpularity uses a previously verified processed bundle; raw ZIP rebuilding was not repeated on GCP.",
+    "Breed weights reused; no B3 retraining or complete Oxford test rerun."
+  ]
+}

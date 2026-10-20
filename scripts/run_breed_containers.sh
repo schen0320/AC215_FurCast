@@ -6,6 +6,14 @@ if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>
   echo 'Docker with the Compose plugin is required.' >&2
   exit 2
 fi
+if python3 -c 'import sys' >/dev/null 2>&1; then
+  PYTHON_BIN=python3
+elif python -c 'import sys' >/dev/null 2>&1; then
+  PYTHON_BIN=python
+else
+  echo 'Python 3 is required to materialize pinned sources and summarize evidence.' >&2
+  exit 2
+fi
 if [[ -z "${OXFORD_IMAGE_ROOT:-}" || ! -d "$OXFORD_IMAGE_ROOT/images" ]]; then
   echo 'Set OXFORD_IMAGE_ROOT to the extracted Oxford root containing images/.' >&2
   exit 2
@@ -26,7 +34,7 @@ export SOURCE_ROOT="${SOURCE_ROOT:-$PWD/artifacts/drive-handoff/starter}"
 export TEAM_MODELS_ROOT="${TEAM_MODELS_ROOT:-$TEAM_OUTPUT_ROOT/models}"
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-furcast-$(printf '%s' "$RUN_ID" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_-' '-')}"
 
-python3 scripts/sync_team_sources.py
+"$PYTHON_BIN" scripts/sync_team_sources.py
 mkdir -p "$TEAM_OUTPUT_ROOT/breed"
 compose() { docker compose -f compose.yaml "$@"; }
 save_evidence() {
@@ -44,7 +52,7 @@ compose --profile breed-validation run --rm breed-data-audit 2>&1 | tee "$TEAM_O
 compose run --rm breed-evaluate 2>&1 | tee "$TEAM_OUTPUT_ROOT/external-evaluation.log"
 compose --profile breed-validation run --rm breed-test-evaluate 2>&1 | tee "$TEAM_OUTPUT_ROOT/oxford-test-evaluation.log"
 
-python3 - "$TEAM_OUTPUT_ROOT" <<'PY'
+"$PYTHON_BIN" - "$TEAM_OUTPUT_ROOT" <<'PY'
 import json
 import sys
 from pathlib import Path

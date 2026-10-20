@@ -1,6 +1,6 @@
 {
   "date": "2026-10-21",
-  "status": "implementation_ready_runtime_pending",
+  "status": "passed",
   "source_commit": "5829faa53ddcd472a16d95919b679c845286438e",
   "checkpoint_sha256": "bf48b4d645343c2e844a01ea24b1c087b8a2bdc5666a23f2c958b8809f4d2008",
   "pinned_snapshot_tests": {
@@ -19,6 +19,29 @@
     "breed-test-evaluate",
     "breed-api"
   ],
-  "docker_available_on_validation_host": false,
-  "required_runtime_command": "OXFORD_IMAGE_ROOT=/absolute/path/to/oxford_extracted bash scripts/run_breed_containers.sh"
+  "docker_available_on_validation_host": true,
+  "docker_run": {
+    "run_id": "breed-validation-20261021-4",
+    "exit_code": 0,
+    "image_id": "sha256:010ed93833cb826c8a3846a22c113ebea6d82e603a0f23c5adb65bf7ac249c20",
+    "platform": "linux/amd64",
+    "python": "3.12.15",
+    "torch": "2.11.0+cpu",
+    "torchvision": "0.26.0+cpu",
+    "active_oxford_images_audited": 7321,
+    "oxford_test": {
+      "samples": 3669,
+      "top1_accuracy": 0.9384028345598255,
+      "top3_accuracy": 0.9931861542654674,
+      "macro_f1": 0.937952848751029
+    },
+    "external_commons": {
+      "downloaded": 95,
+      "scored": 86,
+      "top1_accuracy": 0.8837209302325582,
+      "top3_accuracy": 0.9767441860465116,
+      "macro_f1": 0.8754826254826256
+    }
+  },
+  "runtime_command": "OXFORD_IMAGE_ROOT=/absolute/path/to/oxford_extracted bash scripts/run_breed_containers.sh"
 }

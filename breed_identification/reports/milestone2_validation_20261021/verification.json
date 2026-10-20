@@ -26,6 +26,9 @@
     "top3_accuracy": 0.9767441860465116,
     "macro_f1": 0.8754826254826256
   },
-  "docker_runtime_executed": false,
-  "docker_runtime_note": "Docker is not installed on this workstation; run the container entrypoint on Docker Desktop or GCP."
+  "docker_runtime_executed": true,
+  "docker_run_id": "breed-validation-20261021-4",
+  "docker_exit_code": 0,
+  "docker_image_id": "sha256:010ed93833cb826c8a3846a22c113ebea6d82e603a0f23c5adb65bf7ac249c20",
+  "docker_runtime_note": "The complete one-command pipeline passed in the Linux CPU container; metrics matched the frozen local reports."
 }

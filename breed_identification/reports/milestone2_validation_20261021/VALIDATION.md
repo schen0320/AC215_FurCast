@@ -12,8 +12,11 @@ current code. Labels were used only after inference for scoring.
 
 The Oxford run produced per-image predictions, a classification report, a confusion
 matrix, 226 misclassified cases, frequent confusion pairs, and example error images.
-The external run first verified all 95 files and the frozen manifest by SHA-256; nine
-files were excluded by the documented class/duplicate rules.
+To avoid committing a duplicate multi-megabyte copy, those detailed artifacts remain in
+the canonical `reports/oxford_recheck_20261018/` directory; the values were reproduced
+on 2026-10-21 and are recorded in the adjacent `verification.json`. The external run
+first verified all 95 files and the frozen manifest by SHA-256; its canonical detailed
+artifacts remain in `reports/external_commons_v1/`.
 
 ## Integrity and software checks
 
@@ -32,6 +35,7 @@ convenience sample, not a representative shelter sample or a future untouched ho
 Softmax values are not calibrated pedigree probabilities. Low-confidence or close
 predictions are therefore marked `Possibly mixed breed / uncertain` for staff review.
 
-Docker was not installed on the validation workstation. The Python pipeline and real
-model were executed here; the container build/runtime must also be run on Docker Desktop
-or the team's GCP VM using the documented one-command container entrypoint.
+The complete one-command pipeline passed in Docker Desktop on 2026-10-21 as run
+`breed-validation-20261021-4` with `exit_code=0`. The Linux/amd64 CPU image ran all
+14 tests, the 7,321-image audit, both evaluations, and error analysis; its recomputed
+metrics and hashes matched the frozen local reports.

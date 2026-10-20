@@ -40,6 +40,9 @@ It refuses to overwrite an existing run directory. Outputs include build/test/au
 per-image predictions, Top-1/Top-3/Macro-F1 metrics, confusion matrix, error cases, hashes,
 and `breed-validation-summary.json`.
 
+The runner accepts either a working `python3` command (Linux/GCP) or `python`
+(Windows Git Bash), so the same entrypoint is portable across the team environments.
+
 ## API and UI
 
 ```bash
@@ -67,9 +70,11 @@ bash scripts/run_breed_containers.sh
 That service verifies the archive and frozen manifest hashes, safely extracts only active
 members, audits every image, and exercises the train/validation/test transforms.
 
-## Current validation boundary
+## Current validation status
 
-The Python pipeline and frozen model were re-run locally on 2026-10-21. Docker was not
-installed on that workstation, so the updated image must still be built once on Docker
-Desktop or GCP. Do not claim a new container run until that command produces a successful
-`status.txt`. Existing team container reports cover the earlier pinned breed version only.
+The complete command passed in Docker Desktop on 2026-10-21 as run
+`breed-validation-20261021-4` with `exit_code=0`. The Linux/amd64 CPU image ran all
+14 tests, audited 7,321 active Oxford images, evaluated 3,669 frozen Oxford test images,
+evaluated the external collection, and generated error analysis. Compact evidence is in
+`reports/breed_container_validation_20261021.md`; large per-run artifacts are intentionally
+ignored because the canonical prediction and error-analysis reports are already tracked.

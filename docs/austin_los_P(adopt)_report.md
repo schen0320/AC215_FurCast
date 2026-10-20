@@ -32,6 +32,14 @@ Other-exit and still-in-shelter probabilities remain internal competing-risk cal
 | Cause-specific Cox (CS-Cox) | `M1` | **The baseline model of this phase** |
 | Ridge (adopted-only) | `Ridge` | Days-only regression comparator; not a selection candidate |
 
+Only the ordinary adopted-only Ridge is retained. The former complete-follow-up
+Ridge diagnostic has been removed from current training, evaluation and the
+tracked model snapshot. Historical metric references may still contain that
+old diagnostic; they are not the current model inventory.
+Baseline evaluation was rerun using the existing saved models after this
+removal: the retained Ridge's MAE remains 14.23 days and signed error -5.46 days.
+No retraining or full workflow rerun was performed.
+
 ## 1. Primer: how to read the numbers
 
 ### 1.1 The prediction problem
@@ -261,7 +269,13 @@ Ridge has the lowest MAE but underpredicts by 5.46 days on average. On the evalu
 | Owner Surrender (222) | -5.57 | +5.84 |
 | Community Animal - Program (255) | +0.05 | +7.16 |
 
-**Truncation-bias diagnostic.** A separate "Ridge (complete follow-up)" was fit only on train adoptions admitted on or before 2025-10-03 with `time <= 90` (n = 2,856), with the same features, alpha grid, grouped folds and scoring (alpha again 10). On the same 1,001 validation animals its MAE is 16.18 days and its signed error is +1.82 days, against -5.46 days for the main Ridge. This is conservative evidence: restricting to `time <= 90` removes long adoptions and by itself would push predictions shorter, yet predictions became about 7 days longer. Train-label truncation is therefore the main source of the main Ridge model's underprediction, not the log-scale Ridge form. The remaining +1.82 days matches the direction and size of the curve models' errors (drift). Once truncation is removed, Ridge and CS-Cox have nearly the same day-level error (16.18 versus 16.28), so intake-time features carry limited information about adoption timing regardless of model form. This diagnostic is not a selection candidate and is not in the main table; it is the starting point for the conditional-days model planned next.
+**Interpretation and scope.** Only the ordinary adopted-only Ridge remains as
+the direct-regression research comparator. Recent training admissions have
+less opportunity for long adoptions to be observed, so fitting only observed
+adoptions can bias its labels toward short durations. Its lower adopted-only
+MAE does not establish that it is a better product model: it supplies neither
+adoption probability nor median remaining time until any exit. No alternative
+Ridge variant is selected or retained in the current workflow.
 
 ### 7.5 CS-Cox coefficients and proportional-hazards check
 

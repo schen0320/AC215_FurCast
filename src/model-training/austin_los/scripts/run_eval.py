@@ -201,7 +201,7 @@ def load_days_prediction(filename, val):
     return pred
 
 
-def ridge_days_diagnostics(val, raw, days_mask, pred_days, complete_pred_days):
+def ridge_days_diagnostics(val, raw, days_mask, pred_days):
     time, event = val.time.to_numpy(), val.event_type.to_numpy()
     eval_mask = days_mask & (event == 1) & (time <= em.H)
     actual = time[eval_mask]
@@ -226,8 +226,6 @@ def ridge_days_diagnostics(val, raw, days_mask, pred_days, complete_pred_days):
         by_intake[str(intake_type)] = group_result
 
     full_days = em.days_errors(time[days_mask], event[days_mask], pred_days[days_mask])
-    complete_days = (em.days_errors(time[days_mask], event[days_mask], complete_pred_days[days_mask])
-                     if complete_pred_days is not None else None)
     return {
         'days': full_days,
         'prediction_summary': {'min': float(pred_days.min()), 'median': float(np.median(pred_days)),
@@ -236,7 +234,6 @@ def ridge_days_diagnostics(val, raw, days_mask, pred_days, complete_pred_days):
         'evaluation_percentiles': {'predicted_p25_p50_p75': percentiles['predicted'],
                                    'actual_p25_p50_p75': percentiles['actual']},
         'intake_type_signed_error': by_intake,
-        'complete_followup_diagnostic': complete_days,
     }
 
 
@@ -340,8 +337,7 @@ def main(argv=None):
     for w in caught:
         warnings.warn_explicit(w.message, w.category, w.filename, w.lineno)
     ridge_pred = load_days_prediction('ridge_validation.csv', val)
-    ridge_complete_pred = load_days_prediction('ridge_complete_followup_validation.csv', val)
-    ridge_result = (ridge_days_diagnostics(val, raw, days_mask, ridge_pred, ridge_complete_pred)
+    ridge_result = (ridge_days_diagnostics(val, raw, days_mask, ridge_pred)
                     if ridge_pred is not None else None)
     cs_cox_examples = (representative_cs_cox_examples(load_cif('M1', train, len(val)), val, raw)
                        if 'M1' in results else None)

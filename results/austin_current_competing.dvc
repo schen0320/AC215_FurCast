@@ -1,0 +1,6 @@
+outs:
+- md5: 56c23527573b6ccb47d1503dbf5ebf6e.dir
+  size: 10211738
+  nfiles: 11
+  hash: md5
+  path: austin_current_competing

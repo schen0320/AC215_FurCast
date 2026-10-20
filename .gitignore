@@ -245,7 +245,13 @@ access_token
 raw/
 data/
 snapshots/
-results/
+/results/*
+!/results/*.dvc
+!/results/.gitignore
+!/results/product_v1/
+/results/product_v1/*
+!/results/product_v1/*.dvc
+!/results/product_v1/.gitignore
 results_*/
 outputs/
 downloads/

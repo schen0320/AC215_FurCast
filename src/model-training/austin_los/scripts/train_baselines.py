@@ -14,7 +14,6 @@ import numpy as np
 import pandas as pd
 
 from los_cox import eval_metrics as em  # noqa: E402
-from los_cox_data.furcast_data import CURRENT_CUTOFFS  # noqa: E402
 from los_cox.data_io import SRC, load_train_validation, results_dir  # noqa: E402
 from los_cox.models.b0_lookup import GroupLookupCIF  # noqa: E402
 from los_cox.models.base import curves_to_outputs, self_check  # noqa: E402
@@ -102,25 +101,6 @@ def main(argv=None):
     log['Ridge'] = {'seconds': time.time() - t0, 'alpha': ridge.alpha_, 'n_train_adopted': ridge.n_train_,
                     'cv_scores': ridge.alpha_path_.to_dict('records'), 'prediction_summary': ridge_summary}
     print(f'[Ridge] alpha={ridge.alpha_}; n={ridge.n_train_}; validation days={ridge_summary}')
-
-    train_admitted_on_or_before = (pd.Timestamp(CURRENT_CUTOFFS['train']).tz_convert('UTC')
-                                   - pd.DateOffset(days=90))
-    prediction_time = pd.to_datetime(y_tr.prediction_time, utc=True)
-    complete_mask = ((prediction_time <= train_admitted_on_or_before).to_numpy()
-                     & (y_tr.event_type.to_numpy() == 1) & (y_tr.time.to_numpy() <= 90))
-    t0 = time.time()
-    ridge_complete = RidgeDays().fit(X_tr[complete_mask], y_tr.loc[complete_mask].reset_index(drop=True))
-    complete_pred = ridge_complete.predict_days(X_va)
-    pd.DataFrame({'episode_id': y_va.episode_id, 'pred_days': complete_pred}).to_csv(
-        PRED / 'ridge_complete_followup_validation.csv', index=False)
-    joblib.dump(ridge_complete, MODELS / 'ridge_complete_followup.joblib')
-    ridge_complete.alpha_path_.to_csv(COEF / 'ridge_complete_followup_alpha_path.csv', index=False)
-    log['Ridge_complete_followup'] = {
-        'seconds': time.time() - t0, 'alpha': ridge_complete.alpha_, 'n_train_adopted': ridge_complete.n_train_,
-        'admitted_on_or_before_utc': str(train_admitted_on_or_before),
-        'cv_scores': ridge_complete.alpha_path_.to_dict('records'),
-    }
-    print(f'[Ridge complete-follow-up] alpha={ridge_complete.alpha_}; n={ridge_complete.n_train_}')
 
     (OUT / 'train_log.json').write_text(json.dumps(log, indent=2, default=str))
 

@@ -18,6 +18,11 @@ uv run --locked python -m pytest src/model-training/austin_los/tests
 - `reference/`: committed metric references.
 - `tests/`: training, curve and landmark evaluation tests.
 
+Only the ordinary adopted-only Ridge is retained as a research comparator.
+It estimates adoption timing among adopted animals, not adoption probability
+or remaining time until any exit; current product inference uses CS-Cox only.
+The former complete-follow-up Ridge diagnostic is no longer trained or scored.
+
 Source files live directly in this service directory. The build configuration
 maps them to the `los_cox` import package; no nested source directory is needed.
 

@@ -1,12 +1,26 @@
 import sys
 import unittest
 import warnings
+from unittest.mock import patch
 from pathlib import Path
 import numpy as np
 import pandas as pd
 
 from los_cox import eval_metrics as em
 from los_cox.scripts.run_eval import step8_checks
+from los_cox.scripts import run_eval
+
+
+def test_ridge_diagnostics_uses_only_adopted_only_comparator():
+    labels = pd.DataFrame({'time': [10., 20., 30.], 'event_type': [1, 1, 2]})
+    raw = pd.DataFrame({'intake_type': ['Stray'] * 3})
+    with patch.object(run_eval, 'ridge_days_plot'), patch.object(run_eval, 'load_cif', return_value=None):
+        result = run_eval.ridge_days_diagnostics(
+            labels, raw, np.ones(3, dtype=bool), np.array([12., 18., 25.]),
+        )
+    assert result['days']['n'] == 2
+    assert result['days']['mae'] == 2.
+    assert 'complete_followup_diagnostic' not in result
 
 
 class AalenJohansen(unittest.TestCase):

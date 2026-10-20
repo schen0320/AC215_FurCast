@@ -13,6 +13,39 @@ matrix export and data-pipeline orchestration. `tests/` contains the Austin data
 and pipeline guards. No raw data or Docker configuration is included.
 `FURCAST_ROOT` selects the root containing `raw/` and `results/`.
 
+## Frozen data and models (DVC)
+
+The repository tracks three snapshots with DVC:
+
+- `raw.dvc`: all four downloaded Austin JSON files (current and legacy).
+- `results/austin_current_competing.dvc`: train/validation/test matrices and
+  labels, shared episode split assignments, intake features, feature names,
+  audit metadata and the train-fitted preprocessor.
+- `results/product_v1/models.dvc`: the current CS-Cox, lookup and one adopted-only
+  Ridge research comparator. Historical `results/baseline_v1/` is not tracked.
+
+For comparable Austin experiments, use the same Git revision of these pointers
+and preserve its episode split assignments, especially the held-out test set.
+Models may use different features, but must not independently resplit episodes
+or refit preprocessing on validation/test. This freezes Austin splits only;
+other datasets/models do not automatically share this test population.
+
+From the repository root, check local snapshots with `uv run dvc status`.
+After an intentional data/model update, run:
+
+```bash
+uv run dvc add raw results/austin_current_competing results/product_v1/models
+git add .gitignore raw.dvc results/austin_current_competing.dvc \
+  results/product_v1/models.dvc
+```
+
+Commit pointers together with the corresponding code/config revision. Data
+contents stay outside Git. No DVC remote is configured yet: `dvc add` caches
+locally but does not upload or provide a shared backup. Once an authorized
+remote is configured, the publisher must `dvc push`; teammates can then check
+out the matching Git revision and `dvc pull` instead of regenerating splits.
+Until then, these local cached snapshots are not downloadable by teammates.
+
 Source files live directly here; packaging maps them to `los_cox_data`.
 
 The inherited general data CLI still contains optional non-Austin branches;

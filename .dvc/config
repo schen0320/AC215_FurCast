@@ -1,2 +1,5 @@
 [core]
     analytics = false
+    remote = gcs
+['remote "gcs"']
+    url = gs://ac215-furcast/dvc-store

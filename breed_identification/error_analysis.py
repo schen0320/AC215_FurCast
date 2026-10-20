@@ -87,9 +87,10 @@ def main() -> None:
         raise ValueError("Top-3 predictions do not match test_metrics.json")
 
     wrong = predictions.loc[predictions["true_breed"] != predictions["top1_breed"]].copy()
-    image_root = Path(args.image_root)
     members = dataset.frame.set_index("image_id")["archive_member"]
-    wrong["image_path"] = wrong["image_id"].map(lambda value: str(image_root / str(members.loc[value])))
+    # Keep committed reports portable: archive_member is relative to image-root,
+    # while the host/container-specific absolute path is used only in memory.
+    wrong["archive_member"] = wrong["image_id"].map(lambda value: str(members.loc[value]))
     wrong["predicted_breed"] = wrong["top1_breed"]
     wrong["predicted_confidence"] = wrong["top1_probability"]
     wrong["true_breed_confidence"] = wrong["true_breed_probability"]
@@ -116,12 +117,13 @@ def main() -> None:
 
     selected = wrong.head(args.examples).to_dict("records")
     if selected:
+        image_root = Path(args.image_root)
         columns = 4
         rows = (len(selected) + columns - 1) // columns
         fig, axes = plt.subplots(rows, columns, figsize=(16, 4 * rows))
         axes = axes.ravel() if hasattr(axes, "ravel") else [axes]
         for axis, item in zip(axes, selected):
-            with Image.open(item["image_path"]) as source:
+            with Image.open(image_root / item["archive_member"]) as source:
                 axis.imshow(ImageOps.exif_transpose(source).convert("RGB"))
             axis.set_title(
                 f"True: {item['true_breed'].replace('_', ' ')}\n"

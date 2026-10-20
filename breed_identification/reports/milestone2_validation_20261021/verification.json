@@ -1,0 +1,31 @@
+{
+  "validation_date": "2026-10-21",
+  "software_tests": {
+    "passed": 14,
+    "failed": 0
+  },
+  "checkpoint_sha256": "bf48b4d645343c2e844a01ea24b1c087b8a2bdc5666a23f2c958b8809f4d2008",
+  "oxford_test": {
+    "samples": 3669,
+    "classes": 37,
+    "top1_correct": 3443,
+    "top1_accuracy": 0.9384028345598255,
+    "top3_correct": 3644,
+    "top3_accuracy": 0.9931861542654674,
+    "macro_f1": 0.937952848751029,
+    "misclassified": 226
+  },
+  "external_commons": {
+    "downloaded": 95,
+    "scored": 86,
+    "excluded": 9,
+    "classes": 37,
+    "top1_correct": 76,
+    "top1_accuracy": 0.8837209302325582,
+    "top3_correct": 84,
+    "top3_accuracy": 0.9767441860465116,
+    "macro_f1": 0.8754826254826256
+  },
+  "docker_runtime_executed": false,
+  "docker_runtime_note": "Docker is not installed on this workstation; run the container entrypoint on Docker Desktop or GCP."
+}

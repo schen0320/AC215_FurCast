@@ -53,9 +53,9 @@ uv run --project .\breed_identification python -m unittest discover -s breed_ide
 训练 B3 建议使用 GPU。依赖版本和权重哈希在
 `artifacts/oxford_b3_v1/provenance.json` 中。
 
-本机已安装环境的位置是 `D:\AC215\.venv`；后文的 `uv run --project ... python`
-可换成 `& "D:\AC215\.venv\Scripts\python.exe"`。依赖、缓存和输出尽量放在 D 盘。
-若需要新建环境，可设置 `$env:UV_CACHE_DIR="D:\AC215\uv_cache"` 后再执行 `uv sync`。
+不要把某位成员电脑上的绝对路径写进代码或提交的配置。原始图片位置由
+`OXFORD_IMAGE_ROOT` 提供，训练缓存由 `TORCH_CACHE_DIR` 提供，容器运行时分别映射为
+`/data/oxford` 与 `/cache/torch`。输出统一写入调用者指定的新目录。
 
 ## 预测一张照片
 
@@ -66,7 +66,7 @@ uv run --project .\breed_identification python -m unittest discover -s breed_ide
 
 ```powershell
 uv run --project .\breed_identification python -m breed_identification.predict `
-  --image "D:\照片\pet.jpg" `
+  --image ".\sample_inputs\pet.jpg" `
   --checkpoint ".\breed_identification\artifacts\oxford_b3_v1\best_model.pth" `
   --json
 ```
@@ -115,24 +115,26 @@ api.py、static/、pyproject.toml、uv.lock，以及 artifacts/oxford_b3_v1/）�
 
 ```powershell
 $manifest = ".\breed_identification\data\oxford\image_splits.csv"
-$images = "D:\AC215\data\oxford_extracted"
+$images = $env:OXFORD_IMAGE_ROOT
 $model = ".\breed_identification\artifacts\oxford_b3_v1\best_model.pth"
+$output = ".\artifacts\breed-local-run"
+$torchCache = $env:TORCH_CACHE_DIR
 
 uv run --project .\breed_identification python -m breed_identification.smoke_test `
   --manifest $manifest --image-root $images --model efficientnet_b3
 
 uv run --project .\breed_identification python -m breed_identification.train `
-  --manifest $manifest --image-root $images --output-dir "D:\AC215\models\new_b3_run" `
-  --torch-cache "D:\AC215\torch_cache" `
+  --manifest $manifest --image-root $images --output-dir "$output\training" `
+  --torch-cache $torchCache `
   --model efficientnet_b3 --epochs 5 --batch-size 8 --learning-rate 0.001
 
 uv run --project .\breed_identification python -m breed_identification.evaluate `
   --manifest $manifest --image-root $images --checkpoint $model `
-  --output-dir "D:\AC215\models\new_b3_evaluation" --batch-size 8
+  --output-dir "$output\evaluation" --batch-size 8
 
 uv run --project .\breed_identification python -m breed_identification.error_analysis `
   --manifest $manifest --image-root $images --checkpoint $model `
-  --output-dir "D:\AC215\models\new_b3_evaluation"
+  --output-dir "$output\evaluation"
 ```
 
 `evaluate.py` 保存测试指标、37 类报告、混淆矩阵及逐图预测 CSV。
@@ -143,8 +145,8 @@ uv run --project .\breed_identification python -m breed_identification.error_ana
 
 ```powershell
 uv run --project .\breed_identification python -m breed_identification.pipeline `
-  --image-root "D:\AC215\data\oxford_extracted" --torch-cache "D:\AC215\torch_cache" `
-  --output-dir "D:\AC215\models\new_b3_pipeline" --model efficientnet_b3 --epochs 5 --batch-size 8
+  --image-root $env:OXFORD_IMAGE_ROOT --torch-cache $env:TORCH_CACHE_DIR `
+  --output-dir ".\artifacts\breed-pipeline-run" --model efficientnet_b3 --epochs 5 --batch-size 8
 ```
 
 流程是固定清单校验 → 7,321 张实际图片哈希与解码检查 → 训练集增强/验证集固定预处理

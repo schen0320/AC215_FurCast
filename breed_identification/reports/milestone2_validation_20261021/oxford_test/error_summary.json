@@ -1,0 +1,59 @@
+{
+  "test_samples": 3669,
+  "misclassified_samples": 226,
+  "error_rate": 0.061597165440174434,
+  "correct_samples": 3443,
+  "top3_correct_samples": 3644,
+  "top_confusion_pairs": [
+    {
+      "true_breed": "Birman",
+      "predicted_breed": "Ragdoll",
+      "count": 17
+    },
+    {
+      "true_breed": "staffordshire_bull_terrier",
+      "predicted_breed": "american_pit_bull_terrier",
+      "count": 16
+    },
+    {
+      "true_breed": "american_pit_bull_terrier",
+      "predicted_breed": "staffordshire_bull_terrier",
+      "count": 15
+    },
+    {
+      "true_breed": "Siamese",
+      "predicted_breed": "Birman",
+      "count": 14
+    },
+    {
+      "true_breed": "Ragdoll",
+      "predicted_breed": "Birman",
+      "count": 13
+    },
+    {
+      "true_breed": "British_Shorthair",
+      "predicted_breed": "Russian_Blue",
+      "count": 11
+    },
+    {
+      "true_breed": "Egyptian_Mau",
+      "predicted_breed": "Bengal",
+      "count": 9
+    },
+    {
+      "true_breed": "Russian_Blue",
+      "predicted_breed": "Bombay",
+      "count": 8
+    },
+    {
+      "true_breed": "american_pit_bull_terrier",
+      "predicted_breed": "american_bulldog",
+      "count": 8
+    },
+    {
+      "true_breed": "boxer",
+      "predicted_breed": "american_bulldog",
+      "count": 6
+    }
+  ]
+}

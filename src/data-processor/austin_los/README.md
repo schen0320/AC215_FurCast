@@ -11,13 +11,19 @@ uv run --locked python -m pytest src/data-processor/austin_los/tests
 This directory owns Austin label building, train-only feature fitting, sparse
 matrix export and data-pipeline orchestration. `tests/` contains the Austin data
 and pipeline guards. No raw data or Docker configuration is included.
-`FURCAST_ROOT` selects the root containing `raw/` and `results/`.
+`FURCAST_ROOT` selects the project root. Austin input defaults to
+`raw/austin_los/` under that root; `--data-root` overrides the input directory.
+Outputs remain under `results/`. To rebuild without overwriting frozen outputs:
+
+```bash
+uv run --locked python -m los_cox_data.run_data_pipeline --out results_rebuild
+```
 
 ## Frozen data and models (DVC)
 
 The repository tracks three snapshots with DVC:
 
-- `raw.dvc`: all four downloaded Austin JSON files (current and legacy).
+- `raw/austin_los.dvc`: all four downloaded Austin JSON files (current and legacy).
 - `results/austin_current_competing.dvc`: train/validation/test matrices and
   labels, shared episode split assignments, intake features, feature names,
   audit metadata and the train-fitted preprocessor.
@@ -34,8 +40,8 @@ From the repository root, check local snapshots with `uv run dvc status`.
 After an intentional data/model update, run:
 
 ```bash
-uv run dvc add raw results/austin_current_competing results/product_v1/models
-git add .gitignore raw.dvc results/austin_current_competing.dvc \
+uv run dvc add raw/austin_los results/austin_current_competing results/product_v1/models
+git add .gitignore raw/.gitignore raw/austin_los.dvc results/austin_current_competing.dvc \
   results/product_v1/models.dvc
 ```
 

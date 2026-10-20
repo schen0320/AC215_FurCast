@@ -7,11 +7,32 @@ import pytest
 
 from los_cox_data.furcast_data import CURRENT_CUTOFFS
 from los_cox_data.run_data_pipeline import main
+from los_cox_data import paths
 
 
 def invoke(args):
     with patch('sys.argv', ['run_data_pipeline.py', *map(str, args)]):
         main()
+
+
+def test_default_raw_path_is_austin_scoped():
+    assert paths.raw_data_dir() == paths.ROOT / 'raw' / 'austin_los'
+
+
+def test_pipeline_uses_default_austin_raw_path(tmp_path, monkeypatch):
+    data = tmp_path / 'raw' / 'austin_los'
+    data.mkdir(parents=True)
+    for name in ('wter-evkm.json', '9t4d-g238.json', 'pyqf-r2dc.json', 'gsvs-ypi7.json'):
+        (data / name).write_text('[]')
+    monkeypatch.setattr(paths, 'DATA_DIR', data)
+    with patch('los_cox_data.run_data_pipeline.subprocess.run') as run:
+        invoke(['--out', tmp_path / 'out'])
+    builds = [call.args[0] for call in run.call_args_list
+              if call.args[0][2] == 'los_cox_data.furcast_data']
+    assert len(builds) == 2
+    for command in builds:
+        assert Path(command[command.index('--intakes') + 1]).parent == data
+        assert Path(command[command.index('--outcomes') + 1]).parent == data
 
 
 def test_empty_clone_cannot_claim_completed_data(tmp_path, capsys):

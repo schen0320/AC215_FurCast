@@ -21,7 +21,11 @@ dependencies = [            # 推理所需，镜像只装这些
 
 [dependency-groups]
 train = ["scikit-survival", "lifelines==0.30.3", "matplotlib"]
-dev   = ["pytest", "httpx"]
+dev   = [
+    "pytest",
+    "httpx",
+    "dvc[gs]>=3.67.1",
+]
 
 [tool.uv]
 default-groups = ["train", "dev"]  

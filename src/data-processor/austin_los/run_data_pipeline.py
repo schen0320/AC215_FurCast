@@ -1,6 +1,6 @@
 """One entry point; missing inputs remain explicit instead of fake success.
 
-python run_data_pipeline.py            # RAW_DATA_DIR (default ./raw) -> RESULTS_DIR (default ./results)
+python run_data_pipeline.py            # ./raw/austin_los -> ./results (relative to FURCAST_ROOT)
 python run_data_pipeline.py --out results_rebuild --oxford-images /path/to/oxford_images.tar.gz
 """
 import argparse,json,subprocess,sys
@@ -11,7 +11,7 @@ from los_cox_data.paths import raw_data_dir,results_dir
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--out',type=Path,help='Output directory, must be new or empty; defaults to RESULTS_DIR (./results)')
-    p.add_argument('--data-root',type=Path,help='Austin JSONs and Oxford annotations; defaults to RAW_DATA_DIR (./raw)')
+    p.add_argument('--data-root',type=Path,help='Input directory; defaults to raw/austin_los under FURCAST_ROOT (the repository root by default)')
     p.add_argument('--reference-results',type=Path,help='Prior frozen image manifests; defaults to RESULTS_DIR (./results)')
     p.add_argument('--skip-austin',action='store_true',help='Run only the requested image/competition stages')
     p.add_argument('--oxford-images');p.add_argument('--petfinder-csv');p.add_argument('--pawpularity-csv');p.add_argument('--reviewed-edges')
@@ -119,6 +119,6 @@ def main():
             'scope':'Preprocessing execution only. Completed execution does not certify causal validity, prospective feature availability or production readiness.'},indent=2))
     print(json.dumps(status,indent=2))
     absent=[k for k,s in status.items() if k=='austin_current' and s['execution']=='missing_input']
-    if absent:raise SystemExit(f'Current-era Austin JSON (pyqf-r2dc, gsvs-ypi7) not found in {data}; set RAW_DATA_DIR or pass --skip-austin')
+    if absent:raise SystemExit(f'Current-era Austin JSON (pyqf-r2dc, gsvs-ypi7) not found in {data}; pass --data-root or --skip-austin')
 
 if __name__=='__main__':main()

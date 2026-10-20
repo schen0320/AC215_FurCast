@@ -1,0 +1,14 @@
+Resolved 57 packages in 3ms
+Downloading pygments (1.2MiB)
+ Downloaded pygments
+Prepared 7 packages in 401ms
+Installed 7 packages in 223ms
+ + certifi==2026.10.18
+ + httpcore==1.0.9
+ + httpx==0.28.1
+ + iniconfig==2.3.1
+ + pluggy==1.7.0
+ + pygments==2.21.0
+ + pytest==9.1.1
+......................................ss..........                       [100%]
+48 passed, 2 skipped in 7.33s

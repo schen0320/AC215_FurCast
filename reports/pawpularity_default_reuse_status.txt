@@ -1,0 +1,8 @@
+NAME                                                        IMAGE                            COMMAND                  SERVICE                CREATED          STATUS                              PORTS
+furcast-team-pawpularity-reuse-001-adoption-1               furcast-team-adoption:local      "python /integration…"   adoption               56 seconds ago   Exited (0) 48 seconds ago
+furcast-team-pawpularity-reuse-001-austin-eda-1             furcast-team-austin:local        "python baseline_eda…"   austin-eda             56 seconds ago   Exited (0) 38 seconds ago
+furcast-team-pawpularity-reuse-001-austin-evaluate-1        furcast-team-austin:local        "python scripts/run_…"   austin-evaluate        56 seconds ago   Exited (0) 44 seconds ago
+furcast-team-pawpularity-reuse-001-austin-preprocessing-1   furcast-team-austin:local        "python /integration…"   austin-preprocessing   56 seconds ago   Exited (0) 54 seconds ago
+furcast-team-pawpularity-reuse-001-austin-train-1           furcast-team-austin:local        "python /integration…"   austin-train           56 seconds ago   Exited (0) 51 seconds ago
+furcast-team-pawpularity-reuse-001-breed-evaluate-1         furcast-team-breed:local         "python -m breed_ide…"   breed-evaluate         56 seconds ago   Exited (0) Less than a second ago
+furcast-team-pawpularity-reuse-001-pawpularity-1            furcast-team-pawpularity:local   "python /integration…"   pawpularity            56 seconds ago   Exited (0) 16 seconds ago

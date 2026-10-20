@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "source_sha256": "6b57735ba5e6041c79b73833fff267db54e425134efbab42728e3025c712153c",
+  "photo_archive_sha256": "5fe966d538969f897c31a6098f552810db6f58434be5fb5869fc1682afdfe923",
+  "same_frozen_photo_archive": true,
+  "preprocessing_source": {
+    "ref": "origin/data/pawpularity-preprocessing",
+    "commit": "27d8e87a148993b35dd4ae9d4ed0b8af92918192",
+    "paths": []
+  }
+}

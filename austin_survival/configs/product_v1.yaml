@@ -1,0 +1,16 @@
+seed: 42
+decision_horizon_h: 30
+curve_grid_max: 90
+landmarks_primary: [0, 7, 14, 30]
+landmarks_report_only: [60]
+tier_calibration_landmarks: [7, 14, 30]
+snapshot_start: '2026-03-01'
+snapshot_end: '2026-05-31'
+snapshot_bootstrap_replicates: 1000
+landmark_cindex_bootstrap_replicates: 200
+dashboard_min_days: 7
+dashboard_max_days: 60
+tier_quantiles: [0.15, 0.35]
+support_gate:
+  min_at_risk: 200
+  min_events_per_cause: 50

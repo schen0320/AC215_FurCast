@@ -1,0 +1,18 @@
+{
+  "url": "http://127.0.0.1:8765/",
+  "image": "data/external_commons_v1/eligible_86/01_Maine_Coon.jpg",
+  "actions": [
+    "Opened the actual local page",
+    "Selected the image through file chooser",
+    "Clicked the identification button",
+    "Verified visible Top 3 and model version"
+  ],
+  "visible_predictions": [
+    "Maine Coon 79.08%",
+    "Bengal 10.16%",
+    "Ragdoll 1.60%"
+  ],
+  "model_version": "efficientnet_b3-epoch-4-bf48b4d64534",
+  "screenshot": "local_upload_demo.png",
+  "note": "Local Python service/browser interaction, not a Docker execution screenshot"
+}

@@ -1,0 +1,165 @@
+name: furcast-team
+x-runtime: &runtime
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+x-breed: &breed
+  <<: *runtime
+  image: furcast-team-breed:local
+  build:
+    context: .
+    dockerfile: containers/team/breed.Dockerfile
+  environment:
+    OMP_NUM_THREADS: "1"
+    OPENBLAS_NUM_THREADS: "1"
+
+x-austin: &austin
+  <<: *runtime
+  image: furcast-team-austin:local
+  build:
+    context: .
+    dockerfile: containers/team/austin.Dockerfile
+  network_mode: none
+  environment:
+    FURCAST_ROOT: /workspace
+    TEAM_MODE: ${TEAM_MODE:-train}
+  volumes:
+    - ${SOURCE_ROOT:?Set SOURCE_ROOT}:/source:ro
+    - ${TEAM_MODELS_ROOT:?Set TEAM_MODELS_ROOT}:/models:ro
+    - ${TEAM_OUTPUT_ROOT:?Set TEAM_OUTPUT_ROOT}/austin:/workspace/results
+    - ./team_components/austin/configs:/workspace/configs:ro
+
+services:
+  breed-evaluate:
+    <<: *breed
+    network_mode: none
+    volumes:
+      - ${TEAM_OUTPUT_ROOT:?Set TEAM_OUTPUT_ROOT}/breed:/outputs
+    command: [python, -m, breed_identification.external_evaluate, --output-dir, /outputs]
+
+  breed-api:
+    <<: *breed
+    profiles: [api]
+    ports:
+      - "127.0.0.1:${BREED_PORT:-8000}:8000"
+    command: [uvicorn, breed_identification.api:app, --host, 0.0.0.0, --port, "8000"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  adoption:
+    <<: *runtime
+    image: furcast-team-adoption:local
+    build:
+      context: .
+      dockerfile: containers/team/adoption.Dockerfile
+    network_mode: none
+    environment:
+      TEAM_MODE: ${TEAM_MODE:-train}
+      ADOPTION_DATA_DIR: /adoption-data
+    volumes:
+      - ${TEAM_MODELS_ROOT:?Set TEAM_MODELS_ROOT}:/models:ro
+      - ${DATA_ROOT:?Set DATA_ROOT}:/data:ro
+      - ${ADOPTION_DATA_DIR:-${DATA_ROOT}/prepared/petfinder_adoption}:/adoption-data:ro
+      - ${TEAM_OUTPUT_ROOT:?Set TEAM_OUTPUT_ROOT}:/outputs
+    command: [python, /integration/team_stage.py, adoption]
+
+  austin-preprocessing:
+    <<: *austin
+    command: [python, /integration/team_stage.py, austin-preprocessing]
+
+  austin-eda:
+    <<: *austin
+    depends_on:
+      austin-preprocessing:
+        condition: service_completed_successfully
+    command: [python, baseline_eda.py]
+
+  austin-train:
+    <<: *austin
+    depends_on:
+      austin-preprocessing:
+        condition: service_completed_successfully
+    command: [python, /integration/team_stage.py, austin-train]
+
+  austin-evaluate:
+    <<: *austin
+    depends_on:
+      austin-train:
+        condition: service_completed_successfully
+    command: [python, scripts/run_eval.py]
+
+  pawpularity:
+    <<: *runtime
+    profiles: [pawpularity]
+    image: furcast-team-pawpularity:local
+    build:
+      context: .
+      dockerfile: containers/team/pawpularity.Dockerfile
+    network_mode: none
+    environment:
+      PAWPULARITY_MODE: ${PAWPULARITY_MODE:-train}
+    volumes:
+      - type: bind
+        source: ${PAWPULARITY_BUNDLE:-./artifacts/pawpularity/FurCast_Pawpularity_Processed_v1}
+        target: /bundle
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PAWPULARITY_MODEL_DIR:-${TEAM_OUTPUT_ROOT}}
+        target: /saved-model
+        read_only: true
+        bind:
+          create_host_path: false
+      - ${TEAM_OUTPUT_ROOT:?Set TEAM_OUTPUT_ROOT}:/outputs
+    command: [python, /integration/pawpularity_stage.py, run]
+
+  pawpularity-predict:
+    <<: *runtime
+    profiles: [pawpularity-predict]
+    image: furcast-team-pawpularity:local
+    build:
+      context: .
+      dockerfile: containers/team/pawpularity.Dockerfile
+    network_mode: none
+    volumes:
+      - type: bind
+        source: ${PAWPULARITY_MODEL_DIR:-${TEAM_OUTPUT_ROOT}}
+        target: /saved-model
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PAWPULARITY_IMAGE:-./artifacts/pawpularity/example.jpg}
+        target: /input/photo
+        read_only: true
+        bind:
+          create_host_path: false
+    command: [python, /integration/pawpularity_stage.py, predict]
+
+  pawpularity-preprocess:
+    <<: *runtime
+    profiles: [pawpularity-raw]
+    image: furcast-team-pawpularity:local
+    build:
+      context: .
+      dockerfile: containers/team/pawpularity.Dockerfile
+    network_mode: none
+    volumes:
+      - type: bind
+        source: ${PAWPULARITY_RAW_ZIP:-./artifacts/pawpularity-download/delivery.download}
+        target: /source/pawpularity.zip
+        read_only: true
+        bind:
+          create_host_path: false
+      - ${SOURCE_ROOT:?Set SOURCE_ROOT}/results/stanford_dogs/joint_duplicate_split_guard.csv:/reference/breed.csv:ro
+      - ${SOURCE_ROOT:?Set SOURCE_ROOT}/results/petfinder_images/image_manifest.csv:/reference/petfinder.csv:ro
+      - ${TEAM_OUTPUT_ROOT:?Set TEAM_OUTPUT_ROOT}:/outputs
+    command: [python, /integration/pawpularity_prepare.py]

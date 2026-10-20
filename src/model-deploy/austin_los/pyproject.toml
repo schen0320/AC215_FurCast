@@ -1,0 +1,19 @@
+[project]
+name = "furcast-los-cox-deploy"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["furcast-los-cox-training", "pydantic"]
+
+[project.scripts]
+los-cox-sample = "los_cox_deploy.scripts.predict_sample:cli"
+
+[tool.uv.sources]
+furcast-los-cox-training = { workspace = true }
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["los_cox_deploy", "los_cox_deploy.scripts"]
+package-dir = { los_cox_deploy = "." }

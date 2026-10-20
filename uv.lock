@@ -7,6 +7,15 @@ resolution-markers = [
     "sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
+[manifest]
+members = [
+    "furcast",
+    "furcast-los-cox-data",
+    "furcast-los-cox-deploy",
+    "furcast-los-cox-training",
+    "furcast-los-cox-workflow",
+]
+
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
@@ -802,6 +811,10 @@ source = { virtual = "." }
 dependencies = [
     { name = "dvc" },
     { name = "fastapi" },
+    { name = "furcast-los-cox-data" },
+    { name = "furcast-los-cox-deploy" },
+    { name = "furcast-los-cox-training" },
+    { name = "furcast-los-cox-workflow" },
     { name = "joblib" },
     { name = "numpy" },
     { name = "pandas" },
@@ -827,6 +840,10 @@ train = [
 requires-dist = [
     { name = "dvc", specifier = ">=3.67.1" },
     { name = "fastapi" },
+    { name = "furcast-los-cox-data", editable = "src/data-processor/austin_los" },
+    { name = "furcast-los-cox-deploy", editable = "src/model-deploy/austin_los" },
+    { name = "furcast-los-cox-training", editable = "src/model-training/austin_los" },
+    { name = "furcast-los-cox-workflow", editable = "src/ml-workflow/austin_los" },
     { name = "joblib" },
     { name = "numpy" },
     { name = "pandas", specifier = "==2.2.3" },
@@ -847,6 +864,84 @@ train = [
     { name = "matplotlib" },
     { name = "scikit-survival" },
 ]
+
+[[package]]
+name = "furcast-los-cox-data"
+version = "0.1.0"
+source = { editable = "src/data-processor/austin_los" }
+dependencies = [
+    { name = "joblib" },
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "joblib" },
+    { name = "numpy" },
+    { name = "pandas", specifier = "==2.2.3" },
+    { name = "scikit-learn", specifier = "==1.9.1" },
+    { name = "scipy" },
+]
+
+[[package]]
+name = "furcast-los-cox-deploy"
+version = "0.1.0"
+source = { editable = "src/model-deploy/austin_los" }
+dependencies = [
+    { name = "furcast-los-cox-training" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "furcast-los-cox-training", editable = "src/model-training/austin_los" },
+    { name = "pydantic" },
+]
+
+[[package]]
+name = "furcast-los-cox-training"
+version = "0.1.0"
+source = { editable = "src/model-training/austin_los" }
+dependencies = [
+    { name = "furcast-los-cox-data" },
+    { name = "joblib" },
+    { name = "lifelines" },
+    { name = "matplotlib" },
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "pyyaml" },
+    { name = "scikit-learn" },
+    { name = "scikit-survival" },
+    { name = "scipy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "furcast-los-cox-data", editable = "src/data-processor/austin_los" },
+    { name = "joblib" },
+    { name = "lifelines", specifier = "==0.30.3" },
+    { name = "matplotlib" },
+    { name = "numpy" },
+    { name = "pandas", specifier = "==2.2.3" },
+    { name = "pyyaml", specifier = "==6.0.2" },
+    { name = "scikit-learn", specifier = "==1.9.1" },
+    { name = "scikit-survival" },
+    { name = "scipy" },
+]
+
+[[package]]
+name = "furcast-los-cox-workflow"
+version = "0.1.0"
+source = { editable = "src/ml-workflow/austin_los" }
+dependencies = [
+    { name = "furcast-los-cox-deploy" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "furcast-los-cox-deploy", editable = "src/model-deploy/austin_los" }]
 
 [[package]]
 name = "gitdb"

@@ -13,6 +13,10 @@ dependencies = [            # 推理所需，镜像只装这些
   "pydantic",
   "PyYAML==6.0.2",
   "dvc>=3.67.1",
+  "furcast-los-cox-training",
+  "furcast-los-cox-deploy",
+  "furcast-los-cox-data",
+  "furcast-los-cox-workflow",
 ]
 
 [dependency-groups]
@@ -21,11 +25,31 @@ dev   = ["pytest", "httpx"]
 
 [tool.uv]
 default-groups = ["train", "dev"]  
-package = false                     # 暂不建包；src/furcast 就绪后删除此行
+package = false                     # Workspace root; services are packaged separately.
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/furcast"]
+[tool.uv.workspace]
+members = [
+  "src/model-training/austin_los",
+  "src/model-deploy/austin_los",
+  "src/data-processor/austin_los",
+  "src/ml-workflow/austin_los",
+]
+
+[tool.uv.sources]
+furcast-los-cox-training = { workspace = true }
+furcast-los-cox-deploy = { workspace = true }
+furcast-los-cox-data = { workspace = true }
+furcast-los-cox-workflow = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = [
+  "src/model-training/austin_los/tests",
+  "src/model-deploy/austin_los/tests",
+  "src/data-processor/austin_los/tests",
+  "src/ml-workflow/austin_los/tests",
+]
+addopts = "--import-mode=importlib"

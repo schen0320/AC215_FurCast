@@ -1,9 +1,8 @@
 # Breed Identification ML workflow
 
 Workflow orchestration for data audit, training, validation-based checkpoint selection,
-held-out test evaluation, and error analysis. The canonical commands are implemented in
-`breed_identification/pipeline.py` and `breed_identification/external_evaluate.py`; this
-folder exposes the model-specific entry point and documentation. See
+held-out test evaluation, and error analysis. `pipeline.py` runs the model workflow and
+`external_evaluate.py` scores the labeled external-photo set. See
 `docs/BREED_DIRECTORY_LAYOUT.md`.
 
 ```powershell

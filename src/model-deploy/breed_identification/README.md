@@ -1,10 +1,9 @@
 # Breed Identification deployment
 
-Inference and FastAPI/UI deployment for the validation-selected B3 model. The canonical
-implementation is `breed_identification/predict.py` (Top-3 and uncertainty assessment),
-`breed_identification/api.py` (HTTP contract), and `breed_identification/static/`
-(English upload page). This folder provides the model-specific entry point and handoff;
-see `docs/BREED_DIRECTORY_LAYOUT.md`.
+Inference and FastAPI/UI deployment for the validation-selected B3 model. This directory
+contains `predict.py` (Top-3 and uncertainty assessment), `api.py` (HTTP contract), and
+`static/index.html` (English upload page). The root package keeps the established
+`breed_identification.*` imports stable; see `docs/BREED_DIRECTORY_LAYOUT.md`.
 
 Single-photo prediction:
 

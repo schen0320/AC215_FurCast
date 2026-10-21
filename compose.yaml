@@ -44,7 +44,7 @@ services:
     <<: *breed
     profiles: [breed-validation]
     network_mode: none
-    command: [python, -m, unittest, discover, -s, breed_identification/tests, -v]
+    command: [python, -m, unittest, discover, -s, tests/breed_identification, -v]
 
   breed-data-audit:
     <<: *breed

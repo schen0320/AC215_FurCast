@@ -8,9 +8,10 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from breed_identification import PACKAGE_ROOT, REPOSITORY_ROOT
 from .audit_data import audit
 
-BASE = Path(__file__).resolve().parent
+BASE = PACKAGE_ROOT
 
 
 def main() -> None:
@@ -36,7 +37,7 @@ def main() -> None:
         with log_path.open("a", encoding="utf-8") as log:
             log.write(json.dumps(command) + "\n")
             log.flush()
-            with subprocess.Popen(command, cwd=BASE.parent, stdout=subprocess.PIPE,
+            with subprocess.Popen(command, cwd=REPOSITORY_ROOT, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace") as process:
                 for line in process.stdout:
                     log.write(line)

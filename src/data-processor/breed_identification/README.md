@@ -1,12 +1,12 @@
 # Breed Identification data processing
 
 This service owns the Oxford-IIIT Pet image audit and fixed split contract for
-the FurCast breed classifier. The reviewed implementation remains in the
-canonical `breed_identification` package; this folder exposes its data-processing
-entry point without keeping a duplicate implementation. Core files are
-`breed_identification/dataset.py` (manifest/split validation and transforms) and
-`breed_identification/audit_data.py` (image hashes, decoding, classes, and split checks).
-See `docs/BREED_DIRECTORY_LAYOUT.md` for the complete component map.
+the FurCast breed classifier. Its implementation is in this directory:
+`dataset.py` validates manifests/splits and defines image transforms;
+`audit_data.py` checks image hashes, decoding, classes, and split integrity.
+The root `breed_identification` package extends its import path so the other
+components retain the established `breed_identification.*` imports. See
+`docs/BREED_DIRECTORY_LAYOUT.md` for the complete component map.
 
 From the repository root:
 

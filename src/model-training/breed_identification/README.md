@@ -3,18 +3,19 @@
 EfficientNet-B3 transfer learning, validation-based model selection, held-out
 test evaluation, and error analysis for 37 Oxford-IIIT Pet breeds.
 
-The shared code currently lives in the canonical `breed_identification/` package;
-this folder is the model-specific entry point, following the same layout used by
-the other team components. The implementation files are:
+The implementation lives in this model-specific component directory, following
+the same layout as the Austin LOS contribution:
 
-- `breed_identification/model.py` — EfficientNet-B0/B3 architecture and transfer-learning setup.
-- `breed_identification/train.py` — training, validation-based checkpoint selection, and history.
-- `breed_identification/evaluate.py` — held-out Top-1, Top-3, Macro F1, and confusion matrix.
-- `breed_identification/error_analysis.py` — per-image mistakes and frequent confusion pairs.
-- `breed_identification/tests/` — model/data/API contract tests.
+- `model.py` — EfficientNet-B0/B3 architecture and transfer-learning setup.
+- `train.py` — training, validation-based checkpoint selection, and history.
+- `evaluate.py` — held-out Top-1, Top-3, Macro F1, and confusion matrix.
+- `error_analysis.py` — per-image mistakes and frequent confusion pairs.
+- `pyproject.toml` — component dependency declaration; the CPU container has its own locked `uv.lock`.
+- `../../../tests/breed_identification/` — model/data/API contract tests.
 
-The wrapper below delegates to the canonical package so training and inference do not
-drift into separate copies. See `docs/BREED_DIRECTORY_LAYOUT.md` for the full mapping.
+The root package extends Python's import path across the component directories so
+existing `breed_identification.*` imports remain stable. See
+`docs/BREED_DIRECTORY_LAYOUT.md` for the full mapping.
 
 ```powershell
 python src/model-training/breed_identification/__main__.py --help
@@ -28,6 +29,6 @@ Inputs:
 
 Outputs:
 
-- best validation-selected checkpoint
+- best validation-selected checkpoint (written to the chosen output folder; the frozen product checkpoint is under `breed_identification/artifacts/oxford_b3_v1/`)
 - class names, configuration, provenance, and training history
 - Top-1 accuracy, Top-3 accuracy, Macro F1, confusion matrix, and error report

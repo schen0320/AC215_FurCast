@@ -12,11 +12,12 @@ from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
 
+from breed_identification import PACKAGE_ROOT
 from .predict import BreedPredictor
 
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 MAX_IMAGE_PIXELS = 20_000_000
-DEFAULT_CHECKPOINT = Path(__file__).resolve().parent / "artifacts" / "oxford_b3_v1" / "best_model.pth"
+DEFAULT_CHECKPOINT = PACKAGE_ROOT / "artifacts" / "oxford_b3_v1" / "best_model.pth"
 
 
 @asynccontextmanager

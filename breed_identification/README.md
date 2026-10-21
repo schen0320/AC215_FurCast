@@ -46,7 +46,7 @@ Macro F1 87.55%**。原来 87 张的统计重复计入一张 Russian Blue，现�
 
 ```powershell
 uv sync --project .\breed_identification --frozen
-uv run --project .\breed_identification python -m unittest discover -s breed_identification/tests -v
+uv run --project .\breed_identification python -m unittest discover -s tests/breed_identification -v
 ```
 
 在本机已有可用环境时，也可以直接使用其 `python.exe`。CPU 可以预测；
@@ -103,8 +103,11 @@ http://127.0.0.1:8000，选择照片并点 `Analyze breed`。窗口要保持打�
 Estimated Attributes、Top 3 和人工混血确认状态；它不是团队最终前端。
 团队前端和服务不在同一个来源时，由后端同学配置同源代理或明确的 CORS 白名单。
 
-后端同学接收整个 `breed_identification/` 模块（至少 dataset.py、model.py、predict.py、
-api.py、static/、pyproject.toml、uv.lock，以及 artifacts/oxford_b3_v1/）。
+后端同学接收 `src/model-deploy/breed_identification/` 中的 `predict.py`、`api.py`、
+`static/` 与相应依赖，并从 `breed_identification/artifacts/oxford_b3_v1/` 加载模型；
+数据处理和训练代码分别在 `src/data-processor/breed_identification/` 与
+`src/model-training/breed_identification/`。模块级 Python 环境仍见
+`breed_identification/pyproject.toml` 和 `uv.lock`。
 前端同学接收接口路径/上传字段/JSON 示例，示例见 `reports/verification_20261018/real_api_examples.json`。
 不要向浏览器发送模型权重，也不要把候选第一名写成已经确认的真实品种。
 

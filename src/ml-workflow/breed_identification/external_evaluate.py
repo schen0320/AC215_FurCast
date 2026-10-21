@@ -11,9 +11,10 @@ from pathlib import Path
 
 from sklearn.metrics import classification_report, f1_score
 
+from breed_identification import PACKAGE_ROOT
 from .predict import BreedPredictor
 
-BASE = Path(__file__).resolve().parent
+BASE = PACKAGE_ROOT
 
 
 def sha256(path: Path) -> str:

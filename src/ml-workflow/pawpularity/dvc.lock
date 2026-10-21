@@ -1,0 +1,121 @@
+schema: '2.0'
+stages:
+  extract:
+    cmd: uv run --locked --project src/data-processor/pawpularity python 
+      src/data-processor/pawpularity/pawpularity_inputs.py extract --archive 
+      raw/pawpularity.zip --out raw/pawpularity
+    deps:
+    - path: raw/pawpularity.zip
+      hash: md5
+      md5: 35dd50bacd33ebba746738508e20e276
+      size: 1030728211
+    - path: src/data-processor/pawpularity/audit_oxford_images.py
+      hash: md5
+      md5: ae1cfbc4dae5acfefcf946379758ad21
+      size: 6543
+    - path: src/data-processor/pawpularity/config/pawpularity-source.json
+      hash: md5
+      md5: 4769d3f2436cc448dd58857213ee5d94
+      size: 628
+    - path: src/data-processor/pawpularity/find_petfinder_duplicates.py
+      hash: md5
+      md5: 5995d32f379abe7ccb1de903173c5c26
+      size: 3647
+    - path: src/data-processor/pawpularity/furcast_data.py
+      hash: md5
+      md5: 08b2a2dcf4bd691f2c227ee2586d7e32
+      size: 29913
+    - path: src/data-processor/pawpularity/pawpularity_inputs.py
+      hash: md5
+      md5: 707a568f898e096e828f689b9b3c6cbd
+      size: 7266
+    - path: src/data-processor/pawpularity/prepare_pawpularity.py
+      hash: md5
+      md5: e56f3605fa8348a998a3b988091c93ea
+      size: 13762
+    - path: src/data-processor/pawpularity/pyproject.toml
+      hash: md5
+      md5: cecd87731b156d595a17536911c9bee9
+      size: 238
+    - path: src/data-processor/pawpularity/uv.lock
+      hash: md5
+      md5: eac32c0ee1c9e37e3e16798589e2f2c1
+      size: 21514
+    - path: src/data-processor/pawpularity/validate_pawpularity_outputs.py
+      hash: md5
+      md5: 3f5263e2c038a3839cc4d47bb88a5fd9
+      size: 4939
+    outs:
+    - path: raw/pawpularity
+      hash: md5
+      md5: c41d646a6a9933dc4897bfb8b35968d6.dir
+      size: 1040609702
+      nfiles: 9924
+  prepare:
+    cmd: uv run --locked --project src/data-processor/pawpularity python 
+      src/data-processor/pawpularity/pawpularity_inputs.py check --raw 
+      raw/pawpularity --reference results/pawpularity/reference && uv run 
+      --locked --project src/data-processor/pawpularity python 
+      src/data-processor/pawpularity/prepare_pawpularity.py --raw 
+      raw/pawpularity --external-manifest 
+      results/pawpularity/reference/breed_fingerprints.csv --external-manifest 
+      results/pawpularity/reference/petfinder_fingerprints.csv --out 
+      results/pawpularity/rebuilt --export-images 
+      results/pawpularity/rebuilt_photos.zip --size 300 --workers 4
+    deps:
+    - path: raw/pawpularity
+      hash: md5
+      md5: c41d646a6a9933dc4897bfb8b35968d6.dir
+      size: 1040609702
+      nfiles: 9924
+    - path: results/pawpularity/reference
+      hash: md5
+      md5: a7063496b27bbdbdb912c9393912b92f.dir
+      size: 23751444
+      nfiles: 2
+    - path: src/data-processor/pawpularity/audit_oxford_images.py
+      hash: md5
+      md5: ae1cfbc4dae5acfefcf946379758ad21
+      size: 6543
+    - path: src/data-processor/pawpularity/config/pawpularity-source.json
+      hash: md5
+      md5: 4769d3f2436cc448dd58857213ee5d94
+      size: 628
+    - path: src/data-processor/pawpularity/find_petfinder_duplicates.py
+      hash: md5
+      md5: 5995d32f379abe7ccb1de903173c5c26
+      size: 3647
+    - path: src/data-processor/pawpularity/furcast_data.py
+      hash: md5
+      md5: 08b2a2dcf4bd691f2c227ee2586d7e32
+      size: 29913
+    - path: src/data-processor/pawpularity/pawpularity_inputs.py
+      hash: md5
+      md5: 707a568f898e096e828f689b9b3c6cbd
+      size: 7266
+    - path: src/data-processor/pawpularity/prepare_pawpularity.py
+      hash: md5
+      md5: e56f3605fa8348a998a3b988091c93ea
+      size: 13762
+    - path: src/data-processor/pawpularity/pyproject.toml
+      hash: md5
+      md5: cecd87731b156d595a17536911c9bee9
+      size: 238
+    - path: src/data-processor/pawpularity/uv.lock
+      hash: md5
+      md5: eac32c0ee1c9e37e3e16798589e2f2c1
+      size: 21514
+    - path: src/data-processor/pawpularity/validate_pawpularity_outputs.py
+      hash: md5
+      md5: 3f5263e2c038a3839cc4d47bb88a5fd9
+      size: 4939
+    outs:
+    - path: results/pawpularity/rebuilt
+      hash: md5
+      md5: efc3b0eee432e5eddabd4a052881ef19.dir
+      size: 11293844
+      nfiles: 13
+    - path: results/pawpularity/rebuilt_photos.zip
+      hash: md5
+      md5: a264b4b1363c948ab52b45d8875736b5
+      size: 172978620

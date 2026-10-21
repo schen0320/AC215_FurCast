@@ -1,0 +1,6 @@
+outs:
+- md5: 35dd50bacd33ebba746738508e20e276
+  size: 1030728211
+  hash: md5
+  path: pawpularity.zip
+  remote: pawpularity

@@ -1,0 +1,173 @@
+{
+  "status": "succeeded",
+  "component_version": "0.1.0",
+  "run_id_utc": "20261021T035907023998Z",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "platform": "Linux-6.18.55-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scipy": "1.15.3",
+    "scikit-learn": "1.8.0",
+    "matplotlib": "3.10.3",
+    "joblib": "1.5.3"
+  },
+  "source_sha256": {
+    "adoption_training/__init__.py": "b8e2b2b5a10a75e52cd6f4ef6518d64a22e5c023fbc6b22cfff5727a15950160",
+    "adoption_training/__main__.py": "e286f9faad44ea98132f28414101585c65e0471cfcd12e88444bf53b53c87b3f",
+    "adoption_training/data.py": "eb6fc3935310d870117946ded5d2db34aede61aef08beb4725ac25f17ce2ce77",
+    "adoption_training/evaluate_test.py": "a455946e391e63d525885d4f67c1fb3a3200cf65b327439bc9e14a09b9838b52",
+    "adoption_training/metrics.py": "837e47ea7b50b6943efcb088059a49a0167013384bb3f30fbf873b3c0c4fabac",
+    "adoption_training/reporting.py": "fbaa54310757cc4921de518af2521fcbec754a33740311a4f0a2e96cab487a59",
+    "adoption_training/train.py": "7989ba69e87cf780db6ecf6560416bbdbdbf01bb2362c54f02a38e0908b9b4e9",
+    "pyproject.toml": "318bdf15a504c529167db98d3c829486f6e861009ffbdcc88fcb7edd0218d9ca",
+    "uv.lock": "635f1237d2281e10cb3601e9729a2798550119b6978a5673ec4a97bf7ea9c9bf"
+  },
+  "seed": 215,
+  "c_values": [
+    0.1,
+    1.0,
+    10.0
+  ],
+  "target": "AdoptionSpeed in {3,4}",
+  "data_dir": "/workspace/scratch/ce6225bc1dd7/furcast-ms2-paw/results/adoption_prediction/prepared",
+  "snapshot_manifest": "/workspace/scratch/ce6225bc1dd7/furcast-ms2-paw/src/model-training/adoption_prediction/adoption_training/snapshot.json",
+  "selection": "Maximum validation AP; stable candidate-order tie break",
+  "threshold_selection": "Maximum validation F1; highest-threshold tie break",
+  "test_evaluated": false,
+  "snapshot_sha256": "318c68365c25ef7d6000e4f0ae2d9fe0f3ce387688b71d72dc7a4232ed19fdfd",
+  "input_sha256": {
+    "X_train.npz": "2fe0f6617d121203774ad41f6ac30ba42501d521f8865f0eebcd4e0f91a6b3e3",
+    "labels_train.csv": "0e14537952d0cb7e3f44dc63f49ce7e182420d396ad85d145887349e3fff7687",
+    "X_validation.npz": "6e089eef75b01be1fd9f108448df51aa7d10d72c3c4ce8ae31e6681f6025a462",
+    "labels_validation.csv": "ac62c648f075e1246e380e14dfe3420064fa2b50e5f87a123ef5c01dc8331880",
+    "X_test.npz": "29bbe03cc78a4d5afe6c0f99107b356805ab92c460f0a8d5fee7f3d3d34c04fa",
+    "labels_test.csv": "16adaba369519ccf66891319a39481af213c4b43bb0c054dfb02e36fdb4bee8f",
+    "feature_names.json": "29e06ad33c9bb42978d78ea68f7e24688342a0195c3b16a56ef80fb0fb276d7f",
+    "feature_policy.json": "14c65a2a2b6afd0d89fa4c0d86873ff2d1ec3ff87095af5f47ca20bc9e2b5e74",
+    "audit.json": "ea1f41770bc42329715c18e8108f03661c1a46c59808aeb866c55b07c3a97d9f"
+  },
+  "feature_policy": {
+    "used": [
+      "Type",
+      "Breed1",
+      "Breed2",
+      "Gender",
+      "Color1",
+      "Color2",
+      "Color3",
+      "MaturitySize",
+      "FurLength",
+      "State",
+      "Age"
+    ],
+    "omitted": [
+      "AdoptionSpeed",
+      "Name",
+      "PetID",
+      "RescuerID",
+      "Quantity",
+      "Description",
+      "PhotoAmt",
+      "VideoAmt",
+      "Vaccinated",
+      "Dewormed",
+      "Sterilized",
+      "Health",
+      "Fee"
+    ],
+    "fit_scope": "Internal train only",
+    "media_policy": "Default photos exported as optional experimental input; no capture/upload history, not proven first-listing snapshots.",
+    "deployment_gate": "Even retained listing fields lack independent historical versions; benchmark validity does not establish prospective deployment validity."
+  },
+  "split": "5-fold StratifiedGroupKFold, seed 215; fold 0 test, 1 validation, 2..4 train; rescuer + image/text connected components before filtering",
+  "train_shape": [
+    6931,
+    290
+  ],
+  "validation_shape": [
+    2311,
+    290
+  ],
+  "train_positive_rate": 0.4869427211080652,
+  "validation_positive_rate": 0.4868022501081783,
+  "selected_model": "logistic_C0.1",
+  "threshold": 0.3238092638630866,
+  "model_parameters": {
+    "dummy_prior": {
+      "constant": null,
+      "random_state": null,
+      "strategy": "prior"
+    },
+    "logistic_C0.1": {
+      "C": 0.1,
+      "class_weight": null,
+      "dual": false,
+      "fit_intercept": true,
+      "intercept_scaling": 1,
+      "l1_ratio": 0.0,
+      "max_iter": 2000,
+      "n_jobs": null,
+      "penalty": "deprecated",
+      "random_state": 215,
+      "solver": "lbfgs",
+      "tol": 1e-06,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "logistic_C1": {
+      "C": 1.0,
+      "class_weight": null,
+      "dual": false,
+      "fit_intercept": true,
+      "intercept_scaling": 1,
+      "l1_ratio": 0.0,
+      "max_iter": 2000,
+      "n_jobs": null,
+      "penalty": "deprecated",
+      "random_state": 215,
+      "solver": "lbfgs",
+      "tol": 1e-06,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "logistic_C10": {
+      "C": 10.0,
+      "class_weight": null,
+      "dual": false,
+      "fit_intercept": true,
+      "intercept_scaling": 1,
+      "l1_ratio": 0.0,
+      "max_iter": 2000,
+      "n_jobs": null,
+      "penalty": "deprecated",
+      "random_state": 215,
+      "solver": "lbfgs",
+      "tol": 1e-06,
+      "verbose": 0,
+      "warm_start": false
+    }
+  },
+  "model_iterations": {
+    "logistic_C0.1": [
+      89
+    ],
+    "logistic_C1": [
+      255
+    ],
+    "logistic_C10": [
+      493
+    ]
+  },
+  "artifact_sha256": {
+    "baseline_model.joblib": "8055d503334ed31415b813038364f2d52a4cec2779a3eb23cc087bace7acf20d",
+    "experiment_report.md": "629774842d8455842b85e23b73aa04d19655b199347e6881b1550e38341f9593",
+    "feature_names.json": "29e06ad33c9bb42978d78ea68f7e24688342a0195c3b16a56ef80fb0fb276d7f",
+    "validation_confusion_matrix.csv": "849d72ca5e1902a36ff985ba5fbe754b00b2a2a7ef8878c6a051e6f43b7215e6",
+    "validation_diagnostics.png": "fe19508c2710944440d1cc6b198373eff02fba2c2fed52fff4df6b9f42a30cb9",
+    "validation_experiments.csv": "1f4152e2d9f19322708ab57ccf0b41ce926ba04677c6fdc09e87350e4fc89335",
+    "validation_predictions.csv": "e17c67db454127cccb771299a5e9de79edd37633eff122ff77a95aa94956f15c",
+    "validation_selected.json": "a6f5ce0a96c98e275dc02aec130ebef22a35de02005c433e7fcd5bd9ca044f7f"
+  },
+  "elapsed_seconds": 1.278305891000855
+}

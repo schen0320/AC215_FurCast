@@ -202,7 +202,7 @@ The Adoption remote is `adoption`, at `gs://ac215-furcast/petfinder-adoption`. B
 
 Git tracks `.dvc` pointers; DVC tracks the actual matrices, models, and experiment artifacts. Prepared data and each experiment have separate pointers but share one remote. Do not independently track both the entire experiments parent directory and its children.
 
-## 9. Team integration
+## 9. Docker entry points
 
 The shared `compose.yaml` keeps the other team services and uses the `adoption-train` service for this component. CI builds Adoption with its component directory as the Docker context and runs its tests with the locked Python environment.
 
@@ -216,10 +216,10 @@ The compatibility entry point accepts Make assignments:
 bash src/ml-workflow/adoption_prediction/run.sh workflow RUN=baseline_v4
 ```
 
-Legacy `--output-dir` and `--snapshot-manifest` flags are not accepted by the current scripts. Use the documented Make commands and prepared data path.
+Use the documented Make commands and prepared data path.
 
 ## 10. Current scope
 
 Implemented: a tabular baseline, internal validation/test, artifact version records, and container execution. Text/image fusion, temporal validation, probability calibration, HTTP serving, Vertex AI Pipelines, and production monitoring are not implemented.
 
-See the [file reference](adoption_prediction_files_en.md) for inputs, outputs, and code examples. Earlier layouts and format changes are recorded in [integration history](adoption_prediction_history_en.md).
+See the [file reference](adoption_prediction_files_en.md) for inputs, outputs, and code examples.

@@ -58,7 +58,7 @@ make adoption-predict RUN=baseline_v2
 
 Choose an unused run name. The workflow runs training, validation diagnostics and frozen-model test in Docker; it does not run collection or preprocessing. `make adoption-train` and `make adoption-evaluate-test` run the stages separately. The `adoption` remote points to `gs://ac215-furcast/petfinder-adoption`.
 
-See the [Adoption runbook](docs/adoption_prediction_runbook_en.md), [file reference](docs/adoption_prediction_files_en.md), and [integration history](docs/adoption_prediction_history_en.md). The team Compose profile remains available for training with shared host directories.
+See the [Adoption runbook](docs/adoption_prediction_runbook_en.md) and [file reference](docs/adoption_prediction_files_en.md). The team Compose profile remains available for training with shared host directories.
 
 The optional `breed` profile serves the existing Breed API on port 8081 after its
 model is restored to `results/breed_identification/experiments/product_v1/`.

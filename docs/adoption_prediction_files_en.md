@@ -251,4 +251,4 @@ python3 src/ml-workflow/adoption_prediction/run_container.py \
 
 For separate stages, use `make adoption-train RUN=baseline_v3`, then `make adoption-evaluate-test RUN=baseline_v3`. Do not also run the full workflow against the same directory.
 
-This executes train→validation→test inside Docker and includes the validation figure by default. See the [runbook](adoption_prediction_runbook_en.md) for separate-stage operations and DVC. Earlier layouts and formats are documented in [integration history](adoption_prediction_history_en.md).
+This executes train→validation→test inside Docker and includes the validation figure by default. See the [runbook](adoption_prediction_runbook_en.md) for separate-stage operations and DVC.

@@ -175,7 +175,7 @@ def prepare(raw, out, external_paths, export_images=None, size=300, workers=8):
             export=Path(export_images).resolve()
             if export.exists():raise FileExistsError('Image ZIP exists; preserve frozen output')
             export.parent.mkdir(parents=True,exist_ok=True)
-            fd,tmp=tempfile.mkstemp(suffix='.zip');os.close(fd)
+            fd,tmp=tempfile.mkstemp(suffix='.zip',dir=export.parent);os.close(fd)
             prepared=[]
             try:
                 with ZipFile(tmp,'w',ZIP_STORED) as z:

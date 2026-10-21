@@ -65,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
                 result = subprocess.run([sys.executable,
                     str(ROOT/'src/model-deploy/pawpularity/predict.py'),
                     '--artifacts',str(MODEL),'--image',str(photo),'--threads','2'],
-                    text=True, capture_output=True, timeout=90)
+                    text=True, capture_output=True, timeout=300)
                 if result.returncode:
                     return self.send(503, {'error':'Model inference failed. Check the restored model hashes and server logs.'})
                 self.send(200, json.loads(result.stdout))

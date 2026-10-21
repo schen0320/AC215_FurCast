@@ -1,9 +1,14 @@
 {
   "breed": {
     "ref": "origin/breed-identification",
-    "commit": "9d01a19bcccff8a13d2634a6f585f79c68ae34d8",
+    "commit": "be093ba4e37ac468b51411ce34dff4bc50c05b13",
     "paths": [
-      "breed_identification"
+      "breed_identification",
+      "src/data-processor/breed_identification",
+      "src/model-training/breed_identification",
+      "src/model-deploy/breed_identification",
+      "src/ml-workflow/breed_identification",
+      "tests/breed_identification"
     ]
   },
   "adoption": {

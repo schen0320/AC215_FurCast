@@ -1,0 +1,20 @@
+services:
+  pawpularity-validate:
+    build:
+      context: ../../..
+      dockerfile: src/data-processor/pawpularity/Dockerfile
+    volumes:
+      - ../../../results/pawpularity/delivery:/data:ro
+      - ../../../results/pawpularity/container_reports:/reports
+    command: [python, validate_pawpularity_outputs.py, --out, /data/processed, --photos, /data/Pawpularity_Photos_300.zip, --report, /reports/validation.json]
+  pawpularity-train:
+    build:
+      context: ../../..
+      dockerfile: src/model-training/pawpularity/Dockerfile
+    depends_on:
+      pawpularity-validate:
+        condition: service_completed_successfully
+    volumes:
+      - ../../../results/pawpularity/delivery:/data:ro
+      - ../../../results/pawpularity/experiments:/experiments
+    command: [python, pawpularity_baseline.py, train, --bundle, /data, --output, /experiments/container_run, --threads, '4', --workers, '0']

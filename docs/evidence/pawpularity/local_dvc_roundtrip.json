@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "data_kind": "recovered real Pawpularity delivery, fingerprints and saved baseline",
+  "remote_kind": "isolated local filesystem, not GCS",
+  "consumer_cache_initially_empty": true,
+  "verified_files": 30,
+  "verified_bytes": 278143564,
+  "comparison": "all files SHA-256 identical",
+  "push": "31 files pushed",
+  "pull": "A       results/pawpularity/delivery/\nA       results/pawpularity/experiments/baseline_v1/\nA       results/pawpularity/reference/\n31 files fetched and 30 files added",
+  "gcs_upload_verified": false
+}

@@ -1,0 +1,7 @@
+outs:
+- md5: cb65bd2002527b5cde2c3c7e5ed15133.dir
+  size: 208030764
+  nfiles: 20
+  hash: md5
+  path: delivery
+  remote: pawpularity

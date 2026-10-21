@@ -3,3 +3,5 @@
     remote = gcs
 ['remote "gcs"']
     url = gs://ac215-furcast/dvc-store
+['remote "austin_los"']
+    url = gs://ac215-furcast/austin-los

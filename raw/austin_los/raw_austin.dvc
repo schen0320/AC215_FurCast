@@ -3,5 +3,5 @@ outs:
   size: 125867109
   nfiles: 4
   hash: md5
-  path: austin_los
+  path: raw_austin
   remote: austin_los

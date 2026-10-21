@@ -16,7 +16,7 @@ def invoke(args):
 
 
 def test_default_raw_path_is_austin_scoped():
-    assert paths.raw_data_dir() == paths.ROOT / 'raw' / 'austin_los'
+    assert paths.raw_data_dir() == paths.ROOT / 'raw' / 'austin_los' / 'raw_austin'
 
 
 def test_default_results_path_is_austin_scoped():
@@ -24,7 +24,7 @@ def test_default_results_path_is_austin_scoped():
 
 
 def test_pipeline_uses_default_austin_raw_path(tmp_path, monkeypatch):
-    data = tmp_path / 'raw' / 'austin_los'
+    data = tmp_path / 'raw' / 'austin_los' / 'raw_austin'
     data.mkdir(parents=True)
     for name in ('wter-evkm.json', '9t4d-g238.json', 'pyqf-r2dc.json', 'gsvs-ypi7.json'):
         (data / name).write_text('[]')

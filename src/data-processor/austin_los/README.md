@@ -14,7 +14,7 @@ This directory owns Austin label building, train-only feature fitting, sparse
 matrix export and data-pipeline orchestration. `tests/` contains the Austin data
 and pipeline guards. No raw data or Docker configuration is included.
 `FURCAST_ROOT` selects the project root. Austin input defaults to
-`raw/austin_los/` under that root; `--data-root` overrides the input directory.
+`raw/austin_los/raw_austin/` under that root; `--data-root` overrides the input directory.
 Outputs default to `results/austin_los/`. To rebuild without overwriting frozen outputs:
 
 ```bash
@@ -25,7 +25,7 @@ uv run --locked --project src/model-training/austin_los python -m los_cox_data.r
 
 The repository tracks four Austin snapshots with DVC:
 
-- `raw/austin_los.dvc`: all four downloaded Austin JSON files (current and legacy).
+- `raw/austin_los/raw_austin.dvc`: all four downloaded Austin JSON files (current and legacy).
 - `results/austin_los/austin_current_competing.dvc`: train/validation/test matrices and
   labels, shared episode split assignments, intake features, feature names,
   audit metadata and the train-fitted preprocessor.
@@ -45,9 +45,9 @@ After an intentional data/model update, run:
 
 ```bash
 uv run --locked --project src/model-training/austin_los dvc add \
-  raw/austin_los results/austin_los/austin_current_competing \
+  raw/austin_los/raw_austin results/austin_los/austin_current_competing \
   results/austin_los/product_v1 results/austin_los/baseline_v1
-git add raw/.gitignore raw/austin_los.dvc results/austin_los/.gitignore \
+git add raw/austin_los/.gitignore raw/austin_los/raw_austin.dvc results/austin_los/.gitignore \
   results/austin_los/austin_current_competing.dvc \
   results/austin_los/product_v1.dvc results/austin_los/baseline_v1.dvc
 ```

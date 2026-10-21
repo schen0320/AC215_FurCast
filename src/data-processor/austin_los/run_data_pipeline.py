@@ -1,6 +1,6 @@
 """One entry point; missing inputs remain explicit instead of fake success.
 
-python run_data_pipeline.py            # ./raw/austin_los -> ./results/austin_los (relative to FURCAST_ROOT)
+python run_data_pipeline.py            # ./raw/austin_los/raw_austin -> ./results/austin_los (relative to FURCAST_ROOT)
 python run_data_pipeline.py --out results_rebuild --oxford-images /path/to/oxford_images.tar.gz
 """
 import argparse,json,subprocess,sys
@@ -11,7 +11,7 @@ from los_cox_data.paths import raw_data_dir,results_dir
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--out',type=Path,help='Output directory, must be new or empty; defaults to results/austin_los under FURCAST_ROOT')
-    p.add_argument('--data-root',type=Path,help='Input directory; defaults to raw/austin_los under FURCAST_ROOT (the repository root by default)')
+    p.add_argument('--data-root',type=Path,help='Input directory; defaults to raw/austin_los/raw_austin under FURCAST_ROOT (the repository root by default)')
     p.add_argument('--reference-results',type=Path,help='Prior frozen image manifests; defaults to results/austin_los under FURCAST_ROOT')
     p.add_argument('--skip-austin',action='store_true',help='Run only the requested image/competition stages')
     p.add_argument('--oxford-images');p.add_argument('--petfinder-csv');p.add_argument('--pawpularity-csv');p.add_argument('--reviewed-edges')

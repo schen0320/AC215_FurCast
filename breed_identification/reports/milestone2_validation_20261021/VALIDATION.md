@@ -35,7 +35,10 @@ convenience sample, not a representative shelter sample or a future untouched ho
 Softmax values are not calibrated pedigree probabilities. Low-confidence or close
 predictions are therefore marked `Possibly mixed breed / uncertain` for staff review.
 
-The complete one-command pipeline passed in Docker Desktop on 2026-10-21 as run
-`breed-validation-20261021-4` with `exit_code=0`. The Linux/amd64 CPU image ran all
-14 tests, the 7,321-image audit, both evaluations, and error analysis; its recomputed
-metrics and hashes matched the frozen local reports.
+The Breed Docker services passed in Docker Desktop on 2026-10-21 as run
+`breed-validation-20261021-5`, using the source snapshot pinned by
+`team_sources.json` (`9d01a19bcccff8a13d2634a6f585f79c68ae34d8`). In this
+PowerShell run the services were invoked directly; the bash wrapper itself was not
+run. The Linux CPU image passed all 14 tests, the 7,321-image audit, both evaluations,
+and error analysis. See `verification.json` for the run ID and hashes. This was
+evaluation of the saved checkpoint, not model training.

@@ -9,6 +9,9 @@ This component follows the team container layout introduced by `whhu58`:
 - pinned source commit: `team_sources.json`
 - evidence: `breed_identification/reports/milestone2_validation_20261021/`
 
+The latest local validation rebuilt the container from the currently pinned snapshot
+`9d01a19bcccff8a13d2634a6f585f79c68ae34d8`; its results are summarized below.
+
 The image contains the frozen EfficientNet-B3 checkpoint, the 37-class mapping,
 preprocessing/inference code, API/UI, tests, and external validation collection. Oxford
 image bytes are not committed; the host supplies them through a read-only mount.
@@ -53,7 +56,7 @@ Open `http://127.0.0.1:8000`. `POST /predict-breed` accepts one JPEG/PNG and ret
 Top-3 candidates plus model/data version hashes and an uncertainty assessment. The
 container listens only on localhost by default. Set `BREED_PORT` to use another port.
 
-## Raw Oxford preprocessing
+## Raw Oxford preprocessing (separate command)
 
 If starting from the verified `oxford_images.tar.gz` rather than an extracted root, use
 the existing team preprocessing service first:
@@ -68,13 +71,21 @@ bash scripts/run_breed_containers.sh
 ```
 
 That service verifies the archive and frozen manifest hashes, safely extracts only active
-members, audits every image, and exercises the train/validation/test transforms.
+members, audits every image, and exercises the train/validation/test transforms. Its output
+is written through a host bind mount; add/version that output with DVC from the host after
+the container exits. This preprocessing step is not currently invoked by
+`run_breed_containers.sh`.
 
 ## Current validation status
 
-The complete command passed in Docker Desktop on 2026-10-21 as run
-`breed-validation-20261021-4` with `exit_code=0`. The Linux/amd64 CPU image ran all
-14 tests, audited 7,321 active Oxford images, evaluated 3,669 frozen Oxford test images,
-evaluated the external collection, and generated error analysis. Compact evidence is in
-`reports/breed_container_validation_20261021.md`; large per-run artifacts are intentionally
-ignored because the canonical prediction and error-analysis reports are already tracked.
+The Breed Compose services passed locally on 2026-10-21 as run
+`breed-validation-20261021-5`, using the current pinned source snapshot
+`9d01a19bcccff8a13d2634a6f585f79c68ae34d8`. All 14 tests passed, the 7,321 active
+Oxford images were audited, the 3,669-image test split and external collection were
+evaluated, and error analysis completed. In that PowerShell run the services were
+invoked individually; the bash wrapper itself was not run. Compact evidence is in
+`reports/breed_container_validation_20261021.md` and
+`breed_identification/reports/milestone2_validation_20261021/`. Large run-specific
+logs/predictions/figures are in the ignored local `artifacts/breed-validation-20261021-5/`
+folder; the canonical detailed prediction and error-analysis reports are tracked under
+`breed_identification/reports/`.

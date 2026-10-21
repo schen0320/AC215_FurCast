@@ -1,0 +1,11 @@
+# HISTORICAL FAILURE, not the API300 success.
+# Runtime source_commit=60f08b2eecb16a865a675e2e90990f9afdbf9440
+# Original server timeout=90 seconds; actual browser POST returned HTTP504.
+# source_artifact=<FURCAST_HANDOFF_ROOT>/docker-diagnosis/main-ui-request-final-logs.log
+# original_source_sha256=94df26a243df5ce8ac2c78d172b19fa51870721f16062503528f5a70b38c3c01
+# one_based_line_ranges=[[5, 7]]
+# redaction=none in original excerpt lines; only provenance host root is replaced.
+# --- original excerpt lines 5-7 ---
+2026-10-21T21:02:04.672986583Z 127.0.0.1 - - [21/Oct/2026 21:02:04] "GET /health HTTP/1.1" 200 -
+2026-10-21T21:02:10.807378569Z 172.18.0.1 - - [21/Oct/2026 21:02:10] "POST /api/assess HTTP/1.1" 504 -
+2026-10-21T21:02:13.089452032Z 127.0.0.1 - - [21/Oct/2026 21:02:13] "GET /health HTTP/1.1" 200 -

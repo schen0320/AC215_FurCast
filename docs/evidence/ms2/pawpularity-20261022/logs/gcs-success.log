@@ -1,0 +1,57 @@
+# GCS success log EXCERPT — selected original status lines only
+# This excerpt is not a complete execution transcript or a newly executed network roundtrip.
+# Original source-log SHA256 values identify the preserved local audit records.
+# DVC executable paths were normalized to "dvc"; authorization diagnostics and host paths were omitted.
+# Earlier processed/raw failures and retry cache origins remain explicitly described in gcs-verification.json.
+
+source_log=reports/baseline-push.log
+source_log_sha256=38b3ec2c5ab63a4e15a8b75d6dd12916196e86e4e7c6156bcb510646b9f4e8f4
+observed_started_at_utc=2026-10-21T16:04:05.958031+00:00
+command=dvc push -r pawpularity results/pawpularity/experiments/baseline_v1.dvc
+exit_code=0
+selected_original_status_lines:
+  [original line 3] 9 files pushed
+
+source_log=reports/baseline-fresh-pull.log
+source_log_sha256=df6e83022d6182aef12b1895c6ede4f105990432bf752d164525b19a29402dc6
+observed_started_at_utc=2026-10-21T16:05:53.120801+00:00
+command=dvc pull -r pawpularity results/pawpularity/experiments/baseline_v1.dvc
+exit_code=0
+selected_original_status_lines:
+  [original line 3] A       results/pawpularity/experiments/baseline_v1/
+  [original line 4] 9 files fetched and 8 files added
+
+source_log=reports/processed-push.log
+source_log_sha256=25d120764edb7d4040e5f3c0e4cf3bb6d57be83396679ec3bd80c404483e1d24
+observed_started_at_utc=2026-10-21T16:14:27.716346+00:00
+command=dvc push -r pawpularity results/pawpularity/delivery.dvc results/pawpularity/reference.dvc
+exit_code=0
+selected_original_status_lines:
+  [original line 3] 22 files pushed
+
+source_log=reports/processed-fresh-pull-attempt2.log
+source_log_sha256=2d14f7e87f7536292bd5eb9caed1bc53a9b7fcba025295209ff9843a6da2c3cd
+observed_started_at_utc=2026-10-21T17:35:49.920893+00:00
+command=dvc pull --jobs 1 -r pawpularity results/pawpularity/delivery.dvc results/pawpularity/reference.dvc
+exit_code=0
+selected_original_status_lines:
+  [original line 3] A       results/pawpularity/delivery/
+  [original line 4] A       results/pawpularity/reference/
+  [original line 5] 13 files fetched and 22 files added
+
+source_log=reports/raw-push.log
+source_log_sha256=a30f21237db960c1e41a488954ad2428b7aa60a200657490ef40845fd75e5773
+observed_started_at_utc=2026-10-21T17:49:03.609209+00:00
+command=dvc push --jobs 1 -r pawpularity raw/pawpularity.zip.dvc
+exit_code=0
+selected_original_status_lines:
+  [original line 3] 1 file pushed
+
+source_log=reports/raw-fresh-pull-attempt2.log
+source_log_sha256=042ebef4107a0c2752ef409ba98fae62d8be1c52a3db394b5fe12b046cdac0fa
+observed_started_at_utc=2026-10-21T18:07:20.382097+00:00
+command=dvc pull --jobs 1 -r pawpularity raw/pawpularity.zip.dvc
+exit_code=0
+selected_original_status_lines:
+  [original line 3] A       raw/pawpularity.zip
+  [original line 4] 1 file fetched and 1 file added

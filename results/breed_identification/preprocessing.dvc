@@ -1,0 +1,13 @@
+outs:
+- md5: 7fe502083cc36ce2c9469b384d02cbe1.dir
+  size: 787503039
+  nfiles: 7321
+  hash: md5
+  path: preprocessing/images_v1
+  remote: breed-gcs
+- md5: 6f1a36dd6b3f2a51fdf8083a4e0418fe.dir
+  size: 1954537
+  nfiles: 2
+  hash: md5
+  path: preprocessing/splits_v1
+  remote: breed-gcs

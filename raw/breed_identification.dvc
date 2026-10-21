@@ -1,0 +1,7 @@
+outs:
+- md5: f1d0c39a8d4318973f398724b20780c0.dir
+  size: 791918971
+  nfiles: 1
+  hash: md5
+  path: breed_identification
+  remote: breed-gcs

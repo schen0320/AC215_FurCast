@@ -1,2 +1,5 @@
 [core]
     analytics = false
+    remote = breed-gcs
+['remote "breed-gcs"']
+    url = gs://ac215-furcast/breed-identification

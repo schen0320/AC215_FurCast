@@ -1,0 +1,5 @@
+gcs     gs://ac215-furcast/dvc-store    (default)
+austin_los      gs://ac215-furcast/austin-los
+breed-gcs       gs://ac215-furcast/breed-identification
+pawpularity     gs://ac215-furcast/pawpularity
+adoption        gs://ac215-furcast/adoption-prediction

@@ -1,0 +1,11 @@
+{
+  "command": [
+    "curl",
+    "--head",
+    "--max-time",
+    "20",
+    "https://storage.googleapis.com/ac215-furcast"
+  ],
+  "exit_code": 56,
+  "timestamp_utc": "2026-10-21T11:58:20.170941+00:00"
+}

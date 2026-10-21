@@ -1,0 +1,21 @@
+{
+  "command": [
+    "docker",
+    "run",
+    "-d",
+    "--name",
+    "furcast-cloud-api-check",
+    "-p",
+    "127.0.0.1:18081:8080",
+    "--read-only",
+    "--tmpfs",
+    "/tmp",
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges:true",
+    "furcast-ms2-photo-app"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T12:02:07.351942+00:00"
+}

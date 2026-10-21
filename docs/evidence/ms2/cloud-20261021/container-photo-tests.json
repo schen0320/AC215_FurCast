@@ -1,0 +1,21 @@
+{
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--network",
+    "none",
+    "--entrypoint",
+    "python",
+    "furcast-ms2-pawpularity-train",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "/app",
+    "-p",
+    "test_*.py"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T12:01:17.762120+00:00"
+}

@@ -1,0 +1,11 @@
+{
+  "command": [
+    "env",
+    "XDG_CACHE_HOME=/workspace/.cache",
+    "XDG_CONFIG_HOME=/workspace/.config",
+    "python",
+    "/tmp/furcast_fresh_pull.py"
+  ],
+  "exit_code": 1,
+  "timestamp_utc": "2026-10-21T11:58:46.320682+00:00"
+}

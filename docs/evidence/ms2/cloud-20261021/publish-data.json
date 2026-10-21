@@ -1,0 +1,12 @@
+{
+  "command": [
+    "python",
+    "scripts/publish_data.py",
+    "--dvc",
+    "/workspace/furcast-tools/bin/dvc",
+    "--report",
+    "docs/evidence/ms2/cloud-20261021/gcs-roundtrip.json"
+  ],
+  "exit_code": 1,
+  "timestamp_utc": "2026-10-21T11:58:19.134823+00:00"
+}

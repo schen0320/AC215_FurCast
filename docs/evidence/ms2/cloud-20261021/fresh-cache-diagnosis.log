@@ -1,0 +1,94 @@
+2026-10-21 11:59:00,156 DEBUG: v3.67.1 (pip), CPython 3.12.14 on Linux-6.18.55-x86_64-with-glibc2.41
+2026-10-21 11:59:00,156 DEBUG: command: /workspace/furcast-tools/bin/dvc init -v
+2026-10-21 11:59:00,321 ERROR: unexpected error - [Errno 30] Read-only file system: '/var/tmp/dvc'
+Traceback (most recent call last):
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/cli/__init__.py", line 212, in main
+    ret = cmd.do_run()
+          ^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/cli/command.py", line 44, in do_run
+    return self.run()
+           ^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/commands/init.py", line 44, in run
+    with Repo.init(
+         ^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/repo/__init__.py", line 449, in init
+    return init(root_dir=root_dir, no_scm=no_scm, force=force, subdir=subdir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/repo/init.py", line 76, in init
+    proj = Repo(root_dir)
+           ^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/repo/__init__.py", line 212, in __init__
+    os.makedirs(self.site_cache_dir, exist_ok=True)
+                ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/funcy/objects.py", line 25, in __get__
+    res = instance.__dict__[self.fget.__name__] = self.fget(instance)
+                                                  ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/repo/__init__.py", line 633, in site_cache_dir
+    os.makedirs(repos_dir, mode=0o777, exist_ok=True)
+  File "<frozen os>", line 215, in makedirs
+  File "<frozen os>", line 225, in makedirs
+OSError: [Errno 30] Read-only file system: '/var/tmp/dvc'
+
+Traceback (most recent call last):
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/cli/__init__.py", line 212, in main
+    ret = cmd.do_run()
+          ^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/cli/command.py", line 44, in do_run
+    return self.run()
+           ^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/commands/init.py", line 44, in run
+    with Repo.init(
+         ^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/repo/__init__.py", line 449, in init
+    return init(root_dir=root_dir, no_scm=no_scm, force=force, subdir=subdir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/repo/init.py", line 76, in init
+    proj = Repo(root_dir)
+           ^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/repo/__init__.py", line 212, in __init__
+    os.makedirs(self.site_cache_dir, exist_ok=True)
+                ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/funcy/objects.py", line 25, in __get__
+    res = instance.__dict__[self.fget.__name__] = self.fget(instance)
+                                                  ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/repo/__init__.py", line 633, in site_cache_dir
+    os.makedirs(repos_dir, mode=0o777, exist_ok=True)
+  File "<frozen os>", line 215, in makedirs
+  File "<frozen os>", line 225, in makedirs
+OSError: [Errno 30] Read-only file system: '/var/tmp/dvc'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/workspace/furcast-tools/bin/dvc", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/cli/__init__.py", line 237, in main
+    ret = _log_exceptions(exc) or 255
+          ^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/cli/__init__.py", line 74, in _log_exceptions
+    _log_unknown_exceptions()
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/cli/__init__.py", line 49, in _log_unknown_exceptions
+    logger.debug("Version info for developers:\n%s", get_dvc_info())
+                                                     ^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/info.py", line 38, in get_dvc_info
+    with Repo() as repo:
+         ^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/repo/__init__.py", line 212, in __init__
+    os.makedirs(self.site_cache_dir, exist_ok=True)
+                ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/funcy/objects.py", line 25, in __get__
+    res = instance.__dict__[self.fget.__name__] = self.fget(instance)
+                                                  ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/dvc/repo/__init__.py", line 633, in site_cache_dir
+    os.makedirs(repos_dir, mode=0o777, exist_ok=True)
+  File "<frozen os>", line 215, in makedirs
+  File "<frozen os>", line 225, in makedirs
+OSError: [Errno 30] Read-only file system: '/var/tmp/dvc'
+Traceback (most recent call last):
+  File "/tmp/furcast_fresh_pull.py", line 5, in <module>
+    subprocess.run(['git','init','-q',str(dest)],check=True); subprocess.run([dvc,'init','-v'],cwd=dest,check=True)
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/workspace/furcast-tools/bin/dvc', 'init', '-v']' returned non-zero exit status 1.

@@ -1,0 +1,118 @@
+2026-10-21 11:59:26,964 DEBUG: v3.67.1 (pip), CPython 3.12.14 on Linux-6.18.55-x86_64-with-glibc2.41
+2026-10-21 11:59:26,964 DEBUG: command: /workspace/furcast-tools/bin/dvc init -v
+2026-10-21 11:59:27,184 DEBUG: Added '/workspace/furcast-gcs-empty-hrinesw2/.dvc/config.local' to gitignore file.
+2026-10-21 11:59:27,184 DEBUG: Added '/workspace/furcast-gcs-empty-hrinesw2/.dvc/tmp' to gitignore file.
+2026-10-21 11:59:27,184 DEBUG: Added '/workspace/furcast-gcs-empty-hrinesw2/.dvc/cache' to gitignore file.
+2026-10-21 11:59:27,184 DEBUG: Removing '/workspace/.cache/dvc/repo/a9cd6308200fae567bda0f0e5813a7e9'
+2026-10-21 11:59:27,200 DEBUG: Staging files: {'/workspace/furcast-gcs-empty-hrinesw2/.dvc/.gitignore', '/workspace/furcast-gcs-empty-hrinesw2/.dvc/config', '/workspace/furcast-gcs-empty-hrinesw2/.dvcignore'}
+Initialized DVC repository.
+
+You can now commit the changes to git.
+
+2026-10-21 11:59:27,304 DEBUG: Analytics is enabled.
++---------------------------------------------------------------------+
+|                                                                     |
+|        DVC has enabled anonymous aggregate usage analytics.         |
+|     Read the analytics documentation (and how to opt-out) here:     |
+|             <https://dvc.org/doc/user-guide/analytics>              |
+|                                                                     |
++---------------------------------------------------------------------+
+
+What's next?
+------------
+- Check out the documentation: <https://dvc.org/doc>
+- Get help and share ideas: <https://dvc.org/chat>
+- Star us on GitHub: <https://github.com/treeverse/dvc>
+2026-10-21 11:59:27,306 DEBUG: Analytics is enabled.
+2026-10-21 11:59:27,322 DEBUG: Trying to spawn ['daemon', 'analytics', '/tmp/tmpl_tmv6jr', '-v']
+2026-10-21 11:59:27,326 DEBUG: Spawned ['daemon', 'analytics', '/tmp/tmpl_tmv6jr', '-v'] with pid 3039
+Independent consumer: /workspace/furcast-gcs-empty-hrinesw2
+Cache exists before pull: False
+Could not determine bucket type for bucket name ac215-furcast: The file /run/codex-environment/outbound-identity/gcp/empty/application_default_credentials.json does not have a valid type. Type is None, expected one of ('authorized_user', 'service_account', 'external_account', 'external_account_authorized_user', 'impersonated_service_account', 'gdch_service_account')., falling back to GCSFileSystem
+Could not determine bucket type for bucket name ac215-furcast: The file /run/codex-environment/outbound-identity/gcp/empty/application_default_credentials.json does not have a valid type. Type is None, expected one of ('authorized_user', 'service_account', 'external_account', 'external_account_authorized_user', 'impersonated_service_account', 'gdch_service_account')., falling back to GCSFileSystem
+Could not determine bucket type for bucket name ac215-furcast: The file /run/codex-environment/outbound-identity/gcp/empty/application_default_credentials.json does not have a valid type. Type is None, expected one of ('authorized_user', 'service_account', 'external_account', 'external_account_authorized_user', 'impersonated_service_account', 'gdch_service_account')., falling back to GCSFileSystem
+_request out of retries on exception: 403, message='Forbidden', url='http://proxy:8080'
+Traceback (most recent call last):
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/gcsfs/retry.py", line 156, in retry_request
+    return await func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/gcsfs/core.py", line 630, in _request
+    async with self.session.request(
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/client.py", line 900, in _request
+    resp = await handler(req)
+           ^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/client.py", line 854, in _connect_and_send_request
+    conn = await self._connector.connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/connector.py", line 665, in connect
+    proto = await self._create_connection(req, traces, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/connector.py", line 1261, in _create_connection
+    _, proto = await self._create_proxy_connection(req, traces, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/connector.py", line 1702, in _create_proxy_connection
+    raise ClientHttpProxyError(
+aiohttp.client_exceptions.ClientHttpProxyError: 403, message='Forbidden', url='http://proxy:8080'
+_request out of retries on exception: 403, message='Forbidden', url='http://proxy:8080'
+Traceback (most recent call last):
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/gcsfs/retry.py", line 156, in retry_request
+    return await func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/gcsfs/core.py", line 630, in _request
+    async with self.session.request(
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/client.py", line 900, in _request
+    resp = await handler(req)
+           ^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/client.py", line 854, in _connect_and_send_request
+    conn = await self._connector.connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/connector.py", line 665, in connect
+    proto = await self._create_connection(req, traces, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/connector.py", line 1261, in _create_connection
+    _, proto = await self._create_proxy_connection(req, traces, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/connector.py", line 1702, in _create_proxy_connection
+    raise ClientHttpProxyError(
+aiohttp.client_exceptions.ClientHttpProxyError: 403, message='Forbidden', url='http://proxy:8080'
+Could not determine bucket type for bucket name ac215-furcast: The file /run/codex-environment/outbound-identity/gcp/empty/application_default_credentials.json does not have a valid type. Type is None, expected one of ('authorized_user', 'service_account', 'external_account', 'external_account_authorized_user', 'impersonated_service_account', 'gdch_service_account')., falling back to GCSFileSystem
+Could not determine bucket type for bucket name ac215-furcast: The file /run/codex-environment/outbound-identity/gcp/empty/application_default_credentials.json does not have a valid type. Type is None, expected one of ('authorized_user', 'service_account', 'external_account', 'external_account_authorized_user', 'impersonated_service_account', 'gdch_service_account')., falling back to GCSFileSystem
+Could not determine bucket type for bucket name ac215-furcast: The file /run/codex-environment/outbound-identity/gcp/empty/application_default_credentials.json does not have a valid type. Type is None, expected one of ('authorized_user', 'service_account', 'external_account', 'external_account_authorized_user', 'impersonated_service_account', 'gdch_service_account')., falling back to GCSFileSystem
+_request out of retries on exception: 403, message='Forbidden', url='http://proxy:8080'
+Traceback (most recent call last):
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/gcsfs/retry.py", line 156, in retry_request
+    return await func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/gcsfs/core.py", line 630, in _request
+    async with self.session.request(
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/client.py", line 1756, in __aenter__
+    self._resp: _RetType_co = await self._coro
+                              ^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/client.py", line 900, in _request
+    resp = await handler(req)
+           ^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/client.py", line 854, in _connect_and_send_request
+    conn = await self._connector.connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/connector.py", line 665, in connect
+    proto = await self._create_connection(req, traces, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/connector.py", line 1261, in _create_connection
+    _, proto = await self._create_proxy_connection(req, traces, timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/aiohttp/connector.py", line 1702, in _create_proxy_connection
+    raise ClientHttpProxyError(
+aiohttp.client_exceptions.ClientHttpProxyError: 403, message='Forbidden', url='http://proxy:8080'
+Could not determine bucket type for bucket name ac215-furcast: The file /run/codex-environment/outbound-identity/gcp/empty/application_default_credentials.json does not have a valid type. Type is None, expected one of ('authorized_user', 'service_account', 'external_account', 'external_account_authorized_user', 'impersonated_service_account', 'gdch_service_account')., falling back to GCSFileSystem
+Could not determine bucket type for bucket name ac215-furcast: The file /run/codex-environment/outbound-identity/gcp/empty/application_default_credentials.json does not have a valid type. Type is None, expected one of ('authorized_user', 'service_account', 'external_account', 'external_account_authorized_user', 'impersonated_service_account', 'gdch_service_account')., falling back to GCSFileSystem
+Could not determine bucket type for bucket name ac215-furcast: The file /run/codex-environment/outbound-identity/gcp/empty/application_default_credentials.json does not have a valid type. Type is None, expected one of ('authorized_user', 'service_account', 'external_account', 'external_account_authorized_user', 'impersonated_service_account', 'gdch_service_account')., falling back to GCSFileSystem
+ERROR: interrupted by the user

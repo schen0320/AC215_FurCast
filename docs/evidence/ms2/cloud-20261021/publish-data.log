@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/workspace/AC215_FurCast/scripts/publish_data.py", line 78, in <module>
+    main()
+  File "/workspace/AC215_FurCast/scripts/publish_data.py", line 51, in main
+    before=hashes(ROOT)
+           ^^^^^^^^^^^^
+  File "/workspace/AC215_FurCast/scripts/publish_data.py", line 32, in hashes
+    raise FileNotFoundError(f'Missing real payload: {name}')
+FileNotFoundError: Missing real payload: raw/pawpularity.zip

@@ -1,0 +1,20 @@
+{
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--network",
+    "none",
+    "--entrypoint",
+    "python",
+    "furcast-ms2-adoption-train",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "/app/tests",
+    "-v"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T12:02:01.212264+00:00"
+}

@@ -1,0 +1,14 @@
+{
+  "command": [
+    "env",
+    "PYTHONPATH=src/data-processor/pawpularity",
+    ".venv/bin/python",
+    "-m",
+    "pytest",
+    "src/data-processor/pawpularity/test_pawpularity_guards.py",
+    "src/data-processor/pawpularity/test_pawpularity_inputs.py",
+    "-q"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T11:58:49.140316+00:00"
+}

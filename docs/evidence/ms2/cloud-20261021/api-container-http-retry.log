@@ -1,0 +1,14 @@
+{
+  "/": {
+    "status": 200,
+    "bytes": 4149
+  },
+  "/health": {
+    "status": 503,
+    "body": "{\"error\": \"Restore the Pawpularity baseline with DVC before starting the demo.\"}"
+  },
+  "/api/metrics": {
+    "status": 503,
+    "body": "{\"error\": \"Restore the Pawpularity baseline with DVC before starting the demo.\"}"
+  }
+}

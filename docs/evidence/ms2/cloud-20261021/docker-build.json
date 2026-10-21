@@ -1,0 +1,10 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "build",
+    "pawpularity-prepare"
+  ],
+  "exit_code": 1,
+  "timestamp_utc": "2026-10-21T11:58:20.354940+00:00"
+}

@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/google/auth/_default.py", line 716, in default
+    credentials, project_id = checker()
+                              ^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/google/auth/_default.py", line 709, in <lambda>
+    lambda: _get_explicit_environ_credentials(quota_project_id=quota_project_id),
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/google/auth/_default.py", line 347, in _get_explicit_environ_credentials
+    return _get_gcloud_sdk_credentials(quota_project_id=quota_project_id)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/google/auth/_default.py", line 315, in _get_gcloud_sdk_credentials
+    credentials, project_id = load_credentials_from_file(
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/google/auth/_default.py", line 190, in load_credentials_from_file
+    return _load_credentials_from_info(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/furcast-tools/lib/python3.12/site-packages/google/auth/_default.py", line 289, in _load_credentials_from_info
+    raise exceptions.DefaultCredentialsError(
+google.auth.exceptions.DefaultCredentialsError: The file /run/codex-environment/outbound-identity/gcp/empty/application_default_credentials.json does not have a valid type. Type is None, expected one of ('authorized_user', 'service_account', 'external_account', 'external_account_authorized_user', 'impersonated_service_account', 'gdch_service_account').

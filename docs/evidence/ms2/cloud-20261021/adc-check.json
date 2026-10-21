@@ -1,0 +1,9 @@
+{
+  "command": [
+    "/workspace/furcast-tools/bin/python",
+    "-c",
+    "import google.auth; c,p=google.auth.default(scopes=[\"https://www.googleapis.com/auth/devstorage.read_write\"]); print(\"ADC credential class:\",type(c).__name__); from google.auth.transport.requests import Request; c.refresh(Request()); print(\"ADC refresh succeeded\")"
+  ],
+  "exit_code": 1,
+  "timestamp_utc": "2026-10-21T11:58:19.064255+00:00"
+}

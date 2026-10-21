@@ -1,0 +1,9 @@
+{
+  "command": [
+    "docker",
+    "compose",
+    "version"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T11:58:10.166184+00:00"
+}

@@ -1,0 +1,9 @@
+{
+  "command": [
+    "docker",
+    "logs",
+    "furcast-cloud-api-check"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T12:01:34.819304+00:00"
+}

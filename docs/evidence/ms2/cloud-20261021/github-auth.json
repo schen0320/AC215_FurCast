@@ -1,0 +1,11 @@
+{
+  "command": [
+    "gh",
+    "api",
+    "repos/schen0320/AC215_FurCast",
+    "--jq",
+    ".permissions"
+  ],
+  "exit_code": 1,
+  "timestamp_utc": "2026-10-21T11:58:10.496383+00:00"
+}

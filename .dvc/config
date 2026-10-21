@@ -7,3 +7,5 @@
     url = gs://ac215-furcast/austin-los
 ['remote "breed-gcs"']
     url = gs://ac215-furcast/breed-identification
+['remote "pawpularity"']
+    url = gs://ac215-furcast/pawpularity

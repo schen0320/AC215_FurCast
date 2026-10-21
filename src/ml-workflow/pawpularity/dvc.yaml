@@ -1,0 +1,61 @@
+stages:
+  extract:
+    wdir: ../../..
+    cmd: uv run --locked --project src/data-processor/pawpularity python src/data-processor/pawpularity/pawpularity_inputs.py
+      extract --archive raw/pawpularity.zip --out raw/pawpularity
+    deps:
+    - raw/pawpularity.zip
+    - src/data-processor/pawpularity/audit_oxford_images.py
+    - src/data-processor/pawpularity/find_petfinder_duplicates.py
+    - src/data-processor/pawpularity/furcast_data.py
+    - src/data-processor/pawpularity/pawpularity_inputs.py
+    - src/data-processor/pawpularity/prepare_pawpularity.py
+    - src/data-processor/pawpularity/validate_pawpularity_outputs.py
+    - src/data-processor/pawpularity/config/pawpularity-source.json
+    - src/data-processor/pawpularity/pyproject.toml
+    - src/data-processor/pawpularity/uv.lock
+    outs:
+    - raw/pawpularity:
+        remote: pawpularity
+  prepare:
+    wdir: ../../..
+    cmd: uv run --locked --project src/data-processor/pawpularity python src/data-processor/pawpularity/pawpularity_inputs.py
+      check --raw raw/pawpularity --reference results/pawpularity/reference && uv run --locked --project src/data-processor/pawpularity
+      python src/data-processor/pawpularity/prepare_pawpularity.py --raw raw/pawpularity --external-manifest results/pawpularity/reference/breed_fingerprints.csv
+      --external-manifest results/pawpularity/reference/petfinder_fingerprints.csv --out results/pawpularity/rebuilt --export-images
+      results/pawpularity/rebuilt_photos.zip --size 300 --workers 4
+    deps:
+    - raw/pawpularity
+    - results/pawpularity/reference
+    - src/data-processor/pawpularity/audit_oxford_images.py
+    - src/data-processor/pawpularity/find_petfinder_duplicates.py
+    - src/data-processor/pawpularity/furcast_data.py
+    - src/data-processor/pawpularity/pawpularity_inputs.py
+    - src/data-processor/pawpularity/prepare_pawpularity.py
+    - src/data-processor/pawpularity/validate_pawpularity_outputs.py
+    - src/data-processor/pawpularity/config/pawpularity-source.json
+    - src/data-processor/pawpularity/pyproject.toml
+    - src/data-processor/pawpularity/uv.lock
+    outs:
+    - results/pawpularity/rebuilt:
+        remote: pawpularity
+    - results/pawpularity/rebuilt_photos.zip:
+        remote: pawpularity
+  validate:
+    wdir: ../../..
+    cmd: bash src/ml-workflow/pawpularity/run.sh validate
+    deps:
+    - src/ml-workflow/pawpularity/run.sh
+    - results/pawpularity/delivery
+    - src/data-processor/pawpularity/audit_oxford_images.py
+    - src/data-processor/pawpularity/find_petfinder_duplicates.py
+    - src/data-processor/pawpularity/furcast_data.py
+    - src/data-processor/pawpularity/pawpularity_inputs.py
+    - src/data-processor/pawpularity/prepare_pawpularity.py
+    - src/data-processor/pawpularity/validate_pawpularity_outputs.py
+    - src/data-processor/pawpularity/config/pawpularity-source.json
+    - src/data-processor/pawpularity/pyproject.toml
+    - src/data-processor/pawpularity/uv.lock
+    outs:
+    - results/pawpularity/validation.json:
+        cache: false

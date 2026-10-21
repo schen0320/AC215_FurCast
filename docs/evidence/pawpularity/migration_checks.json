@@ -1,0 +1,9 @@
+{
+  "preprocessing_guard_tests_passed": 8,
+  "model_guard_tests_passed": 4,
+  "original_training_input_hashes_match": true,
+  "public_deploy_entry_passed": true,
+  "new_docker_runtime_run": false,
+  "gcs_push_completed": false,
+  "held_out_test_scored": false
+}

@@ -1,0 +1,20 @@
+{
+  "status": "passed",
+  "saved_encoder_head_inference": [
+    {
+      "validation_row_index": 0,
+      "absolute_difference": 3.548853968027288e-06
+    },
+    {
+      "validation_row_index": 1,
+      "absolute_difference": 2.44672595783868e-06
+    },
+    {
+      "validation_row_index": 2,
+      "absolute_difference": 1.1937362636160742e-05
+    }
+  ],
+  "validation_metrics_recomputed": true,
+  "all_validation_cached_predictions_max_abs_difference": 1.4210854715202004e-14,
+  "test_evaluated": false
+}

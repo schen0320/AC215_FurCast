@@ -1,0 +1,19 @@
+{
+  "dataset_version": "external_commons_v1_deduplicated",
+  "packaged_at_utc": "2026-10-18T06:34:21.671352+00:00",
+  "manifest_sha256": "f353d3f0686c3bb17c6557b1d185e24aea82ae102b5007707600944799eeaa14",
+  "downloaded": 95,
+  "scored": 86,
+  "excluded": 9,
+  "covered_classes": 37,
+  "exclusion_counts": {
+    "possible_oxford_duplicate_phash_le_6": 4,
+    "internal_exact_duplicate_of_id_28": 1,
+    "outside_model_37_classes": 4
+  },
+  "historical_correction": "ID 29 is byte-identical to ID 28; old 87-image scores are superseded. Exclude ID 29 without using prediction correctness.",
+  "screening": "Original pHash audit against all readable Oxford JPEGs; threshold Hamming distance <= 6. Exact SHA-256 deduplication within this collection.",
+  "label_policy": "Commons uploader caption/category labels; not pedigree verified.",
+  "sampling_policy": "Convenience sample, 1-3 images/class; not representative of shelters. Does not prove independence from ImageNet pretraining.",
+  "frozen_model_sha256": "bf48b4d645343c2e844a01ea24b1c087b8a2bdc5666a23f2c958b8809f4d2008"
+}

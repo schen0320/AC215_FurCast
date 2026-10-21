@@ -96,12 +96,16 @@
     "compose_version": "passed",
     "default_photo_pipeline_preflight_exit": 2,
     "default_photo_pipeline_blocker": "missing complete raw archive and both exact reference fingerprint CSVs",
-    "adoption_build": "pending",
-    "real_data_container_inference": "not yet run",
+    "adoption_build": "blocked: dependency downloads repeatedly stalled; scoped build canceled after about 13 minutes",
+    "real_data_container_inference": "not run: image build did not complete",
     "preprocessing_container": "not run",
     "backend_health": "not run",
     "frontend_backend_interaction": "not run",
-    "real_page_screenshot": "not captured"
+    "real_page_screenshot": "not captured",
+    "adoption_build_exit": 130,
+    "original_unproxied_build_exit": 1,
+    "fixed_digest_base_image_fetch": "passed with existing per-command system proxy",
+    "application_image_built": false
   },
   "raw_pawpularity_download": {
     "status": "incomplete",
@@ -119,5 +123,12 @@
     "Restored model threshold flags about 90.1% of validation profiles; no operational capacity calibration claimed.",
     "Pawpularity raw archive alone cannot replace the frozen cross-source duplicate reference files."
   ],
-  "formal_course_submission": "paused pending team confirmation"
+  "formal_course_submission": "paused pending team confirmation",
+  "recovery_package": {
+    "drive_search": "No matching processing/model delivery ZIP found across accessible Drive",
+    "previous_chat_library_link_found": true,
+    "automatic_library_download": "blocked by browser client; no supported ZIP Library connector action found; no credential extraction or alternate-route retry",
+    "exact_reference_csvs": "not restored"
+  },
+  "pull_request": "https://github.com/schen0320/AC215_FurCast/pull/9"
 }

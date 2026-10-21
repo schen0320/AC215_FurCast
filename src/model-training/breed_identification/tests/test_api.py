@@ -9,6 +9,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from breed_identification import REPOSITORY_ROOT
 from breed_identification.api import app
 
 
@@ -40,7 +41,13 @@ class ApiTests(unittest.TestCase):
         Image.new("RGB", (10, 10)).save(png, format="PNG")
         with patch("breed_identification.api.BreedPredictor", FakePredictor):
             with TestClient(app) as client:
-                self.assertEqual(client.get("/").status_code, 200)
+                page = client.get("/")
+                self.assertEqual(page.status_code, 200)
+                self.assertEqual(
+                    page.content,
+                    (REPOSITORY_ROOT / "src" / "frontend-app" / "breed-identification.html").read_bytes(),
+                )
+                self.assertIn("fetch('/predict-breed'", page.text)
                 self.assertEqual(client.get("/health").json()["model_version"], "test-model")
                 good = client.post(
                     "/predict-breed",

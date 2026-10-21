@@ -1,8 +1,14 @@
 # Breed Identification deployment
 
 Inference and FastAPI/UI deployment for the validation-selected B3 model. This directory
-contains `predict.py` (Top-3 and uncertainty assessment), `api.py` (HTTP contract), and
-`static/index.html` (English upload page). The root package keeps the established
+contains `predict.py` (Top-3 and uncertainty assessment) and `api.py` (HTTP contract).
+The English upload page lives in
+[`src/frontend-app/breed-identification.html`](../../frontend-app/breed-identification.html)
+and is served by the API at `/`. It posts images to the same-origin
+`/predict-breed` endpoint; open it through the API server, not via `file://`.
+Both Breed Dockerfiles include this shared frontend file. The Pawpularity
+page remains separate in `src/frontend-app/index.html`.
+The root package keeps the established
 `breed_identification.*` imports stable; see `docs/breed_identification_input_output.md`.
 
 From the repository root, set the shared source namespace and install the

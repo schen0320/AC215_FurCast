@@ -33,7 +33,7 @@ app = FastAPI(title="FurCast Breed Identification", lifespan=lifespan)
 
 @app.get("/", include_in_schema=False)
 def demo():
-    return FileResponse(Path(__file__).parent / "static" / "index.html")
+    return FileResponse(REPOSITORY_ROOT / "src" / "frontend-app" / "breed-identification.html")
 
 
 @app.get("/health")

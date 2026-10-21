@@ -7,7 +7,7 @@ the FurCast breed classifier. Its implementation is in this directory:
 The namespace package in `src/model-training/breed_identification/` extends
 its import path so the other components retain the established
 `breed_identification.*` imports. See
-`docs/BREED_DIRECTORY_LAYOUT.md` for the complete component map.
+`docs/breed_identification_input_output.md` for the input/output contract.
 
 From the repository root:
 

@@ -3,7 +3,7 @@
 Inference and FastAPI/UI deployment for the validation-selected B3 model. This directory
 contains `predict.py` (Top-3 and uncertainty assessment), `api.py` (HTTP contract), and
 `static/index.html` (English upload page). The root package keeps the established
-`breed_identification.*` imports stable; see `docs/BREED_DIRECTORY_LAYOUT.md`.
+`breed_identification.*` imports stable; see `docs/breed_identification_input_output.md`.
 
 From the repository root, set the shared source namespace and install the
 locked model-training environment:

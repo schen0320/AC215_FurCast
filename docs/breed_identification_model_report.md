@@ -16,3 +16,8 @@ Limitations: this is a closed-set classifier. It cannot reliably identify
 mixed-breed pets or breeds outside its training classes. Softmax outputs are
 uncalibrated and are not proof of ancestry; shelter staff must confirm or edit
 the result.
+
+Detailed test metrics, confusion analysis, baseline records, and external-photo
+results are in `docs/reports/breed_identification/`. The UI screenshot is
+`docs/figures/breed_ui_running.png`; compact validation evidence is in
+`docs/evidence/breed_identification/`.

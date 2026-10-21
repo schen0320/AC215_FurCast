@@ -37,7 +37,7 @@ confirm or edit the suggested attributes.
 
 The 2026-10-18 re-evaluation reproduced the B3 metrics. Per-image predictions,
 the confusion matrix, 226 errors, and example images are in
-`docs/reports/breed_identification/oxford_test_v1/`. `results/breed_identification/experiments/baseline_v1/` contains
+`docs/reports/breed_identification/oxford_test_v1/`. `docs/reports/breed_identification/baseline_b0_v1/` contains
 historical B0 records only; it is not a second product checkpoint.
 
 ## External photo evaluation
@@ -187,5 +187,5 @@ verification evidence is in `docs/evidence/breed_identification/`.
 
 Git tracks small DVC pointers; the Oxford archive, prepared images, frozen
 splits, and model payload are stored in the team GCS bucket. See
-`docs/BREED_DVC_GCS.md` for the Breed-specific remote name and commands. Never
+`docs/breed_identification_data_versioning.md` for the Breed-specific remote and commands. Never
 commit service-account JSON, OAuth tokens, or other credentials.

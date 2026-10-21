@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "source_archive_sha256": "6b57735ba5e6041c79b73833fff267db54e425134efbab42728e3025c712153c",
+  "training_inputs": {
+    "image_inputs.csv": {
+      "same_sha256": true
+    },
+    "prepared_image_manifest.csv": {
+      "same_sha256": true
+    },
+    "labels_train.csv": {
+      "same_sha256": true
+    },
+    "labels_validation.csv": {
+      "same_sha256": true
+    },
+    "labels_test.csv": {
+      "same_sha256": true
+    }
+  },
+  "raw_rebuilt": true
+}

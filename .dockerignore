@@ -1,0 +1,16 @@
+.git
+.dvc
+**/.venv
+**/__pycache__
+raw
+results
+outputs
+recovered*
+**/.env
+**/.env.*
+**/*credentials*.json
+**/*.key
+**/*.pem
+**/*.zip
+**/*.pth
+**/*.pt

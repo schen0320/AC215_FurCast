@@ -81,7 +81,7 @@ Wenhao should include this module in the latest unified run and capture runtime 
 
 ## DVC and GCS
 
-All three pointers explicitly select remote `pawpularity` at
+All Pawpularity pointers explicitly select remote `pawpularity` at
 `gs://ac215-furcast/pawpularity`; the team's default and other remotes are unchanged.
 The delivery pointer covers images, labels, frozen splits, manifests and audit files.
 The model pointer covers the saved encoder/head, cached features, predictions and
@@ -110,14 +110,20 @@ execution environment has no ADC credentials and its browser cannot open GCS.
 A successful authenticated push and an independent fresh-cache GCS pull remain required.
 Do not commit ADC files, service-account keys or `.dvc/config.local`.
 
-The original 1,030,728,211-byte competition ZIP is present in the team Drive folder,
-but the current download connector rejected it at its 256 MiB limit. It has not been
-recovered or uploaded by this migration. Raw rebuilding is an optional scoped DVC
-pipeline once the authorized archive is provided as `raw/pawpularity.zip`:
+The original 1,030,728,211-byte competition ZIP was recovered through the team's
+Drive download on 2026-10-21. Its SHA-256 matches the source contract:
+`6b57735ba5e6041c79b73833fff267db54e425134efbab42728e3025c712153c`.
+It is tracked as `raw/pawpularity.zip.dvc`. The raw extraction and preparation
+were executed successfully with the scoped DVC pipeline:
 
 ```bash
 dvc repro src/ml-workflow/pawpularity/dvc.yaml:prepare
 ```
+
+All 7,811 rebuilt photos and frozen label/input manifests match the earlier delivery.
+See `docs/evidence/ms2/raw_rebuild_verification.json` and
+`raw_rebuild_validation.json`. This establishes local reproducibility; GCS upload
+of this archive still needs authenticated verification.
 
 The script verifies its published SHA-256 before extraction. It does not invent
 raw files or substitute synthetic data for a real-data run. Do not merge this
@@ -136,5 +142,6 @@ and compare against this baseline before unlocking the test set.
 ## What was rechecked in this migration
 
 See `docs/evidence/pawpularity/`: real 7,811-photo integrity validation, saved-model
-metric/prediction agreement and local DVC fresh-cache round trip. No retraining,
-new test score, GCS upload, or new Docker runtime result is claimed.
+metric/prediction agreement and local DVC fresh-cache round trip. Raw rebuilding and native HTTP inference were also verified under `docs/evidence/ms2/`.
+No new Pawpularity training/test score or GCS upload is claimed. Docker verification
+status is tracked in `docs/ms2_status_2026-10-21.md`.

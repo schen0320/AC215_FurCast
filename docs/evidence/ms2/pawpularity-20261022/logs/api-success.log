@@ -1,0 +1,39 @@
+# Actual API300 success; source_commit=24ba0ea5550c6136423bb7dba0bc4e8f99f940ad
+# Container=furcast-ms2-api-timeout300-24ba0ea-8083
+# docker run CLI launch exit_code=0; server remained Running; no terminal server exit code is claimed.
+# The single actual browser POST returned HTTP200; a health GET alone is not inference evidence.
+# source_artifact=<FURCAST_HANDOFF_ROOT>/docker-diagnosis/api-timeout300-approved-20261022/start.log
+# original_source_sha256=b344329044718f202241fc16e7cb77e26901ec50d0d7b6e8327d1216f224712a
+# one_based_line_ranges=[[1, 1]]
+# redaction=none in original excerpt lines; only provenance host root is replaced.
+# --- original excerpt lines 1-1 ---
+a41cea7d320d56b498ec2633e3d75ca1d4204ff3081e4aa2857eb21cbf848724
+# source_artifact=<FURCAST_HANDOFF_ROOT>/docker-diagnosis/api-timeout300-approved-20261022/ui-request-final-logs.log
+# original_source_sha256=06e58f8421721a8c7dee1f7616708867b5caa6fdb75c5497bc9b45e8e68da20a
+# one_based_line_ranges=[[1, 1], [12, 13]]
+# redaction=none in original excerpt lines; only provenance host root is replaced.
+# --- original excerpt lines 1-1 ---
+2026-10-21T21:17:57.805452391Z 127.0.0.1 - - [21/Oct/2026 21:17:57] "GET /health HTTP/1.1" 200 -
+# --- original excerpt lines 12-13 ---
+2026-10-21T21:19:18.803160035Z 172.17.0.1 - - [21/Oct/2026 21:19:18] "POST /api/assess HTTP/1.1" 200 -
+2026-10-21T21:19:21.301264922Z 127.0.0.1 - - [21/Oct/2026 21:19:21] "GET /health HTTP/1.1" 200 -
+# source_artifact=<FURCAST_HANDOFF_ROOT>/docker-diagnosis/api-timeout300-approved-20261022/ui-request-final-top.log
+# original_source_sha256=f2d128d65bf2a5d7ac75c46a879696d160e4ce9143518bd672d94b025643d744
+# one_based_line_ranges=[[1, 3]]
+# redaction=none in original excerpt lines; only provenance host root is replaced.
+# --- original excerpt lines 1-3 ---
+PID                 PPID                %CPU                ELAPSED             COMMAND
+7614                7589                0.1                 03:21               /sbin/docker-init -- python src/api-service/server.py --host 0.0.0.0 --port 8080
+7637                7614                2.1                 03:21               python src/api-service/server.py --host 0.0.0.0 --port 8080
+# The following ExitCode=0 belongs to the healthcheck subprocess, not a terminated server.
+# source_artifact=<FURCAST_HANDOFF_ROOT>/docker-diagnosis/api-timeout300-approved-20261022/ui-request-final-inspect.log
+# original_source_sha256=a79a1608fb9b85a868a6a0e2672b6d5b7bd6f0f99c58ab58dfc88765a022a03f
+# one_based_line_ranges=[[53,58]]
+# redaction=none in original excerpt lines.
+# --- original healthcheck excerpt lines 53-58 ---
+                    {
+                        "Start": "2026-10-21T21:20:10.525916544Z",
+                        "End": "2026-10-21T21:20:12.029967355Z",
+                        "ExitCode": 0,
+                        "Output": ""
+                    }

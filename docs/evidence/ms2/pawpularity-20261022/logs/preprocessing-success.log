@@ -1,0 +1,57 @@
+# Actual successful raw preprocessing; source_commit=60f08b2eecb16a865a675e2e90990f9afdbf9440
+# Container=furcast-ms2-fixed-20261022-pawpularity-prepare-1
+# Terminal container state: exited; actual ExitCode=0; OOMKilled=false.
+# State evidence is recorded in runtime-verification.json; excerpt lines below are original output.
+# source_artifact=<FURCAST_HANDOFF_ROOT>/reports/fixed-raw-container-complete-logs.log
+# original_source_sha256=168c6a140348ea3ce519d4a95966fc162959edcd3a3142283d597738bb54597d
+# one_based_line_ranges=[[13, 31], [109, 136]]
+# redaction=none in original excerpt lines; only provenance host root is replaced.
+# --- original excerpt lines 13-31 ---
+2026-10-21T20:27:08.355198714Z Exported 7000/7811 photos
+2026-10-21T20:28:27.399246252Z {
+2026-10-21T20:28:27.399713476Z   "status": "completed_on_supplied_local_files",
+2026-10-21T20:28:27.399728762Z   "source_train_rows": 9912,
+2026-10-21T20:28:27.399736075Z   "source_example_test_rows": 8,
+2026-10-21T20:28:27.399741847Z   "decode_failures": 0,
+2026-10-21T20:28:27.399748606Z   "retained_duplicate_components": 7795,
+2026-10-21T20:28:27.399754734Z   "external_images_checked": 100705,
+2026-10-21T20:28:27.399760543Z   "pawpularity_involved_candidate_pairs": 2245,
+2026-10-21T20:28:27.399766974Z   "retained_rows": 7811,
+2026-10-21T20:28:27.399775463Z   "split_counts": {
+2026-10-21T20:28:27.399784118Z     "train": 4689,
+2026-10-21T20:28:27.399792174Z     "validation": 1562,
+2026-10-21T20:28:27.399800337Z     "test": 1560
+2026-10-21T20:28:27.399812773Z   },
+2026-10-21T20:28:27.399831635Z   "exclusion_counts": {
+2026-10-21T20:28:27.399844741Z     "": 7811,
+2026-10-21T20:28:27.401948877Z     "cross_source_duplicate_candidate": 2101
+2026-10-21T20:28:27.402289660Z   },
+# --- original excerpt lines 109-136 ---
+2026-10-21T20:28:27.404218156Z   "model_training": "not performed",
+2026-10-21T20:28:27.404224950Z   "prepared_images_exported": true,
+2026-10-21T20:28:27.404231542Z   "prepared_zip_sha256": "5fe966d538969f897c31a6098f552810db6f58434be5fb5869fc1682afdfe923"
+2026-10-21T20:28:27.404238137Z }
+2026-10-21T20:29:37.983853306Z {
+2026-10-21T20:29:37.983915447Z   "status": "passed",
+2026-10-21T20:29:37.983924833Z   "validated_prepared_images": 7811,
+2026-10-21T20:29:37.983930542Z   "prepared_size": [
+2026-10-21T20:29:37.983935886Z     300,
+2026-10-21T20:29:37.983964271Z     300
+2026-10-21T20:29:37.983979244Z   ],
+2026-10-21T20:29:37.983987284Z   "prepared_zip_sha256": "5fe966d538969f897c31a6098f552810db6f58434be5fb5869fc1682afdfe923",
+2026-10-21T20:29:37.983995720Z   "split_counts": {
+2026-10-21T20:29:37.984003185Z     "train": 4689,
+2026-10-21T20:29:37.984010961Z     "validation": 1562,
+2026-10-21T20:29:37.984018548Z     "test": 1560
+2026-10-21T20:29:37.984026688Z   },
+2026-10-21T20:29:37.984034341Z   "cross_source_pairs_quarantined": 2218,
+2026-10-21T20:29:37.984042000Z   "detected_duplicate_components_crossing_splits": 0,
+2026-10-21T20:29:37.984180461Z   "train_mean_reference": {
+2026-10-21T20:29:37.984195207Z     "prediction": 37.80038387715931,
+2026-10-21T20:29:37.984203161Z     "validation_rmse": 21.3150185711158,
+2026-10-21T20:29:37.984216086Z     "validation_mae": 15.928254047053214,
+2026-10-21T20:29:37.984226289Z     "test_evaluated": false,
+2026-10-21T20:29:37.984233921Z     "note": "Constant statistical reference, not a trained image model."
+2026-10-21T20:29:37.984242105Z   },
+2026-10-21T20:29:37.984250310Z   "limits": "Checks detected duplicate links only; does not establish complete animal identity or temporal independence."
+2026-10-21T20:29:37.984258954Z }

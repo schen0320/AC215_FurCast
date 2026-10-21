@@ -259,7 +259,6 @@ downloads/
 *.h5
 *.jpg
 *.jpeg
-*.png
 *.webp
 *.zip
 *.tar

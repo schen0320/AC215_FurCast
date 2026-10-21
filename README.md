@@ -152,6 +152,15 @@ on 4 vCPU / 16 GB RAM, with Docker build caches retained. A first image build
 requires additional time. See the single [container pipeline validation document](docs/CONTAINER_PIPELINE_VALIDATION.md).
 New acceptance scripts and detailed run artifacts are not part of this change.
 
+### Running cloud instance
+
+The screenshot below shows the GCP Compute Engine instance
+`instance-20261020-000623` running in `us-central1-a`. It documents the running
+environment for MS2. Pipeline execution logs and sample input/output are recorded
+separately in the validation document linked above.
+
+![Running GCP Compute Engine instance](docs/figures/gcp_instance_running.png)
+
 ## Other maintained entrypoints
 
 The optional photo web demo remains separate:

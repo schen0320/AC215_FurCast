@@ -1,88 +1,176 @@
 # FurCast — AC215 Group 17
 
-Research prototype for shelter staff: breed identification, slow-adoption risk,
-Austin shelter outcomes/LOS, and photo engagement assessment. These models have
-different targets and populations; their labels are never pooled.
+FurCast is a shelter research prototype with four modules: breed identification,
+slow-adoption risk, Austin shelter outcomes/length of stay, and photo engagement.
+The modules use different targets and populations; their labels are not pooled.
 
-## MS2 entry points
+## Run the four-module container pipeline
 
-Use the `milestone2` branch. Code, locks, reports and DVC pointers live in Git;
-datasets and model weights live outside Git. See the [verified status and remaining
-submission steps](docs/ms2_status_2026-10-21.md).
+Requirements: Git, Docker with Compose, network access for image builds and DVC
+restoration, and authorized Google Cloud credentials. Dataset and model payloads
+are restored into Docker named volumes; no local dataset is required. Python,
+uv and DVC run inside the images and do not need host installations.
 
-| Component | Maintained location | Output |
-|---|---|---|
-| Austin | `src/*/austin_los/` | Shelter outcome probabilities and LOS estimates |
-| Adoption | `src/model-training/adoption_prediction/` | Risk of AdoptionSpeed category 3 or 4 |
-| Breed | `src/*/breed_identification/` | Breed estimates with uncertainty limitations |
-| Pawpularity | `src/*/pawpularity/` | Photo/profile engagement score, 1–100 |
-| Photo demo | `src/api-service/`, `src/frontend-app/` | A page calling real image inference |
-
-## Restore data
-
-Install Git, Python 3.12, uv, Docker with Compose, and DVC with GCS support.
-Use your own authorized Google account for Application Default Credentials.
-The bucket being visible in the console does not by itself configure local DVC.
+From the repository root:
 
 ```bash
-uv tool install 'dvc[gs]'
-gcloud auth application-default login
-dvc pull raw/pawpularity.zip.dvc results/pawpularity/reference.dvc
+docker compose up
 ```
 
-The two inputs must first have been pushed by their owner. If DVC reports missing
-objects, use the [delivery instructions](docs/ms2_delivery.md); do not create empty
-data directories or treat a pointer as an uploaded file. Never commit credentials.
-
-## One-command container pipeline
-
-After restoring the inputs:
+Equivalent entrypoints:
 
 ```bash
 bash scripts/run_ms2.sh
+# Or:
+make run
 ```
 
-This builds separately locked preprocessing, training and API images, rebuilds the
-photo dataset from the original archive, trains the frozen-encoder baseline, then
-serves the page at <http://localhost:8080>. Each run uses a new `outputs/ms2/` folder.
-The encoder weights are downloaded during image build; preparation and training
-run without network access. Allow several GB of RAM/disk and time for CPU training.
+This is a batch pipeline. Stages finish and exit; the default command does not
+start a persistent web application. Successful execution requires the `complete`
+service to exit zero and print `Pipeline passed`.
 
-Adoption uses the prepared package in `results/petfinder_adoption/preprocessing/`:
+## Configure authentication once
+
+Use an authorized Google account and an installed gcloud CLI:
 
 ```bash
-dvc pull results/petfinder_adoption/preprocessing.dvc results/petfinder_adoption/experiments/baseline_v1.dvc
-make adoption-workflow RUN=baseline_v2
-make adoption-predict RUN=baseline_v2
+gcloud auth application-default login
 ```
 
-Choose an unused run name. The workflow runs training, validation diagnostics and frozen-model test in Docker; it does not run collection or preprocessing. `make adoption-train` and `make adoption-evaluate-test` run the stages separately. The `adoption` remote points to `gs://ac215-furcast/petfinder-adoption`.
-
-See the [Adoption runbook](docs/adoption_prediction_runbook_en.md) and [file reference](docs/adoption_prediction_files_en.md). The team Compose profile remains available for training with shared host directories.
-
-The optional `breed` profile serves the existing Breed API on port 8081 after its
-model is restored to `results/breed_identification/experiments/product_v1/`.
-Austin retains its [existing workflow](src/ml-workflow/austin_los/README.md).
-
-## Fast native demo using the saved baseline
+On a VM without a desktop, use `--no-launch-browser` and complete authorization
+in the SSH terminal. Cloud Shell is a separate machine: authenticate inside the
+VM where Docker will run. Find the credential directory with:
 
 ```bash
-dvc pull results/pawpularity/experiments/baseline_v1.dvc
-uv run --locked --project src/api-service python src/api-service/server.py
+gcloud info --format='value(config.paths.global_config_dir)'
+id -u
+id -g
 ```
 
-The native API and real-model inference were verified. Docker build checks and
-end-to-end container execution are tracked separately; a native test does not
-prove Docker execution. See [Pawpularity metrics and limitations](docs/pawpularity_handoff.md)
-and [Adoption commands](src/model-training/adoption_prediction/README.md).
+Create an ignored `.env` in the repository root, using your actual path and the
+UID/GID owning the ADC file. For example, on Linux:
 
-## Data/model ownership
+```dotenv
+GCP_CREDENTIALS_DIR=/home/yourname/.config/gcloud
+FURCAST_UID=1000
+FURCAST_GID=1000
+```
 
-Use one repository-wide DVC configuration with module-specific remote paths.
-Each module owner adds their actual raw/prepared/split/model files and pushes them;
-commit only the pointers and code. Avoid overlapping parent/child DVC ownership.
-Do not overwrite another member's `.dvc` pointer or local authentication settings.
+The directory must contain `application_default_credentials.json`. The restore
+container mounts it read-only; retain its private file permissions. Do not commit
+credentials or put tokens in Compose. An authorized VM service account can be used
+instead of a personal ADC file; it needs object read/list access to all required
+module locations in `gs://ac215-furcast`. Authentication does not itself grant
+bucket access.
 
-The photo demo uses Pawpularity only. Selection of the eventual dashboard's risk
-model remains a team decision. Malaysia PetFinder performance does not establish
-US shelter performance; engagement does not establish adoption effects.
+## Pipeline stages
+
+The 13 services run according to successful-completion dependencies:
+
+1. `bootstrap`: initialize named volumes and allocate a unique run directory.
+2. `restore`: pull six DVC pointers covering seven outputs, then check DVC status.
+3. `ingest`: record hashes of the actual inputs.
+4. Run the four module chains, with preparation preceding model execution.
+5. `complete`: verify inputs stayed unchanged and inventory generated outputs.
+
+| Module | Preparation | Model execution |
+|---|---|---|
+| Adoption | Validate restored, frozen feature matrices | Train candidates, select a model and evaluate |
+| Austin | Rebuild preprocessing from raw JSON | Run the maintained product training/evaluation workflow |
+| Breed | Audit restored images and split manifests | Evaluate the restored trained checkpoint; no retraining |
+| Pawpularity | Rebuild prepared photos from the raw ZIP and frozen references | Train the frozen-encoder baseline and run a sample prediction |
+
+Restore failures prevent all downstream stages from starting. Model stages run
+without network access and mount restored data read-only. Images use locked uv
+environments. Image builds require network access and may download encoder weights.
+The default pipeline does not rebuild Adoption's raw feature preprocessing or
+retrain Breed.
+
+## Data versions
+
+Git stores code, dependency locks and DVC pointers. DVC restores these exact
+reviewed snapshots using the explicit remote in each pointer:
+
+- `raw/pawpularity.zip.dvc`
+- `results/pawpularity/reference.dvc`
+- `results/petfinder_adoption/preprocessing.dvc`
+- `raw/austin_los/raw_austin.dvc`
+- `results/breed_identification/preprocessing.dvc`
+- `results/breed_identification/experiments/product_v1.dvc`
+
+Module remotes use the `pawpularity`, `petfinder-adoption`, `austin-los` and
+`breed-identification` locations under `gs://ac215-furcast`. The empty default
+`dvc-store` location is not a substitute for them. Owners must publish the objects
+referenced by their pointers. Do not create placeholder datasets or overwrite
+another member's pointers. The runtime pipeline reads remote snapshots; it does
+not push new outputs to DVC.
+
+Each run records source hashes, DVC pointer contents, snapshot metadata hashes,
+actual input hashes, stage exit codes, logs and final output hashes.
+
+## Outputs, inspection and cleanup
+
+The project has three named volumes: `data`, `cache` and `runs`. Each run writes
+under `/runs/<UTC-timestamp>-<UUID>/`; `/runs/active.json` identifies the current
+run. Inspect execution with:
+
+```bash
+docker compose ps -a
+docker compose logs restore
+docker compose logs complete
+```
+
+A successful run has all 13 services exited with code zero and a passing
+`result.json`. Export artifacts after completion:
+
+```bash
+docker compose cp complete:/runs ./outputs
+```
+
+Exported run folders contain `request.json`, `dvc-restore.json`,
+`input-versions.json`, per-stage logs/status files, module artifacts and
+`result.json`. Keep generated results outside Git.
+
+`docker compose up` attaches logs; its shell exit status alone does not certify
+that every batch stage passed. Check the completion state and saved statuses.
+Avoid `--exit-code-from` for this multi-stage batch graph: it can stop the pipeline
+when an earlier one-shot service exits successfully.
+
+Repeated runs allocate fresh output directories and reuse downloaded data/cache.
+Run one invocation at a time per Compose project. `docker compose down` preserves
+volumes. The following also deletes this project's cached data and saved runs:
+
+```bash
+docker compose down --volumes
+```
+
+## Verification
+
+The clean-volume GCP acceptance passed all 13 services on October 21, 2026.
+The measured bootstrap-to-completion time was approximately 24 minutes 36 seconds
+on 4 vCPU / 16 GB RAM, with Docker build caches retained. A first image build
+requires additional time. See the single [container pipeline validation document](docs/CONTAINER_PIPELINE_VALIDATION.md).
+New acceptance scripts and detailed run artifacts are not part of this change.
+
+## Other maintained entrypoints
+
+The optional photo web demo remains separate:
+
+```bash
+docker compose -f compose.photo.yaml up --build -d
+```
+
+It uses the existing host-data contract and serves the page on port 8080;
+see [MS2 delivery instructions](docs/ms2_delivery.md) for its inputs. It is not
+the four-module batch pipeline above.
+
+Module documentation:
+
+- [Adoption runbook](docs/adoption_prediction_runbook_en.md)
+- [Austin workflow](src/ml-workflow/austin_los/README.md)
+- [Pawpularity handoff](docs/pawpularity_handoff.md)
+- [MS2 status](docs/ms2_status_2026-10-21.md)
+
+PetFinder.my is from Malaysia while Austin is a US shelter. Photo engagement is
+not adoption probability. The eventual dashboard's risk-model selection remains
+a team decision.

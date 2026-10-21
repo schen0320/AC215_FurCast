@@ -1,84 +1,860 @@
-name: furcast-ms2
-x-runtime: &runtime
-  init: true
-  read_only: true
-  tmpfs: [/tmp]
-  cap_drop: [ALL]
-  security_opt: [no-new-privileges:true]
-services:
-  pawpularity-prepare:
-    <<: *runtime
-    build:
-      context: .
-      dockerfile: src/data-processor/pawpularity/Dockerfile
-    network_mode: none
-    volumes:
-      - type: bind
-        source: ./raw/pawpularity.zip
-        target: /raw/pawpularity.zip
-        read_only: true
-        bind: {create_host_path: false}
-      - type: bind
-        source: ./results/pawpularity/reference
-        target: /reference
-        read_only: true
-        bind: {create_host_path: false}
-      - ${FURCAST_RUN_DIR:-./outputs/ms2}/pawpularity:/outputs
-    command: [python, container_prepare.py, --archive, /raw/pawpularity.zip, --reference, /reference, --output, /outputs/bundle]
-  pawpularity-train:
-    <<: *runtime
-    build:
-      context: .
-      dockerfile: src/model-training/pawpularity/Dockerfile
-    depends_on:
-      pawpularity-prepare: {condition: service_completed_successfully}
-    network_mode: none
-    volumes:
-      - ${FURCAST_RUN_DIR:-./outputs/ms2}/pawpularity:/outputs
-    command: [python, pawpularity_baseline.py, train, --bundle, /outputs/bundle, --output, /outputs/model, --threads, '4', --workers, '0']
-  photo-app:
-    <<: *runtime
-    build:
-      context: .
-      dockerfile: src/api-service/Dockerfile
-    depends_on:
-      pawpularity-train: {condition: service_completed_successfully}
-    environment:
-      PAWPULARITY_MODEL_DIR: /models
-    volumes:
-      - ${FURCAST_RUN_DIR:-./outputs/ms2}/pawpularity/model:/models:ro
-    ports: ["127.0.0.1:${FURCAST_PORT:-8080}:8080"]
-    healthcheck:
-      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
-  adoption-train:
-    <<: *runtime
-    profiles: [adoption]
-    image: furcast-adoption-training:0.1.0
-    build:
-      context: ./src/model-training/adoption_prediction
-      dockerfile: Dockerfile
-    network_mode: none
-    volumes:
-      - type: bind
-        source: ${ADOPTION_DATA_DIR:-./results/petfinder_adoption/preprocessing}
-        target: /data
-        read_only: true
-        bind: {create_host_path: false}
-      - ${ADOPTION_OUTPUT_DIR:-./results/petfinder_adoption/experiments}:/outputs
-    command: [--data-dir, /data, --run-dir, "/outputs/${RUN:-baseline_v1}"]
-  breed-api:
-    <<: *runtime
-    profiles: [breed]
-    build:
-      context: .
-      dockerfile: src/model-training/breed_identification/Dockerfile
-    volumes:
-      - type: bind
-        source: ./results/breed_identification/experiments/product_v1
-        target: /models/breed
-        read_only: true
-        bind: {create_host_path: false}
-    ports: ["127.0.0.1:${BREED_PORT:-8081}:8080"]
+{
+  "name": "furcast-ms2",
+  "services": {
+    "ingest": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "none",
+      "build": {
+        "context": ".",
+        "dockerfile": "src/data-processor/pawpularity/Dockerfile"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "exec",
+        "ingest",
+        "python",
+        "/pipeline/e2e_stage.py",
+        "ingest"
+      ],
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "environment": {
+        "USER": "furcast",
+        "LOGNAME": "furcast",
+        "HOME": "/tmp"
+      },
+      "depends_on": {
+        "restore": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "pull_policy": "build"
+    },
+    "pawpularity-prepare": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "none",
+      "build": {
+        "context": ".",
+        "dockerfile": "src/data-processor/pawpularity/Dockerfile"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "exec",
+        "pawpularity-prepare",
+        "python",
+        "container_prepare.py",
+        "--archive",
+        "/data/raw/pawpularity.zip",
+        "--reference",
+        "/data/results/pawpularity/reference",
+        "--output",
+        "/run/pawpularity/bundle"
+      ],
+      "depends_on": {
+        "ingest": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "environment": {
+        "USER": "furcast",
+        "LOGNAME": "furcast",
+        "HOME": "/tmp"
+      },
+      "pull_policy": "build"
+    },
+    "pawpularity-train": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "none",
+      "build": {
+        "context": ".",
+        "dockerfile": "src/model-training/pawpularity/Dockerfile"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "exec",
+        "pawpularity-train",
+        "python",
+        "pawpularity_baseline.py",
+        "train",
+        "--bundle",
+        "/run/pawpularity/bundle",
+        "--output",
+        "/run/pawpularity/model",
+        "--threads",
+        "4",
+        "--workers",
+        "0"
+      ],
+      "depends_on": {
+        "pawpularity-prepare": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "environment": {
+        "USER": "furcast",
+        "LOGNAME": "furcast",
+        "HOME": "/tmp"
+      },
+      "pull_policy": "build"
+    },
+    "pawpularity-sample": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "none",
+      "build": {
+        "context": ".",
+        "dockerfile": "src/model-training/pawpularity/Dockerfile"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "exec",
+        "pawpularity-sample",
+        "python",
+        "/pipeline/e2e_stage.py",
+        "pawpularity-sample"
+      ],
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "depends_on": {
+        "pawpularity-train": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "environment": {
+        "USER": "furcast",
+        "LOGNAME": "furcast",
+        "HOME": "/tmp"
+      },
+      "pull_policy": "build"
+    },
+    "adoption-prepare": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "none",
+      "build": {
+        "context": "./src/model-training/adoption_prediction",
+        "dockerfile": "Dockerfile"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "exec",
+        "adoption-prepare",
+        "python",
+        "/pipeline/e2e_stage.py",
+        "adoption-prepare"
+      ],
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "depends_on": {
+        "ingest": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "environment": {
+        "USER": "furcast",
+        "LOGNAME": "furcast",
+        "HOME": "/tmp"
+      },
+      "pull_policy": "build"
+    },
+    "adoption-evaluate": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "none",
+      "build": {
+        "context": "./src/model-training/adoption_prediction",
+        "dockerfile": "Dockerfile"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "exec",
+        "adoption-evaluate",
+        "python",
+        "/pipeline/e2e_stage.py",
+        "adoption-train"
+      ],
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "depends_on": {
+        "adoption-prepare": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "environment": {
+        "USER": "furcast",
+        "LOGNAME": "furcast",
+        "HOME": "/tmp"
+      },
+      "pull_policy": "build"
+    },
+    "austin-prepare": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "none",
+      "build": {
+        "context": ".",
+        "dockerfile": "containers/e2e/austin.Dockerfile"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "exec",
+        "austin-prepare",
+        "python",
+        "/pipeline/e2e_stage.py",
+        "austin-prepare"
+      ],
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "depends_on": {
+        "ingest": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "environment": {
+        "USER": "furcast",
+        "LOGNAME": "furcast",
+        "HOME": "/tmp"
+      },
+      "pull_policy": "build"
+    },
+    "austin-evaluate": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "none",
+      "build": {
+        "context": ".",
+        "dockerfile": "containers/e2e/austin.Dockerfile"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "exec",
+        "austin-evaluate",
+        "python",
+        "/pipeline/e2e_stage.py",
+        "austin-workflow"
+      ],
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "depends_on": {
+        "austin-prepare": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "environment": {
+        "USER": "furcast",
+        "LOGNAME": "furcast",
+        "HOME": "/tmp"
+      },
+      "pull_policy": "build"
+    },
+    "breed-prepare": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "none",
+      "build": {
+        "context": ".",
+        "dockerfile": "containers/e2e/breed.Dockerfile"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "exec",
+        "breed-prepare",
+        "python",
+        "/pipeline/e2e_stage.py",
+        "breed-prepare"
+      ],
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "depends_on": {
+        "ingest": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "environment": {
+        "USER": "furcast",
+        "LOGNAME": "furcast",
+        "HOME": "/tmp"
+      },
+      "pull_policy": "build"
+    },
+    "breed-evaluate": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "none",
+      "build": {
+        "context": ".",
+        "dockerfile": "containers/e2e/breed.Dockerfile"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "exec",
+        "breed-evaluate",
+        "python",
+        "/pipeline/e2e_stage.py",
+        "breed-evaluate"
+      ],
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "depends_on": {
+        "breed-prepare": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "environment": {
+        "USER": "furcast",
+        "LOGNAME": "furcast",
+        "HOME": "/tmp"
+      },
+      "pull_policy": "build"
+    },
+    "complete": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "network_mode": "none",
+      "build": {
+        "context": ".",
+        "dockerfile": "src/data-processor/pawpularity/Dockerfile"
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data",
+          "read_only": true
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "exec",
+        "complete",
+        "python",
+        "/pipeline/e2e_stage.py",
+        "complete"
+      ],
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "environment": {
+        "USER": "furcast",
+        "LOGNAME": "furcast",
+        "HOME": "/tmp"
+      },
+      "depends_on": {
+        "pawpularity-sample": {
+          "condition": "service_completed_successfully"
+        },
+        "adoption-evaluate": {
+          "condition": "service_completed_successfully"
+        },
+        "austin-evaluate": {
+          "condition": "service_completed_successfully"
+        },
+        "breed-evaluate": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "pull_policy": "build"
+    },
+    "bootstrap": {
+      "init": true,
+      "read_only": true,
+      "user": "0:0",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "environment": {
+        "FURCAST_UID": "${FURCAST_UID:-1000}",
+        "FURCAST_GID": "${FURCAST_GID:-1000}"
+      },
+      "build": {
+        "context": ".",
+        "dockerfile": "containers/dvc/restore.Dockerfile"
+      },
+      "image": "furcast-dvc-restore:local",
+      "cap_add": [
+        "CHOWN",
+        "FOWNER",
+        "DAC_OVERRIDE"
+      ],
+      "network_mode": "none",
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data"
+        },
+        {
+          "type": "volume",
+          "source": "cache",
+          "target": "/cache"
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "bootstrap"
+      ],
+      "pull_policy": "build"
+    },
+    "restore": {
+      "init": true,
+      "read_only": true,
+      "user": "${FURCAST_UID:-1000}:${FURCAST_GID:-1000}",
+      "tmpfs": [
+        "/tmp"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "entrypoint": [
+        "python",
+        "/pipeline/compose_entry.py"
+      ],
+      "environment": {
+        "HOME": "/tmp",
+        "DVC_NO_ANALYTICS": "true",
+        "DVC_SITE_CACHE_DIR": "/cache/site-cache"
+      },
+      "build": {
+        "context": ".",
+        "dockerfile": "containers/dvc/restore.Dockerfile"
+      },
+      "image": "furcast-dvc-restore:local",
+      "depends_on": {
+        "bootstrap": {
+          "condition": "service_completed_successfully"
+        }
+      },
+      "volumes": [
+        {
+          "type": "volume",
+          "source": "data",
+          "target": "/data"
+        },
+        {
+          "type": "volume",
+          "source": "cache",
+          "target": "/cache"
+        },
+        {
+          "type": "volume",
+          "source": "runs",
+          "target": "/runs"
+        },
+        {
+          "type": "bind",
+          "source": "./scripts",
+          "target": "/pipeline",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        },
+        {
+          "type": "bind",
+          "source": "${GCP_CREDENTIALS_DIR:-./credentials}",
+          "target": "/gcp",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ],
+      "command": [
+        "restore"
+      ],
+      "pull_policy": "build"
+    }
+  },
+  "volumes": {
+    "data": {},
+    "cache": {},
+    "runs": {}
+  }
+}

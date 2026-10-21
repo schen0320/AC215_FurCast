@@ -1,0 +1,38 @@
+{
+  "completed_at_local": "2026-10-21",
+  "branch": "breed-identification",
+  "checks": {
+    "unit_and_contract_tests": {
+      "result": "passed",
+      "count": 14
+    },
+    "real_checkpoint_prediction": {
+      "result": "passed",
+      "image": "external_commons_v1/eligible_86/01_Maine_Coon.jpg",
+      "top1": "Maine_Coon",
+      "top1_probability": 0.790773332118988,
+      "assessment_status": "candidate"
+    },
+    "english_upload_ui": {
+      "result": "passed",
+      "http_status": 200,
+      "reference_design": "muxinfu-dev/FE-AC215",
+      "verified_interactions": [
+        "select and preview a local JPEG",
+        "submit the image to POST /predict-breed",
+        "render Top 3 predictions",
+        "render a clear-candidate assessment",
+        "render a staff-confirmed mixed-breed assessment",
+        "automatically render an uncertain assessment for a low-confidence image"
+      ]
+    },
+    "low_confidence_example": {
+      "result": "passed",
+      "image": "external_commons_v1/eligible_86/20_samoyed.jpg",
+      "top1": "samoyed",
+      "top1_probability": 0.2860252559185028,
+      "top1_margin": 0.1501925140619278,
+      "display_label": "Possibly mixed breed / uncertain"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "manifest": "breed_identification/data/oxford/image_splits.csv",
+  "image_root": "<OXFORD_IMAGE_ROOT>",
+  "output_dir": "breed_identification/artifacts/oxford_b3_v1",
+  "torch_cache": "<TORCH_CACHE_DIR>",
+  "dataset_version": "oxford_clean_split_v1",
+  "model": "efficientnet_b3",
+  "image_size": 300,
+  "epochs": 5,
+  "batch_size": 8,
+  "learning_rate": 0.001,
+  "num_workers": 0,
+  "seed": 215,
+  "unfreeze": false,
+  "max_train_batches": null,
+  "max_val_batches": null,
+  "device": "cuda",
+  "num_classes": 37,
+  "train_samples": 2922,
+  "validation_samples": 730
+}

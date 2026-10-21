@@ -1,0 +1,11 @@
+{
+  "samples": 3669,
+  "accuracy": 0.9384028345598255,
+  "top3_accuracy": 0.9931861542654674,
+  "macro_f1": 0.937952848751029,
+  "checkpoint_epoch": 4,
+  "dataset_version": "oxford_clean_split_v1",
+  "checkpoint_sha256": "bf48b4d645343c2e844a01ea24b1c087b8a2bdc5666a23f2c958b8809f4d2008",
+  "manifest_sha256": "1d742907e880ea6a4219ca08a6c41126f8a8ff4f336f17daa93cdac245389ae6",
+  "batch_size": 8
+}

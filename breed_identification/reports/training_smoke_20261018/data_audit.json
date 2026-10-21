@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "manifest_sha256": "1d742907e880ea6a4219ca08a6c41126f8a8ff4f336f17daa93cdac245389ae6",
+  "rows": 7349,
+  "active_images_verified": 7321,
+  "classes": 37,
+  "split_counts": {
+    "test": 3669,
+    "train": 2922,
+    "validation": 730,
+    "excluded": 28
+  },
+  "checks": [
+    "consecutive class IDs",
+    "one-to-one breed mapping",
+    "all classes in every split",
+    "no repeated active image IDs/paths",
+    "no cross-split file/pixel/component hash leakage",
+    "actual image bytes match manifest SHA-256",
+    "all active images decode"
+  ],
+  "limits": "Preserves the team's cleaning decisions; does not independently certify the visual breed labels or detect every near-duplicate."
+}

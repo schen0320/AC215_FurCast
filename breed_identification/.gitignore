@@ -1,0 +1,27 @@
+# Module-scoped rules: do not overwrite the team's root .gitignore.
+__pycache__/
+*.py[cod]
+.venv/
+.uv-cache/
+outputs/
+.env
+.env.*
+
+# Override broad inherited data/image/model exclusions for reviewed deliverables.
+!data/
+!data/**/
+!data/**/*.json
+!data/**/*.md
+!data/external_commons_v1/**/*.jpg
+!data/oxford/image_splits.csv
+!artifacts/
+!artifacts/**/
+!artifacts/oxford_b3_v1/best_model.pth
+!artifacts/oxford_b3_v1/confusion_matrix.png
+!artifacts/oxford_b3_v1/training_curves.png
+!artifacts/baseline_b0_evidence/training_curves.png
+!reports/
+!reports/**/
+!reports/**/*.csv
+!reports/**/*.png
+!reports/**/*.log

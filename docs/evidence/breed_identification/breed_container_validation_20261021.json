@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-21",
+  "status": "passed",
+  "source_commit": "9d01a19bcccff8a13d2634a6f585f79c68ae34d8",
+  "checkpoint_sha256": "bf48b4d645343c2e844a01ea24b1c087b8a2bdc5666a23f2c958b8809f4d2008",
+  "pinned_snapshot_tests": {
+    "passed": 14,
+    "failed": 0
+  },
+  "locked_environments_checked": [
+    "breed_identification",
+    "containers/team/breed-env"
+  ],
+  "compose_yaml_parsed": true,
+  "compose_services": [
+    "breed-tests",
+    "breed-data-audit",
+    "breed-evaluate",
+    "breed-test-evaluate",
+    "breed-api"
+  ],
+  "docker_available_on_validation_host": true,
+  "docker_run": {
+    "run_id": "breed-validation-20261021-5",
+    "exit_code": 0,
+    "image_id": "sha256:010ed93833cb826c8a3846a22c113ebea6d82e603a0f23c5adb65bf7ac249c20",
+    "platform": "linux/amd64",
+    "python": "3.12.15",
+    "torch": "2.11.0+cpu",
+    "torchvision": "0.26.0+cpu",
+    "active_oxford_images_audited": 7321,
+    "oxford_test": {
+      "samples": 3669,
+      "top1_accuracy": 0.9384028345598255,
+      "top3_accuracy": 0.9931861542654674,
+      "macro_f1": 0.937952848751029
+    },
+    "external_commons": {
+      "downloaded": 95,
+      "scored": 86,
+      "top1_accuracy": 0.8837209302325582,
+      "top3_accuracy": 0.9767441860465116,
+      "macro_f1": 0.8754826254826256
+    }
+  },
+  "runtime_command": "PowerShell invoked docker compose --profile breed-validation run --rm breed-tests; breed-data-audit; breed-evaluate; and breed-test-evaluate in sequence. scripts/run_breed_containers.sh was not invoked in this validation."
+}

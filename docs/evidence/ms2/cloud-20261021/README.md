@@ -97,3 +97,10 @@ verification. The cloud override covers the four built MS2 images; optional Bree
 has not been built or run here. The owner-scoped publish script does not publish
 Austin/Breed artifacts. Bucket object availability remains unknown, not disproven,
 because authentication and policy checks failed first.
+
+## Review
+
+Draft PR: https://github.com/schen0320/AC215_FurCast/pull/8 targeting `milestone2`.
+Git push and GraphQL PR creation succeeded after committing and pushing the branch.
+The earlier REST API Forbidden result did not establish that GraphQL was unavailable.
+No merge or milestone submission was performed.

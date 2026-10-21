@@ -1,0 +1,20 @@
+{
+  "command": [
+    "gh",
+    "pr",
+    "create",
+    "--repo",
+    "schen0320/AC215_FurCast",
+    "--base",
+    "milestone2",
+    "--head",
+    "codex/ms2-cloud-verification",
+    "--draft",
+    "--title",
+    "Fix managed-cloud Docker trust and record MS2 verification blockers",
+    "--body-file",
+    "docs/evidence/ms2/cloud-20261021/PR_BODY.md"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T12:04:00.705360+00:00"
+}

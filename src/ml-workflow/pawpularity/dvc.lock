@@ -1,8 +1,8 @@
 schema: '2.0'
 stages:
   extract:
-    cmd: uv run --locked --project src/data-processor/pawpularity python 
-      src/data-processor/pawpularity/pawpularity_inputs.py extract --archive 
+    cmd: uv run --locked --project src/data-processor/pawpularity python
+      src/data-processor/pawpularity/pawpularity_inputs.py extract --archive
       raw/pawpularity.zip --out raw/pawpularity
     deps:
     - path: raw/pawpularity.zip
@@ -52,15 +52,15 @@ stages:
       size: 1040609702
       nfiles: 9924
   prepare:
-    cmd: uv run --locked --project src/data-processor/pawpularity python 
-      src/data-processor/pawpularity/pawpularity_inputs.py check --raw 
-      raw/pawpularity --reference results/pawpularity/reference && uv run 
-      --locked --project src/data-processor/pawpularity python 
-      src/data-processor/pawpularity/prepare_pawpularity.py --raw 
-      raw/pawpularity --external-manifest 
-      results/pawpularity/reference/breed_fingerprints.csv --external-manifest 
-      results/pawpularity/reference/petfinder_fingerprints.csv --out 
-      results/pawpularity/rebuilt --export-images 
+    cmd: uv run --locked --project src/data-processor/pawpularity python
+      src/data-processor/pawpularity/pawpularity_inputs.py check --raw
+      raw/pawpularity --reference results/pawpularity/reference && uv run
+      --locked --project src/data-processor/pawpularity python
+      src/data-processor/pawpularity/prepare_pawpularity.py --raw
+      raw/pawpularity --external-manifest
+      results/pawpularity/reference/breed_fingerprints.csv --external-manifest
+      results/pawpularity/reference/petfinder_fingerprints.csv --out
+      results/pawpularity/rebuilt --export-images
       results/pawpularity/rebuilt_photos.zip --size 300 --workers 4
     deps:
     - path: raw/pawpularity

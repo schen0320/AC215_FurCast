@@ -42,3 +42,11 @@ After `bash scripts/run_ms2.sh` succeeds on a Docker host, open localhost:8080,
 upload a pet photo and capture the visible result plus `docker compose ps -a`.
 Keep the run's generated log/status with the submission. CI image builds alone
 do not establish this real-data end-to-end run.
+
+## Reproduced Adoption delivery archive
+
+A local `FurCast_Adoption_Delivery_2026-10-21.zip` contains the prepared matrices,
+new fitted model, reports and corresponding DVC pointers. Its upload to the shared
+Drive folder was blocked by automatic approval review because this specific
+payload/destination needs explicit authorization. It is not uploaded or shared.
+GCS delivery remains the intended final storage path.

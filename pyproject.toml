@@ -2,11 +2,11 @@
 name = "furcast"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = [            # 推理所需，镜像只装这些
+dependencies = [     
   "numpy",
   "scipy",
-  "pandas==2.2.3",          # 与第 0 步验证过的环境一致
-  "scikit-learn==1.9.1",    # 预处理器是 sklearn 的 pickle，必须精确固定
+  "pandas==2.2.3",      
+  "scikit-learn==1.9.1",   
   "joblib",
   "fastapi",
   "uvicorn",
@@ -29,7 +29,7 @@ dev   = [
 
 [tool.uv]
 default-groups = ["train", "dev"]  
-package = false                     # Workspace root; services are packaged separately.
+package = false               
 
 [build-system]
 requires = ["hatchling"]

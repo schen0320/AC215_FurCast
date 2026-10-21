@@ -11,4 +11,4 @@ python src/ml-workflow/breed_identification/__main__.py --help
 
 Data and model payloads are tracked by DVC under
 `raw/breed_identification` and `results/breed_identification`. The shared Git
-repository also tracks the small external evaluation sample and reports.
+repository also tracks reports, while the external evaluation photos are DVC-managed.

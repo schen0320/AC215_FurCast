@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(os.environ.get('FURCAST_ROOT', Path(__file__).resolve().parents[3])).resolve()
 DATA_DIR = ROOT / 'raw' / 'austin_los'
-RESULTS_DIR = ROOT / 'results'
+RESULTS_DIR = ROOT / 'results' / 'austin_los'
 
 
 def raw_data_dir():

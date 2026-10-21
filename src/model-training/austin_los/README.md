@@ -26,8 +26,8 @@ The former complete-follow-up Ridge diagnostic is no longer trained or scored.
 Source files live directly in this service directory. The build configuration
 maps them to the `los_cox` import package; no nested source directory is needed.
 
-Prepared data defaults to `results/austin_current_competing/` at the repository
-root; fitted models default to `results/product_v1/models/`. `FURCAST_ROOT`
+Prepared data defaults to `results/austin_los/austin_current_competing/` at the repository
+root; fitted models default to `results/austin_los/product_v1/models/`. `FURCAST_ROOT`
 overrides data/output roots, not the packaged default configuration.
 `--config` accepts an explicit configuration path.
 

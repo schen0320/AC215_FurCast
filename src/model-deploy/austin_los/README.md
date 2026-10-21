@@ -20,7 +20,7 @@ uv run --locked python -m pytest src/model-deploy/austin_los/tests
 The response exposes only conditional next-30-day adoption probability and
 median remaining time until any exit, plus identifiers/window metadata.
 No tier or other/still probability is exposed. JSON, CSV and generated JSON
-Schemas default to `results/product_v1/sample_predictions.*`.
+Schemas default to `results/austin_los/product_v1/sample_predictions.*`.
 
 No Docker configuration is included. See the
 [Austin input/output contract](../../../docs/austin_model_input_output.md).

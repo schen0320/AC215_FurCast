@@ -124,12 +124,12 @@ uv run --locked python -m los_cox_deploy.scripts.predict_sample \
   --days-in-shelter 14 --sample-size 5
 ```
 
-Defaults read `results/austin_current_competing/` and
-`results/product_v1/models/M1.joblib`. The sample loader uses validation labels
+Defaults read `results/austin_los/austin_current_competing/` and
+`results/austin_los/product_v1/models/M1.joblib`. The sample loader uses validation labels
 only to select episodes observed in shelter at the landmark. `predict_animals`
 itself takes validated inputs, the preprocessor and fitted model without labels.
 
-Outputs under `results/product_v1/`:
+Outputs under `results/austin_los/product_v1/`:
 
 - `sample_predictions.csv`: flattened inputs and the two public metrics,
   plus horizon and remaining-time bounds.

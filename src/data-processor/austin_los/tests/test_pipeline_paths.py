@@ -19,6 +19,10 @@ def test_default_raw_path_is_austin_scoped():
     assert paths.raw_data_dir() == paths.ROOT / 'raw' / 'austin_los'
 
 
+def test_default_results_path_is_austin_scoped():
+    assert paths.results_dir() == paths.ROOT / 'results' / 'austin_los'
+
+
 def test_pipeline_uses_default_austin_raw_path(tmp_path, monkeypatch):
     data = tmp_path / 'raw' / 'austin_los'
     data.mkdir(parents=True)

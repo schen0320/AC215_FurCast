@@ -1,7 +1,7 @@
 """Step A: EDA for the competing-risks baseline. Train drives all conclusions; validation is only compared.
 
 python baseline_eda.py
-Outputs: results/product_v1/eda_*.csv|json and results/product_v1/figures/eda_*.png
+Outputs: results/austin_los/product_v1/eda_*.csv|json and results/austin_los/product_v1/figures/eda_*.png
 """
 import json
 import argparse

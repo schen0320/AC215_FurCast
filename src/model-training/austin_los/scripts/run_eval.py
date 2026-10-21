@@ -1,7 +1,7 @@
 """Validation-only evaluation of baseline models. The test split is never read.
 
 null is computed here from the train AJ CIF. B0b and M1 are read from
-results/product_v1/predictions/{name}_cif1.npy ((n_validation, 91), rows in labels_validation.csv order,
+results/austin_los/product_v1/predictions/{name}_cif1.npy ((n_validation, 91), rows in labels_validation.csv order,
 column t = adoption CIF at day t). Models without a prediction file are skipped and reported.
 """
 import json

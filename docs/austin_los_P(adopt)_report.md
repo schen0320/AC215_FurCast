@@ -1,6 +1,6 @@
 # Austin LOS and P(adopt) Report (product_v1)
 
-This revision covers the original competing-risks baseline and the current two-output prediction contract. The test split has not been used for model selection or scoring. Generated figures and outputs are under `results/product_v1/`.
+This revision covers the original competing-risks baseline and the current two-output prediction contract. The test split has not been used for model selection or scoring. Generated figures and outputs are under `results/austin_los/product_v1/`.
 
 **Evidence scope.** Training and historical validation numbers below come from the existing saved experiment; the model was not retrained during the layout/output changes. The current implementation passed 95 tests, all four component packages built successfully, and five real validation-sample predictions matched the saved curves. These checks establish implementation consistency, not prospective model performance or intervention effectiveness.
 
@@ -128,7 +128,7 @@ For IPCW landmark evaluation, retain `time > d` and shift the episode clock by `
 
 ## 3. EDA (training split only)
 
-Train drives EDA conclusions below. Validation is used only for evaluation and distribution comparison. Numbers come from `results/product_v1/eda_a*.csv`; figures are in `results/product_v1/figures/`.
+Train drives EDA conclusions below. Validation is used only for evaluation and distribution comparison. Numbers come from `results/austin_los/product_v1/eda_a*.csv`; figures are in `results/austin_los/product_v1/figures/`.
 
 ### 3.1 Decision-relevant cohort facts
 
@@ -149,9 +149,9 @@ The table gives historical mean M1 predictions and validation Aalen-Johansen out
 
 The train daily other-exit hazard is highest on day 0 (8.8%), falls to about 2.0% on day 7, and first reaches the historical 1.5x day-14-to-30 threshold on day 12. This describes early exit patterns; it does not establish individual adoption availability or override the actual prediction day. The 95% exact-binomial intervals and cumulative share are shown below.
 
-![Train daily other-exit hazard and cumulative share](../results/product_v1/figures/early_exit_hazard.png)
+![Train daily other-exit hazard and cumulative share](../results/austin_los/product_v1/figures/early_exit_hazard.png)
 
-Validation `CIF_adopt(90)` is 0.435 versus 0.525 in train, while `CIF_other(90)` is 0.501 versus 0.404. Intake-condition missingness is about 83%; rare breed/color levels are pooled. Detailed EDA tables remain under `results/product_v1/eda_*.csv`.
+Validation `CIF_adopt(90)` is 0.435 versus 0.525 in train, while `CIF_other(90)` is 0.501 versus 0.404. Intake-condition missingness is about 83%; rare breed/color levels are pooled. Detailed EDA tables remain under `results/austin_los/product_v1/eda_*.csv`.
 
 ## 4. Models
 
@@ -220,7 +220,7 @@ For the current adoption-focused product, adoption Brier/calibration and adoptio
 
 **Historical policy, not current output:** at d=14, M1 observed `S(30)` was 0.478 / 0.452 / 0.391 for the former attention / moderate / soon groups. At d=30 it was 0.646 / 0.570 / 0.501. Intervals overlap; these descriptive still-probability groups neither establish statistically separated tiers nor validate an adoption-probability policy.
 
-On the 13 weekly snapshots, active lists range from 537 to 730 animals; `d>60` is 21.7%-31.1% of each list (26.7% on average). This sizeable fraction illustrates the snapshot length bias. Detailed metrics and intervals are in `landmark_metrics.csv`, `tier_calibration.csv` and `snapshot_tiers.csv`; C-index and tier plots are in `results/product_v1/figures/`.
+On the 13 weekly snapshots, active lists range from 537 to 730 animals; `d>60` is 21.7%-31.1% of each list (26.7% on average). This sizeable fraction illustrates the snapshot length bias. Detailed metrics and intervals are in `landmark_metrics.csv`, `tier_calibration.csv` and `snapshot_tiers.csv`; C-index and tier plots are in `results/austin_los/product_v1/figures/`.
 
 ## 7. At-intake results
 
@@ -243,7 +243,7 @@ CS-Cox is the strongest model in the original three-model comparison on the head
 
 ### 7.2 Calibration and drift
 
-The population-average baseline's CITL of +0.090 equals the train-versus-validation drift found in the EDA (0.525 versus 0.435), so a positive CITL alone is not a bug. CITL falls as models use more covariates (+0.090, +0.071, +0.049). CS-Cox's mean prediction is 0.484 rather than 0.525 because the validation population contains more low-adoption animals (for example unknown sex: 11.5% of validation versus 8.6% of train), which the covariates pick up. Roughly 0.04 of the drift is therefore a change in animal mix that CS-Cox explains, and the remaining 0.05 is a change in adoption rates for similar animals that intake features cannot explain. CS-Cox still over-predicts in the upper deciles (predicted 0.61-0.74 against observed 0.54-0.69). Plot: `results/product_v1/figures/calibration_M1_t90.png`.
+The population-average baseline's CITL of +0.090 equals the train-versus-validation drift found in the EDA (0.525 versus 0.435), so a positive CITL alone is not a bug. CITL falls as models use more covariates (+0.090, +0.071, +0.049). CS-Cox's mean prediction is 0.484 rather than 0.525 because the validation population contains more low-adoption animals (for example unknown sex: 11.5% of validation versus 8.6% of train), which the covariates pick up. Roughly 0.04 of the drift is therefore a change in animal mix that CS-Cox explains, and the remaining 0.05 is a change in adoption rates for similar animals that intake features cannot explain. CS-Cox still over-predicts in the upper deciles (predicted 0.61-0.74 against observed 0.54-0.69). Plot: `results/austin_los/product_v1/figures/calibration_M1_t90.png`.
 
 ### 7.3 Where the gains come from
 
@@ -301,7 +301,7 @@ Coefficients are in `coef_tables/m1_coef.csv` (hazard ratios per one-hot column)
 
 33 of the 86 features push the two causes in opposite directions, which is why modelling the exit routes separately matters. Because the sex categories are collinear, Female and Male should be read relative to Unknown.
 
-Proportional-hazards check (`results/product_v1/figures/ph_check_*.png`, log(-log S) against log t for adoption):
+Proportional-hazards check (`results/austin_los/product_v1/figures/ph_check_*.png`, log(-log S) against log t for adoption):
 
 - **intake_type:** most types are roughly parallel, but Owner Surrender starts far higher (adopted much faster early) and converges towards the others after about day 50, so the assumption does not hold for it.
 - **species:** cats and dogs overlap for about 20 days and then diverge, with cats having the higher adoption hazard later.
@@ -360,15 +360,15 @@ No correction was made in this phase; the time-varying or non-linear model remai
 
 | Path | Content |
 |---|---|
-| `results/austin_current_competing/` | Rebuilt labels, sparse matrices (`X_*.npz`), fitted preprocessor, `audit.json` |
+| `results/austin_los/austin_current_competing/` | Rebuilt labels, sparse matrices (`X_*.npz`), fitted preprocessor, `audit.json` |
 | `src/data-processor/austin_los/` | Austin label construction and train-only preprocessing |
 | `src/model-training/austin_los/` | EDA, metrics, models, training/evaluation scripts and model-specific configuration |
-| `results/product_v1/curves/` | Validation curves for population average, lookup and CS-Cox on days 0..90 |
-| `results/product_v1/window_support.csv`, `early_exit_hazard.csv`, `decisions.json` | Support gate and measured dashboard boundaries |
-| `results/product_v1/validation_landmark_outputs.csv`, `validation_landmark_metrics.csv` | Internal conditional outputs with observation status, and complete-window validation scores; no tier |
-| `results/product_v1/landmark_metrics.csv` | IPCW landmark metrics |
-| `results/product_v1/tier_calibration.csv`, `snapshot_tiers.csv` | Historical tier artifacts only; not regenerated by the current workflow |
-| `results/product_v1/run_log.json` | Config, git commit/dirty state, Python/dependency versions, status and duration for each pipeline step |
+| `results/austin_los/product_v1/curves/` | Validation curves for population average, lookup and CS-Cox on days 0..90 |
+| `results/austin_los/product_v1/window_support.csv`, `early_exit_hazard.csv`, `decisions.json` | Support gate and measured dashboard boundaries |
+| `results/austin_los/product_v1/validation_landmark_outputs.csv`, `validation_landmark_metrics.csv` | Internal conditional outputs with observation status, and complete-window validation scores; no tier |
+| `results/austin_los/product_v1/landmark_metrics.csv` | IPCW landmark metrics |
+| `results/austin_los/product_v1/tier_calibration.csv`, `snapshot_tiers.csv` | Historical tier artifacts only; not regenerated by the current workflow |
+| `results/austin_los/product_v1/run_log.json` | Config, git commit/dirty state, Python/dependency versions, status and duration for each pipeline step |
 
 For reproduction commands, see the
 [training README](../src/model-training/austin_los/README.md) and

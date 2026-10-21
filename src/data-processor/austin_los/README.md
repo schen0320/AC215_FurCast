@@ -13,7 +13,7 @@ matrix export and data-pipeline orchestration. `tests/` contains the Austin data
 and pipeline guards. No raw data or Docker configuration is included.
 `FURCAST_ROOT` selects the project root. Austin input defaults to
 `raw/austin_los/` under that root; `--data-root` overrides the input directory.
-Outputs remain under `results/`. To rebuild without overwriting frozen outputs:
+Outputs default to `results/austin_los/`. To rebuild without overwriting frozen outputs:
 
 ```bash
 uv run --locked python -m los_cox_data.run_data_pipeline --out results_rebuild
@@ -21,14 +21,15 @@ uv run --locked python -m los_cox_data.run_data_pipeline --out results_rebuild
 
 ## Frozen data and models (DVC)
 
-The repository tracks three snapshots with DVC:
+The repository tracks four Austin snapshots with DVC:
 
 - `raw/austin_los.dvc`: all four downloaded Austin JSON files (current and legacy).
-- `results/austin_current_competing.dvc`: train/validation/test matrices and
+- `results/austin_los/austin_current_competing.dvc`: train/validation/test matrices and
   labels, shared episode split assignments, intake features, feature names,
   audit metadata and the train-fitted preprocessor.
-- `results/product_v1/models.dvc`: the current CS-Cox, lookup and one adopted-only
-  Ridge research comparator. Historical `results/baseline_v1/` is not tracked.
+- `results/austin_los/product_v1.dvc`: current experiment outputs, including
+  CS-Cox, lookup and one adopted-only Ridge research comparator under `models/`.
+- `results/austin_los/baseline_v1.dvc`: historical experiment outputs.
 
 For comparable Austin experiments, use the same Git revision of these pointers
 and preserve its episode split assignments, especially the held-out test set.
@@ -40,17 +41,18 @@ From the repository root, check local snapshots with `uv run dvc status`.
 After an intentional data/model update, run:
 
 ```bash
-uv run dvc add raw/austin_los results/austin_current_competing results/product_v1/models
-git add .gitignore raw/.gitignore raw/austin_los.dvc results/austin_current_competing.dvc \
-  results/product_v1/models.dvc
+uv run dvc add raw/austin_los results/austin_los/austin_current_competing \
+  results/austin_los/product_v1 results/austin_los/baseline_v1
+git add raw/.gitignore raw/austin_los.dvc results/austin_los/.gitignore \
+  results/austin_los/austin_current_competing.dvc \
+  results/austin_los/product_v1.dvc results/austin_los/baseline_v1.dvc
 ```
 
 Commit pointers together with the corresponding code/config revision. Data
-contents stay outside Git. No DVC remote is configured yet: `dvc add` caches
-locally but does not upload or provide a shared backup. Once an authorized
-remote is configured, the publisher must `dvc push`; teammates can then check
-out the matching Git revision and `dvc pull` instead of regenerating splits.
-Until then, these local cached snapshots are not downloadable by teammates.
+contents stay outside Git. `dvc add` caches locally but does not upload.
+The publisher must `dvc push` to the configured authorized remote; teammates
+can then check out the matching Git revision and `dvc pull` instead of
+regenerating splits. A successful local status check does not verify upload.
 
 Source files live directly here; packaging maps them to `los_cox_data`.
 

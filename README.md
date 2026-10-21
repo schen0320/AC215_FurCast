@@ -311,21 +311,27 @@ predictions. The frontend is [src/frontend-app/index.html](src/frontend-app/inde
 and the backend exposes `/health`, `/api/metrics`, and `POST /api/assess` from
 [src/api-service/server.py](src/api-service/server.py).
 
-Run the app after restoring the frozen Pawpularity model:
+Run the photo application separately from the default four-module batch pipeline.
+Restore its host inputs and select a fresh output directory using the
+[photo demonstration instructions](docs/ms2_delivery.md#separate-photo-web-demonstration),
+then launch:
 
 ```bash
-python src/api-service/server.py --host 127.0.0.1 --port 8080
+docker compose -f compose.photo.yaml up --build -d
 ```
 
-Then open `http://127.0.0.1:8080`, choose a photo, and click **Assess photo**.
+After `photo-app` is healthy, open `http://127.0.0.1:8080`, choose a photo,
+and click **Assess photo**.
 The UI displays the selected image and the backend response as a score out of 100. The API validates the image type, size, dimensions, and model readiness;
 it does not treat the score as an adoption prediction.
 
 The following PR #10 evidence is included as a sanitized interaction record:
 the real browser upload returned HTTP 200 and displayed `41.2/100`, matching
 the CLI result `41.17948804694` after rounding. The evidence was collected
-with an isolated validation runtime and is retained as supporting evidence; PR
-#10's source changes were not merged into this branch.
+with an isolated validation runtime and is retained as supporting evidence.
+PR #10's photo API timeout fix is integrated; the existing same-filesystem ZIP
+fix is retained. The merged implementation is also checked against a fresh
+four-module VM run, as recorded in the container pipeline validation document.
 
 ![Pawpularity browser upload success](docs/evidence/ms2/pawpularity-20261022/web-success.jpg)
 

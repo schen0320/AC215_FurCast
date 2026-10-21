@@ -1,52 +1,84 @@
-# MS2 data delivery
+# MS2 data delivery and runtime
 
-The raw Pawpularity archive, prepared photo delivery, duplicate-reference
-fingerprints, frozen baseline, prepared Adoption matrices and reproduced Adoption
-model all exist locally and have DVC pointers. They are not Git payloads.
+## Default four-module pipeline
 
-GCS push and fresh-cache pull are still unverified in this execution environment:
-there is no Application Default Credentials session, and the browser cannot open
-the GCS console. Bucket permission granted to `songhao0320@gmail.com` is necessary
-but does not supply credentials to the executor. No access keys are requested or
-stored in this repository.
+The default entrypoint is a batch pipeline. After configuring authorized ADC and
+`.env` as described in the [root README](../README.md), run:
 
-On the machine holding these actual payloads, authenticate your authorized account,
-then run:
+```bash
+docker compose up
+```
+
+`bash scripts/run_ms2.sh` and `make run` invoke the same entrypoint. The pipeline
+restores reviewed DVC snapshots into Docker named volumes and runs Adoption,
+Austin, Breed and Pawpularity. It does not require host dataset files or a host
+DVC installation. It finishes after the batch stages and does not serve a page
+on port 8080.
+
+Fresh-volume GCS restoration and the complete 13-stage pipeline have passed on
+the validation VM. See [container pipeline validation](CONTAINER_PIPELINE_VALIDATION.md)
+for actual logs, sample input/output and verification boundaries. The
+[Pawpularity evidence](evidence/ms2/pawpularity-20261022/README.md) records an
+additional component-level recovery, training and browser verification run.
+
+Check completion and export outputs:
+
+```bash
+docker compose ps -a
+docker compose logs complete
+docker compose cp complete:/runs ./outputs
+```
+
+All 13 stages must exit zero; `complete` prints `Pipeline passed`. A healthy
+web response or a successful image build alone does not establish batch success.
+The default pipeline pulls data and does not publish generated models to GCS.
+
+## Separate photo web demonstration
+
+The web demonstration uses `compose.photo.yaml`, not the default batch Compose.
+It expects the original Pawpularity archive and frozen duplicate-reference files
+on the host. On a machine with DVC and GCS support installed, authenticate and
+restore those exact pointers:
 
 ```bash
 gcloud auth application-default login
-python scripts/publish_data.py
+dvc pull raw/pawpularity.zip.dvc results/pawpularity/reference.dvc
 ```
 
-The script pushes the six module-owned pointers, pulls into an independent empty
-cache, and compares every restored file by SHA-256. It writes
-`outputs/gcs_roundtrip.json`; only a `passed` result proves completion. It does not
-alter IAM or upload Austin/Breed artifacts owned by other team members.
-
-After a successful push, another member can restore the whole delivered set:
+Choose a fresh host output directory to preserve previous runs, then launch:
 
 ```bash
-dvc pull raw/pawpularity.zip.dvc \
-  results/pawpularity/delivery.dvc results/pawpularity/reference.dvc \
-  results/pawpularity/experiments/baseline_v1.dvc \
-  results/petfinder_adoption/preprocessing.dvc results/petfinder_adoption/experiments/baseline_v1.dvc
+export FURCAST_RUN_DIR="./outputs/ms2-photo-$(date -u +%Y%m%dT%H%M%SZ)"
+docker compose -f compose.photo.yaml up --build -d
 ```
 
-The raw archive remains available in the authorized team Drive folder. Preserve
-the source data's competition terms; do not publish unrestricted dataset mirrors.
-The reconstruction manifest and local validation evidence are in `docs/evidence/ms2/`.
+After preprocessing and training succeed and `photo-app` is healthy, open
+<http://localhost:8080>, upload a JPEG/PNG and capture the displayed score.
+The API uses the newly generated model and allows up to 300 seconds for a CPU
+prediction. Photo engagement is not adoption probability or length of stay.
 
-## Final runtime evidence
+Inspect this separate workflow with:
 
-After `bash scripts/run_ms2.sh` succeeds on a Docker host, open localhost:8080,
-upload a pet photo and capture the visible result plus `docker compose ps -a`.
-Keep the run's generated log/status with the submission. CI image builds alone
-do not establish this real-data end-to-end run.
+```bash
+docker compose -f compose.photo.yaml ps -a
+docker compose -f compose.photo.yaml logs photo-app
+```
 
-## Reproduced Adoption delivery archive
+The web configuration uses host bind mounts and its own fresh output directory;
+it does not automatically consume the default pipeline's named-volume outputs.
+Set `FURCAST_PORT` if port 8080 is already occupied. Retain the chosen
+`FURCAST_RUN_DIR` when inspecting or restarting that same photo-demo run.
 
-A local `FurCast_Adoption_Delivery_2026-10-21.zip` contains the prepared matrices,
-new fitted model, reports and corresponding DVC pointers. Its upload to the shared
-Drive folder was blocked by automatic approval review because this specific
-payload/destination needs explicit authorization. It is not uploaded or shared.
-GCS delivery remains the intended final storage path.
+## Optional publication by data owners
+
+Git stores DVC pointers; actual data and model payloads remain outside Git.
+Readers only need authorized object read/list access for restoration. Publishing
+requires separate write permission and possession of the matching real payloads.
+On an authorized owner's machine, `python scripts/publish_data.py` can publish
+its reviewed Pawpularity/Adoption targets and independently verify restoration.
+It is not required to run the default container pipeline and does not manage
+Austin or Breed objects. Preserve competition terms and never commit credentials.
+
+The earlier local Adoption delivery ZIP is an optional handoff archive, not an
+input required by the default Compose pipeline. Do not substitute archives or
+placeholder directories for the exact DVC snapshots.

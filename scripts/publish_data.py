@@ -21,8 +21,8 @@ POINTERS = [
     'results/pawpularity/delivery.dvc',
     'results/pawpularity/reference.dvc',
     'results/pawpularity/experiments/baseline_v1.dvc',
-    'results/adoption_prediction/prepared.dvc',
-    'results/adoption_prediction/experiments.dvc',
+    'results/petfinder_adoption/preprocessing.dvc',
+    'results/petfinder_adoption/experiments/baseline_v1.dvc',
 ]
 
 

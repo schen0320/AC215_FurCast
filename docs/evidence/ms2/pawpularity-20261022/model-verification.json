@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "scope": "New actual Docker training plus one raw training-image CLI prediction; API/browser evidence is separate.",
+  "source_commit": "60f08b2eecb16a865a675e2e90990f9afdbf9440",
+  "source_commit_role": "Approved preprocessing fix used for completed training; original training/prediction source and lock bytes preserved.",
+  "data_version": "pawpularity-v1-2026-10-16",
+  "target": "Pawpularity photo/profile engagement proxy; not adoption probability or aesthetic truth",
+  "paths": {
+    "model_in_container": "/outputs/model",
+    "prepared_bundle_in_training_container": "/outputs/bundle",
+    "local_model_export": "<FURCAST_HANDOFF_ROOT>/runtime-ms2-fixed-20261021T1945Z/pawpularity/model",
+    "training_source": "<FURCAST_HANDOFF_ROOT>/source-ms2-preprocessing-fix-60f08b2/src/model-training/pawpularity/pawpularity_baseline.py",
+    "placeholder": "<FURCAST_HANDOFF_ROOT> represents the external continuation handoff directory."
+  },
+  "training": {
+    "image_id": "sha256:86220990a89b61c270db352bf633a9698fd360cab982a2de045043d728bafacf",
+    "container_name": "furcast-ms2-fixed-20261022-pawpularity-train-1",
+    "container_command": [
+      "python",
+      "pawpularity_baseline.py",
+      "train",
+      "--bundle",
+      "/outputs/bundle",
+      "--output",
+      "/outputs/model",
+      "--threads",
+      "4",
+      "--workers",
+      "0"
+    ],
+    "started_at_utc": "2026-10-21T20:31:15.18789732Z",
+    "finished_at_utc": "2026-10-21T20:57:17.518931172Z",
+    "actual_container_exit_code": 0,
+    "oom_killed": false,
+    "training_program_duration_seconds": 1401.1452151409994,
+    "metrics_are_new_this_container_run": true,
+    "status": "completed_real_train_and_validation",
+    "model": "ImageNet EfficientNet-B0 frozen encoder + train-only StandardScaler + Ridge",
+    "backbone_finetuned": false,
+    "split_counts": {
+      "train": 4689,
+      "validation": 1562,
+      "test": 1560
+    },
+    "selected_alpha": 10000,
+    "selected_validation": {
+      "rmse": 19.14807802050714,
+      "mae": 14.06694547024182,
+      "r2": 0.1927984551317794,
+      "spearman": 0.3951007044127937
+    },
+    "constant_validation": {
+      "rmse": 21.3150185711158,
+      "mae": 15.928254047053214,
+      "r2": -0.00023728278540668946,
+      "spearman": null
+    },
+    "test_labels_opened": false,
+    "test_images_scored": false,
+    "network_mode": "none",
+    "read_only_rootfs": true,
+    "cap_drop": [
+      "ALL"
+    ],
+    "security_opt": [
+      "no-new-privileges:true"
+    ]
+  },
+  "new_model_raw_cli_prediction": {
+    "image_id": "sha256:86220990a89b61c270db352bf633a9698fd360cab982a2de045043d728bafacf",
+    "container_name": "furcast-ms2-new-model-cli-20261021T211056Z",
+    "container_command": [
+      "python",
+      "pawpularity_baseline.py",
+      "predict",
+      "--artifacts",
+      "/outputs/model",
+      "--image",
+      "/inputs/raw-training-0007de18844b0dbbb5e1f607da0606e0.jpg",
+      "--threads",
+      "2"
+    ],
+    "wrapper_command": [
+      "docker",
+      "--context",
+      "desktop-linux",
+      "start",
+      "--attach",
+      "a102592450d5d396c1537e15786778bf193ae2bbaca738d6669ade24b8250559"
+    ],
+    "wrapper_started_at_utc": "2026-10-21T21:11:00.558597Z",
+    "wrapper_finished_at_utc": "2026-10-21T21:12:47.220236Z",
+    "wrapper_elapsed_seconds": 106.65759833300001,
+    "wrapper_exit_code": 0,
+    "container_started_at_utc": "2026-10-21T21:11:00.923807568Z",
+    "container_finished_at_utc": "2026-10-21T21:12:46.70235544Z",
+    "actual_container_exit_code": 0,
+    "oom_killed": false,
+    "prediction": {
+      "pawpularity_prediction_raw": 41.17948804694,
+      "display_score_1_100": 41.17948804694,
+      "meaning": "Estimated photo/profile engagement; not adoption probability."
+    },
+    "sample_role": "One raw training image. Original image bytes and validation table rows are excluded.",
+    "threads": 2,
+    "model_and_input_mounts_read_only": true,
+    "model_input_source_sha256_size_unchanged_before_after": true,
+    "held_out_test_scoring_performed": false,
+    "training_performed_by_cli_check": false,
+    "http_requests_performed_by_cli_check": false,
+    "network_mode": "none",
+    "read_only_rootfs": true,
+    "cap_drop": [
+      "ALL"
+    ],
+    "security_opt": [
+      "no-new-privileges:true"
+    ],
+    "host_create_command": {
+      "label": "create-cli-container",
+      "argv": [
+        "/Applications/Docker.app/Contents/Resources/bin/docker",
+        "--context",
+        "desktop-linux",
+        "create",
+        "--name",
+        "furcast-ms2-new-model-cli-20261021T211056Z",
+        "--pull=never",
+        "--platform",
+        "linux/amd64",
+        "--network",
+        "none",
+        "--read-only",
+        "--tmpfs",
+        "/tmp:rw,nosuid,nodev,size=512m",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges:true",
+        "--init",
+        "--mount",
+        "type=volume,source=furcast-ms2-approved-fix-outputs-20261021t194142z-a12986,target=/outputs,readonly,volume-nocopy",
+        "--mount",
+        "type=bind,source=<FURCAST_HANDOFF_ROOT>/reports/inference-inputs,target=/inputs,readonly",
+        "sha256:86220990a89b61c270db352bf633a9698fd360cab982a2de045043d728bafacf",
+        "python",
+        "pawpularity_baseline.py",
+        "predict",
+        "--artifacts",
+        "/outputs/model",
+        "--image",
+        "/inputs/raw-training-0007de18844b0dbbb5e1f607da0606e0.jpg",
+        "--threads",
+        "2"
+      ],
+      "started_at_utc": "2026-10-21T21:10:59.855322+00:00",
+      "exit_code": 0,
+      "elapsed_seconds": 0.5028519790000003,
+      "finished_at_utc": "2026-10-21T21:11:00.360688+00:00",
+      "stdout_path": "<FURCAST_HANDOFF_ROOT>/reports/recheck-20261022/new-model-cli/create-cli-container.stdout",
+      "stderr_path": "<FURCAST_HANDOFF_ROOT>/reports/recheck-20261022/new-model-cli/create-cli-container.stderr"
+    }
+  },
+  "source_compatibility": {
+    "training_script_sha256": "448b2ba57bad4e711db93158f8f8ab2960315e6ebe8ccf57a92e9ab69efa8aea",
+    "training_lock_sha256": "57ed2aa09dd7236416393b962bf55aa6a58f948c1aec61ac4d11b4182bea481d",
+    "photo_archive_sha256": "5fe966d538969f897c31a6098f552810db6f58434be5fb5869fc1682afdfe923",
+    "original_image_source_and_lock_match_approved_source": true,
+    "training_and_prediction_use_same_exact_image": true
+  },
+  "model_files": [
+    {
+      "name": "encoder.pt",
+      "size": 16322419,
+      "sha256": "d3b2c639702cd6e2169f32c1b3eed4143aea274d0669d1d487aa270d50c79e6b"
+    },
+    {
+      "name": "features.npz",
+      "size": 29777880,
+      "sha256": "4f363a327b70adbe9cde594416d00a5de48138f15b2816782e0684b2fa9cc52e"
+    },
+    {
+      "name": "head.npz",
+      "size": 31722,
+      "sha256": "c7f5025524146adac64cba15eab3c1e6aba37a20a92433282752ed2696968297"
+    },
+    {
+      "name": "metrics.json",
+      "size": 5202,
+      "sha256": "9a85bd69745a70458697ec1687a4d9ef076c94b9047eb6e703b25c3865b510c1"
+    },
+    {
+      "name": "validation_predictions.csv",
+      "size": 221298,
+      "sha256": "8d5539462ece118f322af41f83c55e7026677f61283f074d9c72e786c722faef"
+    }
+  ],
+  "model_file_count": 5,
+  "model_total_bytes": 46358521,
+  "all_five_model_files_host_volume_sha256_size_match_before_after_cli": true,
+  "evidence_receipts": {
+    "training_verification": {
+      "path": "<FURCAST_HANDOFF_ROOT>/reports/fixed-docker-real-training-output-verification.json",
+      "size": 15142,
+      "sha256": "64735a5aec0b043b27790174d7cd374e7079fc9f769802d397b5adfb1ac067bf"
+    },
+    "new_training_metrics": {
+      "path": "<FURCAST_HANDOFF_ROOT>/runtime-ms2-fixed-20261021T1945Z/pawpularity/model/metrics.json",
+      "size": 5202,
+      "sha256": "9a85bd69745a70458697ec1687a4d9ef076c94b9047eb6e703b25c3865b510c1"
+    },
+    "new_model_cli_verification": {
+      "path": "<FURCAST_HANDOFF_ROOT>/reports/recheck-20261022/new-model-cli/verification.json",
+      "size": 23612,
+      "sha256": "ca9caa2f29739988c17d0fc58506d7933b278c66766882241ef8d039eb6fadca"
+    },
+    "training_original_log": {
+      "path": "<FURCAST_HANDOFF_ROOT>/reports/fixed-real-training-complete-logs.log",
+      "size": 2682,
+      "sha256": "efd29f50fa78c6aefbf6c4f8e5063f54f9f3004e8bb16fb9107f51c37d16ad02"
+    },
+    "docker_wait_original_log": {
+      "path": "<FURCAST_HANDOFF_ROOT>/reports/fixed-real-training-wait.log",
+      "size": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "prediction_original_stdout": {
+      "path": "<FURCAST_HANDOFF_ROOT>/reports/recheck-20261022/new-model-cli/actual-new-model-prediction.stdout",
+      "size": 162,
+      "sha256": "58a169cef5b133e244815f1c4f7ecede194e0dd11bded7ad08c5b4a961afcb7a"
+    },
+    "prediction_original_stderr": {
+      "path": "<FURCAST_HANDOFF_ROOT>/reports/recheck-20261022/new-model-cli/actual-new-model-prediction.stderr",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "published_log_excerpts": {
+    "logs/training-success.log": {
+      "size": 1589,
+      "sha256": "6d543149a15eb896efd6e6719d1c7ca3cd7787262ba34a90e29e9233d506ea49",
+      "excerpt": true,
+      "original_line_numbers": [
+        9,
+        13,
+        19
+      ]
+    },
+    "logs/prediction-success.log": {
+      "size": 1611,
+      "sha256": "f08e130a94ebfe2f35e4a5a9ccd8602b5e55e5e2c37881344b0e24f2f987f2ab",
+      "complete_original_stdout_included": true,
+      "original_stdout_has_timestamps": false
+    }
+  },
+  "time_convention": "All timestamps are UTC. Docker Z timestamps are retained verbatim; wrapper +00:00 is represented by equivalent Z. Program duration excludes some container lifetime overhead.",
+  "publication_limits": [
+    "No model binaries, original photo bytes, validation CSV rows, personal home paths, account identifiers or credentials are included.",
+    "The new training metrics are independently generated in this completed container run, even where values match the saved historical baseline.",
+    "CLI success does not establish API/browser success."
+  ]
+}

@@ -1,0 +1,546 @@
+{
+  "schema_version": 1,
+  "status": "passed_previously_executed_roundtrips_and_local_recheck",
+  "publication_kind": "Curated evidence extract; no new GCS transfer or model execution",
+  "prepared_at_utc": "2026-10-21T21:45:32.137359+00:00",
+  "original_network_verification_input_commit": "28629c25384b0d6d1a673d8615269f1650e282e0",
+  "local_recheck_pointer_source_commit": "60f08b2eecb16a865a675e2e90990f9afdbf9440",
+  "publication_source_snapshot": "24ba0ea",
+  "publication_snapshot_paw_pointers_and_remote_match_verified_targets": true,
+  "local_recheck_completed_at_utc": "2026-10-21T21:13:50.588558+00:00",
+  "new_network_pull_or_push_performed_while_preparing_this_publication": false,
+  "new_training_or_model_scoring_performed_while_preparing_this_publication": false,
+  "scope": "Four existing Pawpularity DVC targets only. Other module delivery is not certified by this evidence.",
+  "count_note": "Totals count the separate reference target as well as its copy inside delivery; DVC object counts also include directory metadata.",
+  "file_count_including_separate_reference_copy": 31,
+  "total_bytes_including_separate_reference_copy": 1308871775,
+  "targets": [
+    {
+      "target": "results/pawpularity/experiments/baseline_v1.dvc",
+      "remote_name": "pawpularity",
+      "remote_url": "gs://ac215-furcast/pawpularity",
+      "pointer_file_sha256": "5a2f22c43924a452dce8d115b818c0ac6d9ec9aaec4852e3faf30d64317f2b06",
+      "dvc_content_md5": "5d55c7d164fe343392ee948d7df01ad9.dir",
+      "file_count": 8,
+      "total_bytes": 46361356,
+      "pointer_matches_original_roundtrip_and_publication_snapshot": true,
+      "initial_cache_and_retry": {
+        "isolated_consumer_id": "baseline-consumer",
+        "initial_object_cache_empty": true,
+        "consumer_payload_absent_before_first_pull": true,
+        "basis": "New metadata-only workspace; cache-absence guard and private cache-path check passed before the recorded first pull. No publisher data or cache was copied into the consumer.",
+        "first_pull_exit_code": 0,
+        "successful_pull_exit_code": 0,
+        "retry_used": false
+      },
+      "push": {
+        "command": [
+          "dvc",
+          "push",
+          "-r",
+          "pawpularity",
+          "results/pawpularity/experiments/baseline_v1.dvc"
+        ],
+        "exit_code": 0,
+        "source_log": "reports/baseline-push.log",
+        "source_log_sha256": "38b3ec2c5ab63a4e15a8b75d6dd12916196e86e4e7c6156bcb510646b9f4e8f4"
+      },
+      "first_pull": {
+        "exit_code": 0,
+        "source_log": "reports/baseline-fresh-pull.log",
+        "source_log_sha256": "df6e83022d6182aef12b1895c6ede4f105990432bf752d164525b19a29402dc6"
+      },
+      "successful_pull": {
+        "command": [
+          "dvc",
+          "pull",
+          "-r",
+          "pawpularity",
+          "results/pawpularity/experiments/baseline_v1.dvc"
+        ],
+        "exit_code": 0,
+        "source_log": "reports/baseline-fresh-pull.log",
+        "source_log_sha256": "df6e83022d6182aef12b1895c6ede4f105990432bf752d164525b19a29402dc6"
+      },
+      "local_recheck": {
+        "sha256_size_and_count_match_original_restored_payload": true,
+        "dvc_compatible_md5_exact_match": true,
+        "directory_manifest_md5_and_entries_match_where_applicable": true
+      },
+      "files": [
+        {
+          "repository_relative_path": "results/pawpularity/experiments/baseline_v1/HANDOFF_ZH.txt",
+          "bytes": 1731,
+          "sha256": "1a2fafeb918802ab810432a7714c3a5af9760f9377d22e468b1b56b97884670b",
+          "md5": "00c47a3686e07f6d4d70a9eed9856e3f"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/experiments/baseline_v1/SHA256SUMS.txt",
+          "bytes": 568,
+          "sha256": "3d5c2b4067cd7a18638df59d16cbd64429e641361bf83ea878b6bb8935e0eb20",
+          "md5": "7b294ecfe709ab52f19bd1d7790caa59"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/experiments/baseline_v1/encoder.pt",
+          "bytes": 16322419,
+          "sha256": "d3b2c639702cd6e2169f32c1b3eed4143aea274d0669d1d487aa270d50c79e6b",
+          "md5": "f9246ba69c736c50eadd073e5e1d0b9c"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/experiments/baseline_v1/features.npz",
+          "bytes": 29777880,
+          "sha256": "4f363a327b70adbe9cde594416d00a5de48138f15b2816782e0684b2fa9cc52e",
+          "md5": "e01ff78790695473b6b08c6cfe249a16"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/experiments/baseline_v1/head.npz",
+          "bytes": 31722,
+          "sha256": "c7f5025524146adac64cba15eab3c1e6aba37a20a92433282752ed2696968297",
+          "md5": "2aecd14dfcb5c82e7798d894da891c0f"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/experiments/baseline_v1/metrics.json",
+          "bytes": 5232,
+          "sha256": "4f7fc3b7f233e498853caddfd7c712578c73cceb918daf418171e074fb29ac2f",
+          "md5": "e4cdb87d6d34535c4891f6efc71b0d96"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/experiments/baseline_v1/validation_predictions.csv",
+          "bytes": 221298,
+          "sha256": "8d5539462ece118f322af41f83c55e7026677f61283f074d9c72e786c722faef",
+          "md5": "657f76db55641b54a59d1c674674fba9"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/experiments/baseline_v1/verification.json",
+          "bytes": 506,
+          "sha256": "913a81793a2f64367365376f412ef33be6f1ab58610325b7ca6dac3c7a0654ba",
+          "md5": "f49f242eb518114a4acf4676977f2872"
+        }
+      ]
+    },
+    {
+      "target": "results/pawpularity/delivery.dvc",
+      "remote_name": "pawpularity",
+      "remote_url": "gs://ac215-furcast/pawpularity",
+      "pointer_file_sha256": "113acd832cb7d5dbfe4857eaf68066da3bca3d9e8fc04c381fdb008c9292acbe",
+      "dvc_content_md5": "cb65bd2002527b5cde2c3c7e5ed15133.dir",
+      "file_count": 20,
+      "total_bytes": 208030764,
+      "pointer_matches_original_roundtrip_and_publication_snapshot": true,
+      "initial_cache_and_retry": {
+        "isolated_consumer_id": "processed-consumer",
+        "initial_object_cache_empty": true,
+        "consumer_payload_absent_before_first_pull": true,
+        "basis": "New metadata-only workspace; cache-absence guard and private cache-path check passed before the recorded first pull. No publisher data or cache was copied into the consumer.",
+        "first_pull_exit_code": 1,
+        "successful_pull_exit_code": 0,
+        "retry_used": true,
+        "retry_retained_object_files": 9,
+        "retry_itself_started_with_empty_object_cache": false,
+        "retry_created_a_new_consumer_workspace": false,
+        "retry_explanation": "First pull exited 1 with a recorded TLS connection error. Retry retained nine objects obtained only from that first GCS pull; it was not a second new empty-cache attempt."
+      },
+      "push": {
+        "command": [
+          "dvc",
+          "push",
+          "-r",
+          "pawpularity",
+          "results/pawpularity/delivery.dvc",
+          "results/pawpularity/reference.dvc"
+        ],
+        "exit_code": 0,
+        "source_log": "reports/processed-push.log",
+        "source_log_sha256": "25d120764edb7d4040e5f3c0e4cf3bb6d57be83396679ec3bd80c404483e1d24"
+      },
+      "first_pull": {
+        "exit_code": 1,
+        "source_log": "reports/processed-fresh-pull.log",
+        "source_log_sha256": "09be5008b1e410140a1d23014799a26bd6f7cc94bc01f70ae3003f1607127884"
+      },
+      "successful_pull": {
+        "command": [
+          "dvc",
+          "pull",
+          "--jobs",
+          "1",
+          "-r",
+          "pawpularity",
+          "results/pawpularity/delivery.dvc",
+          "results/pawpularity/reference.dvc"
+        ],
+        "exit_code": 0,
+        "source_log": "reports/processed-fresh-pull-attempt2.log",
+        "source_log_sha256": "2d14f7e87f7536292bd5eb9caed1bc53a9b7fcba025295209ff9843a6da2c3cd"
+      },
+      "local_recheck": {
+        "sha256_size_and_count_match_original_restored_payload": true,
+        "dvc_compatible_md5_exact_match": true,
+        "directory_manifest_md5_and_entries_match_where_applicable": true
+      },
+      "files": [
+        {
+          "repository_relative_path": "results/pawpularity/delivery/Pawpularity_Photos_300.zip",
+          "bytes": 172978620,
+          "sha256": "5fe966d538969f897c31a6098f552810db6f58434be5fb5869fc1682afdfe923",
+          "md5": "a264b4b1363c948ab52b45d8875736b5"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/README_ZH.md",
+          "bytes": 3008,
+          "sha256": "3d2b5fd827b1abf39f87f108b7049eaf4d1f5ef669c4705e1edcd6cc8960a06c",
+          "md5": "d03186893aff27189747a9ad54e5e13b"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/SHA256SUMS.txt",
+          "bytes": 1831,
+          "sha256": "0348e3bcd7aba86fa15243af8e35edfcb518685c3192420330ea185bcdfbe292",
+          "md5": "84261dd2c7d93b8110b14814084f6670"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/audit.json",
+          "bytes": 3122,
+          "sha256": "7cf18cb824b84fa8ebc4ef3c78f0a389d97b3d866667457459b40c3c5bdcadb1",
+          "md5": "00000a5323b8e8212d16afb47f7a287d"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/auxiliary_photo_labels.csv",
+          "bytes": 637104,
+          "sha256": "38fc9ef9f5ffea6eab1f515c598872ac0be4066a87ab763899ff9fd5de4dd136",
+          "md5": "198a1bf9daed4d58a724fe9f04ca7e28"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/duplicate_candidates.csv",
+          "bytes": 264084,
+          "sha256": "e51f80d68562a0a7e1d200b238363aca21b03828ba21177c1cb3597609179f5a",
+          "md5": "12d629f3a650845e8853c691ccc2876c"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/identical_photo_different_scores.csv",
+          "bytes": 48,
+          "sha256": "156bce244e1894a229d8f24033237e9896e9f664776272e23d798327bbf51e03",
+          "md5": "055f875c9751a2eb13c4059a0ce3f517"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/image_inputs.csv",
+          "bytes": 1387293,
+          "sha256": "4c3c7d13abefb07126a3d6a94a6a05d65b89bbc30e332f99787c40b20bb0586d",
+          "md5": "0ba72d829035485c62681bfbf19ea5ce"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/image_manifest.csv",
+          "bytes": 2973231,
+          "sha256": "3acd9f839341c4981e6049d7a5a1006dd5a3c48f480e5a58fb4209600f5461d9",
+          "md5": "ee68d0a57034bdcd11f1311c37a35cdd"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/image_splits.csv",
+          "bytes": 3628611,
+          "sha256": "c42bcbd2287253a664790e8fb486da53fc91b2edcaeac9117fc72db792df3a84",
+          "md5": "114cbc14be5557985a7db44d2ae9e971"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/labels_and_splits.csv",
+          "bytes": 1011490,
+          "sha256": "df58e2a0ce2b304d42e85497af0d5a0f55c8638d8e683283218ad37500c7668a",
+          "md5": "15be95d67c387dd168fb41ab40076778"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/labels_test.csv",
+          "bytes": 56177,
+          "sha256": "97c99a791421b6aaaddc54e19d0fdb20d0e254e31c13974660cee7e86cea2aa0",
+          "md5": "59df9991643fb8c119142f3d269360a9"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/labels_train.csv",
+          "bytes": 168794,
+          "sha256": "4508a5bdef85d93c6935f75a2106e330a3a7baea26c6e67eca58cfd818b5c27e",
+          "md5": "cbcc16c81363a2cbadfb104670e1abfc"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/labels_validation.csv",
+          "bytes": 56250,
+          "sha256": "065d9d5e3fc79c99228d64209c10a61595fd59f27da031bc79074cd03639ac05",
+          "md5": "dd68b6743bfb60f820248ac8b16512ac"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/metadata_review.csv",
+          "bytes": 13,
+          "sha256": "2d1b17adc0d428155890f4a541fce21cff98a0d1986ae1b158b03ceda31a0767",
+          "md5": "391c1b3eb795438a3c6f536a64cd6a10"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/output_validation.json",
+          "bytes": 757,
+          "sha256": "bf163be44facbdbe95070e622d76f500bfdc9167bfc516f0fc8cab81f42a75cc",
+          "md5": "187a7c1d3c2c12f2ea6255cb75688929"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/prepared_image_manifest.csv",
+          "bytes": 1107627,
+          "sha256": "96a84f1323fd603d5541b8fefb8136fbc690c9c4169d2bf394f4486761bcdb14",
+          "md5": "e189ebf8da869dd9d61bee5a70636d1f"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/processed/provenance.json",
+          "bytes": 1260,
+          "sha256": "64d4ade7f2b356b8d0ed8d1cb75b827aa254318149d1da2294bf6f8a3d8b3073",
+          "md5": "dfa3494f23caf1895381a9a7ff8a2d30"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/reference/breed_fingerprints.csv",
+          "bytes": 5148126,
+          "sha256": "d7c15280450783724119068e668574f65ad1884d1770181b2f0ff9d7b28ba30d",
+          "md5": "42552bbbd6ddbe145398d9e8427829b7"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/delivery/reference/petfinder_fingerprints.csv",
+          "bytes": 18603318,
+          "sha256": "0dc2e76058f046d8b646c8e0e8f21f79d885554d41f34285e69c71443f6b25ff",
+          "md5": "a51c1501c38c83cf61c22e90e87d0ae9"
+        }
+      ]
+    },
+    {
+      "target": "results/pawpularity/reference.dvc",
+      "remote_name": "pawpularity",
+      "remote_url": "gs://ac215-furcast/pawpularity",
+      "pointer_file_sha256": "720f8c8e735d8725c7978a3dce8f997e45b31dc523c02ff5ef2bc6e019fd7a03",
+      "dvc_content_md5": "a7063496b27bbdbdb912c9393912b92f.dir",
+      "file_count": 2,
+      "total_bytes": 23751444,
+      "pointer_matches_original_roundtrip_and_publication_snapshot": true,
+      "initial_cache_and_retry": {
+        "isolated_consumer_id": "processed-consumer",
+        "initial_object_cache_empty": true,
+        "consumer_payload_absent_before_first_pull": true,
+        "basis": "New metadata-only workspace; cache-absence guard and private cache-path check passed before the recorded first pull. No publisher data or cache was copied into the consumer.",
+        "first_pull_exit_code": 1,
+        "successful_pull_exit_code": 0,
+        "retry_used": true,
+        "retry_retained_object_files": 9,
+        "retry_itself_started_with_empty_object_cache": false,
+        "retry_created_a_new_consumer_workspace": false,
+        "retry_explanation": "First pull exited 1 with a recorded TLS connection error. Retry retained nine objects obtained only from that first GCS pull; it was not a second new empty-cache attempt."
+      },
+      "push": {
+        "command": [
+          "dvc",
+          "push",
+          "-r",
+          "pawpularity",
+          "results/pawpularity/delivery.dvc",
+          "results/pawpularity/reference.dvc"
+        ],
+        "exit_code": 0,
+        "source_log": "reports/processed-push.log",
+        "source_log_sha256": "25d120764edb7d4040e5f3c0e4cf3bb6d57be83396679ec3bd80c404483e1d24"
+      },
+      "first_pull": {
+        "exit_code": 1,
+        "source_log": "reports/processed-fresh-pull.log",
+        "source_log_sha256": "09be5008b1e410140a1d23014799a26bd6f7cc94bc01f70ae3003f1607127884"
+      },
+      "successful_pull": {
+        "command": [
+          "dvc",
+          "pull",
+          "--jobs",
+          "1",
+          "-r",
+          "pawpularity",
+          "results/pawpularity/delivery.dvc",
+          "results/pawpularity/reference.dvc"
+        ],
+        "exit_code": 0,
+        "source_log": "reports/processed-fresh-pull-attempt2.log",
+        "source_log_sha256": "2d14f7e87f7536292bd5eb9caed1bc53a9b7fcba025295209ff9843a6da2c3cd"
+      },
+      "local_recheck": {
+        "sha256_size_and_count_match_original_restored_payload": true,
+        "dvc_compatible_md5_exact_match": true,
+        "directory_manifest_md5_and_entries_match_where_applicable": true
+      },
+      "files": [
+        {
+          "repository_relative_path": "results/pawpularity/reference/breed_fingerprints.csv",
+          "bytes": 5148126,
+          "sha256": "d7c15280450783724119068e668574f65ad1884d1770181b2f0ff9d7b28ba30d",
+          "md5": "42552bbbd6ddbe145398d9e8427829b7"
+        },
+        {
+          "repository_relative_path": "results/pawpularity/reference/petfinder_fingerprints.csv",
+          "bytes": 18603318,
+          "sha256": "0dc2e76058f046d8b646c8e0e8f21f79d885554d41f34285e69c71443f6b25ff",
+          "md5": "a51c1501c38c83cf61c22e90e87d0ae9"
+        }
+      ]
+    },
+    {
+      "target": "raw/pawpularity.zip.dvc",
+      "remote_name": "pawpularity",
+      "remote_url": "gs://ac215-furcast/pawpularity",
+      "pointer_file_sha256": "4d4b777acff776b6ae96924395f42e6de68ff9bf2ab4868f1221a59064d22676",
+      "dvc_content_md5": "35dd50bacd33ebba746738508e20e276",
+      "file_count": 1,
+      "total_bytes": 1030728211,
+      "pointer_matches_original_roundtrip_and_publication_snapshot": true,
+      "initial_cache_and_retry": {
+        "isolated_consumer_id": "raw-consumer",
+        "initial_object_cache_empty": true,
+        "consumer_payload_absent_before_first_pull": true,
+        "basis": "New metadata-only workspace; cache-absence guard and private cache-path check passed before the recorded first pull. No publisher data or cache was copied into the consumer.",
+        "first_pull_exit_code": 252,
+        "successful_pull_exit_code": 0,
+        "retry_used": true,
+        "retry_retained_object_files": 0,
+        "retry_itself_started_with_empty_object_cache": true,
+        "retry_created_a_new_consumer_workspace": false,
+        "retry_explanation": "First serial pull exited 252 after a controlled client interrupt. Successful retry had zero cached object files and used bounded per-file concurrency; the pointer and shared remote were unchanged."
+      },
+      "push": {
+        "command": [
+          "dvc",
+          "push",
+          "--jobs",
+          "1",
+          "-r",
+          "pawpularity",
+          "raw/pawpularity.zip.dvc"
+        ],
+        "exit_code": 0,
+        "source_log": "reports/raw-push.log",
+        "source_log_sha256": "a30f21237db960c1e41a488954ad2428b7aa60a200657490ef40845fd75e5773"
+      },
+      "first_pull": {
+        "exit_code": 252,
+        "source_log": "reports/raw-fresh-pull.log",
+        "source_log_sha256": "fa6659ccf63d560afcee902010499142f8ac2fc4e7d151342f91cb40fae53680"
+      },
+      "successful_pull": {
+        "command": [
+          "dvc",
+          "pull",
+          "--jobs",
+          "1",
+          "-r",
+          "pawpularity",
+          "raw/pawpularity.zip.dvc"
+        ],
+        "exit_code": 0,
+        "source_log": "reports/raw-fresh-pull-attempt2.log",
+        "source_log_sha256": "042ebef4107a0c2752ef409ba98fae62d8be1c52a3db394b5fe12b046cdac0fa"
+      },
+      "local_recheck": {
+        "sha256_size_and_count_match_original_restored_payload": true,
+        "dvc_compatible_md5_exact_match": true,
+        "directory_manifest_md5_and_entries_match_where_applicable": true
+      },
+      "files": [
+        {
+          "repository_relative_path": "raw/pawpularity.zip",
+          "bytes": 1030728211,
+          "sha256": "6b57735ba5e6041c79b73833fff267db54e425134efbab42728e3025c712153c",
+          "md5": "35dd50bacd33ebba746738508e20e276"
+        }
+      ]
+    }
+  ],
+  "success_log_excerpt": {
+    "path": "logs/gcs-success.log",
+    "sha256": "20be2ecaa6e33d6501ca406a8f53c9d8c068ef37a278c113716517f901c55e3c",
+    "complete_raw_logs": false,
+    "success_commands_extracted": 6
+  },
+  "source_audit_references": [
+    {
+      "local_source_id": "consumer-baseline/.dvc/cache/files/md5/5d/55c7d164fe343392ee948d7df01ad9.dir",
+      "sha256": "6de43379a393abef5d594aaec7a7732978dffc6399bd8987936e43d938b7fe9e"
+    },
+    {
+      "local_source_id": "consumer-processed/.dvc/cache/files/md5/a7/063496b27bbdbdb912c9393912b92f.dir",
+      "sha256": "6ff2d6402665ed0c89e47cf1ffe61c525cbe83e2e8e4e68c96b9fb53797e1a64"
+    },
+    {
+      "local_source_id": "consumer-processed/.dvc/cache/files/md5/cb/65bd2002527b5cde2c3c7e5ed15133.dir",
+      "sha256": "2cf0a540cc4e38aac30ef57b5407ddcc310f1f503f54f56d02560b9ba485d747"
+    },
+    {
+      "local_source_id": "reports/baseline-fresh-pull.log",
+      "sha256": "df6e83022d6182aef12b1895c6ede4f105990432bf752d164525b19a29402dc6"
+    },
+    {
+      "local_source_id": "reports/baseline-gcs-roundtrip.json",
+      "sha256": "80b3502e6449ecca382b0dfef33d688db8f7e7d2aa0acd767a3edde88baae67b"
+    },
+    {
+      "local_source_id": "reports/baseline-push.log",
+      "sha256": "38b3ec2c5ab63a4e15a8b75d6dd12916196e86e4e7c6156bcb510646b9f4e8f4"
+    },
+    {
+      "local_source_id": "reports/processed-fresh-pull-attempt2.log",
+      "sha256": "2d14f7e87f7536292bd5eb9caed1bc53a9b7fcba025295209ff9843a6da2c3cd"
+    },
+    {
+      "local_source_id": "reports/processed-fresh-pull.log",
+      "sha256": "09be5008b1e410140a1d23014799a26bd6f7cc94bc01f70ae3003f1607127884"
+    },
+    {
+      "local_source_id": "reports/processed-gcs-pull-attempt2.json",
+      "sha256": "a832526cf368d752f88c918d8fdd4363c454d81adf5daaa6e803eb721bf7880c"
+    },
+    {
+      "local_source_id": "reports/processed-gcs-roundtrip.json",
+      "sha256": "349b82f10a6ce85b57df2a5a9837c02155ce7a2b4e5eb66c9ad23fa7c20c58d8"
+    },
+    {
+      "local_source_id": "reports/processed-push.log",
+      "sha256": "25d120764edb7d4040e5f3c0e4cf3bb6d57be83396679ec3bd80c404483e1d24"
+    },
+    {
+      "local_source_id": "reports/raw-fresh-pull-attempt2.log",
+      "sha256": "042ebef4107a0c2752ef409ba98fae62d8be1c52a3db394b5fe12b046cdac0fa"
+    },
+    {
+      "local_source_id": "reports/raw-fresh-pull.log",
+      "sha256": "fa6659ccf63d560afcee902010499142f8ac2fc4e7d151342f91cb40fae53680"
+    },
+    {
+      "local_source_id": "reports/raw-gcs-pull-attempt2.json",
+      "sha256": "dd86db286137074b312920a2352b7fe338d0011a1c7aba133cab34d4bb96b37b"
+    },
+    {
+      "local_source_id": "reports/raw-gcs-roundtrip.json",
+      "sha256": "673e923098e6aa8b77117984550d05cc6e8ac937ffbaf537d3960d0e967f07ab"
+    },
+    {
+      "local_source_id": "reports/raw-push.log",
+      "sha256": "a30f21237db960c1e41a488954ad2428b7aa60a200657490ef40845fd75e5773"
+    },
+    {
+      "local_source_id": "reports/recheck-20261022/paw-gcs-evidence-recheck.json",
+      "sha256": "1f2fa549f518454dd7ba95be5cf1d4f5c48befee6f08b6181cabd0d942091b98"
+    },
+    {
+      "local_source_id": "source-ms2-api-fix-24ba0ea/.dvc/config",
+      "sha256": "6cbe662eee8119ab797812bed756c95e3b469b38d795e74ef2a9ea20cb371441"
+    },
+    {
+      "local_source_id": "source-ms2-api-fix-24ba0ea/raw/pawpularity.zip.dvc",
+      "sha256": "4d4b777acff776b6ae96924395f42e6de68ff9bf2ab4868f1221a59064d22676"
+    },
+    {
+      "local_source_id": "source-ms2-api-fix-24ba0ea/results/pawpularity/delivery.dvc",
+      "sha256": "113acd832cb7d5dbfe4857eaf68066da3bca3d9e8fc04c381fdb008c9292acbe"
+    },
+    {
+      "local_source_id": "source-ms2-api-fix-24ba0ea/results/pawpularity/experiments/baseline_v1.dvc",
+      "sha256": "5a2f22c43924a452dce8d115b818c0ac6d9ec9aaec4852e3faf30d64317f2b06"
+    },
+    {
+      "local_source_id": "source-ms2-api-fix-24ba0ea/results/pawpularity/reference.dvc",
+      "sha256": "720f8c8e735d8725c7978a3dce8f997e45b31dc523c02ff5ef2bc6e019fd7a03"
+    }
+  ],
+  "curation_note": "Only relative paths, hashes, byte counts, cache-origin facts, command exits and selected DVC status lines are published. Host identities, local executable paths and authorization diagnostics were omitted. No dataset or model contents are included."
+}

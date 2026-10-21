@@ -1,0 +1,527 @@
+{
+  "schema_version": 1,
+  "status": "verified_authorized_pawpularity_runtime_stages",
+  "assembled_at_utc": "2026-10-21T21:45:08.416550+00:00",
+  "publication_scope": "Sanitized evidence only. No raw image/archive, original photograph, model weights, private credentials, email, or signed URL is included in these files. Screenshot is reviewed here and copied separately by the root agent.",
+  "runtime_strategy": "Staged commands with prebuilt exact-lock images and local validation overrides; the unmodified one-command online-build bash entrypoint was not run.",
+  "preprocessing": {
+    "source_commit": "60f08b2eecb16a865a675e2e90990f9afdbf9440",
+    "approved_change": "tempfile.mkstemp(suffix='.zip',dir=export.parent)",
+    "image_id": "sha256:ed74cefd3b8ef14f9ad92d245a00a67ef56cd952c4a900c987f6cbd0632c0bb7",
+    "container_name": "furcast-ms2-fixed-20261022-pawpularity-prepare-1",
+    "container_id": "5e8e9b46d1d997e9724d03c1c0076ec64bbf7fdf7fef17d064353985f95c3495",
+    "launch_command": {
+      "argv": [
+        "/Applications/Docker.app/Contents/Resources/bin/docker",
+        "--context",
+        "desktop-linux",
+        "compose",
+        "up",
+        "--no-build",
+        "--no-deps",
+        "-d",
+        "pawpularity-prepare"
+      ],
+      "started_at_utc": "2026-10-21T19:51:56.244414+00:00",
+      "finished_at_utc": "2026-10-21T19:52:11.028795+00:00",
+      "exit_code": 0
+    },
+    "launch_cwd": "<FURCAST_HANDOFF_ROOT>/source-ms2-preprocessing-fix-60f08b2",
+    "launch_process_environment": {
+      "COMPOSE_FILE": "<FURCAST_HANDOFF_ROOT>/source-ms2-preprocessing-fix-60f08b2/compose.yaml:<FURCAST_HANDOFF_ROOT>/docker-diagnosis/compose.prebuilt-images-approved-fix.yaml:<FURCAST_HANDOFF_ROOT>/docker-diagnosis/compose.vm-data-approved-fix.yaml",
+      "COMPOSE_PROJECT_NAME": "furcast-ms2-fixed-20261022",
+      "FURCAST_RUN_DIR": "<FURCAST_HANDOFF_ROOT>/runtime-ms2-fixed-20261021T1945Z",
+      "FURCAST_PORT": "8080",
+      "DOCKER_CONTEXT": "desktop-linux"
+    },
+    "actual_container_command": [
+      "python",
+      "container_prepare.py",
+      "--archive",
+      "/raw/pawpularity.zip",
+      "--reference",
+      "/reference",
+      "--output",
+      "/outputs/bundle"
+    ],
+    "container_terminated": true,
+    "actual_container_exit_code": 0,
+    "oom_killed": false,
+    "started_at_utc": "2026-10-21T19:52:04.327952595Z",
+    "finished_at_utc": "2026-10-21T20:30:03.603730576Z",
+    "strict_comparison_status": "passed",
+    "allow_training": true,
+    "validated_prepared_images": 7811,
+    "prepared_zip_sha256": "5fe966d538969f897c31a6098f552810db6f58434be5fb5869fc1682afdfe923",
+    "split_counts": {
+      "train": 4689,
+      "validation": 1562,
+      "test": 1560
+    },
+    "zip_bytes_identical_to_frozen_delivery": true,
+    "security": {
+      "network_mode": "none",
+      "read_only_rootfs": true,
+      "tmpfs": {
+        "/tmp": ""
+      },
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "input_mounts_read_only": true,
+      "output_mount_read_write": true
+    }
+  },
+  "api": {
+    "source_commit": "24ba0ea5550c6136423bb7dba0bc4e8f99f940ad",
+    "model_training_source_commit": "60f08b2eecb16a865a675e2e90990f9afdbf9440",
+    "approved_change": "subprocess.run timeout=90 -> timeout=300 only",
+    "timeout_seconds": 300,
+    "parent_image_id": "sha256:a35a1e75fb8d07fab49fc72be941d0e0b56e6911c22f51fc7dd031ef288fcb77",
+    "image_id": "sha256:5ff78ac23a8191e10b956979395a052348b4750433011ffd04d60087c70917ef",
+    "image_tag": "furcast-ms2-validation-20261022-photo-app-timeout300-24ba0ea",
+    "build_command": {
+      "argv": [
+        "/Applications/Docker.app/Contents/Resources/bin/docker",
+        "--context",
+        "desktop-linux",
+        "build",
+        "--pull=false",
+        "--network=none",
+        "--progress=plain",
+        "--output",
+        "type=image,compression=uncompressed,unpack=true",
+        "-t",
+        "furcast-ms2-validation-20261022-photo-app-timeout300-24ba0ea",
+        "<FURCAST_HANDOFF_ROOT>/docker-diagnosis/api-timeout300-approved-20261022/context"
+      ],
+      "started_at_utc": "2026-10-21T21:15:36.810365+00:00",
+      "finished_at_utc": "2026-10-21T21:15:50.502634+00:00",
+      "exit_code": 0
+    },
+    "dockerfile": "FROM furcast-ms2-cache-parent-a35a1e7:20261021\nCOPY server.py /app/src/api-service/server.py\n",
+    "original_layers_complete_prefix": true,
+    "exactly_one_copy_layer": true,
+    "cmd_env_unchanged_from_parent": true,
+    "packages_versions_python_uv_identical": true,
+    "installed_package_count": 23,
+    "image_code_lock_delta": [
+      "/app/src/api-service/server.py"
+    ],
+    "no_dependency_install_or_bytecode_cache_step": true,
+    "container_name": "furcast-ms2-api-timeout300-24ba0ea-8083",
+    "container_id": "a41cea7d320d56b498ec2633e3d75ca1d4204ff3081e4aa2857eb21cbf848724",
+    "launch_command": {
+      "argv": [
+        "/Applications/Docker.app/Contents/Resources/bin/docker",
+        "--context",
+        "desktop-linux",
+        "run",
+        "-d",
+        "--name",
+        "furcast-ms2-api-timeout300-24ba0ea-8083",
+        "--pull=never",
+        "--read-only",
+        "--init",
+        "--tmpfs",
+        "/tmp",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--mount",
+        "type=volume,source=furcast-ms2-approved-fix-outputs-20261021t194142z-a12986,target=/outputs,readonly,volume-nocopy",
+        "--env",
+        "PAWPULARITY_MODEL_DIR=/outputs/model",
+        "--publish",
+        "127.0.0.1:8083:8080",
+        "--health-cmd",
+        "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/health')\"",
+        "--health-interval",
+        "5s",
+        "--health-timeout",
+        "5s",
+        "--health-retries",
+        "12",
+        "sha256:5ff78ac23a8191e10b956979395a052348b4750433011ffd04d60087c70917ef"
+      ],
+      "started_at_utc": "2026-10-21T21:16:51.826172+00:00",
+      "finished_at_utc": "2026-10-21T21:16:53.544703+00:00",
+      "exit_code": 0
+    },
+    "actual_container_command": [
+      "python",
+      "src/api-service/server.py",
+      "--host",
+      "0.0.0.0",
+      "--port",
+      "8080"
+    ],
+    "server_running_at_final_audit": true,
+    "server_terminated_at_final_audit": false,
+    "server_terminal_exit_code": null,
+    "exit_code_note": "The docker run CLI exited0 after starting the detached server. An active server has no observed terminal exit code; Docker State.ExitCode=0 while Running is not a completed server exit.",
+    "started_at_utc": "2026-10-21T21:16:52.673259326Z",
+    "final_audit_at_utc": "2026-10-21T21:20:15.526788+00:00",
+    "health": {
+      "status_code": 200,
+      "status": "ready",
+      "matches_new_training_metrics": true,
+      "not_inference_evidence_alone": true,
+      "docker_healthcheck_status": "healthy",
+      "last_observed_healthcheck": {
+        "started_at_utc": "2026-10-21T21:20:10.525916544Z",
+        "finished_at_utc": "2026-10-21T21:20:12.029967355Z",
+        "exit_code": 0
+      }
+    },
+    "one_real_browser_request": {
+      "click_started_at_utc": "2026-10-21T21:17:54.910Z",
+      "post_count_since_click": 1,
+      "backend_http_status": 200,
+      "original_backend_log_line": "2026-10-21T21:19:18.803160035Z 172.17.0.1 - - [21/Oct/2026 21:19:18] \"POST /api/assess HTTP/1.1\" 200 -",
+      "ui_score": 41.2,
+      "ui_score_display": "41.2/100",
+      "meaning": "Estimated photo/profile engagement; not adoption probability.",
+      "raw_cli_exact_score": 41.17948804694,
+      "score_rounding_matches_cli": true,
+      "browser_inference_passed": true,
+      "new_requests_made_while_compiling_evidence": 0
+    },
+    "security": {
+      "read_only_rootfs": true,
+      "init": true,
+      "tmpfs": {
+        "/tmp": ""
+      },
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges"
+      ],
+      "ports": {
+        "8080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "8083"
+          }
+        ]
+      },
+      "model_volume": "furcast-ms2-approved-fix-outputs-20261021t194142z-a12986",
+      "model_mount_destination": "/outputs",
+      "model_directory": "/outputs/model",
+      "model_mount_read_only": true
+    },
+    "no_lingering_prediction_child": true,
+    "original8080_container_preserved": true,
+    "original8080_container_id": "dc72634ab6eee91d44a3848af7bf4cc671117d7889ceee452c1dfd5683c85a00",
+    "original8080_image_id": "sha256:a35a1e75fb8d07fab49fc72be941d0e0b56e6911c22f51fc7dd031ef288fcb77"
+  },
+  "integrity": {
+    "new_api_source_51_unchanged": true,
+    "old_preprocessing_source60_51_unchanged": true,
+    "source51_map_hash_algorithm": "SHA256 over UTF-8 JSON sorted keys, separators=(comma,colon), mapping relative filename to SHA256",
+    "source24_51_map_sha256": "89a41d9db83801f53655f7e702284e4faea505ff8b31b92ba008228ba5944647",
+    "source60_51_map_sha256": "c97fd74fb109a7d321e8e7df525dd2c2f077c7527d60b14f94e9814698bbfc6c",
+    "important_source_file_sha256": {
+      "src/api-service/server.py": {
+        "source24_sha256": "6f6ed63ace20b3d2e44988319062cecb2cf58693cc988421114662f2df071d12",
+        "source60_sha256": "88e58866fa8d1fab92af243981661f8c1806ab703e015b43117a5ad7a6307ed5"
+      },
+      "src/data-processor/pawpularity/prepare_pawpularity.py": {
+        "source24_sha256": "0b0fd18455b6c3f63195766bc7064907d8513cb75048bdf7f1fbd9bf2c8e1dec",
+        "source60_sha256": "0b0fd18455b6c3f63195766bc7064907d8513cb75048bdf7f1fbd9bf2c8e1dec"
+      },
+      "src/model-training/pawpularity/pawpularity_baseline.py": {
+        "source24_sha256": "448b2ba57bad4e711db93158f8f8ab2960315e6ebe8ccf57a92e9ab69efa8aea",
+        "source60_sha256": "448b2ba57bad4e711db93158f8f8ab2960315e6ebe8ccf57a92e9ab69efa8aea"
+      },
+      "src/model-deploy/pawpularity/predict.py": {
+        "source24_sha256": "b66b03e7a4886455d312a3b829711936920d8787d670e37cd2781d06f1f23658",
+        "source60_sha256": "b66b03e7a4886455d312a3b829711936920d8787d670e37cd2781d06f1f23658"
+      },
+      "src/frontend-app/index.html": {
+        "source24_sha256": "eacb45d787f342aeff513065bf74c73abaf7f3446d2cbcbe49f2f3304a36f4a5",
+        "source60_sha256": "eacb45d787f342aeff513065bf74c73abaf7f3446d2cbcbe49f2f3304a36f4a5"
+      },
+      "src/api-service/uv.lock": {
+        "source24_sha256": "992331ddd6da2388ffa1a726a6f79d95e996845d6963cf25f7d4ab4f782164c3",
+        "source60_sha256": "992331ddd6da2388ffa1a726a6f79d95e996845d6963cf25f7d4ab4f782164c3"
+      },
+      "src/data-processor/pawpularity/uv.lock": {
+        "source24_sha256": "4db16bee43f829ca43c75a21cc7ebe79e0530c7facab4e6fff942f1cf6cf1b38",
+        "source60_sha256": "4db16bee43f829ca43c75a21cc7ebe79e0530c7facab4e6fff942f1cf6cf1b38"
+      },
+      "src/model-training/pawpularity/uv.lock": {
+        "source24_sha256": "57ed2aa09dd7236416393b962bf55aa6a58f948c1aec61ac4d11b4182bea481d",
+        "source60_sha256": "57ed2aa09dd7236416393b962bf55aa6a58f948c1aec61ac4d11b4182bea481d"
+      }
+    },
+    "shared_override_sha256": {
+      "<FURCAST_HANDOFF_ROOT>/docker-diagnosis/compose.prebuilt-images-approved-fix.yaml": "785f8de91e3faab146bfa15ba861993df30b37d3c5d12c49ddaeac7d9ed6fc33",
+      "<FURCAST_HANDOFF_ROOT>/docker-diagnosis/compose.vm-data-approved-fix.yaml": "0ac35bbb7d1d1e9b12693c4afcdd64e516fb9504d9835c2c8273f820385fc83f"
+    },
+    "shared_overrides_unchanged": true,
+    "host_model_5_files_unchanged": true,
+    "vm_model_5_files_match_new_training": true,
+    "host_model_files": {
+      "metrics.json": {
+        "size": 5202,
+        "sha256": "9a85bd69745a70458697ec1687a4d9ef076c94b9047eb6e703b25c3865b510c1"
+      },
+      "features.npz": {
+        "size": 29777880,
+        "sha256": "4f363a327b70adbe9cde594416d00a5de48138f15b2816782e0684b2fa9cc52e"
+      },
+      "validation_predictions.csv": {
+        "size": 221298,
+        "sha256": "8d5539462ece118f322af41f83c55e7026677f61283f074d9c72e786c722faef"
+      },
+      "head.npz": {
+        "size": 31722,
+        "sha256": "c7f5025524146adac64cba15eab3c1e6aba37a20a92433282752ed2696968297"
+      },
+      "encoder.pt": {
+        "size": 16322419,
+        "sha256": "d3b2c639702cd6e2169f32c1b3eed4143aea274d0669d1d487aa270d50c79e6b"
+      }
+    },
+    "read_only_after_audit_passed": true
+  },
+  "historical_failures_retained": {
+    "preprocessing223dab7": {
+      "source_commit": "223dab75725bb3b2488a7de2d42943c97d801291",
+      "actual_container_exit_code": 1,
+      "error": "OSError [Errno18] Invalid cross-device link",
+      "excerpt": "logs/legacy-preprocessing-223dab7-exdev.log"
+    },
+    "api60f08b2": {
+      "source_commit": "60f08b2eecb16a865a675e2e90990f9afdbf9440",
+      "timeout_seconds": 90,
+      "backend_http_status": 504,
+      "ui_result": "Assessment timed out.",
+      "excerpt": "logs/legacy-api-60f08b2-timeout.log"
+    }
+  },
+  "log_excerpt_provenance": {
+    "logs/preprocessing-success.log": [
+      {
+        "source_artifact": "<FURCAST_HANDOFF_ROOT>/reports/fixed-raw-container-complete-logs.log",
+        "source_sha256": "168c6a140348ea3ce519d4a95966fc162959edcd3a3142283d597738bb54597d",
+        "source_one_based_line_ranges": [
+          [
+            13,
+            31
+          ],
+          [
+            109,
+            136
+          ]
+        ]
+      }
+    ],
+    "logs/api-success.log": [
+      {
+        "source_artifact": "<FURCAST_HANDOFF_ROOT>/docker-diagnosis/api-timeout300-approved-20261022/start.log",
+        "source_sha256": "b344329044718f202241fc16e7cb77e26901ec50d0d7b6e8327d1216f224712a",
+        "source_one_based_line_ranges": [
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      {
+        "source_artifact": "<FURCAST_HANDOFF_ROOT>/docker-diagnosis/api-timeout300-approved-20261022/ui-request-final-logs.log",
+        "source_sha256": "06e58f8421721a8c7dee1f7616708867b5caa6fdb75c5497bc9b45e8e68da20a",
+        "source_one_based_line_ranges": [
+          [
+            1,
+            1
+          ],
+          [
+            12,
+            13
+          ]
+        ]
+      },
+      {
+        "source_artifact": "<FURCAST_HANDOFF_ROOT>/docker-diagnosis/api-timeout300-approved-20261022/ui-request-final-top.log",
+        "source_sha256": "f2d128d65bf2a5d7ac75c46a879696d160e4ce9143518bd672d94b025643d744",
+        "source_one_based_line_ranges": [
+          [
+            1,
+            3
+          ]
+        ]
+      },
+      {
+        "source_artifact": "<FURCAST_HANDOFF_ROOT>/docker-diagnosis/api-timeout300-approved-20261022/ui-request-final-inspect.log",
+        "source_sha256": "a79a1608fb9b85a868a6a0e2672b6d5b7bd6f0f99c58ab58dfc88765a022a03f",
+        "source_one_based_line_ranges": [
+          [
+            53,
+            58
+          ]
+        ]
+      }
+    ],
+    "logs/legacy-preprocessing-223dab7-exdev.log": [
+      {
+        "source_artifact": "<FURCAST_HANDOFF_ROOT>/reports/raw-container-complete-logs.log",
+        "source_sha256": "ecf4f29685b48a380bb26579a05e2b4be925aa6ff16817b203953e30031f5bf3",
+        "source_one_based_line_ranges": [
+          [
+            14,
+            31
+          ]
+        ]
+      }
+    ],
+    "logs/legacy-api-60f08b2-timeout.log": [
+      {
+        "source_artifact": "<FURCAST_HANDOFF_ROOT>/docker-diagnosis/main-ui-request-final-logs.log",
+        "source_sha256": "94df26a243df5ce8ac2c78d172b19fa51870721f16062503528f5a70b38c3c01",
+        "source_one_based_line_ranges": [
+          [
+            5,
+            7
+          ]
+        ]
+      }
+    ]
+  },
+  "selected_report_provenance": [
+    {
+      "source_artifact": "<FURCAST_HANDOFF_ROOT>/reports/fixed-raw-container-rebuild-comparison.json",
+      "source_sha256": "b3f96cbf33d5b9180084bd24f3ac9d86025f4d99a4ec30332d4bc5947e116aaa",
+      "source_one_based_line_ranges": [
+        [
+          1,
+          655
+        ]
+      ],
+      "selected_json_pointers": [
+        "/source_commit",
+        "/container_final_state",
+        "/fresh_container_validation",
+        "/image_comparison"
+      ]
+    },
+    {
+      "source_artifact": "<FURCAST_HANDOFF_ROOT>/reports/fixed-runtime/docker-pipeline.json",
+      "source_sha256": "93be703789ce09f20d6b7eea908f7c3ca810ac08b6e8dc27b5a033c0aa342f24",
+      "source_one_based_line_ranges": [
+        [
+          1,
+          674
+        ]
+      ],
+      "selected_json_pointers": [
+        "/commands",
+        "/process_environment",
+        "/container_runtime"
+      ]
+    },
+    {
+      "source_artifact": "<FURCAST_HANDOFF_ROOT>/docker-diagnosis/api-timeout300-approved-20261022/build-and-health-verification.json",
+      "source_sha256": "cef54820e118a448ce9955f58994e6e252dc3361e7427c38631c3f8ab017c3e4",
+      "source_one_based_line_ranges": [
+        [
+          1,
+          919
+        ]
+      ],
+      "selected_json_pointers": [
+        "/commands",
+        "/source_commit",
+        "/base_image_id",
+        "/image_id",
+        "/runtime",
+        "/health_response"
+      ]
+    },
+    {
+      "source_artifact": "<FURCAST_HANDOFF_ROOT>/docker-diagnosis/api-timeout300-approved-20261022/final-runtime-audit.json",
+      "source_sha256": "5c2112eb5b6548e09ba096c44cc11287f64514e0c0c273d4603ddd3051bf3563",
+      "source_one_based_line_ranges": [
+        [
+          1,
+          572
+        ]
+      ],
+      "selected_json_pointers": [
+        "/backend_post_log_lines",
+        "/root_final_ui_observation",
+        "/new_source_51_sha_unchanged",
+        "/old_source60_51_sha_unchanged",
+        "/host_model_after",
+        "/no_lingering_prediction_child",
+        "/original_main8080_preserved"
+      ]
+    },
+    {
+      "source_artifact": "<FURCAST_HANDOFF_ROOT>/docker-diagnosis/main-app-final-runtime-audit.json",
+      "source_sha256": "57cd5ec3ad23ab2e6ea20a7eb8e36173fe888bfb2dbfee95ab34a1a60f460a6a",
+      "source_one_based_line_ranges": [
+        [
+          1,
+          327
+        ]
+      ],
+      "selected_json_pointers": [
+        "/backend_post_log_lines",
+        "/source_commit",
+        "/api_server_timeout_seconds"
+      ]
+    },
+    {
+      "source_artifact": "<FURCAST_HANDOFF_ROOT>/reports/raw-container-rebuild-comparison.json",
+      "source_sha256": "4f52c0bb7aac7daf0cd7adfe107db4f3c25c3f0c348bb8a961d0c89071284f51",
+      "source_one_based_line_ranges": [
+        [
+          1,
+          161
+        ]
+      ],
+      "selected_json_pointers": [
+        "/source_commit",
+        "/container_final_state"
+      ]
+    }
+  ],
+  "screenshot_privacy_review": {
+    "screenshot_source": "<FURCAST_HANDOFF_ROOT>/reports/recheck-20261022/web-api300-success.jpg",
+    "screenshot_sha256": "466cd50e3452a5c3ddcae6890d7b9d414c879603fe62407b2f25f247314baf7c",
+    "screenshot_size_bytes": 88377,
+    "visual_review": "FurCast UI, anonymized training-photo thumbnail and truncated anonymous filename, score41.2; no visible person/account/email/host path/browser chrome.",
+    "screenshot_editing_performed": false,
+    "screenshot_copying_performed_by_this_agent": false,
+    "jpeg_application_segments": [
+      {
+        "marker": "0xe0",
+        "payload_size": 14,
+        "JFIF": true,
+        "EXIF": false,
+        "XMP": false
+      }
+    ],
+    "EXIF_XMP_COM_present": false,
+    "embedded_GPS_or_personal_camera_metadata_present": false,
+    "review_method": "Viewed original image and parsed JPEG marker headers with Python standard library; no new media/runtime operation."
+  },
+  "redaction": {
+    "host_root_replacement": {
+      "original_description": "Local handoff absolute root including personal home directory",
+      "replacement": "<FURCAST_HANDOFF_ROOT>"
+    },
+    "method": "Field allowlist plus literal host-root replacement; original source artifacts were not modified.",
+    "excluded": "Full environment blocks, account identifiers, email, credentials, tokens, signed download URLs, raw records, raw/original photographs, archives, model binaries.",
+    "log_content_redactions": "No original excerpt text required redaction; provenance header host roots were replaced. Docker internal/local bridge IPs and local service ports are retained for request attribution.",
+    "no_new_runtime_or_http_or_model_execution": true
+  }
+}

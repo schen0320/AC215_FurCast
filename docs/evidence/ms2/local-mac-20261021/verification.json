@@ -1,0 +1,123 @@
+{
+  "status": "partial_verification",
+  "date": "2026-10-21",
+  "source_branch": "milestone2",
+  "source_commit": "28629c25384b0d6d1a673d8615269f1650e282e0",
+  "working_branch": "codex/ms2-local-verification",
+  "source_access": "Authorized GitHub connector; component source snapshot bytes verified against Git blob SHAs; not a full local Git checkout",
+  "all_six_gcs_roundtrip_passed": false,
+  "uploads_performed": false,
+  "dvc_pointer_hashes_changed": false,
+  "shared_remote_config_changed": false,
+  "tools": {
+    "architecture": "x86_64",
+    "macos": "15.7.7",
+    "ram_bytes": 8589934592,
+    "python_native": "3.12.15",
+    "dvc": "3.67.1",
+    "docker": "29.9.1",
+    "compose": "5.6.0",
+    "dvc_tool_only_constraint": "cryptography==48.0.1 (official universal2 wheel); application locks unchanged"
+  },
+  "gcs": {
+    "configured_pawpularity_prefix": "no objects matched",
+    "configured_adoption_prediction_prefix": "no objects matched",
+    "adoption_prepared": {
+      "actual_existing_remote": "gs://ac215-furcast/petfinder-adoption",
+      "pointer_md5": "2f4e830bd82ff2a1f398f49f8e4bcef5.dir",
+      "files": 17,
+      "bytes": 7541295,
+      "second_independent_cache_sha256_and_size_comparison": "passed",
+      "frozen_nine_file_contract": "passed",
+      "snapshot_sha256": "318c68365c25ef7d6000e4f0ae2d9fe0f3ce387688b71d72dc7a4232ed19fdfd"
+    },
+    "adoption_experiments_f682": "not restored; exact directory object absent in inspected prefixes",
+    "other_five_delivery_targets": "not verified"
+  },
+  "existing_model": {
+    "recovered_from_existing_remote": true,
+    "directory_manifest_md5": "1fd539c827c5e88094cfe028eab86b9f.dir",
+    "matches_target_experiments_pointer": false,
+    "run_id_utc": "20261021T132023151184Z",
+    "model_sha256": "2f635a4fbe06a38641f83ea11a88dec4fd2f9da85d45251ab8163b12d40a1c9b",
+    "snapshot_sha256": "318c68365c25ef7d6000e4f0ae2d9fe0f3ce387688b71d72dc7a4232ed19fdfd",
+    "native_reload_and_real_validation_row_prediction": {
+      "matrix_row": 0,
+      "p_slow": 0.40199955244548036,
+      "threshold": 0.32380923657702054,
+      "predicted_slow": 1,
+      "meaning": "Probability of AdoptionSpeed category 3 or 4; not LOS days."
+    },
+    "stored_validation_metrics": {
+      "ap": 0.6168787027906181,
+      "roc_auc": 0.631150084317032,
+      "brier": 0.23631244484538738,
+      "f1": 0.6608478802992519,
+      "precision": 0.5088814210273643,
+      "recall": 0.9422222222222222,
+      "threshold": 0.32380923657702054,
+      "flagged_count": 2083,
+      "flagged_fraction": 0.9013414106447425,
+      "k_at_10pct": 232,
+      "hits_at_10pct": 173,
+      "precision_at_10pct": 0.7456896551724138,
+      "recall_at_10pct": 0.1537777777777778,
+      "k_at_20pct": 463,
+      "hits_at_20pct": 317,
+      "precision_at_20pct": 0.6846652267818575,
+      "recall_at_20pct": 0.2817777777777778,
+      "confusion_matrix": [
+        [
+          163,
+          1023
+        ],
+        [
+          65,
+          1060
+        ]
+      ]
+    },
+    "metrics_scope": "Read from restored model validation_selected.json; no new training or full validation scoring in this run",
+    "test_scored_this_run": false
+  },
+  "tests": {
+    "publisher_stdlib": {
+      "passed": 10,
+      "scope": "offline mocked tests; no data-upload proof"
+    },
+    "installed_dvc_isolation_review": "passed, actual installed DVC without network",
+    "adoption_component_native": {
+      "passed": 17,
+      "scope": "synthetic code fixtures; distinct from real-data contract/inference"
+    }
+  },
+  "docker": {
+    "daemon": "passed",
+    "compose_version": "passed",
+    "default_photo_pipeline_preflight_exit": 2,
+    "default_photo_pipeline_blocker": "missing complete raw archive and both exact reference fingerprint CSVs",
+    "adoption_build": "pending",
+    "real_data_container_inference": "not yet run",
+    "preprocessing_container": "not run",
+    "backend_health": "not run",
+    "frontend_backend_interaction": "not run",
+    "real_page_screenshot": "not captured"
+  },
+  "raw_pawpularity_download": {
+    "status": "incomplete",
+    "expected_bytes": 1030728211,
+    "received_bytes": 56147751,
+    "curl_exit": 28,
+    "timeout_seconds": 600,
+    "sha256_validated": false,
+    "extracted": false,
+    "uploaded": false
+  },
+  "limitations": [
+    "AdoptionSpeed in {3,4}, Austin LOS/outcomes and Pawpularity engagement are separate targets.",
+    "Malaysia PetFinder validation does not establish US shelter performance.",
+    "Restored model threshold flags about 90.1% of validation profiles; no operational capacity calibration claimed.",
+    "Pawpularity raw archive alone cannot replace the frozen cross-source duplicate reference files."
+  ],
+  "formal_course_submission": "paused pending team confirmation"
+}

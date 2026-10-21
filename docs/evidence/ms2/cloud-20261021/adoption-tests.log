@@ -1,0 +1,32 @@
+Using CPython 3.12.14 interpreter at: /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3
+Creating virtual environment at: src/model-training/adoption_prediction/.venv
+Downloading kiwisolver (1.4MiB)
+Downloading fonttools (5.2MiB)
+Downloading pillow (6.8MiB)
+Downloading matplotlib (8.2MiB)
+ Downloaded kiwisolver
+ Downloaded fonttools
+ Downloaded matplotlib
+ Downloaded pillow
+Installed 18 packages in 5.13s
+test_training (unittest.loader._FailedTest.test_training) ... ERROR
+
+======================================================================
+ERROR: test_training (unittest.loader._FailedTest.test_training)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_training
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/loader.py", line 396, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/loader.py", line 339, in _get_module_from_name
+    __import__(name)
+  File "/workspace/AC215_FurCast/src/model-training/adoption_prediction/tests/test_training.py", line 17, in <module>
+    from adoption_training.data import REQUIRED_FILES, load_prepared, sha256
+ModuleNotFoundError: No module named 'adoption_training'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

@@ -1,0 +1,9 @@
+
+Having any troubles? Hit us up at https://dvc.org/support, we are always happy to help!
+Traceback (most recent call last):
+  File "/tmp/furcast_fresh_pull.py", line 5, in <module>
+    subprocess.run(['git','init','-q',str(dest)],check=True); subprocess.run([dvc,'init','-q'],cwd=dest,check=True)
+                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/workspace/furcast-tools/bin/dvc', 'init', '-q']' returned non-zero exit status 255.

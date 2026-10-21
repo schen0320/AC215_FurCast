@@ -1,0 +1,11 @@
+{
+  "frontend": {
+    "status": 200,
+    "calls_assess": true,
+    "calls_metrics": true
+  },
+  "health": {
+    "status": 503,
+    "body": "{\"error\": \"Restore the Pawpularity baseline with DVC before starting the demo.\"}"
+  }
+}

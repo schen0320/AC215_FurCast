@@ -5,5 +5,3 @@
     url = gs://ac215-furcast/dvc-store
 ['remote "austin_los"']
     url = gs://ac215-furcast/austin-los
-['remote "breed-gcs"']
-    url = gs://ac215-furcast/breed-identification

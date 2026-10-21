@@ -274,3 +274,6 @@ downloads/
 
 # Local Adoption tools
 .tools/
+# Local generated data, model inputs, and runtime evidence.
+/artifacts/
+/team_components/

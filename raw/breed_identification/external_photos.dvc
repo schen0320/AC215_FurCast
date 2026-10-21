@@ -3,5 +3,5 @@ outs:
   size: 14496161
   nfiles: 99
   hash: md5
-  path: breed_identification_external
+  path: external_photos
   remote: breed-gcs

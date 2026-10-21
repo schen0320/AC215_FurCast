@@ -16,8 +16,8 @@ staff review rather than verified ancestry.
 
 ## Versioned assets
 
-- `raw/breed_identification.dvc`: original Oxford image archive
-- `raw/breed_identification_external.dvc`: external photo collection and labels
+- `raw/breed_identification/raw_oxford.dvc`: original Oxford image archive
+- `raw/breed_identification/external_photos.dvc`: external photo collection and labels
 - `results/breed_identification/preprocessing.dvc`: prepared images and fixed split
 - `results/breed_identification/experiments/product_v1.dvc`: B3 checkpoint and evidence
 - `docs/reports/breed_identification/baseline_b0_v1/`: Git-tracked B0 baseline evidence

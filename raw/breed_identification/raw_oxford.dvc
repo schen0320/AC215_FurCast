@@ -3,5 +3,5 @@ outs:
   size: 791918971
   nfiles: 1
   hash: md5
-  path: breed_identification
+  path: raw_oxford
   remote: breed-gcs

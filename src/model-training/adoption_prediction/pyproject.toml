@@ -14,3 +14,6 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+dev = ["dvc[gs]>=3.67.1,<4"]

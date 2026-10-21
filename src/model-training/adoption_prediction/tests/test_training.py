@@ -14,9 +14,9 @@ from scipy.sparse import csr_matrix, save_npz
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.metrics import f1_score
 
-from adoption_training.data import REQUIRED_FILES, load_prepared, sha256
-from adoption_training.metrics import evaluate, ranking_metrics, select_threshold
-from adoption_training.train import main
+from data import REQUIRED_FILES, load_prepared, sha256
+from metrics import evaluate, ranking_metrics, select_threshold
+from train import main
 
 
 class MetricsTests(unittest.TestCase):
@@ -54,7 +54,6 @@ class PreparedTrainingTests(unittest.TestCase):
         self.data_dir = self.root / "prepared"
         self.data_dir.mkdir()
         self.output_dir = self.root / "outputs"
-        self.manifest = self.root / "snapshot.json"
         audit = {"internal_splits": {}, "split_method": "Synthetic isolated groups"}
         for split in ("train", "validation", "test"):
             save_npz(self.data_dir / f"X_{split}.npz", csr_matrix([[-2., 0.], [-1., 1.], [1., 0.], [2., 1.]]))
@@ -71,31 +70,22 @@ class PreparedTrainingTests(unittest.TestCase):
         (self.data_dir / "feature_names.json").write_text(json.dumps(["num__Age", "cat__Type_1"]))
         (self.data_dir / "feature_policy.json").write_text(json.dumps({"used": ["Age", "Type"]}))
         (self.data_dir / "audit.json").write_text(json.dumps(audit))
-        self.refresh_manifest()
-
-    def refresh_manifest(self):
-        self.manifest.write_text(json.dumps({"input_sha256": {
-            name: sha256(self.data_dir / name) for name in REQUIRED_FILES
-        }}))
 
     def load(self):
-        return load_prepared(self.data_dir, self.manifest)
+        return load_prepared(self.data_dir)
 
     def change_label(self, column, value):
         path = self.data_dir / "labels_validation.csv"
         labels = pd.read_csv(path)
         labels.loc[0, column] = value
         labels.to_csv(path, index=False)
-        self.refresh_manifest()
 
     def arguments(self):
-        return ["--data-dir", str(self.data_dir), "--output-dir", str(self.output_dir),
-                "--snapshot-manifest", str(self.manifest)]
+        return ["--data-dir", str(self.data_dir), "--run-dir", str(self.output_dir / "test_run")]
 
-    def test_checksums_reject_modified_input(self):
-        with (self.data_dir / "feature_names.json").open("a") as stream:
-            stream.write(" ")
-        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+    def test_missing_input_has_clear_error(self):
+        (self.data_dir / "X_train.npz").rename(self.data_dir / "moved.npz")
+        with self.assertRaisesRegex(FileNotFoundError, "X_train.npz"):
             self.load()
 
     def test_matrix_row_misalignment_is_rejected(self):
@@ -123,11 +113,9 @@ class PreparedTrainingTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Split leakage"):
                     self.load()
                 path.write_bytes(original)
-                self.refresh_manifest()
 
     def test_nonfinite_features_are_rejected(self):
         save_npz(self.data_dir / "X_train.npz", csr_matrix([[np.nan, 0.]] * 4))
-        self.refresh_manifest()
         with self.assertRaisesRegex(ValueError, "non-finite"):
             self.load()
 
@@ -135,7 +123,6 @@ class PreparedTrainingTests(unittest.TestCase):
         path = self.data_dir / "labels_test.csv"
         pd.read_csv(path).drop(columns=["AdoptionSpeed", "slow_listing_risk_label"]).to_csv(path, index=False)
         (self.data_dir / "X_test.npz").write_bytes(b"Never deserialize test features during training")
-        self.refresh_manifest()
         self.assertEqual(self.load().x_train.shape, (4, 2))
 
     def test_complete_run_exports_reloadable_model_and_preserves_inputs(self):
@@ -145,13 +132,18 @@ class PreparedTrainingTests(unittest.TestCase):
         manifest = json.loads((run_dir / "run_manifest.json").read_text())
         self.assertEqual(manifest["status"], "succeeded")
         self.assertFalse(manifest["test_evaluated"])
-        rows = pd.read_csv(run_dir / "validation_experiments.csv")
+        rows = pd.read_csv(run_dir / "metrics/validation_experiments.csv")
         self.assertEqual(len(rows), 4)
         selected = rows.loc[rows.model.eq(manifest["selected_model"])].iloc[0]
         self.assertEqual(selected.ap, rows.ap.max())
-        bundle = joblib.load(run_dir / "baseline_model.joblib")
+        bundle = joblib.load(run_dir / "models/baseline_model.joblib")
         scores = bundle["model"].predict_proba(self.load().x_validation)[:, 1]
-        exported = pd.read_csv(run_dir / "validation_predictions.csv")
+        selected_metrics = json.loads((run_dir / "metrics/validation_selected.json").read_text())
+        self.assertEqual(np.array(selected_metrics["confusion_matrix"]).sum(), 4)
+        self.assertFalse((run_dir / "models/feature_names.json").exists())
+        self.assertFalse((run_dir / "metrics/validation_confusion_matrix.csv").exists())
+        self.assertGreater((run_dir / "reports/validation_diagnostics.png").stat().st_size, 0)
+        exported = pd.read_csv(run_dir / "predictions/validation_predictions.csv")
         np.testing.assert_allclose(scores, exported.p_slow, atol=1e-14)
         np.testing.assert_array_equal(exported.predicted_slow, scores >= bundle["threshold"])
         self.assertEqual(before, {name: sha256(self.data_dir / name) for name in REQUIRED_FILES})
@@ -160,33 +152,34 @@ class PreparedTrainingTests(unittest.TestCase):
         def nonconverged(*args, **kwargs):
             warnings.warn("Synthetic convergence failure", ConvergenceWarning)
 
-        with patch("adoption_training.train.LogisticRegression.fit", side_effect=nonconverged):
+        with patch("train.LogisticRegression.fit", side_effect=nonconverged):
             self.assertEqual(main(self.arguments()), 1)
         run_dir = next(self.output_dir.iterdir())
         manifest = json.loads((run_dir / "run_manifest.json").read_text())
         self.assertEqual(manifest["status"], "failed")
         self.assertEqual(manifest["error_type"], "ConvergenceWarning")
-        self.assertFalse((run_dir / "baseline_model.joblib").exists())
+        self.assertFalse((run_dir / "models/baseline_model.joblib").exists())
 
     def train_fixture(self):
         self.assertEqual(main(self.arguments()), 0)
         return next(self.output_dir.iterdir())
 
     def test_heldout_evaluation_uses_saved_model_and_threshold_without_fitting(self):
-        from adoption_training.evaluate_test import evaluate_run
+        from evaluate_test import evaluate_run
 
         run_dir = self.train_fixture()
-        before = {p.name: sha256(p) for p in run_dir.iterdir() if p.is_file()}
+        before = {str(p.relative_to(run_dir)): sha256(p) for p in run_dir.rglob("*") if p.is_file()}
         source_before = {name: sha256(self.data_dir / name) for name in REQUIRED_FILES}
-        bundle = joblib.load(run_dir / "baseline_model.joblib")
-        with patch("adoption_training.train.LogisticRegression.fit", side_effect=AssertionError("No test fitting")), \
-             patch("adoption_training.train.DummyClassifier.fit", side_effect=AssertionError("No test fitting")), \
-             patch("adoption_training.metrics.select_threshold", side_effect=AssertionError("No test tuning")), \
-             patch("adoption_training.train.select_threshold", side_effect=AssertionError("No test tuning")):
-            output = evaluate_run(run_dir, self.data_dir, self.manifest)
+        bundle = joblib.load(run_dir / "models/baseline_model.joblib")
+        with patch("train.LogisticRegression.fit", side_effect=AssertionError("No test fitting")), \
+             patch("train.DummyClassifier.fit", side_effect=AssertionError("No test fitting")), \
+             patch("metrics.select_threshold", side_effect=AssertionError("No test tuning")), \
+             patch("train.select_threshold", side_effect=AssertionError("No test tuning")):
+            output = evaluate_run(run_dir, self.data_dir)
         metrics = json.loads((output / "test_metrics.json").read_text())
         self.assertEqual(metrics["threshold"], bundle["threshold"])
-        exported = pd.read_csv(output / "test_predictions.csv")
+        self.assertEqual(np.array(metrics["confusion_matrix"]).sum(), 4)
+        exported = pd.read_csv(run_dir / "predictions/test_predictions.csv")
         x = csr_matrix([[-2., 0.], [-1., 1.], [1., 0.], [2., 1.]])
         np.testing.assert_allclose(exported.p_slow, bundle["model"].predict_proba(x)[:, 1], atol=1e-14)
         manifest = json.loads((output / "evaluation_manifest.json").read_text())
@@ -194,31 +187,30 @@ class PreparedTrainingTests(unittest.TestCase):
         self.assertTrue(manifest["test_evaluated"])
         self.assertFalse(manifest["model_refitted"])
         self.assertFalse(manifest["threshold_retuned"])
-        self.assertEqual(before, {p.name: sha256(p) for p in run_dir.iterdir() if p.is_file()})
+        self.assertEqual(before, {name: sha256(run_dir / name) for name in before})
         self.assertEqual(source_before, {name: sha256(self.data_dir / name) for name in REQUIRED_FILES})
         with self.assertRaisesRegex(FileExistsError, "already exists"):
-            evaluate_run(run_dir, self.data_dir, self.manifest)
+            evaluate_run(run_dir, self.data_dir)
 
     def test_heldout_evaluation_rejects_modified_model(self):
-        from adoption_training.evaluate_test import evaluate_run
+        from evaluate_test import evaluate_run
 
         run_dir = self.train_fixture()
-        with (run_dir / "baseline_model.joblib").open("ab") as stream:
+        with (run_dir / "models/baseline_model.joblib").open("ab") as stream:
             stream.write(b"changed")
         with self.assertRaisesRegex(ValueError, "model checksum"):
-            evaluate_run(run_dir, self.data_dir, self.manifest)
-        self.assertFalse((run_dir / "test_evaluation").exists())
+            evaluate_run(run_dir, self.data_dir)
+        self.assertFalse((run_dir / "metrics/evaluation_manifest.json").exists())
 
     def test_heldout_evaluation_rejects_different_snapshot(self):
-        from adoption_training.evaluate_test import evaluate_run
+        from evaluate_test import evaluate_run
 
         run_dir = self.train_fixture()
         with (self.data_dir / "feature_names.json").open("a") as stream:
             stream.write(" ")
-        self.refresh_manifest()
         with self.assertRaisesRegex(ValueError, "training snapshot"):
-            evaluate_run(run_dir, self.data_dir, self.manifest)
-        self.assertFalse((run_dir / "test_evaluation").exists())
+            evaluate_run(run_dir, self.data_dir)
+        self.assertFalse((run_dir / "metrics/evaluation_manifest.json").exists())
 
 
 if __name__ == "__main__":

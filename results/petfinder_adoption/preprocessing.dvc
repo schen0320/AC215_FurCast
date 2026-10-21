@@ -3,5 +3,5 @@ outs:
   size: 7541295
   nfiles: 17
   hash: md5
-  path: prepared
+  path: preprocessing
   remote: adoption

@@ -4,7 +4,9 @@ The raw Pawpularity archive, prepared photo delivery, duplicate-reference
 fingerprints, frozen baseline, prepared Adoption matrices and reproduced Adoption
 model all exist locally and have DVC pointers. They are not Git payloads.
 
-GCS push and fresh-cache pull are still unverified in this execution environment:
+For Adoption, the current integration has verified a fresh-worktree GCS pull of all 29 prepared/baseline files from `gs://ac215-furcast/petfinder-adoption` and compared them with the source checkout by SHA-256. See [Adoption verification](adoption_prediction_history_en.md). This does not establish delivery of the other modules.
+
+The following describes the earlier execution environment; a complete multi-module push and fresh-cache pull was unverified there:
 there is no Application Default Credentials session, and the browser cannot open
 the GCS console. Bucket permission granted to `songhao0320@gmail.com` is necessary
 but does not supply credentials to the executor. No access keys are requested or
@@ -29,7 +31,7 @@ After a successful push, another member can restore the whole delivered set:
 dvc pull raw/pawpularity.zip.dvc \
   results/pawpularity/delivery.dvc results/pawpularity/reference.dvc \
   results/pawpularity/experiments/baseline_v1.dvc \
-  results/adoption_prediction/prepared.dvc results/adoption_prediction/experiments.dvc
+  results/petfinder_adoption/preprocessing.dvc results/petfinder_adoption/experiments/baseline_v1.dvc
 ```
 
 The raw archive remains available in the authorized team Drive folder. Preserve
@@ -49,4 +51,4 @@ A local `FurCast_Adoption_Delivery_2026-10-21.zip` contains the prepared matrice
 new fitted model, reports and corresponding DVC pointers. Its upload to the shared
 Drive folder was blocked by automatic approval review because this specific
 payload/destination needs explicit authorization. It is not uploaded or shared.
-GCS delivery remains the intended final storage path.
+The archive-sharing attempt is historical. Current Adoption data and baseline restoration from GCS are verified in the integration record linked above.

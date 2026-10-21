@@ -56,18 +56,19 @@ services:
   adoption-train:
     <<: *runtime
     profiles: [adoption]
+    image: furcast-adoption-training:0.1.0
     build:
-      context: .
-      dockerfile: src/model-training/adoption_prediction/Dockerfile
+      context: ./src/model-training/adoption_prediction
+      dockerfile: Dockerfile
     network_mode: none
     volumes:
       - type: bind
-        source: ./results/adoption_prediction/prepared
-        target: /prepared
+        source: ${ADOPTION_DATA_DIR:-./results/petfinder_adoption/preprocessing}
+        target: /data
         read_only: true
         bind: {create_host_path: false}
-      - ${FURCAST_RUN_DIR:-./outputs/ms2}/adoption:/outputs
-    command: [--data-dir, /prepared, --output-dir, /outputs]
+      - ${ADOPTION_OUTPUT_DIR:-./results/petfinder_adoption/experiments}:/outputs
+    command: [--data-dir, /data, --run-dir, "/outputs/${RUN:-baseline_v1}"]
   breed-api:
     <<: *runtime
     profiles: [breed]

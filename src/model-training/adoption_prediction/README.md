@@ -1,30 +1,35 @@
-# Adoption prediction
+# PetFinder Adoption Prediction
 
-Migrated from Ziyu's `adoption_prediction` commit
-`b9963610dcb34ed41d45a62e66f0200b2df73233`. Training logic and the nine-file
-input SHA-256 contract are preserved. Use these commands from the repository root:
+Predict `P(AdoptionSpeed in {3,4})` from prepared sparse matrices in `results/petfinder_adoption/preprocessing/`. This component does not collect data or fit preprocessing.
+
+Run from the repository root with an unused experiment name:
 
 ```bash
-dvc pull results/adoption_prediction/prepared.dvc
-bash src/ml-workflow/adoption_prediction/run.sh test-code
-bash src/ml-workflow/adoption_prediction/run.sh train
-bash src/ml-workflow/adoption_prediction/run.sh predict \
-  --model results/adoption_prediction/experiments/RUN_ID/baseline_model.joblib --row 0
+# Separate stages, both in Docker.
+make adoption-train RUN=baseline_v2
+make adoption-evaluate-test RUN=baseline_v2
+make adoption-predict RUN=baseline_v2
+
+# Software tests in Docker; not held-out model evaluation.
+make adoption-test
 ```
 
-The portable predictor reads prepared validation features and never refits them.
-It is not an endpoint accepting arbitrary new profiles; that needs a matching raw
-profile schema and the training-only preprocessing transform.
+Alternatively, use `make adoption-workflow RUN=baseline_v3` to orchestrate training and test in Docker. Do not run both alternatives on the same experiment.
 
-The 2026-10-21 reproduction passed 17 code tests and the real input contract.
-Train: 6,931 rows; validation: 2,311 rows; 290 features. Logistic regression C=0.1
-was selected by validation AP (0.6169); P@20%=0.6847 and R@20%=0.2818.
-The F1-selected threshold flags 90.1% of validation profiles, so it is unsuitable
-as an unreviewed capacity-limited operational alert threshold. Ranking metrics
-provide a more useful starting point for limited staff capacity.
+| File | Responsibility |
+|---|---|
+| `train.py` | Fit Dummy + three Logistic candidates, select on validation, save the model and default plot |
+| `evaluate_test.py` | Evaluate the frozen model on internal test without fitting or tuning |
+| `data.py` | Read prepared inputs and check alignment, labels and group isolation |
+| `metrics.py` | Classification, probability and ranking metrics |
+| `reporting.py` | Experiment reports and validation diagnostics |
+| `files.py` | JSON and checksum helpers |
+| `tests/test_training.py` | Software tests using synthetic data |
 
-This run did not score the held-out test set. Older teammate reports under
-`docs/reports/adoption_prediction/` are historical, separate experiments.
-The target is `AdoptionSpeed in {3,4}`, not LOS days. No Austin labels are merged.
-The TA's requested rescuer sensitivity and group-bootstrap analysis remain
-follow-up work. See the reproduction report under `docs/reports/adoption_prediction/2026-10-21/`.
+Training generates 8 core files. Test adds 4. Docker also records its execution metadata. Only the selected model is saved; all four candidates' validation scores are retained.
+
+Local debugging is optional: run `make adoption-sync`, then use commands ending in `-local`. The default model execution environment is Docker.
+
+Runbook: [Docker commands](../../../docs/adoption_prediction_runbook_en.md)
+
+File reference: [Inputs and outputs](../../../docs/adoption_prediction_files_en.md)

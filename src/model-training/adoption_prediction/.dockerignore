@@ -2,8 +2,7 @@
 !Dockerfile
 !pyproject.toml
 !uv.lock
-!adoption_training/
-!adoption_training/**
+!*.py
 !tests/
 !tests/**
 **/__pycache__/

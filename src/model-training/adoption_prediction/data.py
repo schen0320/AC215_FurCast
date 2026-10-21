@@ -10,22 +10,16 @@ import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix, load_npz
 
+from files import read_json, sha256
+
 IDENTITY_COLUMNS = ["PetID", "RescuerID", "split_group", "duplicate_component"]
 GROUP_COLUMNS = IDENTITY_COLUMNS + ["split", "matrix_row"]
 REQUIRED_FILES = [
-    *(f"{prefix}_{split}.{extension}" for split in ("train", "validation", "test")
-      for prefix, extension in (("X", "npz"), ("labels", "csv"))),
+    "X_train.npz", "labels_train.csv",
+    "X_validation.npz", "labels_validation.csv",
+    "X_test.npz", "labels_test.csv",
     "feature_names.json", "feature_policy.json", "audit.json",
 ]
-DEFAULT_SNAPSHOT = Path(__file__).with_name("snapshot.json")
-
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 @dataclass
@@ -89,22 +83,18 @@ def check_disjoint(frames):
             raise ValueError(f"Split leakage: shared {column} between train/validation/test.")
 
 
-def load_prepared(data_dir, snapshot_manifest=DEFAULT_SNAPSHOT):
+def load_metadata(data_dir):
+    """Identify the current DVC data version without loading feature matrices."""
     data_dir = Path(data_dir)
-    expected = json.loads(Path(snapshot_manifest).read_text())["input_sha256"]
-    if set(expected) != set(REQUIRED_FILES):
-        raise ValueError("Snapshot manifest must describe exactly the nine required files.")
     missing = [name for name in REQUIRED_FILES if not (data_dir / name).is_file()]
     if missing:
         raise FileNotFoundError(f"Missing prepared inputs in {data_dir}: {', '.join(missing)}")
+    # DVC versions the files; this ID links each model to its exact inputs.
     hashes = {name: sha256(data_dir / name) for name in REQUIRED_FILES}
-    changed = [name for name in REQUIRED_FILES if hashes[name] != expected[name]]
-    if changed:
-        raise ValueError(f"Snapshot checksum mismatch: {', '.join(changed)}")
     snapshot_id = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
-    feature_names = json.loads((data_dir / "feature_names.json").read_text())
-    policy = json.loads((data_dir / "feature_policy.json").read_text())
-    audit = json.loads((data_dir / "audit.json").read_text())
+    feature_names = read_json(data_dir / "feature_names.json")
+    policy = read_json(data_dir / "feature_policy.json")
+    audit = read_json(data_dir / "audit.json")
     if not isinstance(feature_names, list) or not feature_names or not all(isinstance(n, str) for n in feature_names):
         raise ValueError("feature_names must be a nonempty list of strings.")
     if len(set(feature_names)) != len(feature_names):
@@ -112,6 +102,13 @@ def load_prepared(data_dir, snapshot_manifest=DEFAULT_SNAPSHOT):
     forbidden = {"AdoptionSpeed", "slow_listing_risk_label", *IDENTITY_COLUMNS, "split", "matrix_row"}
     if forbidden & set(policy["used"]):
         raise ValueError("Feature policy includes target or identity columns.")
+    return feature_names, policy, audit, hashes, snapshot_id
+
+
+def load_prepared(data_dir):
+    """Load train/validation and check that the existing groups stay separate."""
+    data_dir = Path(data_dir)
+    feature_names, policy, audit, hashes, snapshot_id = load_metadata(data_dir)
     train = load_split(data_dir, "train", audit, feature_names)
     validation = load_split(data_dir, "validation", audit, feature_names)
     # Read test identity metadata only; never load test features or score test targets.
@@ -119,4 +116,9 @@ def load_prepared(data_dir, snapshot_manifest=DEFAULT_SNAPSHOT):
                               dtype={c: str for c in IDENTITY_COLUMNS})
     validate_groups(test_groups, "test", audit["internal_splits"]["test"]["shape"][0])
     check_disjoint([train[1], validation[1], test_groups])
-    return PreparedData(*train, *validation, feature_names, policy, hashes, snapshot_id, audit["split_method"])
+    return PreparedData(
+        x_train=train[0], train_labels=train[1], y_train=train[2],
+        x_validation=validation[0], validation_labels=validation[1], y_validation=validation[2],
+        feature_names=feature_names, policy=policy, input_hashes=hashes,
+        snapshot_sha256=snapshot_id, split_method=audit["split_method"],
+    )

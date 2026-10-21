@@ -8,7 +8,7 @@ import numpy as np
 from sklearn.calibration import calibration_curve
 from sklearn.metrics import f1_score, precision_recall_curve
 
-from .metrics import ranking_metrics
+from metrics import ranking_metrics
 
 
 def save_plots(run_dir, data, probabilities, best_name, seed):
@@ -86,6 +86,39 @@ def save_report(run_dir, data, experiments, manifest, selected):
         "Probability scores have not undergone a separate calibration experiment.",
         "The model artifact expects the same prepared feature matrix, not raw profiles. Serving also needs the matching training-fitted preprocessor.",
         "Source audit.json records the prior preprocessing run; this separate report records model training.", "",
-        "## Final test", "Not evaluated. No test-based tuning.",
+        "## Final test",
+        "Test evaluation is outside this training report. If completed, its results are recorded separately in test_report.md.",
+        "No test-based tuning occurs during training.",
     ]
     (run_dir / "experiment_report.md").write_text("\n".join(lines) + "\n")
+
+
+def save_test_report(reports_dir, training, model_hash, snapshot_id, x_test, y_test,
+                     threshold, validation, metrics, largest_group):
+    lines = [
+        "# Frozen Baseline: Internal Test Evaluation", "",
+        f"Training run: `{training['run_id_utc']}`. Model: **{training['selected_model']}**.",
+        f"Model SHA-256: `{model_hash}`.",
+        f"Input snapshot: `{snapshot_id}`.", "",
+        f"Evaluate {len(y_test):,} held-out profiles with {x_test.shape[1]} prepared features; {int(y_test.sum()):,} are slow-adoption cases.",
+        f"Use the saved validation-selected threshold **{threshold:.12f}** and ranking tie-break seed {training['seed']}.",
+        "No model fitting, model selection, preprocessing fitting, or threshold tuning occurs in this evaluation.", "",
+        "| Metric | Validation (used for selection) | Internal test |",
+        "|---|---:|---:|",
+    ]
+    for key, title in (("ap", "AP"), ("precision_at_20pct", "Precision@20%"),
+                       ("recall_at_20pct", "Recall@20%"), ("roc_auc", "ROC-AUC"),
+                       ("brier", "Brier"), ("f1", "F1 at saved threshold")):
+        lines.append(f"| {title} | {validation[key]:.4f} | {metrics[key]:.4f} |")
+    lines += [
+        "", "## Operational interpretation",
+        f"Reviewing the highest-scoring 20% means {metrics['k_at_20pct']} profiles; {metrics['hits_at_20pct']} of them are actually slow, out of {int(y_test.sum())} total slow cases.",
+        f"The saved classification threshold flags {metrics['flagged_count']} profiles ({metrics['flagged_fraction']:.1%}). This is a separate rule from top-20% review.",
+        "", "## Interpretation and next steps",
+        "These are the held-out results for this frozen baseline, not a new model-selection sweep.",
+        "The validation/test difference reflects different held-out groups as well as selection on validation; it does not identify the cause of errors by itself.",
+        f"The largest test split group contains {largest_group} profiles ({largest_group / len(y_test):.1%}); rows are not independent, so future uncertainty estimates should account for groups.",
+        "This internal split comes from the labeled PetFinder cohort, not the official unlabeled Kaggle test. It is not temporal or prospective shelter validation.",
+        "Retain these results as the frozen baseline reference. Make subsequent tuning decisions on training/validation, and disclose test reuse in later comparisons.",
+    ]
+    (reports_dir / "test_report.md").write_text("\n".join(lines) + "\n")

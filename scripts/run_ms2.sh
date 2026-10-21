@@ -10,6 +10,8 @@ done
 export FURCAST_RUN_DIR="${FURCAST_RUN_DIR:-$ROOT/outputs/ms2/$(date -u +%Y%m%dT%H%M%SZ)}"
 test ! -e "$FURCAST_RUN_DIR" || { echo 'Use a fresh FURCAST_RUN_DIR to preserve existing experiments.' >&2; exit 2; }
 mkdir -p "$FURCAST_RUN_DIR"
+# Keep optional Adoption outputs within this fresh team demonstration run.
+export ADOPTION_OUTPUT_DIR="${ADOPTION_OUTPUT_DIR:-$FURCAST_RUN_DIR/adoption}"
 printf 'Run directory: %s\nDemo: http://localhost:%s\n' "$FURCAST_RUN_DIR" "${FURCAST_PORT:-8080}"
 docker compose "$@" up --build -d --wait --wait-timeout 1800
 docker compose ps -a | tee "$FURCAST_RUN_DIR/compose-status.txt"

@@ -3,6 +3,7 @@ FROM python:3.12.14-slim-bookworm@sha256:392307d22300de8b5986851a12d9176dfc0fc07
 
 COPY --from=uv /uv /uvx /bin/
 WORKDIR /app
+RUN mkdir -p /outputs
 ENV UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
     PYTHONUNBUFFERED=1 \
@@ -12,9 +13,9 @@ ENV UV_LINK_MODE=copy \
     OPENBLAS_NUM_THREADS=1 \
     MKL_NUM_THREADS=1
 
-COPY src/model-training/adoption_prediction/pyproject.toml src/model-training/adoption_prediction/uv.lock ./
+COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-cache
-COPY src/model-training/adoption_prediction/adoption_training ./adoption_training
-COPY src/model-training/adoption_prediction/tests ./tests
+COPY *.py ./
+COPY tests ./tests
 ENV PATH="/app/.venv/bin:$PATH"
-ENTRYPOINT ["/app/.venv/bin/python", "-m", "adoption_training"]
+ENTRYPOINT ["/app/.venv/bin/python", "train.py"]

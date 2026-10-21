@@ -48,12 +48,17 @@ serves the page at <http://localhost:8080>. Each run uses a new `outputs/ms2/` f
 The encoder weights are downloaded during image build; preparation and training
 run without network access. Allow several GB of RAM/disk and time for CPU training.
 
-Optional Adoption training on the frozen prepared data:
+Adoption uses the prepared package in `results/petfinder_adoption/preprocessing/`:
 
 ```bash
-dvc pull results/adoption_prediction/prepared.dvc
-bash scripts/run_ms2.sh --profile adoption
+dvc pull results/petfinder_adoption/preprocessing.dvc results/petfinder_adoption/experiments/baseline_v1.dvc
+make adoption-workflow RUN=baseline_v2
+make adoption-predict RUN=baseline_v2
 ```
+
+Choose an unused run name. The workflow runs training, validation diagnostics and frozen-model test in Docker; it does not run collection or preprocessing. `make adoption-train` and `make adoption-evaluate-test` run the stages separately. The `adoption` remote points to `gs://ac215-furcast/petfinder-adoption`.
+
+See the [Adoption runbook](docs/adoption_prediction_runbook_en.md), [file reference](docs/adoption_prediction_files_en.md), and [integration history](docs/adoption_prediction_history_en.md). The team Compose profile remains available for training with shared host directories.
 
 The optional `breed` profile serves the existing Breed API on port 8081 after its
 model is restored to `results/breed_identification/experiments/product_v1/`.

@@ -10,4 +10,4 @@
 ['remote "pawpularity"']
     url = gs://ac215-furcast/pawpularity
 ['remote "adoption"']
-    url = gs://ac215-furcast/adoption-prediction
+    url = gs://ac215-furcast/petfinder-adoption

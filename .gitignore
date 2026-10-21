@@ -282,3 +282,19 @@ downloads/
 /team_components/
 .venv-*
 
+# Breed Identification DVC metadata only. Data, images, and model payloads
+# remain ignored by Git and are stored in the configured DVC remote.
+!/raw/
+/raw/*
+!/raw/breed_identification.dvc
+!/raw/.gitignore
+!/results/
+/results/*
+!/results/breed_identification/
+/results/breed_identification/*
+!/results/breed_identification/*.dvc
+!/results/breed_identification/.gitignore
+
+# Milestone 2 environment evidence.
+!docs/figures/breed_ui_running.png
+

@@ -8,7 +8,10 @@ dependencies = ["furcast-los-cox-deploy"]
 los-cox-workflow = "los_cox_workflow.run_product_v1:main"
 
 [tool.uv.sources]
-furcast-los-cox-deploy = { workspace = true }
+furcast-los-cox-deploy = { path = "../../model-deploy/austin_los", editable = true }
+
+[dependency-groups]
+dev = ["pytest"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -20,3 +23,7 @@ package-dir = { los_cox_workflow = "." }
 
 [tool.setuptools.package-data]
 los_cox_workflow = ["run_product_v1.sh"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"

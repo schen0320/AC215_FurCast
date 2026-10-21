@@ -10,6 +10,102 @@ are defined in
 batch prediction and the sample CLI are in
 [`predict_sample.py`](../src/model-deploy/austin_los/scripts/predict_sample.py).
 
+## Containerization handoff
+
+### Runtime and installation
+
+- Use Python **3.12** (`>=3.12,<3.13`). All Austin stages share one
+  `uv.lock` and `.venv` under `src/model-training/austin_los/`.
+  From the repository root, install the complete Austin environment with
+  `uv sync --locked --project src/model-training/austin_los`.
+- Include all four Austin source directories under
+  `src/{data-processor,model-training,model-deploy,ml-workflow}/austin_los/`,
+  preserving their relative paths. Copy manifests and source before `uv sync`.
+  Other directories retain packaging manifests, not separate environment locks.
+- Always select the training project and keep the default `dev` group enabled:
+  it installs prediction, workflow, tests and DVC/GCS alongside training/data.
+  Do not use `--no-dev` for this all-stage environment. The root
+  `requirements.txt` is not the Austin install path.
+- Folder names are `austin_los`, but imports remain `los_cox_data`, `los_cox`,
+  `los_cox_deploy`, and `los_cox_workflow`. Do not rename imports in a Dockerfile.
+- Preserve locked dependencies, particularly the saved preprocessor's
+  scikit-learn version. Use `los_cox.artifacts.load_artifact` for trusted saved
+  artifacts; it supports the historical module paths in existing files.
+- There is **no HTTP server, port or health endpoint** in this model component.
+  The sample command is a one-shot job; a separate API wrapper must implement
+  request handling, HTTP error mapping and health checks if needed.
+
+### Required artifacts and mounts
+
+| Workload | Required files | Access |
+|---|---|---|
+| Real batch/request inference | `results/austin_los/product_v1/models/M1.joblib` and `results/austin_los/austin_current_competing/train_fitted_preprocessor.joblib`, plus caller input records | Read-only |
+| Validation-sample CLI | The two artifacts above, plus `labels_validation.csv` and `intake_features.csv` in the prepared-data directory | Read-only |
+| Sample output | A separate directory for CSV, JSON and JSON Schema files | Writable |
+| Retraining (not required for serving) | Frozen train/validation matrices and labels, feature metadata and intake features; see the report's reproduction section | Read-only inputs; separate writable outputs |
+
+Raw JSON, test labels/matrices, Lookup and Ridge artifacts are **not needed for
+M1 inference**. The sample CLI uses validation labels to select sample residents;
+the application inference function does not require labels. Keep the M1 artifact
+and preprocessor from the same approved Git/DVC snapshot.
+
+Set `FURCAST_ROOT` to the mounted project-data root, not directly to the model
+directory. Default artifact paths are relative to that root. Alternatively,
+the sample CLI accepts `--input-dir` and `--models-dir`. Default YAML config is
+packaged with the training source; `FURCAST_ROOT` does not relocate it.
+
+Example command **inside a prepared container** (paths are mount placeholders):
+
+```bash
+FURCAST_ROOT=/data /app/src/model-training/austin_los/.venv/bin/python \
+  -m los_cox_deploy.scripts.predict_sample \
+  --input-dir /data/results/austin_los/austin_current_competing \
+  --models-dir /data/results/austin_los/product_v1/models \
+  --output /output/sample_predictions.csv \
+  --days-in-shelter 14 --sample-size 5
+```
+
+This assumes the repository was copied to `/app` and the shared training
+environment was synced there. Input artifacts are mounted
+at `/data` read-only, and `/output` is writable by the container user. It avoids
+writing into the DVC-managed input tree. No Docker image has been built or tested
+by this example.
+
+### DVC/GCS retrieval and acceptance checks
+
+Prefer pulling artifacts before starting the model job, then mounting them
+read-only. From the repository root, after installing dependencies:
+
+```bash
+uv run --locked --project src/model-training/austin_los dvc pull \
+  results/austin_los/austin_current_competing.dvc \
+  results/austin_los/product_v1.dvc
+```
+
+The product pointer tracks the whole experiment, so this downloads more than
+the minimum M1 serving files. A raw-data pull is unnecessary for inference.
+Authenticate to the configured GCS remote using runtime-provided credentials
+or a workload identity; never bake credentials or local credential config into
+an image or commit them. Host-local credential paths are not valid container
+paths unless explicitly mounted and configured.
+
+Acceptance checks:
+
+1. The command exits with code 0 and writes all three output files to the
+   writable output mount. Exceptions must produce a failed job, not fake data.
+2. JSON contains five `inputs` and five `predictions` for this sample command;
+   validate the records against the generated schemas.
+3. Confirm adoption probabilities are finite and in 0..1, and remaining-stay
+   values follow the null/lower-bound rules below.
+4. Confirm input/model hashes are unchanged after running.
+
+Host-side verification already passed: an isolated Git checkout with an empty
+DVC cache pulled from GCS, trained M1 on the downloaded train/validation data,
+and reproduced the downloaded model's validation predictions within numerical
+tolerance. Downloaded model hashes were unchanged. This verifies artifact
+recovery and model execution, **not container compatibility**; the image owner
+must repeat the sample check in the built image.
+
 ## Input
 
 One record represents an episode that is still in shelter at the prediction time.
@@ -58,6 +154,13 @@ For application integration, validate each record with
 inputs and the trusted saved preprocessor/model. It returns one
 `PredictionOutput` per input, in input order. Episode IDs must be unique within
 a batch. No outcome labels are required.
+
+The sample CLI does **not** accept an arbitrary request JSON file. An API/batch
+adapter should import `PredictionInput` from `los_cox_deploy.prediction_schema`,
+load M1 and its preprocessor once with `load_artifact`, and call
+`predict_animals` from `los_cox_deploy.scripts.predict_sample`. Serialize each
+result with `model_dump(mode='json')`. Keep the input/output schema below
+unchanged rather than returning internal research CSV columns.
 
 ## Output
 
@@ -119,8 +222,9 @@ These are Python/CLI errors; HTTP status mapping belongs to a future API layer.
 From the repository root, using the existing environment and trusted artifacts:
 
 ```bash
-uv sync --locked
-uv run --locked python -m los_cox_deploy.scripts.predict_sample \
+uv sync --locked --project src/model-training/austin_los
+uv run --locked --project src/model-training/austin_los \
+  python -m los_cox_deploy.scripts.predict_sample \
   --days-in-shelter 14 --sample-size 5
 ```
 
@@ -165,6 +269,7 @@ summaries) and `validation_landmark_outputs.csv` (all three conditional
 probabilities, remaining-time diagnostics and observation status) are research
 artifacts, not the public response schema.
 
-Training commands and workflow details live in the
-[training README](../src/model-training/austin_los/README.md) and
+Training commands and package details live in the
+[report's reproduction section](austin_los_P%28adopt%29_report.md#12-training-and-reproduction).
+Workflow details live in the
 [workflow README](../src/ml-workflow/austin_los/README.md), not this inference contract.

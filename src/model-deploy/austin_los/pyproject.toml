@@ -8,7 +8,10 @@ dependencies = ["furcast-los-cox-training", "pydantic"]
 los-cox-sample = "los_cox_deploy.scripts.predict_sample:cli"
 
 [tool.uv.sources]
-furcast-los-cox-training = { workspace = true }
+furcast-los-cox-training = { path = "../../model-training/austin_los", editable = true }
+
+[dependency-groups]
+dev = ["pytest"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -17,3 +20,7 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = ["los_cox_deploy", "los_cox_deploy.scripts"]
 package-dir = { los_cox_deploy = "." }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"

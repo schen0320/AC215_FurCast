@@ -4,12 +4,15 @@ Import package: `los_cox_deploy`. This is batch prediction, not an HTTP service.
 It loads the fitted model from the training package and does not retrain.
 Source files live directly here; packaging maps them to `los_cox_deploy`.
 
-From the repository root after `uv sync --locked`:
+Uses the shared Austin lock and environment in `src/model-training/austin_los/`.
+The local manifest packages source; it does not define a separate locked environment.
+From the repository root:
 
 ```bash
-uv run --locked python -m los_cox_deploy.scripts.predict_sample \
+uv sync --locked --project src/model-training/austin_los
+uv run --locked --project src/model-training/austin_los python -m los_cox_deploy.scripts.predict_sample \
   --days-in-shelter 14 --sample-size 5
-uv run --locked python -m pytest src/model-deploy/austin_los/tests
+uv run --locked --project src/model-training/austin_los python -m pytest src/model-deploy/austin_los/tests
 ```
 
 - `prediction_schema.py`: validated request/response models.

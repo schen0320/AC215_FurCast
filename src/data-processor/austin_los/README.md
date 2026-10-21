@@ -1,11 +1,13 @@
 # LOS-Cox data preparation
 
-Import package: `los_cox_data`. From the repository root after `uv sync --locked`:
+Import package: `los_cox_data`. Uses the shared Austin lock and environment
+in `src/model-training/austin_los/`. From the repository root:
 
 ```bash
-uv run --locked python -m los_cox_data.furcast_data austin --help
-uv run --locked python -m los_cox_data.export_competing_arrays --help
-uv run --locked python -m pytest src/data-processor/austin_los/tests
+uv sync --locked --project src/model-training/austin_los
+uv run --locked --project src/model-training/austin_los python -m los_cox_data.furcast_data austin --help
+uv run --locked --project src/model-training/austin_los python -m los_cox_data.export_competing_arrays --help
+uv run --locked --project src/model-training/austin_los python -m pytest src/data-processor/austin_los/tests
 ```
 
 This directory owns Austin label building, train-only feature fitting, sparse
@@ -16,7 +18,7 @@ and pipeline guards. No raw data or Docker configuration is included.
 Outputs default to `results/austin_los/`. To rebuild without overwriting frozen outputs:
 
 ```bash
-uv run --locked python -m los_cox_data.run_data_pipeline --out results_rebuild
+uv run --locked --project src/model-training/austin_los python -m los_cox_data.run_data_pipeline --out results_rebuild
 ```
 
 ## Frozen data and models (DVC)
@@ -37,11 +39,13 @@ Models may use different features, but must not independently resplit episodes
 or refit preprocessing on validation/test. This freezes Austin splits only;
 other datasets/models do not automatically share this test population.
 
-From the repository root, check local snapshots with `uv run dvc status`.
+From the repository root, check local snapshots with
+`uv run --locked --project src/model-training/austin_los dvc status`.
 After an intentional data/model update, run:
 
 ```bash
-uv run dvc add raw/austin_los results/austin_los/austin_current_competing \
+uv run --locked --project src/model-training/austin_los dvc add \
+  raw/austin_los results/austin_los/austin_current_competing \
   results/austin_los/product_v1 results/austin_los/baseline_v1
 git add raw/.gitignore raw/austin_los.dvc results/austin_los/.gitignore \
   results/austin_los/austin_current_competing.dvc \

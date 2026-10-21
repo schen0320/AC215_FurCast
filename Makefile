@@ -65,3 +65,7 @@ adoption-pull:
 
 adoption-status:
 	$(ADOPTION_UV) dvc status $(DVC_TARGETS)
+
+.PHONY: run
+run:
+	bash scripts/run_ms2.sh

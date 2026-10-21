@@ -1,0 +1,84 @@
+name: furcast-ms2
+x-runtime: &runtime
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+services:
+  pawpularity-prepare:
+    <<: *runtime
+    build:
+      context: .
+      dockerfile: src/data-processor/pawpularity/Dockerfile
+    network_mode: none
+    volumes:
+      - type: bind
+        source: ./raw/pawpularity.zip
+        target: /raw/pawpularity.zip
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./results/pawpularity/reference
+        target: /reference
+        read_only: true
+        bind: {create_host_path: false}
+      - ${FURCAST_RUN_DIR:-./outputs/ms2}/pawpularity:/outputs
+    command: [python, container_prepare.py, --archive, /raw/pawpularity.zip, --reference, /reference, --output, /outputs/bundle]
+  pawpularity-train:
+    <<: *runtime
+    build:
+      context: .
+      dockerfile: src/model-training/pawpularity/Dockerfile
+    depends_on:
+      pawpularity-prepare: {condition: service_completed_successfully}
+    network_mode: none
+    volumes:
+      - ${FURCAST_RUN_DIR:-./outputs/ms2}/pawpularity:/outputs
+    command: [python, pawpularity_baseline.py, train, --bundle, /outputs/bundle, --output, /outputs/model, --threads, '4', --workers, '0']
+  photo-app:
+    <<: *runtime
+    build:
+      context: .
+      dockerfile: src/api-service/Dockerfile
+    depends_on:
+      pawpularity-train: {condition: service_completed_successfully}
+    environment:
+      PAWPULARITY_MODEL_DIR: /models
+    volumes:
+      - ${FURCAST_RUN_DIR:-./outputs/ms2}/pawpularity/model:/models:ro
+    ports: ["127.0.0.1:${FURCAST_PORT:-8080}:8080"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  adoption-train:
+    <<: *runtime
+    profiles: [adoption]
+    image: furcast-adoption-training:0.1.0
+    build:
+      context: ./src/model-training/adoption_prediction
+      dockerfile: Dockerfile
+    network_mode: none
+    volumes:
+      - type: bind
+        source: ${ADOPTION_DATA_DIR:-./results/petfinder_adoption/preprocessing}
+        target: /data
+        read_only: true
+        bind: {create_host_path: false}
+      - ${ADOPTION_OUTPUT_DIR:-./results/petfinder_adoption/experiments}:/outputs
+    command: [--data-dir, /data, --run-dir, "/outputs/${RUN:-baseline_v1}"]
+  breed-api:
+    <<: *runtime
+    profiles: [breed]
+    build:
+      context: .
+      dockerfile: src/model-training/breed_identification/Dockerfile
+    volumes:
+      - type: bind
+        source: ./results/breed_identification/experiments/product_v1
+        target: /models/breed
+        read_only: true
+        bind: {create_host_path: false}
+    ports: ["127.0.0.1:${BREED_PORT:-8081}:8080"]

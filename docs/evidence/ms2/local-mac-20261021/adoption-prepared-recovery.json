@@ -1,0 +1,89 @@
+{
+  "status": "existing_remote_fresh_pull_verified",
+  "dvc_pointer": "results/adoption_prediction/prepared.dvc",
+  "md5": "2f4e830bd82ff2a1f398f49f8e4bcef5.dir",
+  "actual_remote": "gs://ac215-furcast/petfinder-adoption",
+  "configured_remote": "gs://ac215-furcast/adoption-prediction",
+  "git_pointer_unchanged": true,
+  "nfiles": 17,
+  "size_bytes": 7541295,
+  "files": {
+    "X_test.npz": {
+      "size_bytes": 19134,
+      "sha256": "29bbe03cc78a4d5afe6c0f99107b356805ab92c460f0a8d5fee7f3d3d34c04fa"
+    },
+    "X_train.npz": {
+      "size_bytes": 56634,
+      "sha256": "2fe0f6617d121203774ad41f6ac30ba42501d521f8865f0eebcd4e0f91a6b3e3"
+    },
+    "X_validation.npz": {
+      "size_bytes": 20389,
+      "sha256": "6e089eef75b01be1fd9f108448df51aa7d10d72c3c4ce8ae31e6681f6025a462"
+    },
+    "audit.json": {
+      "size_bytes": 3178,
+      "sha256": "ea1f41770bc42329715c18e8108f03661c1a46c59808aeb866c55b07c3a97d9f"
+    },
+    "breed_coverage.csv": {
+      "size_bytes": 4968,
+      "sha256": "0e7e4c7baea21484b05ca39296e319e58cf909cd77b461746e71e8381150a6b8"
+    },
+    "feature_names.json": {
+      "size_bytes": 6010,
+      "sha256": "29e06ad33c9bb42978d78ea68f7e24688342a0195c3b16a56ef80fb0fb276d7f"
+    },
+    "feature_policy.json": {
+      "size_bytes": 742,
+      "sha256": "14c65a2a2b6afd0d89fa4c0d86873ff2d1ec3ff87095af5f47ca20bc9e2b5e74"
+    },
+    "features.csv": {
+      "size_bytes": 448216,
+      "sha256": "86b07596733a57cd19e24c586322aa72c2f34472e595b270069a9e17e233b7af"
+    },
+    "labels_and_splits.csv": {
+      "size_bytes": 979211,
+      "sha256": "5534be7e591a37eaaccbfa2c0c61e21516013fabaddd5fb3fcf168b634892a76"
+    },
+    "labels_test.csv": {
+      "size_bytes": 202300,
+      "sha256": "16adaba369519ccf66891319a39481af213c4b43bb0c054dfb02e36fdb4bee8f"
+    },
+    "labels_train.csv": {
+      "size_bytes": 615533,
+      "sha256": "0e14537952d0cb7e3f44dc63f49ce7e182420d396ad85d145887349e3fff7687"
+    },
+    "labels_validation.csv": {
+      "size_bytes": 216114,
+      "sha256": "ac62c648f075e1246e380e14dfe3420064fa2b50e5f87a123ef5c01dc8331880"
+    },
+    "listing_duplicate_links.csv": {
+      "size_bytes": 68363,
+      "sha256": "46aff5d62fa3d48b37460368878116920261125564f17a13c7b20526f970090b"
+    },
+    "listing_review.csv": {
+      "size_bytes": 3403769,
+      "sha256": "b1d40677188ad1c32c08dd0f83ebfd98b55bb79e62a4802818c26c8a6e1c2457"
+    },
+    "optional_json_audit.json": {
+      "size_bytes": 1235,
+      "sha256": "04c93ad503a061588e0b79c9678ac80ef1c3d95baf90344c09cddc9a3a23d6ce"
+    },
+    "prepared_image_manifest.csv": {
+      "size_bytes": 1489490,
+      "sha256": "c2ceacde28ab198c998898b363df3b3bedad8a535ea7c0c1954b8fdbe62ba216"
+    },
+    "train_fitted_preprocessor.joblib": {
+      "size_bytes": 6009,
+      "sha256": "bc2fdd9a68483eaa3fc929e5cdae57f72d2e329f55c491e9aef70a7758398b25"
+    }
+  },
+  "second_empty_cache_verification": "passed",
+  "upload_performed": false,
+  "second_pull_exit_code": 0,
+  "files_verified": 17,
+  "gcs_upload_performed": false,
+  "all_six_targets_verified": false,
+  "verification_scope": "Exact existing Adoption prepared snapshot read from alternate existing GCS prefix twice; independent cache; SHA256 and byte sizes equal. Configured milestone2 prefix remains empty; no upload performed.",
+  "nine_file_snapshot_contract": "passed",
+  "snapshot_sha256": "318c68365c25ef7d6000e4f0ae2d9fe0f3ce387688b71d72dc7a4232ed19fdfd"
+}

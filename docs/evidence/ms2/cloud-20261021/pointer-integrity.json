@@ -1,0 +1,14 @@
+{
+  "command": [
+    "git",
+    "diff",
+    "--exit-code",
+    "28629c25384b0d6d1a673d8615269f1650e282e0",
+    "--",
+    ".dvc",
+    "raw",
+    "results"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T12:01:03.603879+00:00"
+}

@@ -1,0 +1,22 @@
+{
+  "command": [
+    "env",
+    "-u",
+    "DOCKER_HOST",
+    "-u",
+    "DOCKER_CONTEXT",
+    "-u",
+    "DOCKER_TLS",
+    "-u",
+    "DOCKER_TLS_VERIFY",
+    "-u",
+    "DOCKER_CERT_PATH",
+    "docker",
+    "--host=unix:///var/run/docker.sock",
+    "info",
+    "--format",
+    "{{.ServerVersion}}"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T11:58:10.084547+00:00"
+}

@@ -1,0 +1,9 @@
+{
+  "command": [
+    "/workspace/furcast-tools/bin/dvc",
+    "remote",
+    "list"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T11:58:20.128149+00:00"
+}

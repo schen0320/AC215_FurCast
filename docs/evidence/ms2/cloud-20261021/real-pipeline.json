@@ -1,0 +1,8 @@
+{
+  "command": [
+    "bash",
+    "scripts/run_ms2.sh"
+  ],
+  "exit_code": 2,
+  "timestamp_utc": "2026-10-21T11:58:10.357890+00:00"
+}

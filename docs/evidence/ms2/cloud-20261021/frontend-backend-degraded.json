@@ -1,0 +1,9 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-c",
+    "import subprocess,urllib.request,urllib.error,time,json; p=subprocess.Popen([\".venv/bin/python\",\"src/api-service/server.py\",\"--port\",\"18080\"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1); results={};\ntry:\n r=urllib.request.urlopen(\"http://127.0.0.1:18080/\"); html=r.read().decode(); results[\"frontend\"]={\"status\":r.status,\"calls_assess\":\"/api/assess\" in html,\"calls_metrics\":\"/api/metrics\" in html};\n try: urllib.request.urlopen(\"http://127.0.0.1:18080/health\")\n except urllib.error.HTTPError as e: results[\"health\"]={\"status\":e.code,\"body\":e.read().decode()}\n print(json.dumps(results,indent=2)); assert results[\"frontend\"][\"status\"]==200 and results[\"health\"][\"status\"]==503\nfinally: p.terminate(); p.wait()"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T12:00:31.154135+00:00"
+}

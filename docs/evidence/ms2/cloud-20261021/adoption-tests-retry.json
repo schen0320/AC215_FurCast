@@ -1,0 +1,21 @@
+{
+  "command": [
+    "env",
+    "PYTHONPATH=src/model-training/adoption_prediction",
+    "UV_CACHE_DIR=/workspace/.cache/uv",
+    "uv",
+    "run",
+    "--frozen",
+    "--project",
+    "src/model-training/adoption_prediction",
+    "python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "src/model-training/adoption_prediction/tests",
+    "-v"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T12:00:30.062836+00:00"
+}

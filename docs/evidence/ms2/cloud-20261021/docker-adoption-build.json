@@ -1,0 +1,19 @@
+{
+  "command": [
+    "env",
+    "BUILDX_CONFIG=/workspace/.cache/buildx",
+    "FURCAST_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt",
+    "docker",
+    "compose",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "compose.cloud.yaml",
+    "--profile",
+    "adoption",
+    "build",
+    "adoption-train"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T12:01:37.042326+00:00"
+}

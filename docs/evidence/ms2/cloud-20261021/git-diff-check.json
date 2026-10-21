@@ -1,0 +1,9 @@
+{
+  "command": [
+    "git",
+    "diff",
+    "--check"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T12:03:12.184382+00:00"
+}

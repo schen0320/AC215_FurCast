@@ -1,0 +1,8 @@
+{
+  "command": [
+    "python",
+    "/tmp/furcast_fresh_pull.py"
+  ],
+  "exit_code": 1,
+  "timestamp_utc": "2026-10-21T11:58:30.470982+00:00"
+}

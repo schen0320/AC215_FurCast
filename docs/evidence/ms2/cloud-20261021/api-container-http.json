@@ -1,0 +1,9 @@
+{
+  "command": [
+    ".venv/bin/python",
+    "-c",
+    "import urllib.request,urllib.error,json; result={};\nfor route in (\"/\",\"/health\",\"/api/metrics\"):\n try:\n  r=urllib.request.urlopen(\"http://127.0.0.1:18081\"+route); body=r.read(); result[route]={\"status\":r.status,\"bytes\":len(body)}\n except urllib.error.HTTPError as e: result[route]={\"status\":e.code,\"body\":e.read().decode()}\nprint(json.dumps(result,indent=2)); assert result[\"/\"][\"status\"]==200 and result[\"/health\"][\"status\"]==503"
+  ],
+  "exit_code": 1,
+  "timestamp_utc": "2026-10-21T12:01:34.765975+00:00"
+}

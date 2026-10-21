@@ -1,0 +1,16 @@
+{
+  "command": [
+    "env",
+    "FURCAST_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt",
+    "docker",
+    "compose",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "compose.cloud.yaml",
+    "config",
+    "--quiet"
+  ],
+  "exit_code": 0,
+  "timestamp_utc": "2026-10-21T11:59:28.501792+00:00"
+}

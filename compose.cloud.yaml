@@ -1,0 +1,19 @@
+# Optional managed-cloud CA trust. The PEM is mounted only during builds.
+# export FURCAST_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+# docker compose -f compose.yaml -f compose.cloud.yaml build
+services:
+  pawpularity-prepare:
+    build:
+      secrets: [proxy_ca]
+  pawpularity-train:
+    build:
+      secrets: [proxy_ca]
+  photo-app:
+    build:
+      secrets: [proxy_ca]
+  adoption-train:
+    build:
+      secrets: [proxy_ca]
+secrets:
+  proxy_ca:
+    file: ${FURCAST_CA_BUNDLE:?Set FURCAST_CA_BUNDLE to the trusted combined CA bundle}

@@ -1,0 +1,12 @@
+{
+  "command": [
+    "env",
+    "DVC_SITE_CACHE_DIR=/workspace/.cache/dvc",
+    "XDG_CACHE_HOME=/workspace/.cache",
+    "XDG_CONFIG_HOME=/workspace/.config",
+    "python",
+    "/tmp/furcast_fresh_pull.py"
+  ],
+  "exit_code": 252,
+  "timestamp_utc": "2026-10-21T12:01:03.909253+00:00"
+}

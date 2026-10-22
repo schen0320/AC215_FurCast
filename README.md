@@ -21,10 +21,9 @@ documented in [Run the four-module container pipeline](#run-the-four-module-cont
 [Dockerized pipeline architecture](#dockerized-pipeline-architecture), and
 [Verification](#verification).
 
-### 4. Teams Using Vision or Other Modalities
+### 4. ML workflows
 
-The four model workflows, Austin experiment rationale, preprocessing choices,
-baseline results, and next-step limitations are documented in
+The four model workflows, Austin experiment rationale, preprocessing choices, baseline results, and next-step limitations are documented in
 [Austin length-of-stay: what we learned](#austin-length-of-stay-what-we-learned)
 and [Pipeline stages](#pipeline-stages).
 
@@ -161,42 +160,6 @@ not push new outputs to DVC.
 Each run records source hashes, DVC pointer contents, snapshot metadata hashes,
 actual input hashes, stage exit codes, logs and final output hashes.
 
-## Austin length-of-stay: what we learned
-
-Austin is modeled as a competing-risks problem rather than a simple
-days-to-adoption regression. Not every animal is adopted: transfers, returns
-to owner, and other exits account for a substantial share of outcomes. The
-model therefore keeps adoption and other exits as separate event types instead
-of assuming every animal will eventually be adopted.
-
-Animals whose stay is unfinished at the observation cutoff are retained as
-censored observations. Dropping them would bias the training data toward short
-stays. We also found that a low MAE from an adopted-only regression could be
-misleading: it systematically predicted stays that were too short and could
-miss slow-track animals.
-
-Much of the apparent gain came from animals with unknown sex, which frequently
-left through other routes. Performance for typical animals was more moderate,
-so the product does not expose priority tiers. It exposes two outputs instead:
-the conditional probability of adoption in the next 30 days and the median
-remaining time until any exit. Because follow-up is short and outcomes drift
-over time, inference accepts animals up to day 60 and uses a 90-day grid to
-support the next-30-day look-ahead. The day-60-to-90 region is report-only
-because the other-exit support gate is not met, so the system requires ongoing
-monitoring rather than extrapolating beyond the supported window.
-
-The implementation and input/output definitions are documented in the
-[Austin model report](<docs/austin_los_P(adopt)_report.md>) and the
-[Austin deployment README](src/model-deploy/austin_los/README.md).
-
-At the application boundary, Austin exposes only two outputs:
-
-1. Conditional probability of adoption in the next 30 days.
-2. Median remaining time until any exit.
-
-These outputs are intentionally separate from Pawpularity photo engagement
-and are not presented as a single combined adoption score.
-
 ## Dockerized pipeline architecture
 
 The pipeline is organized as dependency-ordered, one-shot Compose services.
@@ -232,21 +195,6 @@ services exited with code zero, and the `complete` service printed
 `Pipeline passed`. The pipeline intentionally reuses Adoption feature
 matrices and the released Breed checkpoint; it does not claim to rebuild every
 upstream dataset or retrain every model on every run.
-
-## Limitations and next steps
-
-- Adoption reuses the reviewed feature matrices, and Breed evaluates the
-  released checkpoint rather than retraining during the default pipeline.
-- The Pawpularity sample prediction demonstrates execution with a training
-  image; it is not a held-out test score.
-- Austin predictions are limited by the observed follow-up window and the
-  available support for other-exit events. The model requires monitoring as
-  shelter populations and outcomes change.
-- The application is a research prototype. Its scores support inspection and
-  experimentation, not automated shelter decisions or guarantees of adoption.
-- Next steps are to repeat validation on fresh snapshots, monitor temporal
-  drift, evaluate held-out outcomes where available, and decide which model
-  outputs are appropriate for a production workflow.
 
 ## Outputs, inspection and cleanup
 
@@ -360,6 +308,31 @@ Module documentation:
 - [Pawpularity handoff](docs/pawpularity_handoff.md)
 - [MS2 status](docs/ms2_status_2026-10-21.md)
 
-PetFinder.my is from Malaysia while Austin is a US shelter. Photo engagement is
-not adoption probability. The eventual dashboard's risk-model selection remains
-a team decision.
+## what we learned：austin length-of-stay
+
+1. Austin length-of-stay
+
+- Not every animal gets adopted. About 40% leave by other routes (transfer, return to owner, etc.). Predicting “days to adoption” for every animal assumes they will all be adopted, so we moved to a competing-risks setup that models adoption and other exits separately.
+- Dropping unfinished stays biased the data. Our first version excluded animals without an outcome yet, which skewed the data toward short stays. We now keep them as censored observations.
+- Low MAE can be misleading. A regression trained only on adopted animals had the lowest error but consistently predicted stays that were too short. That is the harmful direction for spotting slow-track animals.
+- Most of the gain comes from easy cases. Most of the improvement came from flagging animals with unknown sex, which almost always leave by other routes. For typical animals the ranking is only moderate, so we dropped the priority tiers and expose just two outputs: the 30-day adoption probability and the median remaining stay.
+- Data limits the prediction window. Follow-up is short and outcomes drift over time, so predictions stop at day 60 and we need ongoing monitoring.
+
+The implementation and input/output definitions are documented in the
+[Austin model report](<docs/austin_los_P(adopt)_report.md>) and the
+[Austin deployment README](src/model-deploy/austin_los/README.md).
+
+2. Containerization
+
+We learned that Docker alone doesn't guarantee reproducibility. We also need consistent inputs, dependencies, and data versions. Testing with clean Docker volumes helped us discover problems that were hidden on our local machines. We also realized that successfully building a Docker image doesn't mean the entire pipeline will run successfully. Finally, we learned that batch training and real-time inference are different, and each of our models predicts a different outcome.
+
+## Limitations and next steps
+
+- Adoption reuses the reviewed feature matrices, and Breed evaluates the released checkpoint rather than retraining during the default pipeline.
+- The Pawpularity sample prediction demonstrates execution with a training image and it is not a held-out test score.
+- Austin predictions are limited by the observed follow-up window and the available support for other-exit events. The model requires monitoring as
+shelter populations and outcomes change.
+- PetFinder.my is from Malaysia, while Austin is a US shelter, so their results may not generalize across populations. The team should decide which model
+actually drives the dashboard. Photo engagement is not adoption probability.
+- The application is a research prototype. Its scores support inspection and experimentation, not automated shelter decisions or guarantees of adoption.
+- Next steps are to repeat validation on fresh snapshots, monitor temporal drift, evaluate held-out outcomes where available, and decide which model outputs are appropriate for a production workflow.

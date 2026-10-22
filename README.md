@@ -308,7 +308,7 @@ Module documentation:
 - [Pawpularity handoff](docs/pawpularity_handoff.md)
 - [MS2 status](docs/ms2_status_2026-10-21.md)
 
-## what we learned：austin length-of-stay
+## what we learned
 
 1. Austin length-of-stay
 

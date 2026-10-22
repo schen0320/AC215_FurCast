@@ -23,9 +23,11 @@ documented in [Run the four-module container pipeline](#run-the-four-module-cont
 
 ### 4. ML workflows
 
-The four model workflows, Austin experiment rationale, preprocessing choices, baseline results, and next-step limitations are documented in
-[Austin length-of-stay: what we learned](#austin-length-of-stay-what-we-learned)
-and [Pipeline stages](#pipeline-stages).
+An overview of the four modules' pipeline stages is provided in
+[Pipeline stages](#pipeline-stages). Austin's modeling rationale and lessons
+learned are discussed in [what we learned](#what-we-learned), and project
+limitations and next steps are covered in
+[Limitations and next steps](#limitations-and-next-steps).
 
 ### 5. Application Mock-up
 
@@ -66,8 +68,9 @@ make run
 ```
 
 This is a batch pipeline. Stages finish and exit; the default command does not
-start a persistent web application. Successful execution requires the `complete`
-service to exit zero and print `Pipeline passed`.
+start a persistent web application. A successful run requires all 13 services
+to exit zero; `complete` must exit zero, print `Pipeline passed`, and write a
+`result.json` with `status: passed`.
 
 ## Configure authentication once
 
@@ -162,39 +165,14 @@ actual input hashes, stage exit codes, logs and final output hashes.
 
 ## Dockerized pipeline architecture
 
-The pipeline is organized as dependency-ordered, one-shot Compose services.
-The bootstrap stage creates an isolated run directory, restore retrieves the
-versioned DVC snapshots, and ingest records the actual input hashes. The
-module stages then run after their inputs are ready:
-
-| Stage       | Dockerized responsibility                                                                    |
-| ----------- | -------------------------------------------------------------------------------------------- |
-| Restore     | Restore the selected DVC pointers into the data volume and verify them                       |
-| Ingest      | Record input versions and hashes for the current run                                         |
-| Adoption    | Validate the restored matrices, train candidates, and evaluate the selected model            |
-| Austin      | Rebuild features from the raw JSON snapshot, then train and evaluate the maintained workflow |
-| Breed       | Audit the restored image/split manifests and evaluate the saved checkpoint                   |
-| Pawpularity | Prepare the photo bundle, train the frozen-encoder baseline, and run a sample prediction     |
-| Complete    | Verify inputs were unchanged and inventory the generated outputs                             |
-
-Each service uses a pinned Docker/uv environment and communicates through
-named `data`, `cache`, and `runs` volumes. Model stages run without network
-access after restore and mount restored inputs read-only. The final completion
-service checks stage statuses and writes a run result containing source hashes,
-DVC metadata, input hashes, logs, and the output inventory.
-
-The complete dependency graph is started with:
-
-```bash
-docker compose up
-```
-
-The real-data acceptance run is documented in the
-[container pipeline validation](docs/CONTAINER_PIPELINE_VALIDATION.md): all 13
-services exited with code zero, and the `complete` service printed
-`Pipeline passed`. The pipeline intentionally reuses Adoption feature
-matrices and the released Breed checkpoint; it does not claim to rebuild every
-upstream dataset or retrain every model on every run.
+The one-shot services and their responsibilities are listed under
+[Pipeline stages](#pipeline-stages). Each uses a pinned Docker/uv environment
+and communicates through the `data`, `cache`, and `runs` volumes. Model stages
+run offline after restore and mount restored inputs read-only. The pipeline
+reuses Adoption feature matrices and the released Breed checkpoint rather than
+rebuilding every upstream dataset or retraining every model; see
+[Outputs, inspection and cleanup](#outputs-inspection-and-cleanup) for run
+artifacts and [Verification](#verification) for acceptance results.
 
 ## Outputs, inspection and cleanup
 
@@ -208,8 +186,8 @@ docker compose logs restore
 docker compose logs complete
 ```
 
-A successful run has all 13 services exited with code zero and a passing
-`result.json`. Export artifacts after completion:
+The run's `result.json` records whether completion passed. Export artifacts
+after completion:
 
 ```bash
 docker compose cp complete:/runs ./outputs
@@ -238,7 +216,10 @@ The clean-volume GCP acceptance passed all 13 services on October 21, 2026.
 The measured bootstrap-to-completion time was approximately 24 minutes 36 seconds
 on 4 vCPU / 16 GB RAM, with Docker build caches retained. A first image build
 requires additional time. See the single [container pipeline validation document](docs/CONTAINER_PIPELINE_VALIDATION.md).
-New acceptance scripts and detailed run artifacts are not part of this change.
+New development test scripts, full batch-run logs, metrics exports, and
+per-run batch artifacts are archived outside this checkout; the validation
+document contains selected excerpts. Separate photo API/browser evidence is
+included below.
 
 ### Running cloud instance
 
@@ -275,8 +256,8 @@ it does not treat the score as an adoption prediction.
 
 The following PR #10 evidence is included as a sanitized interaction record:
 the real browser upload returned HTTP 200 and displayed `41.2/100`, matching
-the CLI result `41.17948804694` after rounding. The evidence was collected
-with an isolated validation runtime and is retained as supporting evidence.
+the CLI result `41.17948804694` after rounding. The evidence was collected with
+an isolated validation runtime and is retained as supporting evidence.
 PR #10's photo API timeout fix is integrated; the existing same-filesystem ZIP
 fix is retained. The merged implementation is also checked against a fresh
 four-module VM run, as recorded in the container pipeline validation document.
@@ -291,15 +272,10 @@ four-module VM run, as recorded in the container pipeline validation document.
 
 ## Other maintained entrypoints
 
-The optional photo web demo remains separate:
-
-```bash
-docker compose -f compose.photo.yaml up --build -d
-```
-
-It uses the existing host-data contract and serves the page on port 8080;
-see [MS2 delivery instructions](docs/ms2_delivery.md) for its inputs. It is not
-the four-module batch pipeline above.
+The optional photo web demo is separate from the batch pipeline. See the
+[application instructions](#application-mock-up-and-working-app-skeleton) for
+its startup command and [MS2 delivery instructions](docs/ms2_delivery.md) for
+the host-data inputs.
 
 Module documentation:
 
@@ -316,7 +292,7 @@ Module documentation:
 - Dropping unfinished stays biased the data. Our first version excluded animals without an outcome yet, which skewed the data toward short stays. We now keep them as censored observations.
 - Low MAE can be misleading. A regression trained only on adopted animals had the lowest error but consistently predicted stays that were too short. That is the harmful direction for spotting slow-track animals.
 - Most of the gain comes from easy cases. Most of the improvement came from flagging animals with unknown sex, which almost always leave by other routes. For typical animals the ranking is only moderate, so we dropped the priority tiers and expose just two outputs: the 30-day adoption probability and the median remaining stay.
-- Data limits the prediction window. Follow-up is short and outcomes drift over time, so predictions stop at day 60 and we need ongoing monitoring.
+- Follow-up is short and outcomes drift over time, so predictions stop at day 60 and require ongoing monitoring.
 
 The implementation and input/output definitions are documented in the
 [Austin model report](<docs/austin_los_P(adopt)_report.md>) and the
@@ -330,9 +306,11 @@ We learned that Docker alone doesn't guarantee reproducibility. We also need con
 
 - Adoption reuses the reviewed feature matrices, and Breed evaluates the released checkpoint rather than retraining during the default pipeline.
 - The Pawpularity sample prediction demonstrates execution with a training image and it is not a held-out test score.
-- Austin predictions are limited by the observed follow-up window and the available support for other-exit events. The model requires monitoring as
-shelter populations and outcomes change.
-- PetFinder.my is from Malaysia, while Austin is a US shelter, so their results may not generalize across populations. The team should decide which model
-actually drives the dashboard. Photo engagement is not adoption probability.
+- PetFinder.my is from Malaysia, while Austin is a US shelter, so results may
+  not generalize across populations. The team still needs to choose which
+  adoption-risk model drives the dashboard; photo engagement is not adoption
+  probability.
 - The application is a research prototype. Its scores support inspection and experimentation, not automated shelter decisions or guarantees of adoption.
-- Next steps are to repeat validation on fresh snapshots, monitor temporal drift, evaluate held-out outcomes where available, and decide which model outputs are appropriate for a production workflow.
+- Next steps are to repeat validation on fresh snapshots, monitor temporal
+  drift, and evaluate held-out outcomes where available before using model
+  outputs in a production workflow.

@@ -83,10 +83,11 @@ Adoption reuses prepared feature matrices; its raw feature preprocessing is not
 rebuilt by this pipeline. Breed reuses its saved checkpoint and does not retrain.
 The Pawpularity sample is a training image and demonstrates execution only.
 
-New development test scripts, detailed logs, metrics exports and per-run evidence
-are archived locally outside this checkout. This document is the only new
-validation document submitted with the pipeline implementation. Existing tests
-and reports already present in the base branch are preserved.
+New development test scripts, full batch-run logs, metrics exports and per-run
+batch evidence are archived locally outside this checkout; selected excerpts are
+included here. This document is the only new validation document submitted with
+the pipeline implementation. Existing tests and reports already present in the
+base branch are preserved.
 
 Packaging cleanup removed the optional host-data runner and its documentation;
 its unused Dockerfile copy reference was removed accordingly. The default DVC
@@ -126,6 +127,8 @@ the page displayed `41.2/100`. The sample is a training image and verifies
 execution only. These standalone API checks do not claim an additional full
 `compose.photo.yaml` preprocessing/training run.
 
-Detailed run logs and the browser screenshot are archived locally outside Git.
-The VM was stopped after acceptance. Current batch and separate photo-demo
-commands are documented in `ms2_delivery.md` and the root README.
+Detailed batch-run logs are archived locally outside Git. The selected photo
+API/browser evidence is included under
+`docs/evidence/ms2/pawpularity-20261022/`. The VM was stopped after acceptance.
+Current batch and separate photo-demo commands are documented in
+`ms2_delivery.md` and the root README.

@@ -12,6 +12,8 @@ and two DVC pointers. The deployment and smoke scripts read project settings
 from the team's existing [`config/gcp.env`](../../../config/gcp.env).
 See [predeployment verification](predeploy-verification.md) for the tested
 image and real prediction, including the source revision used for that build.
+See [live deployment verification](deployment-verification.md) for the Cloud
+Run URL, deployed image, HTTPS test evidence, and redeployment commands.
 
 The service reads `models/M1.joblib` from the directory tracked by
 `results/austin_los/product_v1.dvc` and `train_fitted_preprocessor.joblib` from

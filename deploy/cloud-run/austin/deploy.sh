@@ -56,7 +56,8 @@ gcloud run deploy "$service" --project "$project" --region "$region" \
   --invoker-iam-check --no-allow-unauthenticated \
   --update-env-vars "AUSTIN_DVC_REMOTE=$remote" \
   --port 8080 --cpu 1 --memory 1Gi --cpu-throttling --concurrency 1 --timeout 60s \
-  --min-instances 0 --max-instances 2 \
+  --no-cpu-boost --min-instances 0 --max-instances 2 \
+  --update-labels 'component=austin-los' \
   --startup-probe 'httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=2,failureThreshold=18'
 
 gcloud run services describe "$service" --project "$project" --region "$region" \

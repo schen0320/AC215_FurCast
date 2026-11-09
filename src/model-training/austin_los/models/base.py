@@ -70,6 +70,8 @@ class SurvivalModel(ABC):
     cif_adopt (adoption CIF), cif_other (other-exit CIF), surv (still in shelter = no exit of any cause).
     """
     name = 'base'
+    provides_curves = True   # False for models that only predict landmark probabilities (lgbm)
+    tags = ()                # extra W&B tags, e.g. how hyperparameters were chosen
 
     def __init__(self, **params):
         self.params = dict(params)

@@ -77,7 +77,7 @@ sys.addaudithook(lambda event, args: _opened.append(str(args[0]))
                  if event == 'open' and args and isinstance(args[0], (str, bytes)) else None)
 
 
-@pytest.mark.parametrize('model', ['cox_cs', 'km_baseline'])
+@pytest.mark.parametrize('model', ['cox_cs', 'km_baseline', 'lgbm'])
 def test_train_offline(model, synthetic_data_dir, tmp_path, no_network, monkeypatch):
     monkeypatch.setenv('WANDB_MODE', 'disabled')
     out = tmp_path / 'out'
@@ -96,9 +96,25 @@ def test_train_offline(model, synthetic_data_dir, tmp_path, no_network, monkeypa
     metrics = json.loads((run_dir / 'metrics.json').read_text())
     assert set(metrics) == {'val'}
     assert all(isinstance(v, float) for v in metrics['val'].values())
-    for key in ('brier_30', 'bss_90', 'c_index', 'citl_90', 'ibs_adopt_0_90', 'auc_at_30d', 'rmst_mae_180',
-                'd0/brier_adopt_30d', 'd30/c_index_adopt_30d'):
-        assert key in metrics['val'], key
+    landmark_keys = {k for k in metrics['val'] if k.startswith(('d0/', 'd30/'))}
+    _landmark_keys[model] = landmark_keys
+    assert {'d0/brier_adopt_30d', 'd0/bss_adopt_30d', 'd0/citl_adopt_30d', 'd30/c_index_adopt_30d'} <= landmark_keys
+    curve_keys = {'brier_30', 'bss_90', 'c_index', 'citl_90', 'ibs_adopt_0_90', 'auc_at_30d', 'rmst_mae_180'}
+    if model == 'lgbm':
+        assert not curve_keys & set(metrics['val'])     # not applicable -> not logged (never 0 or fake)
+        schema = json.loads((run_dir / 'schema.json').read_text())
+        assert 'landmark_day' in [f['name'] for f in schema['features']]
+    else:
+        assert curve_keys <= set(metrics['val'])
+
+
+_landmark_keys = {}
+
+
+def test_landmark_keys_identical_across_models():
+    if len(_landmark_keys) < 3:
+        pytest.skip('runs after test_train_offline for all models')
+    assert _landmark_keys['cox_cs'] == _landmark_keys['km_baseline'] == _landmark_keys['lgbm']
 
 
 def test_eval_test_flag_scores_test(synthetic_data_dir, tmp_path, no_network):

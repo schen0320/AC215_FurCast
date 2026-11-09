@@ -11,9 +11,11 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from los_cox import eval_metrics as em
+from los_cox.landmark import landmark_labels
 from los_cox.product_outputs import product_outputs
 from los_cox.scripts.run_landmark_eval import landmark_subset
 
@@ -48,13 +50,24 @@ def rmst(surv, tau):
     return np.trapezoid(surv[:, :tau + 1], dx=1.0, axis=1)
 
 
-def _landmark_metrics(cif_adopt, cif_other, null_adopt, null_other, split, train, d, h):
+def p_adopt_within(model, split, d, h, curves=None):
+    """P(adopted in (d, d+h] | in care at day d) for every row of `split` (rows not at risk are scored too;
+    callers mask them). Uses model.predict_adopt_prob when the model has it; otherwise
+    (CIF_adopt(d+h) - CIF_adopt(d)) / S(d) from the curves, exactly as product_outputs computes it."""
+    if hasattr(model, 'predict_adopt_prob'):
+        return np.asarray(model.predict_adopt_prob(split, d, h), dtype=float)
+    cif_adopt, cif_other = curves if curves is not None else model.predict_curves(split)[:2]
+    return product_outputs(cif_adopt, cif_other, np.full(len(split), d), h=h).p_adopt_next30.to_numpy(float)
+
+
+def _landmark_metrics(p_all, null_adopt, null_other, split, train, d, h):
+    """IPCW metrics at landmark d on all animals in care at d (window-censored rows get weight 0)."""
     keep, lm = landmark_subset(split.labels, d)
     _, train_lm = landmark_subset(train.labels, d)
     time, event = lm.time.to_numpy(float), lm.event_type.to_numpy(int)
     G, G_minus = em.censoring_km(time, event)
     n = int(keep.sum())
-    p = product_outputs(cif_adopt[keep], cif_other[keep], np.full(n, d), h=h).p_adopt_next30.to_numpy(float)
+    p = p_all[keep]
     p_null = product_outputs(null_adopt[keep], null_other[keep], np.full(n, d), h=h).p_adopt_next30.to_numpy(float)
     brier = em.brier_cr(time, event, p, h, G, G_minus)
     brier_null = em.brier_cr(time, event, p_null, h, G, G_minus)
@@ -68,42 +81,57 @@ def _landmark_metrics(cif_adopt, cif_other, null_adopt, null_other, split, train
             f'{k}auc_adopt_{h}d': auc_adopt(time, event, p, h, G, G_minus)}
 
 
+def landmark_calibration(p_all, split, d, h, n_bins=10):
+    """Quantile bins of predicted probability vs observed adoption share, on rows labeled by los_cox.landmark."""
+    _, label = landmark_labels(split.labels.time, split.labels.event_type, d, h)
+    ok = ~np.isnan(label) & np.isfinite(p_all)
+    frame = pd.DataFrame({'p': p_all[ok], 'y': label[ok]})
+    frame['bin'] = pd.qcut(frame.p, n_bins, duplicates='drop') if frame.p.nunique() > 1 else 'all'
+    return frame.groupby('bin', observed=True).agg(mean_pred=('p', 'mean'), observed=('y', 'mean'),
+                                                     n=('y', 'size')).reset_index(drop=True)
+
+
 def evaluate_detailed(model, split, train, horizon_days=30, landmarks=(0, 30), rmst_tau=180):
-    """Return (metrics, extras); extras holds curves and the t=H calibration table for plotting."""
-    grid_max = max(em.H, rmst_tau)
-    cif_adopt, cif_other, surv = model.predict_curves(split, grid=np.arange(grid_max + 1))
-    cif_adopt_h, cif_other_h = cif_adopt[:, :em.H + 1], cif_other[:, :em.H + 1]
+    """Return (metrics, extras). Landmark metrics (d{d}/) are computed for every model from p_adopt_within;
+    curve metrics from intake only for models with curves (lgbm has none, so those keys are not logged)."""
+    h = horizon_days
     null = em.aalen_johansen_cif(train.labels.time, train.labels.event_type, em.GRID)
     null_adopt, null_other = (np.tile(c, (len(split), 1)) for c in null[:2])
     time, event = split.labels.time.to_numpy(float), split.labels.event_type.to_numpy(int)
     train_time, train_event = train.labels.time.to_numpy(float), train.labels.event_type.to_numpy(int)
     m = {'n': len(split), 'n_adopt': int((event == 1).sum())}
+    extras = {'observed': em.aalen_johansen_cif(time, event, em.GRID), 'landmark_calibration': {}}
+    curves = None
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
-        G, G_minus = em.censoring_km(time, event)
-        for t in em.T_EVAL:
-            m[f'brier_{t}'] = em.brier_cr(time, event, cif_adopt[:, t], t, G, G_minus)
-            m[f'bss_{t}'] = em.brier_skill(m[f'brier_{t}'], em.brier_cr(time, event, null_adopt[:, t], t, G, G_minus))
-        briers = [em.brier_cr(time, event, cif_adopt[:, t], t, G, G_minus) for t in em.GRID]
-        m['ibs_adopt_0_90'] = float(np.trapezoid(briers, em.GRID) / em.H)
-        table, m['citl_90'] = em.calibration_table(time, event, cif_adopt[:, em.H], em.H)
-        m['mean_p_adopt_90'] = float(cif_adopt[:, em.H].mean())
-        m['c_index'] = em.c_index_adopt(time, event, cif_adopt[:, em.H], train_time, train_event, tau=em.H)['c_index']
-        m['c_index_robust'] = em.c_index_adopt(time, event, cif_adopt[:, em.H], train_time, train_event, tau=em.H,
-                                               mask=robust_mask(split.raw))['c_index']
-        h = horizon_days
-        m[f'auc_at_{h}d'] = auc_adopt(time, event, cif_adopt[:, h], h, G, G_minus)
-        observed = event != 0
-        m[f'rmst_mae_{rmst_tau}'] = float(np.mean(np.abs(rmst(surv[observed], rmst_tau)
-                                                         - np.minimum(time[observed], rmst_tau))))
-        m[f'rmst_n_{rmst_tau}'] = int(observed.sum())
+        if model.provides_curves:
+            grid_max = max(em.H, rmst_tau)
+            cif_adopt, cif_other, surv = model.predict_curves(split, grid=np.arange(grid_max + 1))
+            curves = (cif_adopt[:, :em.H + 1], cif_other[:, :em.H + 1])
+            G, G_minus = em.censoring_km(time, event)
+            for t in em.T_EVAL:
+                m[f'brier_{t}'] = em.brier_cr(time, event, cif_adopt[:, t], t, G, G_minus)
+                m[f'bss_{t}'] = em.brier_skill(m[f'brier_{t}'], em.brier_cr(time, event, null_adopt[:, t], t, G, G_minus))
+            briers = [em.brier_cr(time, event, cif_adopt[:, t], t, G, G_minus) for t in em.GRID]
+            m['ibs_adopt_0_90'] = float(np.trapezoid(briers, em.GRID) / em.H)
+            table, m['citl_90'] = em.calibration_table(time, event, cif_adopt[:, em.H], em.H)
+            m['mean_p_adopt_90'] = float(cif_adopt[:, em.H].mean())
+            m['c_index'] = em.c_index_adopt(time, event, cif_adopt[:, em.H], train_time, train_event, tau=em.H)['c_index']
+            m['c_index_robust'] = em.c_index_adopt(time, event, cif_adopt[:, em.H], train_time, train_event, tau=em.H,
+                                                   mask=robust_mask(split.raw))['c_index']
+            m[f'auc_at_{h}d'] = auc_adopt(time, event, cif_adopt[:, h], h, G, G_minus)
+            observed = event != 0
+            m[f'rmst_mae_{rmst_tau}'] = float(np.mean(np.abs(rmst(surv[observed], rmst_tau)
+                                                             - np.minimum(time[observed], rmst_tau))))
+            m[f'rmst_n_{rmst_tau}'] = int(observed.sum())
+            extras.update(cif_adopt=curves[0], cif_other=curves[1], calibration_90=table)
         for d in landmarks:
-            m.update(_landmark_metrics(cif_adopt_h, cif_other_h, null_adopt, null_other, split, train, int(d), h))
+            p_all = p_adopt_within(model, split, int(d), h, curves=curves)
+            m.update(_landmark_metrics(p_all, null_adopt, null_other, split, train, int(d), h))
+            extras['landmark_calibration'][int(d)] = landmark_calibration(p_all, split, int(d), h)
     m['ipcw_floor_triggered'] = any('Censoring survival below' in str(w.message) for w in caught)
     # Metrics that are undefined for this model/split (NaN, e.g. AUC with no cases) are omitted, never faked.
     metrics = {k: float(v) for k, v in m.items() if np.isfinite(float(v))}
-    extras = {'cif_adopt': cif_adopt_h, 'cif_other': cif_other_h, 'calibration_90': table,
-              'observed': em.aalen_johansen_cif(time, event, em.GRID)}
     return metrics, extras
 
 
@@ -137,4 +165,14 @@ def calibration_figure(extras, title):
     ax.set_xlim(0, lim); ax.set_ylim(0, lim)
     ax.set_xlabel('mean predicted CIF_adopt(90)'); ax.set_ylabel('observed (AJ) CIF_adopt(90)')
     ax.set_title(title); ax.legend(fontsize=8); fig.tight_layout()
+    return fig
+
+
+def landmark_calibration_figure(table, d, h, title):
+    fig, ax = plt.subplots(figsize=(5, 5))
+    ax.plot([0, 1], [0, 1], 'k--', lw=.8)
+    ax.plot(table.mean_pred, table.observed, 'o-', ms=4)
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1)
+    ax.set_xlabel(f'mean predicted P(adopt in (d, d+{h}] | in care at d)'); ax.set_ylabel('observed adoption share')
+    ax.set_title(f'{title}, d={d} (10 bins, window-censored excluded)', fontsize=9); fig.tight_layout()
     return fig

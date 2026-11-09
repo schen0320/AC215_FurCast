@@ -7,6 +7,24 @@ trained on Vertex AI with experiment tracking in Weights & Biases.
 |---|---|---|
 | `km_baseline` | Population-average Aalen-Johansen curves from train (competing-risks analogue of KM) | No inputs; reference for BSS |
 | `cox_cs` | Cause-specific Coxnet (M1, `l1_ratio=0.1`) | Alpha is selected on **validation** (`alpha_selection="val"`, W&B tag `alpha_on_val`) |
+| `lgbm` | LightGBM landmark supermodel for P(adopted in (d, d+30] \| in care at day d) | Target 2 only (expected LOS stays with `cox_cs`); early stopping on **validation** (tag `hparams_on_val`) |
+
+### lgbm landmark model
+
+- Training rows are stacked over landmarks d ∈ {0, 14, 30, 60} (`configs/lgbm.yaml`). Only animals still in
+  care at day d are used.
+- Features are the 86 preprocessed features plus `landmark_day` and `age_at_landmark_days`.
+- Labels (`landmark.py`):
+  - **1**: adopted in (d, d+30].
+  - **0**: a competing exit in that window, or still in care at d+30.
+  - **excluded**: censored in the window with no event.
+- **Known bias:** dropping window-censored rows can bias the training labels. A later version should replace the
+  exclusion with IPCW weights. The evaluation already uses IPCW on all at-risk animals, so the `d0/` and `d30/`
+  metrics compare every model on the same sample and the same labels.
+- No class weighting, so the predicted probabilities stay calibrated.
+- lgbm has no curves, so curve-based metrics (`brier_60/90`, `ibs_adopt_0_90`, `rmst_mae_180`, `c_index`, ...)
+  are not logged for it. Compare models on the shared `d0/` and `d30/` keys.
+- Local macOS runs need `brew install libomp`. The image already installs `libgomp1`.
 
 To add a model, register it in `models/__init__.py` (`MODEL_REGISTRY`) and add `configs/<key>.yaml`.
 The training entry point and the Vertex submitter take any registry key, so neither needs changes.

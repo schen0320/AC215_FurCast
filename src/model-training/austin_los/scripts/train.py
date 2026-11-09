@@ -17,7 +17,7 @@ import yaml
 
 from los_cox import io_utils, tracking
 from los_cox.data import SPLIT_FILES, load_splits, materialize_data
-from los_cox.evaluate import calibration_figure, curves_figure, evaluate_detailed
+from los_cox.evaluate import calibration_figure, curves_figure, evaluate_detailed, landmark_calibration_figure
 from los_cox.models import MODEL_REGISTRY
 
 EVAL_DEFAULTS = {'horizon_days': 30, 'landmarks': [0, 30], 'rmst_tau': 180}
@@ -79,18 +79,20 @@ def run(argv=None):
     extra = {'params': params or '{}', 'eval': eval_cfg, 'data_md5': data_md5, 'data_files_md5': file_md5,
              'data_manifest': {k: v for k, v in (manifest or {}).items() if k != 'files'} or None,
              'data_version': (manifest or {}).get('data_version', 'unversioned')}
-    tags = ['alpha_on_val'] if params.get('alpha_selection') == 'val' else []
+    tags = list(MODEL_REGISTRY[args.model].tags)  # e.g. alpha_on_val (cox_cs), hparams_on_val (lgbm)
     run = tracking.start_run(args, {**params}, enabled=not args.no_wandb, extra_config=extra, extra_tags=tags)
     try:
         train, val, test = load_splits(data_dir, seed=args.seed, include_test=args.eval_test)
         print(f'[train] train n={len(train)}, validation n={len(val)}'
               + (f', test n={len(test)}' if test is not None else ' (test not loaded)'))
 
-        model = MODEL_REGISTRY[args.model](**params).fit(train, val)
+        model = MODEL_REGISTRY[args.model](seed=args.seed, **params).fit(train, val)
         info = model.tracking_info()
         run.config.update(info['config'], allow_val_change=True)
         for key, table in info['tables'].items():
             tracking.log_table(run, f'val/{key}', table)
+        for key, fig in info.get('figures', {}).items():
+            tracking.log_figure(run, f'model/{key}', fig)
 
         ekw = dict(horizon_days=int(eval_cfg['horizon_days']), landmarks=tuple(eval_cfg['landmarks']),
                    rmst_tau=int(eval_cfg['rmst_tau']))
@@ -100,11 +102,17 @@ def run(argv=None):
                 continue
             metrics[prefix], extras = evaluate_detailed(model, split, train, **ekw)
             tracking.log_metrics(run, metrics[prefix], prefix)
-            tracking.log_figure(run, f'{prefix}/curves_vs_aj', curves_figure(extras, f'{args.model} on {prefix}'))
-            tracking.log_figure(run, f'{prefix}/calibration_90',
-                                calibration_figure(extras, f'{args.model} on {prefix}, CITL={metrics[prefix]["citl_90"]:+.3f}'))
-            print(f'[{prefix}] ' + ', '.join(f'{k}={metrics[prefix][k]:.4f}' for k in
-                  ('brier_30', 'brier_90', 'bss_90', 'c_index', 'ibs_adopt_0_90', 'auc_at_30d', 'rmst_mae_180')))
+            if model.provides_curves:
+                tracking.log_figure(run, f'{prefix}/curves_vs_aj', curves_figure(extras, f'{args.model} on {prefix}'))
+                tracking.log_figure(run, f'{prefix}/calibration_90',
+                                    calibration_figure(extras, f'{args.model} on {prefix}, CITL={metrics[prefix]["citl_90"]:+.3f}'))
+            h = ekw['horizon_days']
+            for d, table in extras['landmark_calibration'].items():
+                tracking.log_figure(run, f'{prefix}/d{d}/calibration_{h}d',
+                                    landmark_calibration_figure(table, d, h, f'{args.model} on {prefix}'))
+            shown = ('brier_30', 'brier_90', 'bss_90', 'c_index', 'ibs_adopt_0_90', 'auc_at_30d', 'rmst_mae_180',
+                     *(f'd{d}/{k}_{h}d' for d in ekw['landmarks'] for k in ('brier_adopt', 'c_index_adopt', 'auc_adopt')))
+            print(f'[{prefix}] ' + ', '.join(f'{k}={metrics[prefix][k]:.4f}' for k in shown if k in metrics[prefix]))
 
         run_id = 'local' if run.disabled else run.id
         dest = f"{str(args.output_uri).rstrip('/')}/{args.model}/{run_id}"

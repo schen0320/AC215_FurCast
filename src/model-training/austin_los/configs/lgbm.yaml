@@ -1,0 +1,22 @@
+# LightGBM landmark supermodel: P(adopted in (d, d+30] | still in care at day d). Target 2 only; expected LOS
+# stays with cox_cs. Early stopping on validation (tag hparams_on_val). No class weighting (keeps calibration).
+model: lgbm
+seed: 42
+params:
+  lgbm:
+    objective: binary
+    learning_rate: 0.05
+    num_leaves: 31
+    min_child_samples: 50
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.8
+    n_estimators: 2000
+    verbose: -1
+  early_stopping_rounds: 100
+  landmarks: [0, 14, 30, 60]   # training landmarks (stacked)
+  horizon_days: 30
+eval:                          # identical to cox_cs / km_baseline so metric keys match across models
+  horizon_days: 30
+  landmarks: [0, 30]
+  rmst_tau: 180

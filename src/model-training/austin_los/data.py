@@ -49,10 +49,16 @@ def load_splits(data_dir, seed=None, include_test=False):
     if include_test:
         test = Split(*load_split('test', src=data_dir), feature_names=names)
         splits['test'] = test
+    assert_disjoint(splits)
+    return train, val, test
+
+
+def assert_disjoint(splits):
+    """Raise if any two loaded splits share an episode_id or an animal_id (the split is per animal and time)."""
     keys = list(splits)
     for i, a in enumerate(keys):
         for b in keys[i + 1:]:
-            shared = set(splits[a].labels.animal_id) & set(splits[b].labels.animal_id)
-            if shared:
-                raise ValueError(f'{len(shared)} animal_id values appear in both {a} and {b}')
-    return train, val, test
+            for column in ('episode_id', 'animal_id'):
+                shared = set(splits[a].labels[column]) & set(splits[b].labels[column])
+                if shared:
+                    raise ValueError(f'{len(shared)} {column} values appear in both {a} and {b}')

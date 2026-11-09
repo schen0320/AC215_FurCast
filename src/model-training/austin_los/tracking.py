@@ -39,6 +39,7 @@ def start_run(args, cfg, enabled, extra_config=None, extra_tags=()):
               **cfg, **(extra_config or {})}
     if not enabled:
         return wandb.init(mode='disabled', config=config)
+    extra_tags = [*extra_tags, 'vertex' if config['vertex_job_id'] else 'local']
     source = _ensure_api_key()
     print(f'[wandb] API key from {source}')
     return wandb.init(entity=os.environ.get('WANDB_ENTITY'), project=os.environ.get('WANDB_PROJECT'),

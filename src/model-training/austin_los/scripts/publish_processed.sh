@@ -41,13 +41,16 @@ fi
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 MANIFEST="$STAGE/manifest.json"
-uv run --project "$PKG_DIR" python - "$VERSION" "$REPO_ROOT/$DVC_FILE" "$LOCAL_DIR" "$MANIFEST" "$DEST" <<'PY'
+# Validation/test episode IDs only (no features, no labels), recorded in the manifest as split_ids.
+uv run --project "$PKG_DIR" python "$PKG_DIR/scripts/export_split_ids.py" \
+  --data-dir "$LOCAL_DIR" --version "$VERSION" --out "$STAGE/splits" >/dev/null
+uv run --project "$PKG_DIR" python - "$VERSION" "$REPO_ROOT/$DVC_FILE" "$LOCAL_DIR" "$MANIFEST" "$DEST" "$STAGE/splits" <<'PY'
 import hashlib, json, subprocess, sys
 from datetime import datetime, timezone
 from pathlib import Path
 import yaml
 
-version, dvc_file, local_dir, out, dest = sys.argv[1:]
+version, dvc_file, local_dir, out, dest, split_dir = sys.argv[1:]
 local_dir = Path(local_dir)
 out_spec = yaml.safe_load(Path(dvc_file).read_text())['outs'][0]
 files = {}
@@ -72,6 +75,9 @@ manifest = {
     'dvc_nfiles': out_spec['nfiles'],
     'published_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
     'files': files,
+    'split_ids': {f'splits/{p.name}': {'md5': hashlib.md5(p.read_bytes()).hexdigest(),
+                                       'n': sum(1 for _ in p.open()) - 1}
+                  for p in sorted(Path(split_dir).glob('*.csv'))},
 }
 Path(out).write_text(json.dumps(manifest, indent=2) + '\n')
 print(json.dumps({k: v for k, v in manifest.items() if k != 'files'}, indent=2))
@@ -83,6 +89,7 @@ if gsutil ls "$DEST/" >/dev/null 2>&1; then
 fi
 echo "[publish] uploading to $DEST/"
 gsutil -m cp -n "$LOCAL_DIR"/* "$DEST/"
+gsutil -m cp -n "$STAGE"/splits/*.csv "$DEST/splits/"
 gsutil cp -n "$MANIFEST" "$DEST/manifest.json"
 echo "[publish] done:"
 gsutil ls -l "$DEST/"

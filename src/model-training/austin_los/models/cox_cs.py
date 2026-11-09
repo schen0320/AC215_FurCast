@@ -18,8 +18,9 @@ def _cum_hazards(model, alpha, X, grid):
 
 class CoxCS(SurvivalModel):
     name = 'cox_cs'
+    tags = ('alpha_on_val',)
 
-    def __init__(self, l1_ratio=0.1, max_iter=100000, c_tie_tol=C_TIE_TOL, alpha_selection='val', **params):
+    def __init__(self, l1_ratio=0.1, max_iter=100000, c_tie_tol=C_TIE_TOL, alpha_selection='val', seed=None, **params):
         if alpha_selection != 'val':
             raise ValueError("only alpha_selection='val' is implemented")
         if c_tie_tol != C_TIE_TOL:
@@ -50,10 +51,15 @@ class CoxCS(SurvivalModel):
     def tracking_info(self):
         m, path = self.model, self.model.alpha_path_
         grid = {e: path[path.event == e].alpha.tolist() for e in ('adopt', 'other')}
+        chosen = path[path.selected].set_index('event').c_index_val
+        # The selection score is NOT val/c_index: it ranks by each cause's own Cox linear predictor (adoption:
+        # cause-specific hazard only), while val/c_index ranks by CIF_adopt(90), which also reflects the
+        # competing-exit hazard. Same validation animals, same adoption event, same tau=90, same IPCW.
         return {'config': {'alpha_selection': 'val', 'alpha_grid': grid,
                            'alpha_selected': {'adopt': m.alpha_adopt, 'other': m.alpha_other},
-                           'alpha_path_length': {e: len(v) for e, v in grid.items()}},
-                'tables': {'alpha_path_val': path}}
+                           'alpha_path_length': {e: len(v) for e, v in grid.items()},
+                           'alpha_select_c_index_lp_tau90': {e: float(chosen[e]) for e in ('adopt', 'other')}},
+                'tables': {'alpha_path_val': path.rename(columns={'c_index_val': 'c_index_lp_tau90_val'})}}
 
     def feature_schema(self):
         from los_cox_data.furcast_data import AAC_FEATURES

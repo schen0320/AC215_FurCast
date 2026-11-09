@@ -1,0 +1,54 @@
+"""Train/validation(/test) loading for the unified training entry point.
+
+The split is temporal and fixed upstream (los_cox_data.furcast_data.temporal_split, CURRENT_CUTOFFS); the files
+X_{split}.npz / labels_{split}.csv already hold it. No random re-splitting happens here, so `seed` cannot change
+the split. Reading goes through los_cox.data_io.load_split, unchanged.
+"""
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from los_cox import io_utils
+from los_cox.data_io import load_split
+
+# Files that carry test rows or test labels; never fetched or opened unless include_test=True.
+TEST_FILES = ('X_test.npz', 'labels_test.csv', 'labels_and_splits.csv')
+SPLIT_FILES = ('X_train.npz', 'labels_train.csv', 'X_validation.npz', 'labels_validation.csv',
+               'intake_features.csv', 'feature_names.json')
+
+
+@dataclass
+class Split:
+    """One split: dense feature matrix, labels (time, event_type, ...) and labels joined with raw intake features."""
+    X: np.ndarray
+    labels: pd.DataFrame
+    raw: pd.DataFrame
+
+    def __len__(self):
+        return len(self.labels)
+
+
+def materialize_data(data_uri, include_test=False, log=print):
+    """Local directory with the split files; for gs:// the test files are not even downloaded by default."""
+    return io_utils.materialize(data_uri, exclude=() if include_test else TEST_FILES, log=log)
+
+
+def load_splits(data_dir, seed=None, include_test=False):
+    """Return (train, val, test_or_None) as Split objects read from a local directory.
+
+    `seed` is accepted for interface symmetry only: the temporal split does not depend on it.
+    """
+    train, val = (Split(*load_split(name, src=data_dir)) for name in ('train', 'validation'))
+    splits = {'train': train, 'validation': val}
+    test = None
+    if include_test:
+        test = Split(*load_split('test', src=data_dir))
+        splits['test'] = test
+    names = list(splits)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            shared = set(splits[a].labels.animal_id) & set(splits[b].labels.animal_id)
+            if shared:
+                raise ValueError(f'{len(shared)} animal_id values appear in both {a} and {b}')
+    return train, val, test

@@ -36,19 +36,23 @@ def check_feature_names(names):
         raise ValueError(f'Possible outcome leakage in feature names: {bad}')
 
 
-def load_split(split):
-    """Return (X, labels, raw): dense (n, 86) matrix, labels sorted by matrix_row, labels joined with intake features."""
-    if not SRC.is_dir():
-           raise FileNotFoundError(f'Austin matrices not found at {SRC}; set FURCAST_ROOT to the project root')
-    names = json.loads((SRC / 'feature_names.json').read_text())
+def load_split(split, src=None):
+    """Return (X, labels, raw): dense (n, 86) matrix, labels sorted by matrix_row, labels joined with intake features.
+
+    `src` defaults to the FURCAST_ROOT-based SRC directory; pass a directory to read the same files elsewhere.
+    """
+    src = SRC if src is None else Path(src)
+    if not src.is_dir():
+           raise FileNotFoundError(f'Austin matrices not found at {src}; set FURCAST_ROOT to the project root')
+    names = json.loads((src / 'feature_names.json').read_text())
     check_feature_names(names)
-    X = sparse.load_npz(SRC / f'X_{split}.npz').toarray().astype(np.float64)
+    X = sparse.load_npz(src / f'X_{split}.npz').toarray().astype(np.float64)
     if X.shape[1] != len(names):
         raise ValueError(f'{split}: matrix has {X.shape[1]} columns but feature_names.json lists {len(names)}')
-    labels = pd.read_csv(SRC / f'labels_{split}.csv').sort_values('matrix_row').reset_index(drop=True)
+    labels = pd.read_csv(src / f'labels_{split}.csv').sort_values('matrix_row').reset_index(drop=True)
     if len(labels) != X.shape[0] or not (labels.matrix_row.to_numpy() == np.arange(len(labels))).all():
         raise ValueError(f'{split}: matrix_row must be 0..n-1 and match the matrix rows')
-    features = pd.read_csv(FEATURES)
+    features = pd.read_csv(FEATURES if src == SRC else src / 'intake_features.csv')
     check_feature_names([c for c in features.columns if c != 'episode_id'])
     raw = labels.merge(features, on='episode_id', how='left', validate='one_to_one')
     if len(raw) != len(labels) or raw.episode_id.duplicated().any():

@@ -1,0 +1,6 @@
+{
+  "check": "git diff --cached --check",
+  "exit_code": 2,
+  "diagnostic": "src/data-processor/austin_los/audit_merged_inputs.py:427: new blank line at EOF.",
+  "disposition": "Retain the already executed producer bytes recorded inside raw_data_audit.json; one trailing blank line has no executable effect. No test or hook is skipped."
+}

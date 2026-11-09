@@ -1,0 +1,180 @@
+{
+  "status": "passed",
+  "runs_compared": [
+    2,
+    4
+  ],
+  "python_hash_seeds": [
+    "0",
+    "215"
+  ],
+  "same_pinned_environment": true,
+  "independent_full_preprocessing_executions": true,
+  "nfiles": 20,
+  "total_bytes": 326417477,
+  "all_bytes_equal": true,
+  "files": [
+    {
+      "file": "X_test.npz",
+      "sha256_run2": "e42fa900467d760f02357b2f3210e2bff89cac45e0812e6780c2822529428698",
+      "sha256_run4": "e42fa900467d760f02357b2f3210e2bff89cac45e0812e6780c2822529428698",
+      "size_run2": 38267,
+      "size_run4": 38267,
+      "equal": true
+    },
+    {
+      "file": "X_train.npz",
+      "sha256_run2": "83b84d2ba65d70951a9a3e91de26eb65f0fea4b3e1ffb1f401b48e9025155320",
+      "sha256_run4": "83b84d2ba65d70951a9a3e91de26eb65f0fea4b3e1ffb1f401b48e9025155320",
+      "size_run2": 82920,
+      "size_run4": 82920,
+      "equal": true
+    },
+    {
+      "file": "X_validation.npz",
+      "sha256_run2": "97f9184c686627f8ccb92ca806c2b709b1a173b578b5136e63a6514d5e53933b",
+      "sha256_run4": "97f9184c686627f8ccb92ca806c2b709b1a173b578b5136e63a6514d5e53933b",
+      "size_run2": 64321,
+      "size_run4": 64321,
+      "equal": true
+    },
+    {
+      "file": "artifact_manifest.json",
+      "sha256_run2": "bb3b7edce36e42a936e9a1eab83514c82e8294c6b6ce5d667e7b211ed9b3a597",
+      "sha256_run4": "bb3b7edce36e42a936e9a1eab83514c82e8294c6b6ce5d667e7b211ed9b3a597",
+      "size_run2": 2724,
+      "size_run4": 2724,
+      "equal": true
+    },
+    {
+      "file": "audit.json",
+      "sha256_run2": "a33caa58610fb250909d29dcab9fc0ec98eb4445f8c5b6b6fd5dcaa7ce9535df",
+      "sha256_run4": "a33caa58610fb250909d29dcab9fc0ec98eb4445f8c5b6b6fd5dcaa7ce9535df",
+      "size_run2": 737239,
+      "size_run4": 737239,
+      "equal": true
+    },
+    {
+      "file": "current_history_links.csv",
+      "sha256_run2": "b29ba4f59b683ce9003a0ed2df6630a3764c4a0f3a3f69e96ee245cc27515aaa",
+      "sha256_run4": "b29ba4f59b683ce9003a0ed2df6630a3764c4a0f3a3f69e96ee245cc27515aaa",
+      "size_run2": 150347,
+      "size_run4": 150347,
+      "equal": true
+    },
+    {
+      "file": "exclusions.csv",
+      "sha256_run2": "61a5756e5b351d9242c243cb792cc84cd313bbefa18c218da816c20dca590b93",
+      "sha256_run4": "61a5756e5b351d9242c243cb792cc84cd313bbefa18c218da816c20dca590b93",
+      "size_run2": 69205777,
+      "size_run4": 69205777,
+      "equal": true
+    },
+    {
+      "file": "feature_names.json",
+      "sha256_run2": "d75df016ad88fc0016f55bb57fe41f6001d3dc37ad10f025d0fcafbd416d7d67",
+      "sha256_run4": "d75df016ad88fc0016f55bb57fe41f6001d3dc37ad10f025d0fcafbd416d7d67",
+      "size_run2": 4261,
+      "size_run4": 4261,
+      "equal": true
+    },
+    {
+      "file": "input_manifest.json",
+      "sha256_run2": "4ba03f3b395bff5655d1ce2bcb2e3518661e8270f258636e355078b3d7633cee",
+      "sha256_run4": "4ba03f3b395bff5655d1ce2bcb2e3518661e8270f258636e355078b3d7633cee",
+      "size_run2": 2797,
+      "size_run4": 2797,
+      "equal": true
+    },
+    {
+      "file": "intake_features.csv",
+      "sha256_run2": "ce4df29a7310ad4aaa8ce9a74ceecdb180fb1cb59766f037632c9ed3db8f5339",
+      "sha256_run4": "ce4df29a7310ad4aaa8ce9a74ceecdb180fb1cb59766f037632c9ed3db8f5339",
+      "size_run2": 28487023,
+      "size_run4": 28487023,
+      "equal": true
+    },
+    {
+      "file": "labels_and_splits.csv",
+      "sha256_run2": "73cb1091cac16a4b97cbc0d2cddf25ad31d4ba88a90edeaabb7545f1fa956dd8",
+      "sha256_run4": "73cb1091cac16a4b97cbc0d2cddf25ad31d4ba88a90edeaabb7545f1fa956dd8",
+      "size_run2": 74118789,
+      "size_run4": 74118789,
+      "equal": true
+    },
+    {
+      "file": "labels_test.csv",
+      "sha256_run2": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+      "sha256_run4": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+      "size_run2": 524330,
+      "size_run4": 524330,
+      "equal": true
+    },
+    {
+      "file": "labels_train.csv",
+      "sha256_run2": "6ae3ba7a1892db3c77bc91d1b43c97b4633072994c25185635c564e63ea42d99",
+      "sha256_run4": "6ae3ba7a1892db3c77bc91d1b43c97b4633072994c25185635c564e63ea42d99",
+      "size_run2": 1148066,
+      "size_run4": 1148066,
+      "equal": true
+    },
+    {
+      "file": "labels_validation.csv",
+      "sha256_run2": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+      "sha256_run4": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+      "size_run2": 891360,
+      "size_run4": 891360,
+      "equal": true
+    },
+    {
+      "file": "legacy_candidates.csv",
+      "sha256_run2": "668519ea69cf2ec87a61d74e5d1131de09c75f99cb1f504c9abd574f5cb4a4a0",
+      "sha256_run4": "668519ea69cf2ec87a61d74e5d1131de09c75f99cb1f504c9abd574f5cb4a4a0",
+      "size_run2": 67774981,
+      "size_run4": 67774981,
+      "equal": true
+    },
+    {
+      "file": "legacy_episode_provenance.csv",
+      "sha256_run2": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138",
+      "sha256_run4": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138",
+      "size_run2": 28338754,
+      "size_run4": 28338754,
+      "equal": true
+    },
+    {
+      "file": "raw_data_audit.json",
+      "sha256_run2": "18e5d436d7349183e6fbbc420cf10272c8c77960f7b7f971e8697b435ea05201",
+      "sha256_run4": "18e5d436d7349183e6fbbc420cf10272c8c77960f7b7f971e8697b435ea05201",
+      "size_run2": 78433,
+      "size_run4": 78433,
+      "equal": true
+    },
+    {
+      "file": "schema_mappings.json",
+      "sha256_run2": "2033c3e0828053392a880bdb27e71e0127a2967841af4c3b130fa5944853e397",
+      "sha256_run4": "2033c3e0828053392a880bdb27e71e0127a2967841af4c3b130fa5944853e397",
+      "size_run2": 756059,
+      "size_run4": 756059,
+      "equal": true
+    },
+    {
+      "file": "source_record_index.csv",
+      "sha256_run2": "ffd65162caed2babfd44016933db988962cc0f562123074da1aeea3f814d7d18",
+      "sha256_run4": "ffd65162caed2babfd44016933db988962cc0f562123074da1aeea3f814d7d18",
+      "size_run2": 53992445,
+      "size_run4": 53992445,
+      "equal": true
+    },
+    {
+      "file": "train_fitted_preprocessor.joblib",
+      "sha256_run2": "ed39cb73d5f98cbafbe797abe83e43caae3d78b6b6bf0a5a911085d475a62d8a",
+      "sha256_run4": "ed39cb73d5f98cbafbe797abe83e43caae3d78b6b6bf0a5a911085d475a62d8a",
+      "size_run2": 18584,
+      "size_run4": 18584,
+      "equal": true
+    }
+  ],
+  "model_training_executed": false,
+  "compared_at_utc": "2026-11-09T16:04:57.015692+00:00"
+}

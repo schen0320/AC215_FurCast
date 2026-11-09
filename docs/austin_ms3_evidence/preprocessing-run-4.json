@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "<LOCAL_TASK>/.venv/bin/python",
+    "-m",
+    "los_cox_data.export_merged_competing",
+    "--raw-dir",
+    "<MS2_FROZEN_WORKTREE>/raw/austin_los/raw_austin",
+    "--frozen-dir",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing",
+    "--out",
+    "<LOCAL_TASK>/repro-output",
+    "--log",
+    "<LOCAL_TASK>/logs/preprocessing-run-4-stages.json"
+  ],
+  "started_at_utc": "2026-11-09T15:48:12.882024+00:00",
+  "python_hash_seed": "215",
+  "model_training_executed": false,
+  "timeout_seconds": 2400,
+  "exit_code": 0,
+  "finished_at_utc": "2026-11-09T16:03:39.211815+00:00"
+}

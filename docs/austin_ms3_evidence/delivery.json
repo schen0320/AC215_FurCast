@@ -12,7 +12,7 @@
   "frozen_validation_test_labels_byte_identical": true,
   "gcs_directory_object": "gs://ac215-furcast/austin-los/files/md5/9c/44872f3d330697e31e20560272cbe4.dir",
   "gcs_remote": "gs://ac215-furcast/austin-los",
-  "handoff_status": "review_snapshot_verified_reproducibility_retry_pending",
+  "handoff_status": "review_handoff_verified_legacy_training_blocked",
   "integration_base_commit": "a19be4434ca5dfd8104922e13455427cb8e382b8",
   "integration_target": "milestone3-runcloud",
   "legacy_active_train": 0,
@@ -29,6 +29,7 @@
   "new_dvc_target": "results/austin_los/austin_merged_competing_v1_review.dvc",
   "nfiles": 20,
   "old_dvc_pointers_changed": false,
+  "producer_commit": "e44e6ff820f583aeb4425a6585045710ee6a9594",
   "producer_component_sha256": {
     "audit_merged_inputs.py": "c4e60fd619334cf87d9e468800c69b213309199f821d112b96d4f8bbc85b6e3f",
     "export_merged_competing.py": "2558025d4f58e371a3f6ce7af70a7ccc31ced404a16f17f5396affd766f716b5",
@@ -37,20 +38,33 @@
     "train_only_preprocessing.py": "b1b5431204689b81dc85ab44767815f103c4bd7f177b715558fda12856e17f53"
   },
   "reproducibility": {
-    "bounded_retry_failure": {
-      "exit_code": 124,
-      "run": 3,
-      "timeout_seconds": 900
-    },
-    "current_retry": 4,
-    "development_failure": {
-      "exit_code": 1,
-      "run": 1,
-      "scope": "uncommitted development version; fixed before accepted run"
-    },
-    "first_complete_run": 2,
-    "status": "retry_running",
-    "timeout_seconds": 2400
+    "all_bytes_equal": true,
+    "complete_run_seconds": [
+      575.727175,
+      926.329791
+    ],
+    "complete_runs": [
+      2,
+      4
+    ],
+    "files_compared": 20,
+    "preserved_failed_attempts": [
+      {
+        "exit_code": 1,
+        "run": 1,
+        "scope": "development version, not acceptance evidence"
+      },
+      {
+        "exit_code": 124,
+        "run": 3,
+        "timeout_seconds": 900
+      }
+    ],
+    "python_hash_seeds": [
+      "0",
+      "215"
+    ],
+    "status": "passed"
   },
   "schema_version": 1,
   "service_deployment_executed": false,

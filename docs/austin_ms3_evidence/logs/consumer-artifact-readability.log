@@ -1,0 +1,43 @@
+{
+  "status": "passed",
+  "nfiles": 20,
+  "total_bytes": 326417477,
+  "all_manifest_hashes_match": true,
+  "frozen_eval": {
+    "validation_labels_byte_identical": true,
+    "test_labels_byte_identical": true,
+    "matrix_row_contract_preserved": true
+  },
+  "matrix_shapes": {
+    "train": [
+      7398,
+      86
+    ],
+    "validation": [
+      5755,
+      86
+    ],
+    "test": [
+      3440,
+      86
+    ]
+  },
+  "transformer_readability": {
+    "train": {
+      "rows": 32,
+      "maximum_absolute_error": 0.0
+    },
+    "validation": {
+      "rows": 32,
+      "maximum_absolute_error": 4.440892098500626e-16
+    },
+    "test": {
+      "rows": 32,
+      "maximum_absolute_error": 0.0
+    }
+  },
+  "transformer_fit_called": false,
+  "training_ready": false,
+  "delivery_status": "blocked_legacy_identity",
+  "model_training_or_prediction_executed": false
+}

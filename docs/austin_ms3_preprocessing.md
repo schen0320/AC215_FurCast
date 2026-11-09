@@ -182,6 +182,14 @@ matrix readability and the new transformer's sampled transforms passed. This
 validates recovery/execution of the review snapshot; it does not clear its
 identity blocker or validate an expanded prediction model.
 
+Two independent full exports in the same pinned local environment used Python
+hash seeds 0 and 215 and produced byte-identical hashes for all 20 files,
+including the transformer, CSVs, CSR archives and audit/manifests. Successful
+wall times were 575.727 and 926.330 seconds. The final preprocessing/artifact
+test suite passed 91 tests. One earlier development failure and a 900-second
+supervisor timeout are retained in local logs and identified in the evidence;
+they are not represented as successful acceptance runs.
+
 An authority-reviewed crosswalk can later be supplied with `--crosswalk FILE`.
 Its columns are `legacy_animal_id,current_animal_id,status`; valid statuses are
 `matched` or explicitly `reviewed_no_current_match`. The latter is a reviewer

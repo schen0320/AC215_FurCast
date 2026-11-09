@@ -15,3 +15,9 @@ recovered*
 **/*.pth
 **/*.pt
 .tools
+
+# Training image (src/model-training/austin_los/Dockerfile)
+**/wandb
+**/.pytest_cache
+**/*.pyc
+**/*.egg-info

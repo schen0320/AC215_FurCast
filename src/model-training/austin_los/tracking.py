@@ -35,7 +35,8 @@ def _ensure_api_key():
 def start_run(args, cfg, enabled, extra_config=None, extra_tags=()):
     """Start a W&B run (or a disabled no-op run). `cfg` holds hyperparameters; extra_config the run metadata."""
     config = {'model': args.model, 'seed': args.seed, 'data_uri': args.data_uri, 'git_sha': git_sha(),
-              'eval_test': bool(args.eval_test), **cfg, **(extra_config or {})}
+              'eval_test': bool(args.eval_test), 'vertex_job_id': os.getenv('CLOUD_ML_JOB_ID'),
+              **cfg, **(extra_config or {})}
     if not enabled:
         return wandb.init(mode='disabled', config=config)
     source = _ensure_api_key()

@@ -100,7 +100,8 @@ def evaluate_detailed(model, split, train, horizon_days=30, landmarks=(0, 30), r
         for d in landmarks:
             m.update(_landmark_metrics(cif_adopt_h, cif_other_h, null_adopt, null_other, split, train, int(d), h))
     m['ipcw_floor_triggered'] = any('Censoring survival below' in str(w.message) for w in caught)
-    metrics = {k: float(v) for k, v in m.items()}
+    # Metrics that are undefined for this model/split (NaN, e.g. AUC with no cases) are omitted, never faked.
+    metrics = {k: float(v) for k, v in m.items() if np.isfinite(float(v))}
     extras = {'cif_adopt': cif_adopt_h, 'cif_other': cif_other_h, 'calibration_90': table,
               'observed': em.aalen_johansen_cif(time, event, em.GRID)}
     return metrics, extras

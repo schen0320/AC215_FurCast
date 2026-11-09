@@ -277,3 +277,6 @@ downloads/
 # Local generated data, model inputs, and runtime evidence.
 /artifacts/
 /team_components/
+
+# Weights & Biases local run files
+wandb/

@@ -1,0 +1,6 @@
+Observed synthetic CLI guard tests only; no real identity or data export.
+Command: PYTHONDONTWRITEBYTECODE=1 $TASK/.venv/bin/python -m pytest -q -p no:cacheprovider $REPO/src/data-processor/austin_los/tests/test_clean_export_cli.py
+Working directory: $REPO
+............ [100%]
+12 passed in 6.02s
+Exit code: 0

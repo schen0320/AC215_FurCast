@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "status": "design_review_and_synthetic_contract_tests_passed",
+  "reviewed_at_utc": "2026-11-09T17:54:09.881333+00:00",
+  "planned_entrypoint": "los_cox_data.export_clean_competing.export_training_bundle(legacy_dir,frozen_dir,history_path,out_dir,*,config,identity_links=None,identity_evidence=None)",
+  "stable_helper_hashes_at_review": {
+    "src/data-processor/austin_los/export_merged_competing.py": "2558025d4f58e371a3f6ce7af70a7ccc31ced404a16f17f5396affd766f716b5",
+    "src/data-processor/austin_los/train_only_preprocessing.py": "b1b5431204689b81dc85ab44767815f103c4bd7f177b715558fda12856e17f53",
+    "src/data-processor/austin_los/merged_episodes.py": "c731806c116134d7aab638f615ce40db7addfadafae2f578d11723e35e38d926",
+    "src/data-processor/austin_los/read_legacy_schema.py": "2f0f9747b67120f0a1bf3b2807f2879d335190c6fff87bb2c5ece4a9c8630297"
+  },
+  "reuse_plan": [
+    {
+      "helper": "load_aligned_feature_labels",
+      "reuse": "Read and validate existing cleaned legacy B tables only. Require source_dataset=austin_legacy, split=unassigned, known observed event1/2, finite positive time and original exit-floor consistency. No raw re-cleaning or episode rebuilding."
+    },
+    {
+      "helper": "load_frozen",
+      "reuse": "Use original frozen current feature table and split labels/master. Do not call old review harmonize_features(current); do not use source-qualified old review current features."
+    },
+    {
+      "helper": "apply_identity_review",
+      "reuse": "Create internal candidate eligibility only from the validated closed B subset. Use externally supplied identity decisions only. Combine frozen current master with hash-pinned historical reference rows for guarding, never as active training/evaluation labels."
+    },
+    {
+      "helper": "fit_competing_preprocessor",
+      "reuse": "Only after nonempty safe legacy train approval. Fit once on frozen current train plus approved canonical-ID legacy train; validation/test only transform. Keep AAC8 allowlist and existing age/month rules."
+    },
+    {
+      "helper": "deterministic_sparse_npz",
+      "reuse": "Export matching CSR matrices, fixed ZIP metadata and finite values. Record ordered feature_names, preprocessor hash and input/code identity together."
+    },
+    {
+      "helper": "verify_frozen_eval",
+      "reuse": "Copy validation/test label CSV bytes verbatim and verify row counts; additionally enforce full label schema, matrix_row physical order and original episode order because helper alone is not a complete semantic check."
+    }
+  ],
+  "pre_fit_gate_order": [
+    "Reject existing out path and any source/output overlap before writes.",
+    "Verify exact source inventories and size/SHA bindings in config.",
+    "Validate cleaned B/frozen C/history schema, original strings, observed events, timestamps, elapsed times, candidate time floor and pre-training event boundary.",
+    "Without both identity files, return needs_identity_rule with fit_called=false, no C output and original legacy unassigned disposition.",
+    "With supplied identity files, verify original CSV bytes SHA equals sidecar identity_links_sha256; basis/reference must be meaningful nonempty strings. Strictly reject leading/trailing whitespace rather than relying on old helper trimming.",
+    "Apply reviewed mapping, frozen-evaluation animal exclusion, current/historical episode conflicts and canonical legacy overlap.",
+    "If no safe legacy train remains, return no_safe_legacy_train before fit and without out.",
+    "Only then combine active rows, fit/export and validate frozen evaluation and paired artifacts."
+  ],
+  "identity_contract": {
+    "csv_columns": [
+      "legacy_animal_id",
+      "current_animal_id",
+      "status"
+    ],
+    "statuses": [
+      "matched",
+      "reviewed_no_current_match"
+    ],
+    "sidecar_required": [
+      "identity_links_sha256",
+      "basis",
+      "reference"
+    ],
+    "meaning": "Files convey externally supplied review evidence; syntax or file presence is not independent proof of animal identity. Do not invent reviewed status from a team statement or ID formatting.",
+    "canonical_id": "Use reviewed canonical ID for new C split guard, keep raw_animal_id and original source/episode in assignment/provenance. Never change legacy B source unassigned tables.",
+    "history_reference": "Require reference_only_not_new_label=true and split=excluded. Historical links are quarantine evidence only and must not enter feature fit, labels_train or frozen evaluation."
+  },
+  "row_and_version_contract": {
+    "train": "Frozen current train physical order first, then safe legacy in documented deterministic order; reset matrix_row to0..n-1.",
+    "validation_test": "Same episodes and labels, same physical row order and byte-identical label CSV copies. Matrix width/values may change with newly fitted approved-train preprocessor.",
+    "features": "Original current B categories plus current-schema legacy B categories/markers, no previous review namespace prefixes.",
+    "paired_artifacts": "New X/new ordered names/new preprocessor/new model must remain paired. Equal86dimensions does not authorize old model reuse.",
+    "immutability": "Do not modify old producer modules, input files, old DVC pointers, old preprocessor or models; new independent target only."
+  },
+  "risks_and_required_audit_notes": [
+    "Legacy B contains observed-exit candidates only, not a full incident-admissions survival cohort. Excluding unresolved/ambiguous episodes induces selection bias; identity approval does not remove it.",
+    "Legacy breed/color are explicit missing markers due to unverified primary taxonomy equivalence; document information loss and source-dependent missingness.",
+    "Far larger historical cohort may dominate the short recent current train period; no reweighting or new filtering may be selected using frozen validation/test performance.",
+    "Existing current evaluation inherits MS2 unresolved-censor assumptions. Preserve them, record limitation and do not relabel or recompute all-snapshot p99.",
+    "Old apply_identity_review strips raw cells internally; new wrapper must enforce exact original string cells before calling it.",
+    "Matched historical current IDs may occur only in history links, which therefore must be included in identity scope but excluded from model records.",
+    "Training readiness from identities is a data-contract claim; no model quality, deployment readiness or unbiased predictive performance is certified."
+  ],
+  "synthetic_test_plan": [
+    "No identity: fit monkeypatched to fail if called, original source bytes unchanged, out absent, legacy counts remain unassigned.",
+    "Malformed sidecar/hash/CSV/raw IDs/source hash/temporal bounds/output overlaps: reject before fit.",
+    "Partial reviewed mapping: safe no-current candidate admitted, mapped validation/test animals excluded, unreviewed candidates remain excluded; inspect actual synthetic train-only imputer statistics.",
+    "Current/historical timeline overlap or duplicate/conflicting episodes cannot enter added train.",
+    "Frozen eval CSV bytes and matrix row order survive successful toy export; actual C loader consumes the paired bundle without model training.",
+    "Two equivalent approved toy exports produce byte-identical versioned artifacts, with timing logs external."
+  ],
+  "actions": {
+    "stable_producer_module_modified": false,
+    "raw_audit_or_cleaning_or_pairing_rerun": false,
+    "real_data_fit_or_transform": false,
+    "model_training": false,
+    "network_or_DVC_writes": false
+  },
+  "synthetic_validation": {
+    "test_file": "src/data-processor/austin_los/tests/test_clean_competing_export.py",
+    "test_sha256": "075749279ec1dfb22e4a387116f9bcf2de6ca70a0329f38501f628629c50022d",
+    "module_sha256_at_result_capture": "f75bb922dc153317cc3a1e2fa56068fcf8ca3b054f53b158305b1ae8e3e49086",
+    "command": "python -m pytest src/data-processor/austin_los/tests/test_clean_competing_export.py -q",
+    "passed": 39,
+    "elapsed_seconds": 15.12,
+    "exit_code": 0,
+    "identity_decisions_scope": "pytest temporary synthetic animals only; no actual legacy animal review fabricated",
+    "synthetic_transformer_fit": true,
+    "real_data_fit": false,
+    "predictive_model_training": false,
+    "positive_path_actual_C_loader_passed": true,
+    "positive_path_provided_CRLF_identity_bytes_preserved": true,
+    "positive_path_frozen_evaluation_label_bytes_preserved": true,
+    "positive_path_only_approved_train_fit_median_verified": true,
+    "two_synthetic_exports_all_files_byte_identical": true,
+    "negative_paths_fit_not_called_and_out_absent": true,
+    "captured_at_utc": "2026-11-09T18:03:14.022784+00:00"
+  },
+  "helper_hashes_still_match_review": {
+    "src/data-processor/austin_los/export_merged_competing.py": true,
+    "src/data-processor/austin_los/train_only_preprocessing.py": true,
+    "src/data-processor/austin_los/merged_episodes.py": true,
+    "src/data-processor/austin_los/read_legacy_schema.py": true
+  }
+}

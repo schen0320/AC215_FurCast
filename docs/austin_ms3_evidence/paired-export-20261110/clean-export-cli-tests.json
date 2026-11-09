@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-09T18:02:03.165445+00:00",
+  "status": "passed",
+  "command": "PYTHONDONTWRITEBYTECODE=1 $TASK/.venv/bin/python -m pytest -q -p no:cacheprovider $REPO/src/data-processor/austin_los/tests/test_clean_export_cli.py",
+  "exit_code": 0,
+  "tests_passed": 12,
+  "pytest_duration_seconds": 6.02,
+  "files": [
+    {
+      "path": "$REPO/src/data-processor/austin_los/tests/test_clean_export_cli.py",
+      "size": 6017,
+      "sha256": "9d12f390d3ebf765811448126f857b12d269456e0bb63138003d7da56c4ad51a"
+    },
+    {
+      "path": "$REPO/src/data-processor/austin_los/export_clean_competing.py",
+      "size": 17576,
+      "sha256": "f75bb922dc153317cc3a1e2fa56068fcf8ca3b054f53b158305b1ae8e3e49086"
+    }
+  ],
+  "log": {
+    "path": "$TASK/paired-export-20261110/logs/clean-export-cli-tests.log",
+    "size": 522,
+    "sha256": "d84e0c650a583a3e55250d3da5e7903bfef453e785254cff12f286fecac2ed9f"
+  },
+  "cases": [
+    "parser --help and missing-required exit handling without export",
+    "existing/in-legacy/in-frozen/in-history/in-output report guard before config read",
+    "dangling report symlink rejected before export",
+    "dangling output symlink rejected before input hashing",
+    "blocked mocked preflight truthfully writes no-fit status and returns2",
+    "source exception propagates without success receipt",
+    "report created during preflight is preserved via exclusive write"
+  ],
+  "limits": {
+    "synthetic_or_mocked_preflight_only": true,
+    "real_positive_identity_supplied": false,
+    "real_legacy_export_run": false,
+    "preprocessor_fit_or_transform": false,
+    "model_fit_or_predict": false,
+    "training_code_modified": false,
+    "source_and_other_agent_tests_modified": false
+  }
+}

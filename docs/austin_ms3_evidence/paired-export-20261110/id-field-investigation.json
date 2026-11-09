@@ -1,0 +1,601 @@
+{
+  "schema_version": 1,
+  "status": "completed_read_only_frozen_ID_investigation",
+  "investigated_at_utc": "2026-11-09T18:00:07.044148+00:00",
+  "frozen_source_commit": "5b957962138e17f7b745d518da944a98d2f11055",
+  "raw_input_files": {
+    "wter-evkm.json": {
+      "size": 59913552,
+      "sha256": "e49a1cb880e4f959dbbecd4887c37234c96cec291721b39fd748858a2a4dd81c",
+      "md5": "028d7b5e9d2763de8e90c21b3644f10c"
+    },
+    "9t4d-g238.json": {
+      "size": 51185680,
+      "sha256": "aeef5318dc9547b2301a7ff445cb00fd740bacf7a9dc948184a7fa42cb68fdd1",
+      "md5": "8dbbe4a2ae8d599f679b8674ddf83052"
+    },
+    "pyqf-r2dc.json": {
+      "size": 7626460,
+      "sha256": "44b20cdfc45b0c94696e2473cc9e11e4ef24b2d8e14d1e65a6d4502edcf00898",
+      "md5": "aa179518a19975b8a9235fe3334a4cce"
+    },
+    "gsvs-ypi7.json": {
+      "size": 7141417,
+      "sha256": "e95603c204d14e9bb936f93ffcb743b81eda9b54fd096a1a02a3f85d52bd6ef4",
+      "md5": "91d4919a2fcd4c7442e982234325b5d8"
+    }
+  },
+  "all_raw_bytes_SHA_and_stat_unchanged": true,
+  "table_field_inventory": {
+    "wter-evkm.json": {
+      "rows": 173812,
+      "all_field_names": [
+        "age_upon_intake",
+        "animal_id",
+        "animal_type",
+        "breed",
+        "color",
+        "datetime",
+        "datetime2",
+        "found_location",
+        "intake_condition",
+        "intake_type",
+        "name",
+        "sex_upon_intake"
+      ],
+      "nested_values_present": false,
+      "all_ID_related_key_paths": [
+        "animal_id"
+      ],
+      "ID_fields": {
+        "animal_id": {
+          "present_rows": 173812,
+          "missing_or_empty_rows": 0,
+          "json_value_types": {
+            "str": 173812
+          },
+          "unique_values": 156287,
+          "rows_beyond_first_same_value": 17525,
+          "format_counts": {
+            "A_followed_by_six_digits": 173812
+          }
+        }
+      }
+    },
+    "9t4d-g238.json": {
+      "rows": 173775,
+      "all_field_names": [
+        "age_upon_outcome",
+        "animal_id",
+        "animal_type",
+        "breed",
+        "color",
+        "date_of_birth",
+        "datetime",
+        "monthyear",
+        "name",
+        "outcome_subtype",
+        "outcome_type",
+        "sex_upon_outcome"
+      ],
+      "nested_values_present": false,
+      "all_ID_related_key_paths": [
+        "animal_id"
+      ],
+      "ID_fields": {
+        "animal_id": {
+          "present_rows": 173775,
+          "missing_or_empty_rows": 0,
+          "json_value_types": {
+            "str": 173775
+          },
+          "unique_values": 156237,
+          "rows_beyond_first_same_value": 17538,
+          "format_counts": {
+            "A_followed_by_six_digits": 173775
+          }
+        }
+      }
+    },
+    "pyqf-r2dc.json": {
+      "rows": 18518,
+      "all_field_names": [
+        "animal_id",
+        "date_of_birth",
+        "found_address",
+        "id",
+        "intake_health_condition",
+        "ispreviouslyspayedneutered",
+        "name_at_intake",
+        "primary_breed",
+        "primary_color",
+        "secondary_color",
+        "sex",
+        "source_date",
+        "source_name",
+        "timestamp",
+        "type"
+      ],
+      "nested_values_present": false,
+      "all_ID_related_key_paths": [
+        "animal_id",
+        "id"
+      ],
+      "ID_fields": {
+        "animal_id": {
+          "present_rows": 18518,
+          "missing_or_empty_rows": 0,
+          "json_value_types": {
+            "str": 18518
+          },
+          "unique_values": 17780,
+          "rows_beyond_first_same_value": 738,
+          "format_counts": {
+            "digits_only": 18518
+          }
+        },
+        "id": {
+          "present_rows": 18518,
+          "missing_or_empty_rows": 0,
+          "json_value_types": {
+            "str": 18518
+          },
+          "unique_values": 18518,
+          "rows_beyond_first_same_value": 0,
+          "format_counts": {
+            "digits_only": 18518
+          }
+        }
+      }
+    },
+    "gsvs-ypi7.json": {
+      "rows": 18501,
+      "all_field_names": [
+        "animal_id",
+        "date_of_birth",
+        "days_in_shelter",
+        "euthanasia_reason",
+        "id",
+        "intake_date",
+        "name",
+        "outcome_date",
+        "outcome_status",
+        "primary_breed",
+        "primary_color",
+        "secondary_color",
+        "sex",
+        "spayed_neutered",
+        "timestamp",
+        "type"
+      ],
+      "nested_values_present": false,
+      "all_ID_related_key_paths": [
+        "animal_id",
+        "id"
+      ],
+      "ID_fields": {
+        "animal_id": {
+          "present_rows": 18501,
+          "missing_or_empty_rows": 0,
+          "json_value_types": {
+            "str": 18501
+          },
+          "unique_values": 17708,
+          "rows_beyond_first_same_value": 793,
+          "format_counts": {
+            "digits_only": 18501
+          }
+        },
+        "id": {
+          "present_rows": 18501,
+          "missing_or_empty_rows": 0,
+          "json_value_types": {
+            "str": 18501
+          },
+          "unique_values": 18501,
+          "rows_beyond_first_same_value": 0,
+          "format_counts": {
+            "digits_only": 18501
+          }
+        }
+      }
+    }
+  },
+  "current_field_relationships": {
+    "pyqf-r2dc.json": {
+      "id_to_animal_id_max_distinct": 1,
+      "ids_referring_to_multiple_animals_within_file": 0,
+      "animal_id_to_distinct_id_count_distribution": {
+        "1": 17131,
+        "2": 581,
+        "3": 52,
+        "4": 11,
+        "5": 5
+      },
+      "animal_ids_with_multiple_record_ids": 649,
+      "id_and_animal_id_is_global_one_to_one": false,
+      "literal_animal_id_overlap_with_legacy": 0,
+      "literal_id_overlap_with_legacy": 0
+    },
+    "gsvs-ypi7.json": {
+      "id_to_animal_id_max_distinct": 1,
+      "ids_referring_to_multiple_animals_within_file": 0,
+      "animal_id_to_distinct_id_count_distribution": {
+        "1": 17008,
+        "2": 629,
+        "3": 53,
+        "4": 14,
+        "5": 4
+      },
+      "animal_ids_with_multiple_record_ids": 700,
+      "id_and_animal_id_is_global_one_to_one": false,
+      "literal_animal_id_overlap_with_legacy": 0,
+      "literal_id_overlap_with_legacy": 0
+    }
+  },
+  "cross_current_comparison": {
+    "animal_id_intersection": 16716,
+    "id_literal_intersection": 3015,
+    "same_id_same_animal_rows": 0,
+    "same_id_different_animal_rows": 3015,
+    "ID_only_collision_examples": [
+      {
+        "literal_id": "12912",
+        "intake": {
+          "filename": "pyqf-r2dc.json",
+          "zero_based_row": 3473,
+          "animal_id": "12725"
+        },
+        "outcome": {
+          "filename": "gsvs-ypi7.json",
+          "zero_based_row": 1,
+          "animal_id": "5994"
+        }
+      },
+      {
+        "literal_id": "13008",
+        "intake": {
+          "filename": "pyqf-r2dc.json",
+          "zero_based_row": 3522,
+          "animal_id": "12803"
+        },
+        "outcome": {
+          "filename": "gsvs-ypi7.json",
+          "zero_based_row": 493,
+          "animal_id": "6035"
+        }
+      },
+      {
+        "literal_id": "13060",
+        "intake": {
+          "filename": "pyqf-r2dc.json",
+          "zero_based_row": 3541,
+          "animal_id": "12853"
+        },
+        "outcome": {
+          "filename": "gsvs-ypi7.json",
+          "zero_based_row": 2,
+          "animal_id": "6885"
+        }
+      }
+    ],
+    "interpretation": "In the frozen observations id behaves as a table-specific record key: using it across intake/outcome mismatches every shared id. This role is a data-based inference; the official id description is blank."
+  },
+  "current_ID_only_examples": {
+    "pyqf-r2dc.json": {
+      "first_row_ID_fields": {
+        "filename": "pyqf-r2dc.json",
+        "zero_based_row": 0,
+        "animal_id": "7022",
+        "id": "6846"
+      },
+      "one_animal_multiple_id_examples": {
+        "animal_id": "6972",
+        "rows": [
+          {
+            "filename": "pyqf-r2dc.json",
+            "zero_based_row": 5,
+            "id": "6796"
+          },
+          {
+            "filename": "pyqf-r2dc.json",
+            "zero_based_row": 5650,
+            "id": "16505"
+          }
+        ]
+      }
+    },
+    "gsvs-ypi7.json": {
+      "first_row_ID_fields": {
+        "filename": "gsvs-ypi7.json",
+        "zero_based_row": 0,
+        "animal_id": "6881",
+        "id": "12891"
+      },
+      "one_animal_multiple_id_examples": {
+        "animal_id": "6434",
+        "rows": [
+          {
+            "filename": "gsvs-ypi7.json",
+            "zero_based_row": 45,
+            "id": "13463"
+          },
+          {
+            "filename": "gsvs-ypi7.json",
+            "zero_based_row": 304,
+            "id": "14873"
+          }
+        ]
+      }
+    }
+  },
+  "legacy_paired_ID_only_example": {
+    "animal_id": "A047759",
+    "intake": {
+      "filename": "wter-evkm.json",
+      "zero_based_row": 8236
+    },
+    "paired_outcomes": [
+      {
+        "filename": "9t4d-g238.json",
+        "zero_based_row": 11094
+      }
+    ],
+    "pair_evidence": "Observed episode source references from independently verified B-layer provenance; raw ID values rechecked.",
+    "not_claimed_to_match_any_current_example": true
+  },
+  "all_raw_string_fields_legacy_token_scan": {
+    "wter-evkm.json": {
+      "A6_token_rows_by_field": {
+        "animal_id": 173812,
+        "name": 2865,
+        "found_location": 1
+      },
+      "token_rows_matching_known_legacy_number_by_field": {
+        "animal_id": 173812,
+        "name": 2862,
+        "found_location": 1
+      },
+      "non_ID_field_token_examples_IDs_only": [
+        {
+          "filename": "wter-evkm.json",
+          "zero_based_row": 94467,
+          "field_name": "name",
+          "extracted_ID_tokens_only": [
+            "A787645"
+          ]
+        },
+        {
+          "filename": "wter-evkm.json",
+          "zero_based_row": 106799,
+          "field_name": "found_location",
+          "extracted_ID_tokens_only": [
+            "A792826"
+          ]
+        },
+        {
+          "filename": "wter-evkm.json",
+          "zero_based_row": 107597,
+          "field_name": "name",
+          "extracted_ID_tokens_only": [
+            "A904701"
+          ]
+        }
+      ]
+    },
+    "9t4d-g238.json": {
+      "A6_token_rows_by_field": {
+        "animal_id": 173775,
+        "name": 2865
+      },
+      "token_rows_matching_known_legacy_number_by_field": {
+        "animal_id": 173775,
+        "name": 2862
+      },
+      "non_ID_field_token_examples_IDs_only": [
+        {
+          "filename": "9t4d-g238.json",
+          "zero_based_row": 94765,
+          "field_name": "name",
+          "extracted_ID_tokens_only": [
+            "A787645"
+          ]
+        },
+        {
+          "filename": "9t4d-g238.json",
+          "zero_based_row": 100373,
+          "field_name": "name",
+          "extracted_ID_tokens_only": [
+            "A837920"
+          ]
+        },
+        {
+          "filename": "9t4d-g238.json",
+          "zero_based_row": 100375,
+          "field_name": "name",
+          "extracted_ID_tokens_only": [
+            "A838596"
+          ]
+        }
+      ]
+    },
+    "pyqf-r2dc.json": {
+      "A6_token_rows_by_field": {},
+      "token_rows_matching_known_legacy_number_by_field": {},
+      "non_ID_field_token_examples_IDs_only": []
+    },
+    "gsvs-ypi7.json": {
+      "A6_token_rows_by_field": {},
+      "token_rows_matching_known_legacy_number_by_field": {},
+      "non_ID_field_token_examples_IDs_only": []
+    }
+  },
+  "legacy_current_literal_overlap": {
+    "legacy_union_distinct_animal_ids": 157101,
+    "current_union_distinct_animal_ids": 18772,
+    "legacy_vs_current_animal_id_intersection": 0,
+    "legacy_vs_current_id_intersection": 0,
+    "normalization_prefix_stripping_padding_numeric_offset_or_fuzzy_matching_applied": false
+  },
+  "primary_metadata": [
+    {
+      "dataset_id": "9t4d-g238",
+      "url": "https://data.austintexas.gov/api/views/9t4d-g238.json",
+      "status": "metadata_JSON_fetched_and_parsed",
+      "metadata_sha256": "a7a76ab8303dee70d009bce033ebc044e3aa19792e6a6d00ad05786dabb01bb6",
+      "metadata_bytes": 24905,
+      "ID_columns": [
+        {
+          "fieldName": "animal_id",
+          "display_name": "Animal ID",
+          "data_type": "text",
+          "description_empty": true
+        }
+      ],
+      "description_paraphrase": "Historical outcomes cover October2013-May2025. The catalog says an animal receives a unique Animal ID during intake; it gives no cross-system conversion."
+    },
+    {
+      "dataset_id": "pyqf-r2dc",
+      "url": "https://data.austintexas.gov/api/views/pyqf-r2dc.json",
+      "status": "metadata_JSON_fetched_and_parsed",
+      "metadata_sha256": "85bf0a16a3de7fe4f3c202f7098f79c4919bec7800d321627ca7361dc4163c9f",
+      "metadata_bytes": 9625,
+      "ID_columns": [
+        {
+          "fieldName": "id",
+          "display_name": "ID",
+          "data_type": "text",
+          "description_empty": true
+        },
+        {
+          "fieldName": "animal_id",
+          "display_name": "Animal ID",
+          "data_type": "text",
+          "description_empty": true
+        }
+      ],
+      "description_paraphrase": "Each record is an intake. The catalog begins with the May5,2025 ShelterBuddy launch and says it refreshes hourly. Both ID descriptions are empty; no legacy-ID bridge is defined."
+    },
+    {
+      "dataset_id": "wter-evkm",
+      "url": "https://data.austintexas.gov/api/views/wter-evkm.json",
+      "status": "metadata_not_verified_this_run",
+      "bounded_attempts": [
+        {
+          "route": "existing_scoped_proxy",
+          "curl_exit": 28
+        },
+        {
+          "route": "direct_no_proxy",
+          "curl_exit": 22,
+          "note": "HTTP failure; exact response status was not captured."
+        }
+      ]
+    },
+    {
+      "dataset_id": "gsvs-ypi7",
+      "url": "https://data.austintexas.gov/api/views/gsvs-ypi7.json",
+      "status": "metadata_not_verified_this_run",
+      "bounded_attempts": [
+        {
+          "route": "existing_scoped_proxy",
+          "curl_exit": 28
+        },
+        {
+          "route": "direct_no_proxy",
+          "curl_exit": 28
+        }
+      ]
+    }
+  ],
+  "primary_migration_source": {
+    "url": "https://services.austintexas.gov/edims/document.cfm?id=453054",
+    "document": "May2025 Austin Animal Services report",
+    "verified_by_web_PDF_reader": true,
+    "relevant_page_one_based": 1,
+    "paraphrase": "The city reports a shelter database transition on May5,2025 and warns that systems transfer affected reporting completeness. It supplies no per-animal identifier conversion."
+  },
+  "code_evidence": [
+    {
+      "repository": "frozen_MS2",
+      "path": "src/data-processor/austin_los/furcast_data.py",
+      "sha256": "01eb59533a66bf52b7594be89cb94f4d13ca5d54968b57ac5d122ae6a8b12909",
+      "selected_lines": [
+        {
+          "line": 69,
+          "code": "require(i,['animal_id',i_date]);require(o,['animal_id',o_date,cause])"
+        },
+        {
+          "line": 72,
+          "code": "frame['animal_id']=frame.animal_id.astype(str)"
+        },
+        {
+          "line": 104,
+          "code": "matched=usable_o.merge(good[['animal_id','prediction_time','row_id']],how='left',on=['animal_id','prediction_time'],validate='many_to_one')"
+        }
+      ]
+    },
+    {
+      "repository": "frozen_MS2",
+      "path": "src/data-processor/austin_los/run_data_pipeline.py",
+      "sha256": "e5106539e3c822b8f5d6f69dd9477c9675a08f52482cae61fe77c7c33680e3ba",
+      "selected_lines": []
+    },
+    {
+      "repository": "MS3_worktree",
+      "path": "src/data-processor/austin_los/export_merged_competing.py",
+      "sha256": "2558025d4f58e371a3f6ce7af70a7ccc31ced404a16f17f5396affd766f716b5",
+      "selected_lines": [
+        {
+          "line": 165,
+          "code": "raw_record_id=row.get('id', ''), raw_animal_id=row.get('animal_id', ''),"
+        }
+      ]
+    },
+    {
+      "repository": "MS3_worktree",
+      "path": "src/data-processor/austin_los/legacy_schema_mapping.py",
+      "sha256": "33632fc942f51db62271e27f12cbaedda0b86702df49f627545e777256f3ccfa",
+      "selected_lines": [
+        {
+          "line": 45,
+          "code": "return value  # No stripping, prefix removal, numeric conversion, or guessing."
+        },
+        {
+          "line": 127,
+          "code": "original_ids = [_id(record.get('animal_id')) for record in raw_for_all_refs]"
+        }
+      ]
+    }
+  ],
+  "conclusions": {
+    "wrong_current_field_explains_zero_legacy_overlap": false,
+    "current_animal_id_is_the_field_labeled_Animal_ID_by_verified_intake_metadata": true,
+    "current_id_is_not_global_animal_identity": "Per-animal multiple id values plus all3015 cross-table id collisions point to record IDs, not a shared animal key. Per-record semantics are an inference; the official id column description is blank.",
+    "numeric_format_present_in_raw_JSON_before_pandas_or_local_conversion": true,
+    "any_current_string_field_contains_legacy_A_six_digit_tokens": false,
+    "cross_system_identity_rule_independently_confirmed": false,
+    "zero_literal_overlap_does_not_imply_zero_same_animals": true,
+    "scope": "These observed files provide no direct ID bridge. An unpublished crosswalk or another export could still establish correspondence.",
+    "safe_next_action": "Do not substitute id for animal_id or guess prefixes, padding, offsets or identity matches."
+  },
+  "targeted_question_for_Muxin": "你说共享ID是指各时期自己的 intake↔outcome，还是 legacy↔current 跨时期；如指跨时期，请指出 current 共享旧号来自哪个字段/文件，或给一只已确认动物的旧A号→current animal_id 例子即可？",
+  "examples_warning": "The legacy paired example and current examples each illustrate their own records only; they are NOT asserted to be the same animal. No full manually entered crosswalk is requested.",
+  "actions": {
+    "raw_data_or_Git_or_source_modified": false,
+    "models_training_or_preprocessing_builders_run": false,
+    "new_animal_records_downloaded_or_substituted": false,
+    "network_scope": "Official catalog metadata and a public city migration report only; embedded catalog cached sample values were not used or saved.",
+    "raw_animal_names_or_locations_exported": false,
+    "output_scope": "Aggregate cardinalities plus a small number of ID-only filename/zero-based-row examples."
+  },
+  "within_era_animal_id_overlap": {
+    "legacy_intake_unique": 156287,
+    "legacy_outcome_unique": 156237,
+    "legacy_intake_outcome_intersection": 155423,
+    "current_intake_unique": 17780,
+    "current_outcome_unique": 17708,
+    "current_intake_outcome_intersection": 16716,
+    "scope": "Observed same-value animal IDs across intake/outcome within each era; this does not establish cross-era identity."
+  }
+}

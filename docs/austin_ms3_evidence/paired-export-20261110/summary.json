@@ -1,0 +1,48 @@
+{
+  "status": "needs_identity_rule",
+  "training_ready": false,
+  "included_legacy_train": 0,
+  "legacy_source_rows": 157008,
+  "legacy_assignment_counts": {
+    "unassigned": 157008
+  },
+  "identity": {
+    "all_candidate_ids_have_supplied_identity_resolution": false,
+    "authorized_legacy_train_rows": 0,
+    "candidate_exclusion_counts": {
+      "identity_unverified": 157008
+    },
+    "crosswalk_review_rows": 0,
+    "crosswalk_supplied": false,
+    "current_labels_modified": false,
+    "default_policy": "No legacy training rows without explicit reviewed identity evidence",
+    "evaluation_overlap_count_scope": "Only supplied identity resolutions are compared; zero with unresolved IDs is not evidence of zero shared animals",
+    "frozen_evaluation_overlap_rows": 0,
+    "identity_review_counts": {
+      "unreviewed": 157008
+    },
+    "legacy_candidate_rows": 157008,
+    "unresolved_identity_rows": 157008
+  },
+  "preprocessor_fit_called": false,
+  "new_C_artifact_generated": false,
+  "observed_exit_selection_bias": {
+    "generalization_to_all_legacy_intakes_established": false,
+    "present": true,
+    "scope": "Legacy candidates are cohort-eligible observed exits before the train boundary; not all intake episodes",
+    "unmatched_outcome_policy": "Not still-in-care evidence; no new censor labels are created"
+  },
+  "inputs_unchanged_after": true,
+  "export_flow_implemented_and_synthetic_tested": true,
+  "new_tests_passed": 51,
+  "test_exit_code": 0,
+  "real_preflight_exit_code": 2,
+  "expected_real_preflight_exit_code": 2,
+  "training_source_target_commit": "a19be4434ca5dfd8104922e13455427cb8e382b8",
+  "training_source_PR_start_commit": "7bcbadc03e5179626f2ea27c1ae90abff7ef92e4",
+  "formal_new_DVC_pointer_created": false,
+  "DVC_push_attempted": false,
+  "model_training_or_deployment": false,
+  "sole_missing_input": "The actual cross-era identity relation: which current field/file retains the shared legacy ID, or a documented correspondence rule with a verifiable same-animal example",
+  "question_for_Muxin": "你说共享ID是各自intake↔outcome，还是legacy↔current跨时期？若跨时期，请指出current共享旧号的字段/文件，或给一只确认动物的旧A号→current animal_id例子。"
+}

@@ -1,0 +1,10 @@
+{
+  "status": "needs_identity_rule",
+  "training_ready": false,
+  "included_legacy_train": 0,
+  "legacy_assignment_counts": {
+    "unassigned": 157008
+  },
+  "preprocessor_fit_called": false,
+  "new_C_artifact_generated": false
+}

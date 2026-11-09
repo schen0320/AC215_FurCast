@@ -2,6 +2,8 @@
 
 Muxin（Jupiter）最新安排：先用原来的 current 数据编写 training，交付后再切数据路径。**当前建议继续使用原 current C 矩阵包；新 legacy B 表不能只改路径接入现有 training。** 本次仅核对与读取，不修改 Muxin 的 training、标签、split、矩阵、预处理器或旧输出。
 
+后续已补齐不重清洗的 B→C 配套导出流程；尚待确认真实 ID 关系，未生成正式 legacy 训练包。见 [导出状态、ID-only 实证及给 Muxin 的具体问题](austin_clean_to_training_bundle.md)。
+
 读取接口固定为 PR #11 的 `a336713eef8e54021708aec034bfff41f3c1d76f`：`los_cox.data_io.load_train_validation()` / `load_split()`，与集成分支 `milestone3-runcloud` 的原 C loader 函数相同。本次提交只增加交接说明与只读证据，不实现下述建议参数。
 
 ## 四项交接结论

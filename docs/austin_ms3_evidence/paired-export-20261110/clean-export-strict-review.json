@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-09T18:02:03.170516+00:00",
+  "status": "strict_static_review_completed_after_owner_fixes",
+  "reviewed_module": {
+    "path": "$REPO/src/data-processor/austin_los/export_clean_competing.py",
+    "size": 17576,
+    "sha256": "f75bb922dc153317cc3a1e2fa56068fcf8ca3b054f53b158305b1ae8e3e49086"
+  },
+  "core_function": "export_training_bundle",
+  "source_config": {
+    "path": "$REPO/src/data-processor/austin_los/configs/clean_competing_v1.json",
+    "size": 3970,
+    "sha256": "d40782ea29457cb26d3257f9e9c45f0436c4c052258968a664a613c139c94fa8"
+  },
+  "positive_branch_run_by_this_reviewer": false,
+  "scope": "Read-only exporter review and exclusive synthetic CLI guard tests. No real identity fabricated, no large-data rerun or model training.",
+  "assessed_guards": {
+    "pinned_clean_sources": "Exact complete legacy/frozen inventories, safe regular filenames, size/SHA and saved history fingerprint checked before processing and again before publication; MS2 commit pinned. No new raw cleanup or episode pairing.",
+    "no_identity_no_fit": "When links/evidence absent, identity resolution admits no legacy train rows. Report needs_identity_rule returned before fit, output parent creation or stage creation; CLI returns2. If supplied identity resolves no safe rows, same no-fit/no-C behavior.",
+    "identity_semantics": "Caller must provide links and specific basis/reference together, bound by input links SHA. Exporter labels it supplied evidence and explicitly states it did not independently verify animal correspondence. Real run without authoritative evidence must remain blocked; synthetic positive tests cannot be presented as real identity proof.",
+    "history_reference": "Pinned history must be excluded reference-only rows; used with current master for canonical identity/timeline exclusion only, never appended to active train labels or processor fit rows.",
+    "raw_and_canonical_IDs": "Legacy clean IDs are not converted; original strings needing whitespace normalization are rejected rather than rewritten. apply_identity_review retains raw_animal_id while accepted C animal_id uses supplied canonical mapping. Assignment/master preserves raw/canonical lineage; no prefix removal or inferred crosswalk.",
+    "frozen_eval": "Validation/test labels copied byte-for-byte and verify_frozen_eval rechecks bytes/row counts. Train is frozen current train plus stable-sorted accepted legacy rows. Canonical animals are checked across all active splits before fit.",
+    "fit_boundary": "Only active approved train membership enters fit_competing_preprocessor. Validation/test are transform-only. Features are restricted to AAC8; source/outcome/ID/split fields excluded. No new p99/cutoff/current relabeling.",
+    "matrix_and_processor": "Deterministic sparse NPZ rejects nonfinite stored matrix data; dimensions, contiguous matrix_row and full companion transform are checked. Owner added explicit transformed-data finite check. Names and fitted processor are persisted together; new_preprocessor_requires_new_model is true.",
+    "real_C_loader": "Temporary process-only data_io.SRC/FEATURES binding calls actual load_train_validation and load_split(test), then restores bindings in finally. Test is read for contract validation, not scored. It does not install new training path flags.",
+    "publication": "Output must be nonexistent and nonoverlapping with legacy/frozen/history directories. All files built in a same-filesystem sibling temporary directory, validated, source fingerprints rechecked, manifest written, then published by rename; failure before rename cleans stage rather than exposing a partial C target.",
+    "CLI_receipt": "Report must be new and outside inputs/output; dangling report links rejected, final open(x) prevents overwriting a report created during the long preflight/export. Blocked state returns2; exceptions propagate."
+  },
+  "findings_fixed_by_owner": [
+    {
+      "finding": "Identity links were hashed, parsed and rewritten through separate file reads/CSV serialization, so CRLF or quoting differences could break archived SHA binding.",
+      "confirmed_fix": "Single input byte payload is SHA-verified and parsed using BytesIO. The original links file is copied to archive and its SHA checked against evidence before publication; input mutation causing mismatch rejects publication.",
+      "positive_CRLF_test_owner": "ms3_schema_review in test_clean_competing_export.py; coordinated, not claimed executed by this reviewer."
+    },
+    {
+      "finding": "Initial report exists check did not protect against later report creation; dangling out/report symlinks were missed by exists().",
+      "confirmed_fix": "Initial/final out checks include is_symlink, report includes original-path is_symlink, final report.open(x). Independent CLI tests cover dangling links and concurrent report sentinel."
+    }
+  ],
+  "remaining_precision_notes": [
+    {
+      "level": "scope limitation",
+      "note": "Final destination existence check and POSIX directory rename are separate operations. Same-filesystem rename is atomic publication, not a cross-process atomic no-replace guarantee if an uncoordinated actor creates an empty directory/symlink in the narrow interval. Use an owned isolated output parent; do not claim stronger no-replace semantics. No cross-platform private-API expansion requested."
+    },
+    {
+      "level": "evidence interpretation",
+      "note": "training_ready=true in an accepted synthetic/provided-claims branch means the pipeline admitted the supplied identity basis. It is not independent proof that the team statement or every physical-animal correspondence is true. Real absent-evidence run must remain no-fit."
+    },
+    {
+      "level": "statistical limitation explicitly reported",
+      "note": "Legacy source contains observed eligible exits only, with primary breed/color information loss. Exporter records selection/generalization limits and does not invent censor labels."
+    }
+  ],
+  "test_receipt": {
+    "path": "$TASK/paired-export-20261110/reports/clean-export-cli-tests.json",
+    "size": 2113,
+    "sha256": "34465dc9e9b2caa214cec9c1489a3f0a2916b74fdb05bc617984659a92239316"
+  },
+  "reviewer_writes_only": [
+    "$REPO/src/data-processor/austin_los/tests/test_clean_export_cli.py",
+    "$TASK/paired-export-20261110/reports/clean-export-cli-tests.json",
+    "$TASK/paired-export-20261110/logs/clean-export-cli-tests.log",
+    "paired-export-20261110/reports/clean-export-strict-review.json"
+  ]
+}

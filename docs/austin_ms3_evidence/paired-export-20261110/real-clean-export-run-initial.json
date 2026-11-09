@@ -1,0 +1,26 @@
+{
+  "stage": "real_frozen_inputs_clean_to_C_preflight",
+  "argv": [
+    "$TASK/.venv/bin/python",
+    "-m",
+    "los_cox_data.export_clean_competing",
+    "--legacy-dir",
+    "$REPO/results/austin_los/austin_legacy_schema_v1",
+    "--frozen-dir",
+    "$MS2_REPO/results/austin_los/austin_current_competing",
+    "--history",
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/current_history_links.csv",
+    "--out",
+    "$REPO/results/austin_los/austin_current_legacy_competing_v1",
+    "--report",
+    "$TASK/paired-export-20261110/reports/real-clean-export-preflight.json"
+  ],
+  "exit_code": 2,
+  "expected_exit_code_without_identity": 2,
+  "wall_seconds": 31.008,
+  "source_start_commit": "7bcbadc03e5179626f2ea27c1ae90abff7ef92e4",
+  "working_exporter_sha256": "262d766ad6376e89b102e6e5626b8dba308d26f4f1e54cf99989a6fefadc75b7",
+  "identity_inputs_supplied": false,
+  "output_directory_created": false,
+  "raw_cleaning_or_model_training": false
+}

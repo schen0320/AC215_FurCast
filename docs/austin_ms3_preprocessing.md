@@ -4,6 +4,8 @@
 
 **Muxin 最新 training 安排：**先继续使用原 `results/austin_los/austin_current_competing/` 的 C 层矩阵包。新 legacy B 表不能只改路径接入现有 training；目录选择、矩阵/processor 配套及最小修改见 [training 数据切换交接](austin_training_data_switch.md)。本 PR 未修改她的 training，也未启用不存在的数据目录参数。
 
+从已清洗 B 表生成配套 C 的新导出流程及具体 ID 疑点见 [clean B→training bundle 交接](austin_clean_to_training_bundle.md)。真实预检保持 legacy 全部 unassigned、fit 前停止；尚未生成包含 legacy 的正式训练包。
+
 - 分支：`codex/ms3-austin-merged-competing-v1`；现有 [草稿 PR #11](https://github.com/schen0320/AC215_FurCast/pull/11)，目标 `milestone3-runcloud`。本轮起始 commit：`cbda6726637ea13f9ca96de625127f9b5f2530b6`；本次代码与 DVC 指针 commit：`b1c00742c656c131c0cb635c0ac3bf775e84b454`（后续证据补充不改变该代码版本）。
 - 冻结 MS2 输入：`5b957962138e17f7b745d518da944a98d2f11055`；复用已验证的 PR #11 清洗/配对产物，producer commit `e44e6ff820f583aeb4425a6585045710ee6a9594`。
 - **本次 legacy schema 交付唯一推荐拉取目标：**`results/austin_los/austin_legacy_schema_v1.dvc`，Austin remote 为 `gs://ac215-furcast/austin-los`。无需拉取原始四表或旧模型即可读取本次交付；当前 training 仍使用原 `austin_current_competing.dvc`。

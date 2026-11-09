@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "status": "static_review_passed_no_blocking_findings_for_pinned_snapshot",
+  "reviewed_at_utc": "2026-11-09T18:06:53.039949+00:00",
+  "reviewed_modules": {
+    "src/data-processor/austin_los/export_clean_competing.py": {
+      "size": 17576,
+      "sha256": "f75bb922dc153317cc3a1e2fa56068fcf8ca3b054f53b158305b1ae8e3e49086"
+    },
+    "src/data-processor/austin_los/merged_episodes.py": {
+      "sha256": "c731806c116134d7aab638f615ce40db7addfadafae2f578d11723e35e38d926"
+    }
+  },
+  "checks": {
+    "paired_identity_links_and_evidence_required_or_both_absent": true,
+    "provided_evidence_bound_to_exact_links_SHA_and_explicitly_not_independent_verification": true,
+    "no_implicit_ID_conversion_or_unreviewed_identity_acceptance": true,
+    "no_identity_returns_before_preprocessor_fit_or_output_creation": true,
+    "no_safe_legacy_rows_also_returns_before_fit": true,
+    "observed_legacy_events1_2_elapsed_duration_and_inherited_floor_validated": true,
+    "frozen_current_train_labels_reused_without_current_relabeling": true,
+    "frozen_validation_test_CSV_bytes_and_matrix_row_order_checked": true,
+    "canonical_animal_split_guard_and_history_timeline_guard_reused": true,
+    "feature_fit_receives_only_train_feature_rows_and_transform_only_for_eval": true,
+    "new_processor_new_matrices_feature_names_and_real_loader_checked_as_one_bundle": true,
+    "source_inventories_full_size_SHA_pinned_before_and_after": true,
+    "new_output_external_report_paths_guarded_and_bundle_staged_before_publication": true,
+    "B_source_remains_unassigned_and_immutable": true,
+    "no_prediction_model_training_scoring_or_service_deployment_invoked": true
+  },
+  "real_no_identity_evidence": {
+    "status": "needs_identity_rule",
+    "training_ready": false,
+    "included_legacy_train": 0,
+    "legacy_assignment_counts": {
+      "unassigned": 157008
+    },
+    "preprocessor_fit_called": false,
+    "new_C_artifact_generated": false,
+    "inputs_unchanged_after": true,
+    "model_training_executed": false,
+    "legacy_source_modified": false
+  },
+  "real_CLI_exit_code": 2,
+  "real_output_directory_created": false,
+  "receipts": {
+    "real-clean-export-preflight.json": {
+      "sha256": "fb1a0a0665ca419599e298718a74d3830fa87b959668d58dece1272888d4f246",
+      "size": 5126
+    },
+    "real-clean-export-run.json": {
+      "sha256": "67f87c7a3caf033ffdf184fbbd4fd62bd0da4181867d4b413706c89ea68dc656",
+      "size": 1545
+    },
+    "clean-export-tests-final.json": {
+      "sha256": "d7ce33cafbb2319c492262b0932fc55ba0facbd4e8a095deeef5a6fe4bd24e1b",
+      "size": 724
+    }
+  },
+  "identity_investigation": {
+    "report": "id-field-investigation.json",
+    "sha256": "981b5258ca14546728c11133dddea74d236f7bf22a72772fd3d6c5b91adbabad",
+    "legacy_within_era_animal_id_intersection": 155423,
+    "current_within_era_animal_id_intersection": 16716,
+    "cross_era_literal_animal_id_intersection": 0,
+    "independent_cross_era_conversion_established": false,
+    "zero_literal_overlap_does_not_prove_no_same_animals": true,
+    "current_id_not_a_substitute_for_current_animal_id": true
+  },
+  "blocking_findings": [],
+  "scope_and_limits": [
+    "This reviewer performed static code inspection and read existing execution/test receipts; no exporter, audit, builder, fit, model, scoring or network call was run in this final review.",
+    "The owner test receipt covers the synthetic positive branch. This reviewer did not independently run a real positive export with actual identity evidence.",
+    "Supplied identity basis/reference plus SHA binding are external claims, not an independent animal correspondence established by the exporter.",
+    "Frozen evaluation means existing membership, labels and row order remain fixed; a future matched C export creates new matrices with its companion new processor, not a validation score.",
+    "Frozen current censoring/label assumptions are inherited without revalidation or relabeling. The identity blocker remains unresolved for actual cross-era merging."
+  ],
+  "reviewer_files_written_only": [
+    "paired-export-20261110/reports/id-field-investigation.json",
+    "paired-export-20261110/reports/final-identity-export-review.json"
+  ],
+  "source_data_Git_or_business_code_modified": false
+}

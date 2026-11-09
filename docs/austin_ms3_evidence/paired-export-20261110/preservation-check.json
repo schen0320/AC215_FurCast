@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "start_commit": "7bcbadc03e5179626f2ea27c1ae90abff7ef92e4",
+  "unchanged_files": {
+    "raw/austin_los/raw_austin.dvc": "1f25f65c198c38c114d1c4da989da80ea9bc312653a4bbf8b94bfa0b6c13ace0",
+    "results/austin_los/austin_current_competing.dvc": "ea1a0372c2ccda73a05d20b6a66c06b8a10e3b79d836fdf5fb63c35aa69cd20d",
+    "results/austin_los/austin_legacy_schema_v1.dvc": "d4302811da9ba9cf2d47d0fed683c6620072d5fe7f8546014ac951bd49726c27",
+    "results/austin_los/austin_merged_competing_v1_review.dvc": "ad97fce4d2c8b589899e0da927f0e1d084dbc8a679f0028c9d0dddb2622b8956",
+    "results/austin_los/product_v1.dvc": "750299a7252168c0d270f50217ef4cfb2b47bffa9ef40e4687b0953a4e5c1088",
+    "results/austin_los/baseline_v1.dvc": "f0e471becb4663fb33771bcdf861b2f5b2a2d498eec937b8e16d76bd6a2a20a9",
+    ".dvc/config": "6cbe662eee8119ab797812bed756c95e3b469b38d795e74ef2a9ea20cb371441",
+    "src/data-processor/austin_los/merged_episodes.py": "c731806c116134d7aab638f615ce40db7addfadafae2f578d11723e35e38d926",
+    "src/data-processor/austin_los/export_merged_competing.py": "2558025d4f58e371a3f6ce7af70a7ccc31ced404a16f17f5396affd766f716b5",
+    "src/data-processor/austin_los/audit_merged_inputs.py": "c4e60fd619334cf87d9e468800c69b213309199f821d112b96d4f8bbc85b6e3f",
+    "src/data-processor/austin_los/train_only_preprocessing.py": "b1b5431204689b81dc85ab44767815f103c4bd7f177b715558fda12856e17f53",
+    "src/data-processor/austin_los/furcast_data.py": "01eb59533a66bf52b7594be89cb94f4d13ca5d54968b57ac5d122ae6a8b12909",
+    "src/data-processor/austin_los/legacy_schema_mapping.py": "33632fc942f51db62271e27f12cbaedda0b86702df49f627545e777256f3ccfa"
+  },
+  "training_deploy_workflow_source_unchanged": true,
+  "old_review_all_manifest_files_unchanged": true,
+  "formal_new_C_directory_exists": false,
+  "formal_new_DVC_pointer_exists": false,
+  "DVC_push_attempted": false,
+  "model_training_or_deployment": false
+}

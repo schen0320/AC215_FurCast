@@ -1,0 +1,19 @@
+{
+  "stage": "clean_B_to_C_export_tests_final",
+  "argv": [
+    "$TASK/.venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "src/data-processor/austin_los/tests/test_clean_competing_export.py",
+    "src/data-processor/austin_los/tests/test_clean_export_cli.py"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 19.784,
+  "exporter_sha256": "f75bb922dc153317cc3a1e2fa56068fcf8ca3b054f53b158305b1ae8e3e49086",
+  "scope": "synthetic identity fixtures only; real legacy never given fabricated identity; actual fit/transform/C loader tested on tiny approved toy train",
+  "old_cleaning_suite_rerun": false,
+  "model_training": false
+}

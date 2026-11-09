@@ -14,6 +14,9 @@ Muxin can continue training development on the original current C bundle. See
 [the training input/switch contract](../../../docs/austin_training_data_switch.md):
 the independent legacy B tables cannot enter the existing C loader by changing
 only a path. This PR does not modify her training or enable new training flags.
+The [clean B-to-C exporter and concrete ID investigation](../../../docs/austin_clean_to_training_bundle.md)
+reuse the published tables. Until identity evidence is supplied, its real-data
+preflight leaves legacy unassigned and stops before fitting or creating a C bundle.
 
 ## Existing pipeline
 

@@ -66,8 +66,8 @@ def main(argv=None):
         labels={'project': 'furcast', 'task': 'austin_los', 'model': args.model.lower().replace('_', '-')},
     )
     print(f'[vertex] image={args.image}\n[vertex] args={" ".join(train_args)}\n[vertex] env={[e["name"] for e in env]}')
-    job.run(service_account=service_account, sync=False)
-    job.wait_for_resource_creation()
+    # submit() returns once the job exists; run(sync=False) would keep this process alive until the job ends.
+    job.submit(service_account=service_account)
     job_id = job.resource_name.rsplit('/', 1)[-1]
     print(f'[vertex] resource: {job.resource_name}')
     print(f'[vertex] console:  https://console.cloud.google.com/vertex-ai/locations/{region}/training/{job_id}'

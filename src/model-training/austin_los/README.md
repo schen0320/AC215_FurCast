@@ -66,6 +66,36 @@ DVC (results/austin_los/austin_current_competing.dvc, remote gs://ac215-furcast/
 
 Current version: `v1` = DVC md5 `56c23527573b6ccb47d1503dbf5ebf6e.dir`.
 
+### Data split (fixed dates, not proportions)
+
+The split is made upstream by `competing_split` with the fixed boundaries `CURRENT_CUTOFFS` in
+`src/data-processor/austin_los/furcast_data.py`. No ratio or seed is involved.
+
+| Split | Intake (prediction) time | Outcomes observed up to (censoring date) | Episodes |
+|---|---|---|---|
+| train | before 2026-01-01 | 2026-01-01 00:00 (America/Chicago) | 7,398 |
+| validation | 2026-01-01 to 2026-07-01 | 2026-07-01 00:00 | 5,755 |
+| test | 2026-07-01 to the snapshot | 2026-10-11 19:00 (data snapshot) | 3,440 |
+
+- **Animal-disjoint.** An animal whose episodes fall into more than one period is excluded entirely
+  (`animal_crosses_time_boundary`, 460 episodes). Train, validation and test share no `animal_id` and no
+  `episode_id`; `load_splits` asserts this for every split it loads. Repeat admissions of the same animal within
+  one split remain (train 223, validation 149, test 88 extra episodes).
+- **Per-split censoring.** Each split only sees outcomes up to its own cutoff. An outcome after the cutoff makes
+  the row censored (`event_type = 0`); the row is not dropped.
+- **Why validation is more censored.** Validation intakes run right up to their cutoff, so many animals are still
+  in care on 2026-07-01: 16.3% of validation episodes are censored vs 7.6% in train. This is also why more
+  validation rows are excluded from the landmark labels (590 vs 224 at d=0). Test is not inspected.
+- **Frozen IDs.** `splits/val_ids_v1.csv` and `splits/test_ids_v1.csv` (episode_id only) are versioned in git.
+  Their md5s are logged to W&B as `split_ids_md5`, and training checks that the loaded validation episodes match
+  `val_ids_v1.csv` exactly. The v1 GCS manifest is left unchanged; newer versions record them in `split_ids`.
+- **Do not move the cutoffs.** Changing `CURRENT_CUTOFFS`, for example when merging legacy data, puts different
+  animals into validation and test. Results would no longer be comparable, so a change requires a new data
+  version and must be marked in W&B.
+- **Limitation: no cross-system identity.** Animal IDs from the legacy and current shelter systems cannot be
+  matched. An animal seen in both systems cannot be recognised as the same animal, so animal-level disjointness
+  is only guaranteed within the current system's data.
+
 ## Reproduce training on Vertex AI
 
 From `src/model-training/austin_los`, after sourcing `config/gcp.env`:

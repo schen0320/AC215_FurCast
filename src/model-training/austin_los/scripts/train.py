@@ -13,6 +13,7 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+import pandas as pd
 import yaml
 
 from los_cox import io_utils, tracking
@@ -60,6 +61,25 @@ def data_identity(data_dir, include_test):
     return combined, None, files
 
 
+SPLITS_DIR = Path(__file__).resolve().parents[1] / 'splits'
+
+
+def split_ids(manifest, data_version):
+    """md5 of the frozen val/test episode-ID files for this data version, plus the val-ID file path if in the repo.
+
+    Newer data versions carry them in manifest['split_ids']; v1 does not (its manifest is immutable), so they are
+    read from the git-versioned splits/{val,test}_ids_<version>.csv. Only md5s are computed here: the test-ID file
+    is never parsed.
+    """
+    if manifest and manifest.get('split_ids'):
+        md5 = {Path(k).name: v['md5'] for k, v in manifest['split_ids'].items()}
+    else:
+        paths = [SPLITS_DIR / f'{s}_ids_{data_version}.csv' for s in ('val', 'test')]
+        md5 = io_utils.file_md5s(SPLITS_DIR, [p.name for p in paths if p.exists()]) if SPLITS_DIR.exists() else {}
+    val_path = SPLITS_DIR / f'val_ids_{data_version}.csv'
+    return md5, (val_path if val_path.exists() else None)
+
+
 def run(argv=None):
     """Train, evaluate, save; returns the output directory URI."""
     args = parse_args(argv)
@@ -79,10 +99,16 @@ def run(argv=None):
     extra = {'params': params or '{}', 'eval': eval_cfg, 'data_md5': data_md5, 'data_files_md5': file_md5,
              'data_manifest': {k: v for k, v in (manifest or {}).items() if k != 'files'} or None,
              'data_version': (manifest or {}).get('data_version', 'unversioned')}
+    split_md5, val_ids_path = split_ids(manifest, extra['data_version'])
+    extra['split_ids_md5'] = split_md5 or 'unavailable'  # W&B drops empty dicts
     tags = list(MODEL_REGISTRY[args.model].tags)  # e.g. alpha_on_val (cox_cs), hparams_on_val (lgbm)
     run = tracking.start_run(args, {**params}, enabled=not args.no_wandb, extra_config=extra, extra_tags=tags)
     try:
         train, val, test = load_splits(data_dir, seed=args.seed, include_test=args.eval_test)
+        if val_ids_path is not None:
+            frozen = pd.read_csv(val_ids_path).episode_id.to_numpy()
+            if not np.array_equal(frozen, val.labels.episode_id.to_numpy()):
+                raise ValueError(f'validation episodes differ from the frozen {val_ids_path.name}')
         print(f'[train] train n={len(train)}, validation n={len(val)}'
               + (f', test n={len(test)}' if test is not None else ' (test not loaded)'))
 
@@ -118,6 +144,7 @@ def run(argv=None):
         dest = f"{str(args.output_uri).rstrip('/')}/{args.model}/{run_id}"
         resolved = {'model': args.model, 'seed': args.seed, 'params': params, 'eval': eval_cfg,
                     'data_uri': args.data_uri, 'data_md5': data_md5, 'data_version': extra['data_version'],
+                    'split_ids_md5': extra['split_ids_md5'],
                     'git_sha': tracking.git_sha(), 'run_id': run_id, 'run_name': args.run_name,
                     'eval_test': bool(args.eval_test), **info['config']}
         with tempfile.TemporaryDirectory(prefix='los_cox_out_') as tmp:

@@ -1,0 +1,26 @@
+{
+  "status": "verified_input_contract_with_explicit_B_C_limits",
+  "training_source_commit": "a336713eef8e54021708aec034bfff41f3c1d76f",
+  "schema_alignment_complete_B_layer": true,
+  "new_legacy_B_rows": 157008,
+  "legacy_formal_train_rows": 0,
+  "cross_source_identity_independently_verified": false,
+  "C_path_only_switch_to_legacy_possible": false,
+  "existing_training_has_input_dir_argument": false,
+  "training_code_changed": false,
+  "data_or_pointers_changed": false,
+  "new_DVC_upload_needed": false,
+  "prior_DVC_push_recovery_reused": true,
+  "probe_exit_code": 0,
+  "probe_wall_seconds": 23.433,
+  "C_read_results": {
+    "current": "passed",
+    "legacy": "expected_rejection",
+    "review": "passed"
+  },
+  "full_current_review_train_validation_transform_checked": true,
+  "test_rows_loaded_or_scored": false,
+  "test_file_hashes_checked": true,
+  "model_training_or_prediction": false,
+  "all_inputs_unchanged": true
+}

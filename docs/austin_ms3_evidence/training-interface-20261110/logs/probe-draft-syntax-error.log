@@ -1,0 +1,4 @@
+  File "$REPO/docs/austin_ms3_evidence/training-interface-20261110/check_training_interface.py", line 23
+    C_FILES = ['intake_features.csv', 'labels_and_splits.csv', 'feature_names.json',
+              ^
+SyntaxError: '[' was never closed

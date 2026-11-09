@@ -1,0 +1,35 @@
+{
+  "stage": "actual_training_C_input_contract_probe",
+  "argv": [
+    "$TASK/training-interface-20261110/.venv-read/bin/python",
+    "$REPO/docs/austin_ms3_evidence/training-interface-20261110/check_training_interface.py",
+    "--current",
+    "$MS2_REPO/results/austin_los/austin_current_competing",
+    "--legacy",
+    "$REPO/results/austin_los/austin_legacy_schema_v1",
+    "--review",
+    "$REPO/results/austin_los/austin_merged_competing_v1_review",
+    "--report",
+    "$TASK/training-interface-20261110/reports/real-training-input-read.json"
+  ],
+  "FURCAST_ROOT": "$MS2_REPO",
+  "source_commit": "a336713eef8e54021708aec034bfff41f3c1d76f",
+  "probe_code_sha256": "65077224f546df30391c6ba68c2ba6061660a09754da41d0378a9fc76ae6924a",
+  "exit_code": 0,
+  "wall_seconds": 23.433,
+  "model_training_or_deployment": false,
+  "legacy_B_success_evidence_reused": true,
+  "environment": "separate read-only-task venv; original B environment unchanged",
+  "versions": {
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scipy": "1.15.3",
+    "scikit-learn": "1.9.1",
+    "joblib": "1.5.3",
+    "PyYAML": "6.0.2",
+    "matplotlib": "3.11.2",
+    "lifelines": "0.30.3",
+    "scikit-survival": "0.28.0"
+  },
+  "reason_for_repeat": "Metadata label corrected to distinguish hashing test files from loading/scoring test rows; no data regenerated"
+}

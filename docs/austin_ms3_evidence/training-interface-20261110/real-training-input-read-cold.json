@@ -1,0 +1,359 @@
+{
+  "status": "passed",
+  "initial_default_SRC": "$MS2_REPO/results/austin_los/austin_current_competing",
+  "scope": "C loader/paired-transformer read checks; B success evidence reused",
+  "source_files_sha256": {
+    "src/model-training/austin_los/data_io.py": "757710ea76f09c331412027f7673097b36c1c33a3954353bb2773ff8db0903a1",
+    "src/model-training/austin_los/paths.py": "5fee43c9b1241e1245c9c920182b68a13225b6659fd8351bea8f3dec48ae5d18",
+    "src/model-training/austin_los/scripts/train_baselines.py": "4993c5a24fefe1e0e2dd3e52f357587f32f0192ffa3408687f153d9147ee3727",
+    "src/data-processor/austin_los/train_only_preprocessing.py": "b1b5431204689b81dc85ab44767815f103c4bd7f177b715558fda12856e17f53"
+  },
+  "model_fit_or_prediction_executed": false,
+  "training_code_modified": false,
+  "profiles": [
+    {
+      "role": "current",
+      "input": "$MS2_REPO/results/austin_los/austin_current_competing",
+      "fingerprints": {
+        "X_test.npz": {
+          "size": 38254,
+          "sha256": "d50f11fd234a48ff18fe62ecf4cb71046657188c66cba454c10587d7029bd142"
+        },
+        "X_train.npz": {
+          "size": 82798,
+          "sha256": "df12a1c48ed318449248c25a7e29b239e5bdf6247993bb4d11aae50f7828132a"
+        },
+        "X_validation.npz": {
+          "size": 64235,
+          "sha256": "5579c7438c14e652f638bc5d011d1056bf87eeec8efea3d7feb17b44ce318005"
+        },
+        "audit.json": {
+          "size": 7837,
+          "sha256": "24a4b44cc6d02a3ac4403a3f146be274e06b6d2b47b06e2454212c11f02b5192"
+        },
+        "feature_names.json": {
+          "size": 3236,
+          "sha256": "4cde785a348a7a1242c5895ef156875041bbd689b2d10ce64fc40bbd0a13319a"
+        },
+        "intake_features.csv": {
+          "size": 2362394,
+          "sha256": "8ff384fd0b92282a362923b13f2ef88c61261972593d334f9c5a1fe9991e1821"
+        },
+        "labels_and_splits.csv": {
+          "size": 5074015,
+          "sha256": "3345fe9d5665d56bc6868a9317f44b410c2412223dcf50186d3089f8a62acebb"
+        },
+        "labels_test.csv": {
+          "size": 524330,
+          "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b"
+        },
+        "labels_train.csv": {
+          "size": 1148919,
+          "sha256": "7ef3232c25574a5e06e8929ed488c2b8a8b6eed6e83a9d23bc56dd891f874e2e"
+        },
+        "labels_validation.csv": {
+          "size": 891360,
+          "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246"
+        },
+        "train_fitted_preprocessor.joblib": {
+          "size": 14360,
+          "sha256": "fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10"
+        }
+      },
+      "missing_C_files": [],
+      "binding": "existing_default_resolver",
+      "C_read_validation": {
+        "status": "passed",
+        "reader": "los_cox.data_io.load_train_validation",
+        "splits": {
+          "train": {
+            "rows": 7398,
+            "matrix_shape": [
+              7398,
+              86
+            ],
+            "matrix_dtype": "float64",
+            "label_dtypes": {
+              "episode_id": "object",
+              "animal_id": "int64",
+              "prediction_time": "object",
+              "censor_cutoff": "object",
+              "event_type": "int64",
+              "time": "float64",
+              "event_cause_snapshot": "object",
+              "duration_days_snapshot": "float64",
+              "matrix_row": "int64"
+            },
+            "event_counts": {
+              "1": 3862,
+              "2": 2974,
+              "0": 562
+            },
+            "feature_label_join_one_to_one": true,
+            "all_matrix_values_finite": true,
+            "companion_transform_all_rows_maximum_absolute_error": 1.1102230246251565e-15
+          },
+          "validation": {
+            "rows": 5755,
+            "matrix_shape": [
+              5755,
+              86
+            ],
+            "matrix_dtype": "float64",
+            "label_dtypes": {
+              "episode_id": "object",
+              "animal_id": "int64",
+              "prediction_time": "object",
+              "censor_cutoff": "object",
+              "event_type": "int64",
+              "time": "float64",
+              "event_cause_snapshot": "object",
+              "duration_days_snapshot": "float64",
+              "matrix_row": "int64"
+            },
+            "event_counts": {
+              "2": 2735,
+              "1": 2081,
+              "0": 939
+            },
+            "feature_label_join_one_to_one": true,
+            "all_matrix_values_finite": true,
+            "companion_transform_all_rows_maximum_absolute_error": 1.1102230246251565e-15
+          }
+        },
+        "companion_preprocessor_sha256": "fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10",
+        "companion_feature_names_sha256": "4cde785a348a7a1242c5895ef156875041bbd689b2d10ce64fc40bbd0a13319a",
+        "companion_output_names_and_order_match": true,
+        "artifact_reader": "los_cox.artifacts.load_artifact",
+        "preprocessor_fit_called": false,
+        "preprocessor_transform_only": true,
+        "test_read_or_scored_this_probe": false,
+        "warnings": []
+      },
+      "inputs_unchanged_after": true,
+      "wall_seconds": 155.252
+    },
+    {
+      "role": "legacy",
+      "input": "$REPO/results/austin_los/austin_legacy_schema_v1",
+      "fingerprints": {
+        "artifact_manifest.json": {
+          "size": 1038,
+          "sha256": "7a5db4a2a0cce575f2100e4805cd0a208ed08cca998cca8eb57b915a41051ccf"
+        },
+        "audit.json": {
+          "size": 966246,
+          "sha256": "9d2f88649eeb684ce659ad5ca6733ef8b63d480c9988fa787d05900b48f6e313"
+        },
+        "episode_provenance.csv": {
+          "size": 33474396,
+          "sha256": "e84e765c043b47a5fd512e3fc96fc8d746040a97082f148124abae755e3d2d1a"
+        },
+        "excluded_episodes.csv": {
+          "size": 2217782,
+          "sha256": "be41b72294c72d6e61971d0af94fb86636e28e1e15cfa49eb66e53626b0da845"
+        },
+        "intake_features.csv": {
+          "size": 16779271,
+          "sha256": "12b46597f852adf6164e0507dbb5e998d28e64b89d73bdc0df8ad22e5737fffd"
+        },
+        "labels_and_splits.csv": {
+          "size": 42253631,
+          "sha256": "8003f07ec69369fce7065281f39075f48c30d421f9ad02fb00fc27b02a4809f2"
+        },
+        "schema.json": {
+          "size": 448543,
+          "sha256": "fa6a4d945aa2ea5b8a4d16a52596778b868f0d71266832f51a5acaf78dc51478"
+        },
+        "source_intake_provenance.csv": {
+          "size": 28338754,
+          "sha256": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138"
+        }
+      },
+      "missing_C_files": [
+        "X_test.npz",
+        "X_train.npz",
+        "X_validation.npz",
+        "feature_names.json",
+        "labels_test.csv",
+        "labels_train.csv",
+        "labels_validation.csv",
+        "train_fitted_preprocessor.joblib"
+      ],
+      "binding": "temporary_process_only_probe_override_not_a_training_option",
+      "B_read_validation": {
+        "method": "reused_real_empty_cache_reader_success",
+        "reader": "los_cox.data_io.load_aligned_feature_labels",
+        "episode_rows": 157008,
+        "exit_code": 0,
+        "data_and_reader_hashes_still_match": true
+      },
+      "C_read_validation": {
+        "status": "expected_rejection",
+        "exception": "FileNotFoundError",
+        "missing_file": "feature_names.json",
+        "reason": "Independent B tables are not a split/matrix/preprocessor bundle"
+      },
+      "inputs_unchanged_after": true,
+      "wall_seconds": 1.337
+    },
+    {
+      "role": "review",
+      "input": "$REPO/results/austin_los/austin_merged_competing_v1_review",
+      "fingerprints": {
+        "X_test.npz": {
+          "size": 38267,
+          "sha256": "e42fa900467d760f02357b2f3210e2bff89cac45e0812e6780c2822529428698"
+        },
+        "X_train.npz": {
+          "size": 82920,
+          "sha256": "83b84d2ba65d70951a9a3e91de26eb65f0fea4b3e1ffb1f401b48e9025155320"
+        },
+        "X_validation.npz": {
+          "size": 64321,
+          "sha256": "97f9184c686627f8ccb92ca806c2b709b1a173b578b5136e63a6514d5e53933b"
+        },
+        "artifact_manifest.json": {
+          "size": 2724,
+          "sha256": "bb3b7edce36e42a936e9a1eab83514c82e8294c6b6ce5d667e7b211ed9b3a597"
+        },
+        "audit.json": {
+          "size": 737239,
+          "sha256": "a33caa58610fb250909d29dcab9fc0ec98eb4445f8c5b6b6fd5dcaa7ce9535df"
+        },
+        "current_history_links.csv": {
+          "size": 150347,
+          "sha256": "b29ba4f59b683ce9003a0ed2df6630a3764c4a0f3a3f69e96ee245cc27515aaa"
+        },
+        "exclusions.csv": {
+          "size": 69205777,
+          "sha256": "61a5756e5b351d9242c243cb792cc84cd313bbefa18c218da816c20dca590b93"
+        },
+        "feature_names.json": {
+          "size": 4261,
+          "sha256": "d75df016ad88fc0016f55bb57fe41f6001d3dc37ad10f025d0fcafbd416d7d67"
+        },
+        "input_manifest.json": {
+          "size": 2797,
+          "sha256": "4ba03f3b395bff5655d1ce2bcb2e3518661e8270f258636e355078b3d7633cee"
+        },
+        "intake_features.csv": {
+          "size": 28487023,
+          "sha256": "ce4df29a7310ad4aaa8ce9a74ceecdb180fb1cb59766f037632c9ed3db8f5339"
+        },
+        "labels_and_splits.csv": {
+          "size": 74118789,
+          "sha256": "73cb1091cac16a4b97cbc0d2cddf25ad31d4ba88a90edeaabb7545f1fa956dd8"
+        },
+        "labels_test.csv": {
+          "size": 524330,
+          "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b"
+        },
+        "labels_train.csv": {
+          "size": 1148066,
+          "sha256": "6ae3ba7a1892db3c77bc91d1b43c97b4633072994c25185635c564e63ea42d99"
+        },
+        "labels_validation.csv": {
+          "size": 891360,
+          "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246"
+        },
+        "legacy_candidates.csv": {
+          "size": 67774981,
+          "sha256": "668519ea69cf2ec87a61d74e5d1131de09c75f99cb1f504c9abd574f5cb4a4a0"
+        },
+        "legacy_episode_provenance.csv": {
+          "size": 28338754,
+          "sha256": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138"
+        },
+        "raw_data_audit.json": {
+          "size": 78433,
+          "sha256": "18e5d436d7349183e6fbbc420cf10272c8c77960f7b7f971e8697b435ea05201"
+        },
+        "schema_mappings.json": {
+          "size": 756059,
+          "sha256": "2033c3e0828053392a880bdb27e71e0127a2967841af4c3b130fa5944853e397"
+        },
+        "source_record_index.csv": {
+          "size": 53992445,
+          "sha256": "ffd65162caed2babfd44016933db988962cc0f562123074da1aeea3f814d7d18"
+        },
+        "train_fitted_preprocessor.joblib": {
+          "size": 18584,
+          "sha256": "ed39cb73d5f98cbafbe797abe83e43caae3d78b6b6bf0a5a911085d475a62d8a"
+        }
+      },
+      "missing_C_files": [],
+      "binding": "temporary_process_only_probe_override_not_a_training_option",
+      "C_read_validation": {
+        "status": "passed",
+        "reader": "los_cox.data_io.load_train_validation",
+        "splits": {
+          "train": {
+            "rows": 7398,
+            "matrix_shape": [
+              7398,
+              86
+            ],
+            "matrix_dtype": "float64",
+            "label_dtypes": {
+              "episode_id": "object",
+              "animal_id": "int64",
+              "prediction_time": "object",
+              "censor_cutoff": "object",
+              "event_type": "int64",
+              "time": "float64",
+              "event_cause_snapshot": "object",
+              "duration_days_snapshot": "float64",
+              "matrix_row": "int64"
+            },
+            "event_counts": {
+              "1": 3862,
+              "2": 2974,
+              "0": 562
+            },
+            "feature_label_join_one_to_one": true,
+            "all_matrix_values_finite": true,
+            "companion_transform_all_rows_maximum_absolute_error": 6.661338147750939e-16
+          },
+          "validation": {
+            "rows": 5755,
+            "matrix_shape": [
+              5755,
+              86
+            ],
+            "matrix_dtype": "float64",
+            "label_dtypes": {
+              "episode_id": "object",
+              "animal_id": "int64",
+              "prediction_time": "object",
+              "censor_cutoff": "object",
+              "event_type": "int64",
+              "time": "float64",
+              "event_cause_snapshot": "object",
+              "duration_days_snapshot": "float64",
+              "matrix_row": "int64"
+            },
+            "event_counts": {
+              "2": 2735,
+              "1": 2081,
+              "0": 939
+            },
+            "feature_label_join_one_to_one": true,
+            "all_matrix_values_finite": true,
+            "companion_transform_all_rows_maximum_absolute_error": 5.551115123125783e-16
+          }
+        },
+        "companion_preprocessor_sha256": "ed39cb73d5f98cbafbe797abe83e43caae3d78b6b6bf0a5a911085d475a62d8a",
+        "companion_feature_names_sha256": "d75df016ad88fc0016f55bb57fe41f6001d3dc37ad10f025d0fcafbd416d7d67",
+        "companion_output_names_and_order_match": true,
+        "artifact_reader": "los_cox.artifacts.load_artifact",
+        "preprocessor_fit_called": false,
+        "preprocessor_transform_only": true,
+        "test_read_or_scored_this_probe": false,
+        "warnings": []
+      },
+      "inputs_unchanged_after": true,
+      "wall_seconds": 11.638
+    }
+  ]
+}

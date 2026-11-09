@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "unchanged_DVC_pointers_and_config": {
+    "raw/austin_los/raw_austin.dvc": "1f25f65c198c38c114d1c4da989da80ea9bc312653a4bbf8b94bfa0b6c13ace0",
+    "results/austin_los/austin_current_competing.dvc": "ea1a0372c2ccda73a05d20b6a66c06b8a10e3b79d836fdf5fb63c35aa69cd20d",
+    "results/austin_los/austin_legacy_schema_v1.dvc": "d4302811da9ba9cf2d47d0fed683c6620072d5fe7f8546014ac951bd49726c27",
+    "results/austin_los/austin_merged_competing_v1_review.dvc": "ad97fce4d2c8b589899e0da927f0e1d084dbc8a679f0028c9d0dddb2622b8956",
+    ".dvc/config": "6cbe662eee8119ab797812bed756c95e3b469b38d795e74ef2a9ea20cb371441"
+  },
+  "training_workflow_deploy_source_unchanged": true,
+  "data_changed": false,
+  "DVC_push_or_restore_repeated": false,
+  "reason": "All targets retain their previous fingerprints; prior successful push/isolated empty-cache recovery evidence applies unchanged."
+}

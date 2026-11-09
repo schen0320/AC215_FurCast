@@ -1,0 +1,1094 @@
+{
+  "schema_version": 1,
+  "status": "read_only_artifact_contract_review_passed_legacy_training_gate_remains",
+  "observed_at_utc": "2026-11-09T17:25:14.794414+00:00",
+  "directories": {
+    "ms2_current_C": "$MS2_REPO/results/austin_los/austin_current_competing",
+    "review_C": "$REPO/results/austin_los/austin_merged_competing_v1_review"
+  },
+  "baseline_commit": "5b957962138e17f7b745d518da944a98d2f11055",
+  "file_schema": {
+    "ms2_current_C": {
+      "required_core_files": [
+        "intake_features.csv",
+        "labels_and_splits.csv",
+        "feature_names.json",
+        "train_fitted_preprocessor.joblib",
+        "audit.json",
+        "X_train.npz",
+        "labels_train.csv",
+        "X_validation.npz",
+        "labels_validation.csv",
+        "X_test.npz",
+        "labels_test.csv"
+      ],
+      "all_core_files_present": true,
+      "all_directory_files_count": 11,
+      "feature_table_columns": [
+        "episode_id",
+        "species",
+        "intake_type",
+        "intake_condition",
+        "sex_at_intake",
+        "breed_at_intake",
+        "color_at_intake",
+        "age_days_approx",
+        "intake_month"
+      ],
+      "master_label_columns": [
+        "episode_id",
+        "source_dataset",
+        "animal_id",
+        "species",
+        "prediction_time",
+        "outcome_time",
+        "snapshot_cutoff",
+        "duration_days_snapshot",
+        "followup_candidate_days",
+        "event_observed",
+        "event_cause_snapshot",
+        "outcome_type",
+        "status",
+        "cohort_eligible",
+        "split",
+        "split_exclusion_reason",
+        "event_type",
+        "time",
+        "censor_cutoff"
+      ],
+      "predictive_model_files_in_bundle": []
+    },
+    "review_C": {
+      "required_core_files": [
+        "intake_features.csv",
+        "labels_and_splits.csv",
+        "feature_names.json",
+        "train_fitted_preprocessor.joblib",
+        "audit.json",
+        "X_train.npz",
+        "labels_train.csv",
+        "X_validation.npz",
+        "labels_validation.csv",
+        "X_test.npz",
+        "labels_test.csv"
+      ],
+      "all_core_files_present": true,
+      "all_directory_files_count": 20,
+      "feature_table_columns": [
+        "episode_id",
+        "species",
+        "intake_type",
+        "intake_condition",
+        "sex_at_intake",
+        "breed_at_intake",
+        "color_at_intake",
+        "age_days_approx",
+        "intake_month"
+      ],
+      "master_label_columns": [
+        "episode_id",
+        "source_dataset",
+        "animal_id",
+        "species",
+        "prediction_time",
+        "outcome_time",
+        "snapshot_cutoff",
+        "duration_days_snapshot",
+        "followup_candidate_days",
+        "event_observed",
+        "event_cause_snapshot",
+        "outcome_type",
+        "status",
+        "cohort_eligible",
+        "split",
+        "split_exclusion_reason",
+        "event_type",
+        "time",
+        "censor_cutoff",
+        "raw_animal_id",
+        "canonical_animal_id",
+        "snapshot_reading_boundary",
+        "duration_days",
+        "event_cause",
+        "actual_duration_days",
+        "observation_basis",
+        "candidate_eligible",
+        "exclusion_reason",
+        "identity_review_status",
+        "identity_exclusion_reason"
+      ],
+      "predictive_model_files_in_bundle": []
+    }
+  },
+  "split_labels": {
+    "train": {
+      "rows_baseline": 7398,
+      "rows_review": 7398,
+      "columns_baseline": [
+        "episode_id",
+        "animal_id",
+        "prediction_time",
+        "censor_cutoff",
+        "event_type",
+        "time",
+        "event_cause_snapshot",
+        "duration_days_snapshot",
+        "matrix_row"
+      ],
+      "columns_review": [
+        "episode_id",
+        "animal_id",
+        "prediction_time",
+        "censor_cutoff",
+        "event_type",
+        "time",
+        "event_cause_snapshot",
+        "duration_days_snapshot",
+        "matrix_row"
+      ],
+      "dtypes_baseline_csv_read": {
+        "episode_id": "object",
+        "animal_id": "string",
+        "prediction_time": "object",
+        "censor_cutoff": "object",
+        "event_type": "int64",
+        "time": "float64",
+        "event_cause_snapshot": "object",
+        "duration_days_snapshot": "float64",
+        "matrix_row": "int64"
+      },
+      "dtypes_review_csv_read": {
+        "episode_id": "object",
+        "animal_id": "string",
+        "prediction_time": "object",
+        "censor_cutoff": "object",
+        "event_type": "int64",
+        "time": "float64",
+        "event_cause_snapshot": "object",
+        "duration_days_snapshot": "float64",
+        "matrix_row": "int64"
+      },
+      "byte_identical": false,
+      "exact_values_equal": false,
+      "within_rtol1e_10_atol1e_12": true,
+      "differences": {
+        "time": {
+          "different_rows": 70,
+          "max_abs_difference": 2.842170943040401e-14
+        },
+        "duration_days_snapshot": {
+          "different_rows": 25,
+          "max_abs_difference": 3.552713678800501e-15
+        }
+      },
+      "episode_members_and_order_equal": true,
+      "matrix_row_contiguous_baseline": true,
+      "matrix_row_contiguous_review": true,
+      "hash_baseline": {
+        "size": 1148919,
+        "sha256": "7ef3232c25574a5e06e8929ed488c2b8a8b6eed6e83a9d23bc56dd891f874e2e"
+      },
+      "hash_review": {
+        "size": 1148066,
+        "sha256": "6ae3ba7a1892db3c77bc91d1b43c97b4633072994c25185635c564e63ea42d99"
+      }
+    },
+    "validation": {
+      "rows_baseline": 5755,
+      "rows_review": 5755,
+      "columns_baseline": [
+        "episode_id",
+        "animal_id",
+        "prediction_time",
+        "censor_cutoff",
+        "event_type",
+        "time",
+        "event_cause_snapshot",
+        "duration_days_snapshot",
+        "matrix_row"
+      ],
+      "columns_review": [
+        "episode_id",
+        "animal_id",
+        "prediction_time",
+        "censor_cutoff",
+        "event_type",
+        "time",
+        "event_cause_snapshot",
+        "duration_days_snapshot",
+        "matrix_row"
+      ],
+      "dtypes_baseline_csv_read": {
+        "episode_id": "object",
+        "animal_id": "string",
+        "prediction_time": "object",
+        "censor_cutoff": "object",
+        "event_type": "int64",
+        "time": "float64",
+        "event_cause_snapshot": "object",
+        "duration_days_snapshot": "float64",
+        "matrix_row": "int64"
+      },
+      "dtypes_review_csv_read": {
+        "episode_id": "object",
+        "animal_id": "string",
+        "prediction_time": "object",
+        "censor_cutoff": "object",
+        "event_type": "int64",
+        "time": "float64",
+        "event_cause_snapshot": "object",
+        "duration_days_snapshot": "float64",
+        "matrix_row": "int64"
+      },
+      "byte_identical": true,
+      "exact_values_equal": true,
+      "within_rtol1e_10_atol1e_12": true,
+      "differences": {},
+      "episode_members_and_order_equal": true,
+      "matrix_row_contiguous_baseline": true,
+      "matrix_row_contiguous_review": true,
+      "hash_baseline": {
+        "size": 891360,
+        "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246"
+      },
+      "hash_review": {
+        "size": 891360,
+        "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246"
+      }
+    },
+    "test": {
+      "rows_baseline": 3440,
+      "rows_review": 3440,
+      "columns_baseline": [
+        "episode_id",
+        "animal_id",
+        "prediction_time",
+        "censor_cutoff",
+        "event_type",
+        "time",
+        "event_cause_snapshot",
+        "duration_days_snapshot",
+        "matrix_row"
+      ],
+      "columns_review": [
+        "episode_id",
+        "animal_id",
+        "prediction_time",
+        "censor_cutoff",
+        "event_type",
+        "time",
+        "event_cause_snapshot",
+        "duration_days_snapshot",
+        "matrix_row"
+      ],
+      "dtypes_baseline_csv_read": {
+        "episode_id": "object",
+        "animal_id": "string",
+        "prediction_time": "object",
+        "censor_cutoff": "object",
+        "event_type": "int64",
+        "time": "float64",
+        "event_cause_snapshot": "object",
+        "duration_days_snapshot": "float64",
+        "matrix_row": "int64"
+      },
+      "dtypes_review_csv_read": {
+        "episode_id": "object",
+        "animal_id": "string",
+        "prediction_time": "object",
+        "censor_cutoff": "object",
+        "event_type": "int64",
+        "time": "float64",
+        "event_cause_snapshot": "object",
+        "duration_days_snapshot": "float64",
+        "matrix_row": "int64"
+      },
+      "byte_identical": true,
+      "exact_values_equal": true,
+      "within_rtol1e_10_atol1e_12": true,
+      "differences": {},
+      "episode_members_and_order_equal": true,
+      "matrix_row_contiguous_baseline": true,
+      "matrix_row_contiguous_review": true,
+      "hash_baseline": {
+        "size": 524330,
+        "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b"
+      },
+      "hash_review": {
+        "size": 524330,
+        "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b"
+      }
+    }
+  },
+  "matrix_files": {
+    "train": {
+      "ms2_current_C": {
+        "shape": [
+          7398,
+          86
+        ],
+        "format": "csr",
+        "stored_data_dtype": "float64",
+        "stored_nonzero_count": 73980,
+        "all_stored_values_finite": true,
+        "hash": {
+          "size": 82798,
+          "sha256": "df12a1c48ed318449248c25a7e29b239e5bdf6247993bb4d11aae50f7828132a"
+        }
+      },
+      "review_C": {
+        "shape": [
+          7398,
+          86
+        ],
+        "format": "csr",
+        "stored_data_dtype": "float64",
+        "stored_nonzero_count": 73980,
+        "all_stored_values_finite": true,
+        "hash": {
+          "size": 82920,
+          "sha256": "83b84d2ba65d70951a9a3e91de26eb65f0fea4b3e1ffb1f401b48e9025155320"
+        }
+      }
+    },
+    "validation": {
+      "ms2_current_C": {
+        "shape": [
+          5755,
+          86
+        ],
+        "format": "csr",
+        "stored_data_dtype": "float64",
+        "stored_nonzero_count": 56856,
+        "all_stored_values_finite": true,
+        "hash": {
+          "size": 64235,
+          "sha256": "5579c7438c14e652f638bc5d011d1056bf87eeec8efea3d7feb17b44ce318005"
+        }
+      },
+      "review_C": {
+        "shape": [
+          5755,
+          86
+        ],
+        "format": "csr",
+        "stored_data_dtype": "float64",
+        "stored_nonzero_count": 56856,
+        "all_stored_values_finite": true,
+        "hash": {
+          "size": 64321,
+          "sha256": "97f9184c686627f8ccb92ca806c2b709b1a173b578b5136e63a6514d5e53933b"
+        }
+      }
+    },
+    "test": {
+      "ms2_current_C": {
+        "shape": [
+          3440,
+          86
+        ],
+        "format": "csr",
+        "stored_data_dtype": "float64",
+        "stored_nonzero_count": 34361,
+        "all_stored_values_finite": true,
+        "hash": {
+          "size": 38254,
+          "sha256": "d50f11fd234a48ff18fe62ecf4cb71046657188c66cba454c10587d7029bd142"
+        }
+      },
+      "review_C": {
+        "shape": [
+          3440,
+          86
+        ],
+        "format": "csr",
+        "stored_data_dtype": "float64",
+        "stored_nonzero_count": 34361,
+        "all_stored_values_finite": true,
+        "hash": {
+          "size": 38267,
+          "sha256": "e42fa900467d760f02357b2f3210e2bff89cac45e0812e6780c2822529428698"
+        }
+      }
+    }
+  },
+  "ordered_feature_coordinate_comparison": {
+    "baseline_count": 86,
+    "review_count": 86,
+    "exact_ordered_names_equal": false,
+    "same_index_exact_name_count": 19,
+    "ordered_names_equal_after_removing_review_source_qualifier": false,
+    "differences": [
+      {
+        "index_zero_based": 6,
+        "baseline": "cat__intake_type_ACO - Impound",
+        "review": "cat__intake_type_Abandoned"
+      },
+      {
+        "index_zero_based": 7,
+        "baseline": "cat__intake_type_ACO - Owner Surrender",
+        "review": "cat__intake_type_Owner Surrender"
+      },
+      {
+        "index_zero_based": 8,
+        "baseline": "cat__intake_type_Abandoned",
+        "review": "cat__intake_type_Stray"
+      },
+      {
+        "index_zero_based": 9,
+        "baseline": "cat__intake_type_Agency",
+        "review": "cat__intake_type_austin_current::ACO - Impound"
+      },
+      {
+        "index_zero_based": 10,
+        "baseline": "cat__intake_type_Ambulance",
+        "review": "cat__intake_type_austin_current::ACO - Owner Surrender"
+      },
+      {
+        "index_zero_based": 11,
+        "baseline": "cat__intake_type_Community Animal - Program",
+        "review": "cat__intake_type_austin_current::Agency"
+      },
+      {
+        "index_zero_based": 12,
+        "baseline": "cat__intake_type_Owner Surrender",
+        "review": "cat__intake_type_austin_current::Ambulance"
+      },
+      {
+        "index_zero_based": 13,
+        "baseline": "cat__intake_type_Returns",
+        "review": "cat__intake_type_austin_current::Community Animal - Program"
+      },
+      {
+        "index_zero_based": 14,
+        "baseline": "cat__intake_type_Shelter Offspring",
+        "review": "cat__intake_type_austin_current::Returns"
+      },
+      {
+        "index_zero_based": 15,
+        "baseline": "cat__intake_type_Stray",
+        "review": "cat__intake_type_austin_current::Shelter Offspring"
+      },
+      {
+        "index_zero_based": 27,
+        "baseline": "cat__breed_at_intake_American Bulldog",
+        "review": "cat__breed_at_intake_austin_current::American Bulldog"
+      },
+      {
+        "index_zero_based": 28,
+        "baseline": "cat__breed_at_intake_American Pit Bull Terrier",
+        "review": "cat__breed_at_intake_austin_current::American Pit Bull Terrier"
+      },
+      {
+        "index_zero_based": 29,
+        "baseline": "cat__breed_at_intake_American Staffordshire Terrier",
+        "review": "cat__breed_at_intake_austin_current::American Staffordshire Terrier"
+      },
+      {
+        "index_zero_based": 30,
+        "baseline": "cat__breed_at_intake_Anatolian Shepherd",
+        "review": "cat__breed_at_intake_austin_current::Anatolian Shepherd"
+      },
+      {
+        "index_zero_based": 31,
+        "baseline": "cat__breed_at_intake_Australian Cattle Dog",
+        "review": "cat__breed_at_intake_austin_current::Australian Cattle Dog"
+      },
+      {
+        "index_zero_based": 32,
+        "baseline": "cat__breed_at_intake_Beagle",
+        "review": "cat__breed_at_intake_austin_current::Beagle"
+      },
+      {
+        "index_zero_based": 33,
+        "baseline": "cat__breed_at_intake_Border Collie",
+        "review": "cat__breed_at_intake_austin_current::Border Collie"
+      },
+      {
+        "index_zero_based": 34,
+        "baseline": "cat__breed_at_intake_Boxer",
+        "review": "cat__breed_at_intake_austin_current::Boxer"
+      },
+      {
+        "index_zero_based": 35,
+        "baseline": "cat__breed_at_intake_Catahoula Leopard Dog",
+        "review": "cat__breed_at_intake_austin_current::Catahoula Leopard Dog"
+      },
+      {
+        "index_zero_based": 36,
+        "baseline": "cat__breed_at_intake_Chihuahua - Long-hair",
+        "review": "cat__breed_at_intake_austin_current::Chihuahua - Long-hair"
+      },
+      {
+        "index_zero_based": 37,
+        "baseline": "cat__breed_at_intake_Chihuahua - Smooth",
+        "review": "cat__breed_at_intake_austin_current::Chihuahua - Smooth"
+      },
+      {
+        "index_zero_based": 38,
+        "baseline": "cat__breed_at_intake_Domestic Long Hair",
+        "review": "cat__breed_at_intake_austin_current::Domestic Long Hair"
+      },
+      {
+        "index_zero_based": 39,
+        "baseline": "cat__breed_at_intake_Domestic Medium Hair",
+        "review": "cat__breed_at_intake_austin_current::Domestic Medium Hair"
+      },
+      {
+        "index_zero_based": 40,
+        "baseline": "cat__breed_at_intake_Domestic Shorthair",
+        "review": "cat__breed_at_intake_austin_current::Domestic Shorthair"
+      },
+      {
+        "index_zero_based": 41,
+        "baseline": "cat__breed_at_intake_French Bulldog",
+        "review": "cat__breed_at_intake_austin_current::French Bulldog"
+      },
+      {
+        "index_zero_based": 42,
+        "baseline": "cat__breed_at_intake_German Shepherd",
+        "review": "cat__breed_at_intake_austin_current::German Shepherd"
+      },
+      {
+        "index_zero_based": 43,
+        "baseline": "cat__breed_at_intake_Great Pyrenees",
+        "review": "cat__breed_at_intake_austin_current::Great Pyrenees"
+      },
+      {
+        "index_zero_based": 44,
+        "baseline": "cat__breed_at_intake_Jack Russell Terrier",
+        "review": "cat__breed_at_intake_austin_current::Jack Russell Terrier"
+      },
+      {
+        "index_zero_based": 45,
+        "baseline": "cat__breed_at_intake_Labrador Retriever",
+        "review": "cat__breed_at_intake_austin_current::Labrador Retriever"
+      },
+      {
+        "index_zero_based": 46,
+        "baseline": "cat__breed_at_intake_Pointer",
+        "review": "cat__breed_at_intake_austin_current::Pointer"
+      },
+      {
+        "index_zero_based": 47,
+        "baseline": "cat__breed_at_intake_Poodle - Miniature",
+        "review": "cat__breed_at_intake_austin_current::Poodle - Miniature"
+      },
+      {
+        "index_zero_based": 48,
+        "baseline": "cat__breed_at_intake_Rottweiler",
+        "review": "cat__breed_at_intake_austin_current::Rottweiler"
+      },
+      {
+        "index_zero_based": 49,
+        "baseline": "cat__breed_at_intake_Schnauzer - Miniature",
+        "review": "cat__breed_at_intake_austin_current::Schnauzer - Miniature"
+      },
+      {
+        "index_zero_based": 50,
+        "baseline": "cat__breed_at_intake_Shepherd",
+        "review": "cat__breed_at_intake_austin_current::Shepherd"
+      },
+      {
+        "index_zero_based": 51,
+        "baseline": "cat__breed_at_intake_Shih Tzu",
+        "review": "cat__breed_at_intake_austin_current::Shih Tzu"
+      },
+      {
+        "index_zero_based": 52,
+        "baseline": "cat__breed_at_intake_Siamese",
+        "review": "cat__breed_at_intake_austin_current::Siamese"
+      },
+      {
+        "index_zero_based": 53,
+        "baseline": "cat__breed_at_intake_Siberian Husky",
+        "review": "cat__breed_at_intake_austin_current::Siberian Husky"
+      },
+      {
+        "index_zero_based": 54,
+        "baseline": "cat__breed_at_intake_Yorkshire Terrier",
+        "review": "cat__breed_at_intake_austin_current::Yorkshire Terrier"
+      },
+      {
+        "index_zero_based": 56,
+        "baseline": "cat__color_at_intake_BLUE TABBY",
+        "review": "cat__color_at_intake_austin_current::BLUE TABBY"
+      },
+      {
+        "index_zero_based": 57,
+        "baseline": "cat__color_at_intake_Black",
+        "review": "cat__color_at_intake_austin_current::Black"
+      },
+      {
+        "index_zero_based": 58,
+        "baseline": "cat__color_at_intake_Black Brindle",
+        "review": "cat__color_at_intake_austin_current::Black Brindle"
+      },
+      {
+        "index_zero_based": 59,
+        "baseline": "cat__color_at_intake_Blue",
+        "review": "cat__color_at_intake_austin_current::Blue"
+      },
+      {
+        "index_zero_based": 60,
+        "baseline": "cat__color_at_intake_Blue Merle",
+        "review": "cat__color_at_intake_austin_current::Blue Merle"
+      },
+      {
+        "index_zero_based": 61,
+        "baseline": "cat__color_at_intake_Blue Ticked",
+        "review": "cat__color_at_intake_austin_current::Blue Ticked"
+      },
+      {
+        "index_zero_based": 62,
+        "baseline": "cat__color_at_intake_Brindle",
+        "review": "cat__color_at_intake_austin_current::Brindle"
+      },
+      {
+        "index_zero_based": 63,
+        "baseline": "cat__color_at_intake_Brown",
+        "review": "cat__color_at_intake_austin_current::Brown"
+      },
+      {
+        "index_zero_based": 64,
+        "baseline": "cat__color_at_intake_Brown Brindle",
+        "review": "cat__color_at_intake_austin_current::Brown Brindle"
+      },
+      {
+        "index_zero_based": 65,
+        "baseline": "cat__color_at_intake_Brown Tabby",
+        "review": "cat__color_at_intake_austin_current::Brown Tabby"
+      },
+      {
+        "index_zero_based": 66,
+        "baseline": "cat__color_at_intake_Buff",
+        "review": "cat__color_at_intake_austin_current::Buff"
+      },
+      {
+        "index_zero_based": 67,
+        "baseline": "cat__color_at_intake_Calico",
+        "review": "cat__color_at_intake_austin_current::Calico"
+      },
+      {
+        "index_zero_based": 68,
+        "baseline": "cat__color_at_intake_Chocolate",
+        "review": "cat__color_at_intake_austin_current::Chocolate"
+      },
+      {
+        "index_zero_based": 69,
+        "baseline": "cat__color_at_intake_Cream",
+        "review": "cat__color_at_intake_austin_current::Cream"
+      },
+      {
+        "index_zero_based": 70,
+        "baseline": "cat__color_at_intake_Cream Ginger Tabby",
+        "review": "cat__color_at_intake_austin_current::Cream Ginger Tabby"
+      },
+      {
+        "index_zero_based": 71,
+        "baseline": "cat__color_at_intake_Fawn",
+        "review": "cat__color_at_intake_austin_current::Fawn"
+      },
+      {
+        "index_zero_based": 72,
+        "baseline": "cat__color_at_intake_Flame Point",
+        "review": "cat__color_at_intake_austin_current::Flame Point"
+      },
+      {
+        "index_zero_based": 73,
+        "baseline": "cat__color_at_intake_Grey",
+        "review": "cat__color_at_intake_austin_current::Grey"
+      },
+      {
+        "index_zero_based": 74,
+        "baseline": "cat__color_at_intake_Grey Tabby",
+        "review": "cat__color_at_intake_austin_current::Grey Tabby"
+      },
+      {
+        "index_zero_based": 75,
+        "baseline": "cat__color_at_intake_Lilac Point",
+        "review": "cat__color_at_intake_austin_current::Lilac Point"
+      },
+      {
+        "index_zero_based": 76,
+        "baseline": "cat__color_at_intake_Orange",
+        "review": "cat__color_at_intake_austin_current::Orange"
+      },
+      {
+        "index_zero_based": 77,
+        "baseline": "cat__color_at_intake_Orange Tabby",
+        "review": "cat__color_at_intake_austin_current::Orange Tabby"
+      },
+      {
+        "index_zero_based": 78,
+        "baseline": "cat__color_at_intake_Red",
+        "review": "cat__color_at_intake_austin_current::Red"
+      },
+      {
+        "index_zero_based": 79,
+        "baseline": "cat__color_at_intake_Seal Point",
+        "review": "cat__color_at_intake_austin_current::Seal Point"
+      },
+      {
+        "index_zero_based": 80,
+        "baseline": "cat__color_at_intake_Tan",
+        "review": "cat__color_at_intake_austin_current::Tan"
+      },
+      {
+        "index_zero_based": 81,
+        "baseline": "cat__color_at_intake_Torbie",
+        "review": "cat__color_at_intake_austin_current::Torbie"
+      },
+      {
+        "index_zero_based": 82,
+        "baseline": "cat__color_at_intake_Tortoiseshell",
+        "review": "cat__color_at_intake_austin_current::Tortoiseshell"
+      },
+      {
+        "index_zero_based": 83,
+        "baseline": "cat__color_at_intake_Tri Color",
+        "review": "cat__color_at_intake_austin_current::Tri Color"
+      },
+      {
+        "index_zero_based": 84,
+        "baseline": "cat__color_at_intake_White",
+        "review": "cat__color_at_intake_austin_current::White"
+      }
+    ],
+    "interpretation": "Equal width is not a coordinate contract: index6 is baseline intake_type ACO - Impound but review intake_type Abandoned. A positional model cannot infer the change from shape."
+  },
+  "processor_contract": {
+    "ms2_current_C": {
+      "size": 14360,
+      "sha256": "fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10"
+    },
+    "review_C": {
+      "size": 18584,
+      "sha256": "ed39cb73d5f98cbafbe797abe83e43caae3d78b6b6bf0a5a911085d475a62d8a"
+    },
+    "bytes_equal": false,
+    "joblib_objects_loaded_this_review": false,
+    "reused_historical_pairing_evidence": {
+      "audit_status": "passed_artifact_integrity_review_release_still_blocked_legacy_identity",
+      "review_processor_sha256": "ed39cb73d5f98cbafbe797abe83e43caae3d78b6b6bf0a5a911085d475a62d8a",
+      "sklearn_version_reported": "1.9.1",
+      "output_names_match_saved_feature_names": true,
+      "sample_transform_checks": {
+        "train": {
+          "sample_count": 32,
+          "sample_matrix_rows": [
+            0,
+            238,
+            477,
+            715,
+            954,
+            1193,
+            1431,
+            1670,
+            1908,
+            2147,
+            2386,
+            2624,
+            2863,
+            3101,
+            3340,
+            3579,
+            3817,
+            4056,
+            4295,
+            4533,
+            4772,
+            5010,
+            5249,
+            5488,
+            5726,
+            5965,
+            6203,
+            6442,
+            6681,
+            6919,
+            7158,
+            7397
+          ],
+          "episode_id_order_matches_saved_labels": true,
+          "all_86_output_names_match_file": true,
+          "transformed_values_match_stored_csr_rows": true,
+          "max_absolute_difference": 0.0,
+          "rtol": 1e-10,
+          "atol": 1e-12
+        },
+        "validation": {
+          "sample_count": 32,
+          "sample_matrix_rows": [
+            0,
+            185,
+            371,
+            556,
+            742,
+            928,
+            1113,
+            1299,
+            1484,
+            1670,
+            1856,
+            2041,
+            2227,
+            2412,
+            2598,
+            2784,
+            2969,
+            3155,
+            3341,
+            3526,
+            3712,
+            3897,
+            4083,
+            4269,
+            4454,
+            4640,
+            4825,
+            5011,
+            5197,
+            5382,
+            5568,
+            5754
+          ],
+          "episode_id_order_matches_saved_labels": true,
+          "all_86_output_names_match_file": true,
+          "transformed_values_match_stored_csr_rows": true,
+          "max_absolute_difference": 0.0,
+          "rtol": 1e-10,
+          "atol": 1e-12
+        },
+        "test": {
+          "sample_count": 32,
+          "sample_matrix_rows": [
+            0,
+            110,
+            221,
+            332,
+            443,
+            554,
+            665,
+            776,
+            887,
+            998,
+            1109,
+            1220,
+            1331,
+            1442,
+            1553,
+            1664,
+            1774,
+            1885,
+            1996,
+            2107,
+            2218,
+            2329,
+            2440,
+            2551,
+            2662,
+            2773,
+            2884,
+            2995,
+            3106,
+            3217,
+            3328,
+            3439
+          ],
+          "episode_id_order_matches_saved_labels": true,
+          "all_86_output_names_match_file": true,
+          "transformed_values_match_stored_csr_rows": true,
+          "max_absolute_difference": 0.0,
+          "rtol": 1e-10,
+          "atol": 1e-12
+        }
+      },
+      "limitation": "Prior 32 sampled rows per split; no new transform/fit/model execution here."
+    }
+  },
+  "bundle_metadata": {
+    "baseline_DVC_directory_md5": "56c23527573b6ccb47d1503dbf5ebf6e.dir",
+    "baseline_preprocessor_declaration": {
+      "age_days_approx": "median impute (+missing indicator) -> log1p -> standardize",
+      "intake_month": "sin/cos cyclic encoding",
+      "categorical": "most_frequent impute -> OneHotEncoder(handle_unknown=ignore, min_frequency=20)",
+      "input_columns": [
+        "species",
+        "intake_type",
+        "intake_condition",
+        "sex_at_intake",
+        "breed_at_intake",
+        "color_at_intake",
+        "age_days_approx",
+        "intake_month"
+      ]
+    },
+    "baseline_fit_scope": "train only",
+    "review_DVC_directory_md5": "9c44872f3d330697e31e20560272cbe4.dir",
+    "review_fit_scope": "train only; validation/test transform only",
+    "review_fit_episode_count": 7398,
+    "review_fit_episode_membership_sha256": "6cbc1ae4a52f58fcdbbc40e7568373c893b968407bb038c9249f4eadd57f74cc",
+    "review_new_preprocessor_requires_new_model": true,
+    "review_training_ready": false,
+    "review_delivery_status": "blocked_legacy_identity",
+    "review_legacy_train_rows": 0,
+    "review_blockers": [
+      "Authoritative legacy/current animal-ID crosswalk is absent or admits no safe legacy training rows."
+    ],
+    "existing_review_recovery_status": "passed"
+  },
+  "fresh_core_hashes_match_previously_verified_manifests": true,
+  "fresh_hash_checks": {
+    "$MS2_REPO/results/austin_los/austin_current_competing/feature_names.json": true,
+    "$MS2_REPO/results/austin_los/austin_current_competing/train_fitted_preprocessor.joblib": true,
+    "$MS2_REPO/results/austin_los/austin_current_competing/audit.json": true,
+    "$MS2_REPO/results/austin_los/austin_current_competing/X_train.npz": true,
+    "$MS2_REPO/results/austin_los/austin_current_competing/labels_train.csv": true,
+    "$MS2_REPO/results/austin_los/austin_current_competing/X_validation.npz": true,
+    "$MS2_REPO/results/austin_los/austin_current_competing/labels_validation.csv": true,
+    "$MS2_REPO/results/austin_los/austin_current_competing/X_test.npz": true,
+    "$MS2_REPO/results/austin_los/austin_current_competing/labels_test.csv": true,
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/feature_names.json": true,
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/train_fitted_preprocessor.joblib": true,
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/audit.json": true,
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/X_train.npz": true,
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/labels_train.csv": true,
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/X_validation.npz": true,
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/labels_validation.csv": true,
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/X_test.npz": true,
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/labels_test.csv": true
+  },
+  "references": {
+    "prior_review_audit": {
+      "path": "$REPO/docs/austin_ms3_evidence/artifact-review.json",
+      "size": 17572,
+      "sha256": "d55532b2376152876bf351e1dae63a78c8e7c221b50e52ff8692075084c421db"
+    },
+    "review_manifest": {
+      "path": "$REPO/results/austin_los/austin_merged_competing_v1_review/artifact_manifest.json",
+      "size": 2724,
+      "sha256": "bb3b7edce36e42a936e9a1eab83514c82e8294c6b6ce5d667e7b211ed9b3a597"
+    },
+    "review_empty_cache_recovery": {
+      "path": "$REPO/docs/austin_ms3_evidence/empty-cache-recovery.json",
+      "size": 3930,
+      "sha256": "3cde9825df2a93f0d9ddde40b0a1c37a61faee02435255013c74c275f7f9ecbd"
+    },
+    "baseline_verification": {
+      "path": "~/FurCast-local-handoff/austin-ms2-recovery-20261107/reports/verification.json",
+      "size": 5934,
+      "sha256": "811689abea8f92d4826e0c971364728d950fad4323f81fb28644b50a8d53e221"
+    }
+  },
+  "minimal_gap_conclusions": [
+    "两个C目录都具有11个训练数据核心文件，CSR float64矩阵和每split标签行号完整；不是缺少X、labels或preprocessor。",
+    "review的86列不是MS2旧模型的同位置86个特征：仅19/86位置名称相同，去source qualifier后顺序仍不同。processor与3个X的hash均不同，不能据同维数批准旧模型复用。",
+    "validation/test labels逐字节相同。train成员与顺序相同，仅time70行和duration_days_snapshot25行有极小CSV浮点round-trip差异，容差内等价但并非字节相同。",
+    "review内部processor/feature_names/matrix配套有既有manifest及32行/split采样transform审计支持；本次仅复用证据并核静态文件，不重新fit/transform。",
+    "review_C仍只含7398 current train episode，legacy train为0且training_ready=false。文件齐全不等于已批准current+legacy合并训练。",
+    "若训练入口仅能读默认MS2 current路径，最小接口补齐是显式选择并验证完整C bundle，连同ordered feature_names、labels和配套processor一起选定；不需要重新生成既有矩阵。具体CLI/loader由独立代码审查负责。",
+    "未来新模型须记录C bundle、ordered feature_names及processor哈希。review processor不能替换旧M1的processor；本次未加载旧M1，也未证明旧模型与review坐标兼容。"
+  ],
+  "scope": {
+    "preprocessor_fit": false,
+    "preprocessor_transform": false,
+    "processor_or_predictive_joblib_loaded": false,
+    "training_prediction_or_scoring": false,
+    "matrix_or_dataset_regenerated": false,
+    "raw_audit_rerun": false,
+    "network_or_GCS_calls": false,
+    "only_aggregate_report_written": true
+  },
+  "reviewed_files_unchanged_before_after": true,
+  "reviewed_file_hashes_before_after": {
+    "$MS2_REPO/results/austin_los/austin_current_competing/feature_names.json": {
+      "size": 3236,
+      "sha256": "4cde785a348a7a1242c5895ef156875041bbd689b2d10ce64fc40bbd0a13319a"
+    },
+    "$MS2_REPO/results/austin_los/austin_current_competing/train_fitted_preprocessor.joblib": {
+      "size": 14360,
+      "sha256": "fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10"
+    },
+    "$MS2_REPO/results/austin_los/austin_current_competing/audit.json": {
+      "size": 7837,
+      "sha256": "24a4b44cc6d02a3ac4403a3f146be274e06b6d2b47b06e2454212c11f02b5192"
+    },
+    "$MS2_REPO/results/austin_los/austin_current_competing/X_train.npz": {
+      "size": 82798,
+      "sha256": "df12a1c48ed318449248c25a7e29b239e5bdf6247993bb4d11aae50f7828132a"
+    },
+    "$MS2_REPO/results/austin_los/austin_current_competing/labels_train.csv": {
+      "size": 1148919,
+      "sha256": "7ef3232c25574a5e06e8929ed488c2b8a8b6eed6e83a9d23bc56dd891f874e2e"
+    },
+    "$MS2_REPO/results/austin_los/austin_current_competing/X_validation.npz": {
+      "size": 64235,
+      "sha256": "5579c7438c14e652f638bc5d011d1056bf87eeec8efea3d7feb17b44ce318005"
+    },
+    "$MS2_REPO/results/austin_los/austin_current_competing/labels_validation.csv": {
+      "size": 891360,
+      "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246"
+    },
+    "$MS2_REPO/results/austin_los/austin_current_competing/X_test.npz": {
+      "size": 38254,
+      "sha256": "d50f11fd234a48ff18fe62ecf4cb71046657188c66cba454c10587d7029bd142"
+    },
+    "$MS2_REPO/results/austin_los/austin_current_competing/labels_test.csv": {
+      "size": 524330,
+      "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b"
+    },
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/feature_names.json": {
+      "size": 4261,
+      "sha256": "d75df016ad88fc0016f55bb57fe41f6001d3dc37ad10f025d0fcafbd416d7d67"
+    },
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/train_fitted_preprocessor.joblib": {
+      "size": 18584,
+      "sha256": "ed39cb73d5f98cbafbe797abe83e43caae3d78b6b6bf0a5a911085d475a62d8a"
+    },
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/audit.json": {
+      "size": 737239,
+      "sha256": "a33caa58610fb250909d29dcab9fc0ec98eb4445f8c5b6b6fd5dcaa7ce9535df"
+    },
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/X_train.npz": {
+      "size": 82920,
+      "sha256": "83b84d2ba65d70951a9a3e91de26eb65f0fea4b3e1ffb1f401b48e9025155320"
+    },
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/labels_train.csv": {
+      "size": 1148066,
+      "sha256": "6ae3ba7a1892db3c77bc91d1b43c97b4633072994c25185635c564e63ea42d99"
+    },
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/X_validation.npz": {
+      "size": 64321,
+      "sha256": "97f9184c686627f8ccb92ca806c2b709b1a173b578b5136e63a6514d5e53933b"
+    },
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/labels_validation.csv": {
+      "size": 891360,
+      "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246"
+    },
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/X_test.npz": {
+      "size": 38267,
+      "sha256": "e42fa900467d760f02357b2f3210e2bff89cac45e0812e6780c2822529428698"
+    },
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/labels_test.csv": {
+      "size": 524330,
+      "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b"
+    },
+    "$REPO/docs/austin_ms3_evidence/artifact-review.json": {
+      "size": 17572,
+      "sha256": "d55532b2376152876bf351e1dae63a78c8e7c221b50e52ff8692075084c421db"
+    },
+    "$REPO/results/austin_los/austin_merged_competing_v1_review/artifact_manifest.json": {
+      "size": 2724,
+      "sha256": "bb3b7edce36e42a936e9a1eab83514c82e8294c6b6ce5d667e7b211ed9b3a597"
+    },
+    "$REPO/docs/austin_ms3_evidence/empty-cache-recovery.json": {
+      "size": 3930,
+      "sha256": "3cde9825df2a93f0d9ddde40b0a1c37a61faee02435255013c74c275f7f9ecbd"
+    },
+    "~/FurCast-local-handoff/austin-ms2-recovery-20261107/reports/verification.json": {
+      "size": 5934,
+      "sha256": "811689abea8f92d4826e0c971364728d950fad4323f81fb28644b50a8d53e221"
+    }
+  }
+}

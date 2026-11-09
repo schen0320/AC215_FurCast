@@ -1,0 +1,22 @@
+{
+  "stage": "actual_training_C_input_contract_probe",
+  "argv": [
+    "$TASK/.venv/bin/python",
+    "$REPO/docs/austin_ms3_evidence/training-interface-20261110/check_training_interface.py",
+    "--current",
+    "$MS2_REPO/results/austin_los/austin_current_competing",
+    "--legacy",
+    "$REPO/results/austin_los/austin_legacy_schema_v1",
+    "--review",
+    "$REPO/results/austin_los/austin_merged_competing_v1_review",
+    "--report",
+    "$TASK/training-interface-20261110/reports/real-training-input-read.json"
+  ],
+  "FURCAST_ROOT": "$MS2_REPO",
+  "source_commit": "a336713eef8e54021708aec034bfff41f3c1d76f",
+  "probe_code_sha256": "7e856ff127b0e2e57ec0877a984b9703015b61a18c8ce4dc0774c9407ea07b8e",
+  "exit_code": 1,
+  "wall_seconds": 6.447,
+  "model_training_or_deployment": false,
+  "legacy_B_success_evidence_reused": true
+}

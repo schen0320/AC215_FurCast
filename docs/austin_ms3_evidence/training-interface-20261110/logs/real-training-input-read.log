@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "profiles": [
+    {
+      "role": "current",
+      "C_read_status": "passed",
+      "inputs_unchanged": true
+    },
+    {
+      "role": "legacy",
+      "C_read_status": "expected_rejection",
+      "inputs_unchanged": true
+    },
+    {
+      "role": "review",
+      "C_read_status": "passed",
+      "inputs_unchanged": true
+    }
+  ],
+  "model_fit_or_prediction_executed": false
+}

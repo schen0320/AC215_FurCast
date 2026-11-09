@@ -2,9 +2,11 @@
 
 **用途与可用范围：**独立交付 legacy 的 **B 层：清洗后的 intake 特征表与 competing-risks 标签表**，供 Muxin（Jupiter）读取、核对和后续数据准备。已通过真实表读取与完整性验证；不是完整模型输入验证。**legacy/current 未拼接，legacy 未加入正式 train，current validation/test 成员及标签未改。** 本轮没有拟合预处理器、生成新矩阵、训练模型或部署服务。
 
+**Muxin 最新 training 安排：**先继续使用原 `results/austin_los/austin_current_competing/` 的 C 层矩阵包。新 legacy B 表不能只改路径接入现有 training；目录选择、矩阵/processor 配套及最小修改见 [training 数据切换交接](austin_training_data_switch.md)。本 PR 未修改她的 training，也未启用不存在的数据目录参数。
+
 - 分支：`codex/ms3-austin-merged-competing-v1`；现有 [草稿 PR #11](https://github.com/schen0320/AC215_FurCast/pull/11)，目标 `milestone3-runcloud`。本轮起始 commit：`cbda6726637ea13f9ca96de625127f9b5f2530b6`；本次代码与 DVC 指针 commit：`b1c00742c656c131c0cb635c0ac3bf775e84b454`（后续证据补充不改变该代码版本）。
 - 冻结 MS2 输入：`5b957962138e17f7b745d518da944a98d2f11055`；复用已验证的 PR #11 清洗/配对产物，producer commit `e44e6ff820f583aeb4425a6585045710ee6a9594`。
-- **唯一推荐拉取目标：**`results/austin_los/austin_legacy_schema_v1.dvc`，Austin remote 为 `gs://ac215-furcast/austin-los`。无需拉取原始四表或旧模型即可读取本次交付。
+- **本次 legacy schema 交付唯一推荐拉取目标：**`results/austin_los/austin_legacy_schema_v1.dvc`，Austin remote 为 `gs://ac215-furcast/austin-los`。无需拉取原始四表或旧模型即可读取本次交付；当前 training 仍使用原 `austin_current_competing.dvc`。
 - 实际目录：`results/austin_los/austin_legacy_schema_v1/`；主表为 `intake_features.csv`、`labels_and_splits.csv`，详见文件清单。
 - 待 Muxin 决定：未来是否、如何进入训练；提供可审查的跨时期身份对应依据；确认复合 breed/color 与 current primary 字段的可靠转换规则。如要扩充标签范围，另行确认 `Rto-Adopt` 和截尾证据。本次独立 schema 交付无需等待这些决定。
 

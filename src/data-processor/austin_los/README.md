@@ -10,6 +10,10 @@ It has not been concatenated with current or added to train. Unknown primary
 breed/color equivalence remains explicit missing data with original descriptors
 in DVC provenance. Readability does not establish matrix/model compatibility.
 Keep using the team-designated branch and existing PR; see the root `AGENTS.md`.
+Muxin can continue training development on the original current C bundle. See
+[the training input/switch contract](../../../docs/austin_training_data_switch.md):
+the independent legacy B tables cannot enter the existing C loader by changing
+only a path. This PR does not modify her training or enable new training flags.
 
 ## Existing pipeline
 

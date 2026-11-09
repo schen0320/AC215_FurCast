@@ -1,0 +1,473 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-09T17:22:36.771968+00:00",
+  "status": "read_only_interface_review_completed",
+  "versions": {
+    "local_worktree": "$REPO",
+    "local_HEAD": "a336713eef8e54021708aec034bfff41f3c1d76f",
+    "parent_reported_PR": {
+      "number": 11,
+      "state": "open draft",
+      "head": "a336713eef8e54021708aec034bfff41f3c1d76f",
+      "target_branch": "milestone3-runcloud",
+      "target_commit": "a19be4434ca5dfd8104922e13455427cb8e382b8",
+      "network_recheck_by_this_agent": false
+    }
+  },
+  "scope": {
+    "modified_training_or_other_source": false,
+    "model_training_prediction_or_fit": false,
+    "serialized_artifact_loaded": false,
+    "test_suite_rerun": false,
+    "raw_full_audit_rerun": false,
+    "network_call": false,
+    "new_file_only": "training-interface-20261110/reports/interface-review.json"
+  },
+  "main_conclusion": {
+    "current_C_to_same_contract_C": "The model algorithms can consume a different validated C bundle after consistent input-path selection and matching fresh model/preprocessor/output versioning. Existing CLI has no arbitrary input path, so changing only a config value or only load_split is insufficient.",
+    "legacy_B_to_current_training": "Not a path-only switch. The independent B bundle contains no X matrices, encoded feature names, fitted processor, active splits or split matrix_row labels. It needs an explicitly approved split/identity/label protocol and a train-only C preparation boundary, or a new B-first training adapter. Nothing is fitted or changed by this review.",
+    "review_C_is_not_legacy_augmented": "PR11 review C has the same current active episodes and zero legacy train rows. Its blocked legacy release flag is not evidence of legacy integration; current-only baseline experiments and a formal legacy-augmented release are different decisions."
+  },
+  "dataset_contracts": {
+    "frozen_current_C": {
+      "directory": "$MS2_REPO/results/austin_los/austin_current_competing",
+      "pointer": {
+        "path": "$REPO/results/austin_los/austin_current_competing.dvc",
+        "content": "outs:\n- md5: 56c23527573b6ccb47d1503dbf5ebf6e.dir\n  size: 10211738\n  nfiles: 11\n  hash: md5\n  path: austin_current_competing\n  remote: austin_los\n",
+        "sha256": "ea1a0372c2ccda73a05d20b6a66c06b8a10e3b79d836fdf5fb63c35aa69cd20d"
+      },
+      "nfiles": 11,
+      "bytes": 10211738,
+      "files": [
+        "X_test.npz",
+        "X_train.npz",
+        "X_validation.npz",
+        "audit.json",
+        "feature_names.json",
+        "intake_features.csv",
+        "labels_and_splits.csv",
+        "labels_test.csv",
+        "labels_train.csv",
+        "labels_validation.csv",
+        "train_fitted_preprocessor.joblib"
+      ],
+      "on_disk_types": {
+        "X_train_validation_test.npz": "SciPy CSR numeric matrices; loader densifies to float64",
+        "feature_names.json": "Ordered encoded-column name list",
+        "train_fitted_preprocessor.joblib": "Fitted sklearn preprocessing artifact for this exact feature vocabulary/order",
+        "labels_train_validation_test.csv": "9 columns: episode_id, animal_id, prediction_time, censor_cutoff, event_type, time, event_cause_snapshot, duration_days_snapshot, matrix_row",
+        "intake_features.csv": "episode_id +8 raw AAC feature columns",
+        "labels_and_splits.csv": "All18518 current episodes, including1925 excluded; source/outcome metadata is not model input"
+      },
+      "active_split_counts": {
+        "train": 7398,
+        "validation": 5755,
+        "test": 3440
+      },
+      "encoded_feature_count": 86,
+      "target": "event_type1=adoption,2=other exit,0=right-censored at split cutoff; positive time days with inherited0.5 floor",
+      "existing_training_loader_compatible": true
+    },
+    "independent_legacy_B": {
+      "directory": "$REPO/results/austin_los/austin_legacy_schema_v1",
+      "pointer": {
+        "path": "$REPO/results/austin_los/austin_legacy_schema_v1.dvc",
+        "content": "outs:\n- md5: cf0a6ca082ad725d1a95e4cbfa1061b8.dir\n  size: 124479661\n  nfiles: 8\n  hash: md5\n  path: austin_legacy_schema_v1\n  remote: austin_los\n",
+        "sha256": "d4302811da9ba9cf2d47d0fed683c6620072d5fe7f8546014ac951bd49726c27"
+      },
+      "nfiles": 8,
+      "bytes": 124479661,
+      "files": [
+        "artifact_manifest.json",
+        "audit.json",
+        "episode_provenance.csv",
+        "excluded_episodes.csv",
+        "intake_features.csv",
+        "labels_and_splits.csv",
+        "schema.json",
+        "source_intake_provenance.csv"
+      ],
+      "feature_contract": "episode_id +same8 AAC column names, conservative semantic mappings; all primary breed/color values are __MISSING__ with original composites in provenance",
+      "labels_file": "labels_and_splits.csv;14 columns; all157008 rows unassigned; no matrix_row",
+      "episode_rows": 157008,
+      "event_counts": {
+        "1": 81427,
+        "2": 75581
+      },
+      "split_counts": {
+        "unassigned": 157008
+      },
+      "formal_train_added": 0,
+      "no_files": [
+        "X_train.npz",
+        "X_validation.npz",
+        "X_test.npz",
+        "labels_train.csv",
+        "labels_validation.csv",
+        "labels_test.csv",
+        "feature_names.json",
+        "train_fitted_preprocessor.joblib"
+      ],
+      "readable_entry": "los_cox.data_io.load_aligned_feature_labels(input_dir)",
+      "existing_training_loader_compatible": false,
+      "label_scope": "Observed eligible pre-cutoff episodes only, event1/2 and actual elapsed duration with inherited0.5 model-time floor; no invented legacy censors.",
+      "identity_scope": "Muxin shared-ID statement is recorded but independently unverified; raw IDs unchanged. Header alignment does not authorize merged train."
+    },
+    "PR11_current_only_review_C": {
+      "directory": "$REPO/results/austin_los/austin_merged_competing_v1_review",
+      "pointer": {
+        "path": "$REPO/results/austin_los/austin_merged_competing_v1_review.dvc",
+        "content": "outs:\n- md5: 9c44872f3d330697e31e20560272cbe4.dir\n  size: 326417477\n  nfiles: 20\n  hash: md5\n  path: austin_merged_competing_v1_review\n  remote: austin_los\n",
+        "sha256": "ad97fce4d2c8b589899e0da927f0e1d084dbc8a679f0028c9d0dddb2622b8956"
+      },
+      "nfiles": 20,
+      "bytes": 326417477,
+      "files": [
+        "X_test.npz",
+        "X_train.npz",
+        "X_validation.npz",
+        "artifact_manifest.json",
+        "audit.json",
+        "current_history_links.csv",
+        "exclusions.csv",
+        "feature_names.json",
+        "input_manifest.json",
+        "intake_features.csv",
+        "labels_and_splits.csv",
+        "labels_test.csv",
+        "labels_train.csv",
+        "labels_validation.csv",
+        "legacy_candidates.csv",
+        "legacy_episode_provenance.csv",
+        "raw_data_audit.json",
+        "schema_mappings.json",
+        "source_record_index.csv",
+        "train_fitted_preprocessor.joblib"
+      ],
+      "active_split_counts": {
+        "test": 3440,
+        "train": 7398,
+        "validation": 5755
+      },
+      "matrix_shapes": {
+        "test": [
+          3440,
+          86
+        ],
+        "train": [
+          7398,
+          86
+        ],
+        "validation": [
+          5755,
+          86
+        ]
+      },
+      "legacy_train_rows": 0,
+      "training_ready_flag": false,
+      "delivery_status": "blocked_legacy_identity",
+      "feature_table": "Current+legacy173766 candidate/review features; active C matrices select only current train/validation/test. Additional provenance/audit/history tables are not extra model inputs.",
+      "encoder_change": {
+        "current_encoded_columns": 86,
+        "review_encoded_columns": 86,
+        "ordered_names_identical": false,
+        "names_current_only": 64,
+        "names_review_only": 64,
+        "explanation": "Both bundles have86 columns but64 names on each side differ. Review uses source-qualified fine categories; dimensional equality cannot establish model compatibility."
+      },
+      "label_file_comparison": {
+        "train": {
+          "current_sha256": "7ef3232c25574a5e06e8929ed488c2b8a8b6eed6e83a9d23bc56dd891f874e2e",
+          "review_sha256": "6ae3ba7a1892db3c77bc91d1b43c97b4633072994c25185635c564e63ea42d99",
+          "byte_identical": false
+        },
+        "validation": {
+          "current_sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+          "review_sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+          "byte_identical": true
+        },
+        "test": {
+          "current_sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+          "review_sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+          "byte_identical": true
+        }
+      },
+      "train_label_detail": "Episode/animal IDs, order, timestamps, cause, event_type and matrix_row equal; train CSV is rewritten. Round-trip parse comparison: time differs in942 floating values by at most2.842170943040401e-14, duration_days_snapshot in353 by at most5.684341886080802e-14. Validation/test bytes are exact. No new train membership or semantic endpoint is inferred from these float-serialization differences.",
+      "structural_C_compatibility": true,
+      "runtime_training_verified_this_review": false,
+      "model_pair_requirement": "Freshly trained models must pair with this review processor and exact ordered feature names, not old current M1 or old processor."
+    }
+  },
+  "actual_entry_points": [
+    {
+      "file": "src/model-training/austin_los/pyproject.toml",
+      "entry": "los-cox-train -> los_cox.scripts.train_baselines:main",
+      "data_option": "none"
+    },
+    {
+      "file": "src/model-training/austin_los/scripts/train_baselines.py:39",
+      "entry": "python -m los_cox.scripts.train_baselines",
+      "accepted_options": [
+        "--config"
+      ],
+      "data_calls": [
+        "load_train_validation()",
+        "SRC/feature_names.json read directly"
+      ],
+      "training": "B0b lookup, CS-Cox and Ridge fitted; validation outputs saved; test not loaded by script"
+    },
+    {
+      "file": "src/model-training/austin_los/data_io.py:118",
+      "entry": "load_split(split), load_train_validation()",
+      "fixed_module_globals": [
+        "DEFAULT_SRC=CURRENT_ARRAYS_DIR",
+        "SRC=resolve_data_dir()",
+        "FEATURES=SRC/intake_features.csv"
+      ],
+      "contract": "Loads X and labels_<split>, contiguous matrix_row, raw feature join; new B reader is separate and never automatically substituted."
+    },
+    {
+      "file": "src/model-training/austin_los/paths.py:9",
+      "entry": "CURRENT_ARRAYS_DIR=RESULTS_DIR/austin_current_competing",
+      "root_resolution": "los_cox_data.paths reads FURCAST_ROOT once at module import; RESULTS_DIR=<root>/results/austin_los",
+      "important": "FURCAST_ROOT changes both project/data roots and output roots, not the hardcoded final arrays directory name. Relative custom config paths also resolve under this root."
+    },
+    {
+      "file": "src/model-training/austin_los/configs/product_v1.yaml",
+      "entry": "seed, horizons, landmarks, support gates, snapshot dates and bootstraps",
+      "data_path_field": false,
+      "important": "Adding a data path key alone has no effect because consumers never read it."
+    },
+    {
+      "file": "src/ml-workflow/austin_los/run_product_v1.py:52",
+      "entry": "los-cox-workflow / python -m los_cox_workflow.run_product_v1",
+      "accepted_options": [
+        "--config"
+      ],
+      "actions": [
+        "EDA",
+        "window_support",
+        "early_exits",
+        "train_baselines",
+        "run_eval",
+        "evaluate_product_outputs",
+        "run_landmark_eval",
+        "predict_sample"
+      ],
+      "forwarding": "Only config_args passed to every stage; tier/snapshot script is explicitly outside this default workflow."
+    },
+    {
+      "file": "src/ml-workflow/austin_los/run_product_v1.sh",
+      "entry": "Shell sets default FURCAST_ROOT and interpreter then forwards all arguments",
+      "important": "It does not add an input-dir feature absent from the Python parser."
+    }
+  ],
+  "loader_bypasses_and_mixed_source_risks": [
+    {
+      "file": "src/model-training/austin_los/scripts/train_baselines.py:17",
+      "direct_imports": [
+        "SRC"
+      ],
+      "direct_read": "feature_names.json at line52",
+      "risk": "Changing only load_split matrix source leaves coefficient names from old bundle."
+    },
+    {
+      "file": "src/model-training/austin_los/baseline_eda.py:17",
+      "direct_imports": [
+        "SRC",
+        "FEATURES"
+      ],
+      "direct_reads": [
+        "labels_<split>.csv at line34",
+        "intake_features.csv at line35",
+        "train_fitted_preprocessor.joblib at line206"
+      ],
+      "risk": "Changing only loader leaves EDA categories, missingness and processor summaries on old input."
+    },
+    {
+      "file": "src/model-training/austin_los/scripts/run_tier_snapshot_eval.py:16",
+      "direct_imports": [
+        "CURRENT_ARRAYS_DIR"
+      ],
+      "direct_read": "labels_and_splits.csv at line295",
+      "risk": "Train/validation X may come from loader while snapshot history master labels still come from old current directory. Not part of default workflow, but must be aligned if invoked."
+    },
+    {
+      "file": "src/model-deploy/austin_los/scripts/predict_sample.py:108",
+      "direct_imports": [
+        "CURRENT_ARRAYS_DIR"
+      ],
+      "accepted_options": [
+        "--input-dir",
+        "--models-dir",
+        "--output",
+        "--config"
+      ],
+      "direct_reads": [
+        "validation labels+features from input-dir",
+        "preprocessor from input-dir",
+        "M1 from models-dir"
+      ],
+      "risk": "This script already supports input/model paths, but workflow passes only --config; default paths must be updated consistently. New processor with old M1 can silently misinterpret equal-width columns."
+    }
+  ],
+  "output_and_model_coupling": {
+    "fixed_output": "RESULTS_DIR/product_v1; train module computes OUT/PRED/MODELS/COEF/FIG at import. EDA/run_eval also capture output globals; other stages use RESULTS_DIR/FIGURES_DIR directly.",
+    "effect": "An input-only switch can overwrite or mix model, curve, coefficient and metric files from another data/encoder version. Use a fresh versioned run output and record dataset DVC digest, input names/order and processor/model fingerprints.",
+    "deployment_pairing": "Cloud Run load_model_pair currently fetches models/M1.joblib from product_v1.dvc and processor from austin_current_competing.dvc. Switching training source does not update this serving pair. It also supports both AUSTIN_MODEL_PATH and AUSTIN_PREPROCESSOR_PATH together; both must refer to one approved version. No deployment is proposed or executed here."
+  },
+  "minimal_proposed_changes_only": {
+    "current_training_first": "Keep current C as the default while Muxin develops training. She can call the existing B reader to inspect current tables and the independent legacy bundle without treating unassigned as train. No current training implementation is changed by this review.",
+    "C_to_C_smallest_input_selector": {
+      "proposed_interface": "One centralized optional arrays-dir setting in paths.py (for example AUSTIN_ARRAYS_DIR read before imports), defaulting to existing austin_current_competing.",
+      "scope": "Resolve CURRENT_ARRAYS_DIR once from that selector so data_io SRC/FEATURES, direct SRC imports, direct CURRENT_ARRAYS_DIR imports and predict_sample default all refer to one C bundle. Launch a fresh process with the selector set before module import. Merely changing data_io.load_split is insufficient.",
+      "limitation": "This input selector alone does not isolate product_v1 outputs or certify a new model pair. It is a future change, not an available flag today."
+    },
+    "preferred_explicit_C_arguments": {
+      "files": [
+        "paths.py/data_io.py",
+        "train_baselines.py",
+        "baseline_eda.py",
+        "run_product_v1.py",
+        "the default check/evaluation stage main parsers",
+        "predict_sample.py and optional run_tier_snapshot_eval.py"
+      ],
+      "interface": "Add --input-dir and a separate --output-dir (or a resolved immutable dataset/run context), keep old defaults. Pass selected directory to load_split/load_train_validation and feature_names/raw/master/processor readers. Pass output directories to helpers instead of retaining import-time captured globals. Workflow forwards the same context to every stage; predict_sample receives paired --models-dir/--output.",
+      "algorithm_changes_needed_for_valid_C": "No model algorithm rewrite is inherently required; preserve preprocessing/model column contract and existing evaluation policy."
+    },
+    "no_source_change_layout_adapter_for_C_only": "A separately owned FURCAST_ROOT workspace could expose an already validated C bundle under its fixed results/austin_los/austin_current_competing path and use its own product_v1 output. This is a layout adapter, not native arbitrary-path support; source Git metadata may become unavailable because ROOT is the data workspace, and relative config paths change. It does not make B into C. Not executed.",
+    "legacy_B_requires_more_than_path": {
+      "needed_decisions": [
+        "Explicit split/temporal/cohort policy; unassigned remains unchanged until approved",
+        "If combining current and legacy: verified/approved conservative animal identity handling, preserving raw IDs and frozen evaluation boundary",
+        "Train-only fit of preprocessing on the approved train set; transform-only validation/test, ID-aligned output and ordered names",
+        "C exporter or B-first training preparation adapter that emits/retains the exact processor paired with new models",
+        "Versioned outputs and dataset/processor/model receipts"
+      ],
+      "explicitly_not_sufficient": [
+        "Renaming legacy directory to austin_current_competing",
+        "Renaming all unassigned rows to train implicitly",
+        "Reusing old M1 because both encodings have86 columns",
+        "Feeding legacy B to the old export_competing_arrays blindly: that exporter reruns current-specific competing_split/p99/cutoffs, not a generic B-to-C adapter"
+      ]
+    }
+  },
+  "related_workflows": {
+    "current_product_workflow": "Starts from prepared C, does not download data or rebuild preprocessing. It evaluates validation and exports samples, not a held-out test evaluation.",
+    "MS2_compose_route": "compose_entry sets a fresh FURCAST_ROOT workspace; e2e austin-prepare rebuilds from AUSTIN_RAW_DIR and austin-workflow then uses the fixed current C suffix. It does not automatically select the new independent B bundle. No Compose run performed.",
+    "CloudRun_route": "Serving-only trusted DVC model/processor pair; not a training data selector or automatic branch/data migration."
+  },
+  "evidence_sources": [
+    {
+      "path": "$REPO/src/model-training/austin_los/data_io.py",
+      "size": 7477,
+      "sha256": "757710ea76f09c331412027f7673097b36c1c33a3954353bb2773ff8db0903a1"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/paths.py",
+      "size": 819,
+      "sha256": "5fee43c9b1241e1245c9c920182b68a13225b6659fd8351bea8f3dec48ae5d18"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/scripts/train_baselines.py",
+      "size": 5366,
+      "sha256": "4993c5a24fefe1e0e2dd3e52f357587f32f0192ffa3408687f153d9147ee3727"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/baseline_eda.py",
+      "size": 12983,
+      "sha256": "b1fd64410cbacf5c1ebcfed5b8362ffd60bc861b0ead84c36f1a6863cd19a180"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/scripts/run_eval.py",
+      "size": 19574,
+      "sha256": "75f5e65a850491c9118dbb9bfd3ff3685963da9b0f3f6e1377efd549e2dbe107"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/scripts/check_window_support.py",
+      "size": 2296,
+      "sha256": "ae0d45b71173195ce255f53e9bbabf33a94793d68840e8040d91a75c193c0d83"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/scripts/check_early_exits.py",
+      "size": 3561,
+      "sha256": "38116daf36f32b1444c60726356570c38a4135c752ee861cbb33a7205118efe0"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/scripts/evaluate_product_outputs.py",
+      "size": 5014,
+      "sha256": "67088fbecb11d0b77030122a79c211b6440c812a65c975b7e48325ba8df63a64"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/scripts/run_landmark_eval.py",
+      "size": 10310,
+      "sha256": "ef0884a0822fb7e1d5931064f56a7b06c2ee57ea935d3dbde458058b7eac959c"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/scripts/run_tier_snapshot_eval.py",
+      "size": 17403,
+      "sha256": "f3c0ea10cd5de38ce206c3ef64f35c0549f21d273fcf8fce6080912c8f400808"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/configs/product_v1.yaml",
+      "size": 420,
+      "sha256": "8a866ab1473345b9b8ee05ea6eb0a6079c01effff456349586c97ff2eaea78c4"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/pyproject.toml",
+      "size": 1354,
+      "sha256": "0ded08b67a2d18d29b334c9f8c3a1265c6cea8327150cf9ee9ad3e1bd319a89c"
+    },
+    {
+      "path": "$REPO/src/model-deploy/austin_los/scripts/predict_sample.py",
+      "size": 7920,
+      "sha256": "892d29ab60ad1d78030037f7fafbca2468f06b79f5253a9d1c26a04ec9a8c700"
+    },
+    {
+      "path": "$REPO/src/ml-workflow/austin_los/run_product_v1.py",
+      "size": 3272,
+      "sha256": "685d99fda537f4a5488a19efb5f53f5be255d7a3c5ff0e1f2a42011656cc5df4"
+    },
+    {
+      "path": "$REPO/src/ml-workflow/austin_los/run_product_v1.sh",
+      "size": 299,
+      "sha256": "35cae8821eb576dfb49fc2321a69edb2bc96e2aa94d1702907841aef61a201f5"
+    },
+    {
+      "path": "$REPO/src/ml-workflow/austin_los/README.md",
+      "size": 1176,
+      "sha256": "8353da82477c1ef9f65807650ea7358c2e81ab4d1a2f7b2cb1c23b1fcd70a097"
+    },
+    {
+      "path": "$REPO/src/data-processor/austin_los/paths.py",
+      "size": 367,
+      "sha256": "587403860465577671a27094a5ece5065bba1e313a1cfe859203adcce74ac093"
+    },
+    {
+      "path": "$REPO/src/data-processor/austin_los/train_only_preprocessing.py",
+      "size": 3111,
+      "sha256": "b1b5431204689b81dc85ab44767815f103c4bd7f177b715558fda12856e17f53"
+    },
+    {
+      "path": "$REPO/scripts/compose_entry.py",
+      "size": 4183,
+      "sha256": "3ad5ef402a1c6b0a69735742818a1f4fee167f81a35be8aa596c27b6a97643fd"
+    },
+    {
+      "path": "$REPO/scripts/e2e_stage.py",
+      "size": 4720,
+      "sha256": "595151ebfd5f6bd5188a37ac32d44d4c8df908b781623d8db1d0c5116ad9e414"
+    },
+    {
+      "path": "$REPO/containers/e2e/austin.Dockerfile",
+      "size": 393,
+      "sha256": "08d293016b4c3962b4943b538382508dd4384cfdf404602236f9a65ca9f754b6"
+    },
+    {
+      "path": "$REPO/deploy/cloud-run/austin/artifacts.py",
+      "size": 2895,
+      "sha256": "4f8745da2504ad6653712ccdcc1f60f78118927871fcde4fcdf66be585d3c42b"
+    }
+  ],
+  "validation_limit": "Read source/config/workflow files and small JSON/header/hash metadata only; checked encoded name lists and split-label serialization. No model/joblib loaded, no train/fit/transform/predict, no full raw audit or94-test repeat."
+}

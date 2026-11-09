@@ -1,0 +1,51 @@
+{
+  "status": "schema_alignment_and_real_B_reader_passed",
+  "schema_alignment_status": "complete_with_explicit_missing_non_equivalent_fields",
+  "merged_training_status": "not_performed_identity_correspondence_not_verified",
+  "full_model_input_status": "not_validated_layer_C_matrices_not_produced",
+  "source_ms2_commit": "5b957962138e17f7b745d518da944a98d2f11055",
+  "source_review_producer_commit": "e44e6ff820f583aeb4425a6585045710ee6a9594",
+  "source_review_directory_md5": "9c44872f3d330697e31e20560272cbe4.dir",
+  "source_fingerprints_before_after_equal": true,
+  "source_legacy_intakes": 173812,
+  "source_legacy_unique_episodes": 173766,
+  "exported_episode_rows": 157008,
+  "feature_rows": 157008,
+  "provenance_rows": 157008,
+  "all_raw_intake_provenance_rows": 173812,
+  "excluded_unique_episodes": 16758,
+  "exclusion_counts": {
+    "ambiguous_outcome_cause": 1225,
+    "not_cohort_eligible": 10114,
+    "unverified_or_quarantined_outcome": 5419
+  },
+  "event_counts": {
+    "1": 81427,
+    "2": 75581
+  },
+  "split_counts": {
+    "unassigned": 157008
+  },
+  "formal_train_added": 0,
+  "matrices_or_preprocessor_created": false,
+  "prediction_model_executed": false,
+  "dvc_target": "results/austin_los/austin_legacy_schema_v1.dvc",
+  "dvc_directory_md5": "cf0a6ca082ad725d1a95e4cbfa1061b8.dir",
+  "nfiles": 8,
+  "bytes": 124479661,
+  "team_identity_statement": {
+    "by": "Muxin (Jupiter), relayed by user 2026-11-10",
+    "claim": "animal IDs are shared",
+    "independently_verified": false,
+    "ID_conversion_performed": false
+  },
+  "missing_counts": {
+    "breed_at_intake": 157008,
+    "color_at_intake": 157008,
+    "intake_condition": 5515,
+    "intake_type": 9417,
+    "sex_at_intake": 1,
+    "species": 0
+  },
+  "age_missing_rows": 7
+}

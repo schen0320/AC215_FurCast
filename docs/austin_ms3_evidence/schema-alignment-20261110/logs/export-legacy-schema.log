@@ -1,0 +1,12 @@
+{
+  "status": "schema_alignment_and_real_B_reader_passed",
+  "schema_alignment_status": "complete_with_explicit_missing_non_equivalent_fields",
+  "merged_training_status": "not_performed_identity_correspondence_not_verified",
+  "exported_episode_rows": 157008,
+  "excluded_unique_episodes": 16758,
+  "event_counts": {
+    "1": 81427,
+    "2": 75581
+  },
+  "formal_train_added": 0
+}

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-09T17:09:20.602050+00:00",
+  "status": "passed",
+  "command": "PYTHONDONTWRITEBYTECODE=1 $TASK/.venv/bin/python -m pytest -q -p no:cacheprovider $REPO/src/data-processor/austin_los/tests/test_read_legacy_schema.py",
+  "working_directory": "$REPO",
+  "exit_code": 0,
+  "tests_passed": 12,
+  "pytest_duration_seconds": 6.33,
+  "test_file": {
+    "path": "$REPO/src/data-processor/austin_los/tests/test_read_legacy_schema.py",
+    "size": 5734,
+    "sha256": "092bc0f9c0df2bdfa8c046f6ec2c45a70dcace84fa35b99a8c90c5699e58e494"
+  },
+  "tested_modules": [
+    {
+      "path": "$REPO/src/data-processor/austin_los/read_legacy_schema.py",
+      "size": 3751,
+      "sha256": "2f0f9747b67120f0a1bf3b2807f2879d335190c6fff87bb2c5ece4a9c8630297"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/data_io.py",
+      "size": 7477,
+      "sha256": "757710ea76f09c331412027f7673097b36c1c33a3954353bb2773ff8db0903a1"
+    }
+  ],
+  "log": {
+    "path": "$TASK/schema-alignment-20261110/logs/verify-cli-tests.log",
+    "size": 499,
+    "sha256": "b2b6cbdfdea23c20f5b391a9d3368559a7a84ce304569e0472663b81bb27f0dc"
+  },
+  "coverage": [
+    "normal small B fixture, all rows unassigned observed events1/2, read-only",
+    "manifest SHA and byte-size tampering",
+    "unexpected and missing manifest member",
+    "same-bytes symlink rejected",
+    "provenance raw ID and physical row order mismatch after manifest refresh",
+    "exit before intake, inconsistent snapshot duration and wrong0.5-day floor after manifest refresh",
+    "independent B rows assigned to train rejected"
+  ],
+  "scope": {
+    "synthetic_fixture_only": true,
+    "real_B_reverification_by_this_agent": false,
+    "matrix_or_joblib_loaded": false,
+    "preprocessor_fit_or_transform": false,
+    "model_training_or_prediction": false,
+    "network": false,
+    "exporter_mapper_or_verifier_modified": false
+  },
+  "real_B_verification_owner": "Root runs the published verifier after the independent initially-empty-cache DVC recovery; not duplicated here."
+}

@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-09T17:06:24.500671+00:00",
+  "status": "passed",
+  "command": "PYTHONDONTWRITEBYTECODE=1 $TASK/.venv/bin/python -m pytest -q -p no:cacheprovider $REPO/src/model-training/austin_los/tests/test_aligned_tables.py",
+  "working_directory": "$REPO",
+  "exit_code": 0,
+  "tests_passed": 47,
+  "pytest_duration_seconds": 7.67,
+  "log_excerpt": "............................................... [100%]\n47 passed in 7.67s\n",
+  "previous_final_before_nonblank_id_hardening": {
+    "tests_passed": 41,
+    "exit_code": 0,
+    "pytest_duration_seconds": 5.49,
+    "source_sha256": "c27f4bf16bd21db28048c54bcf3e89e1592baa8561c976df5bbc2a5d90532375",
+    "test_sha256": "05fc0ec1ac0a441e955a56f3af26b3c50ba8431b84786f28eae297dc35df90bb"
+  },
+  "files": [
+    {
+      "path": "$REPO/src/model-training/austin_los/data_io.py",
+      "size": 7477,
+      "sha256": "757710ea76f09c331412027f7673097b36c1c33a3954353bb2773ff8db0903a1"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/tests/test_aligned_tables.py",
+      "size": 7229,
+      "sha256": "ae9f23fb27e1a23a7f39a3d45309f003c832d3fdc57b2fcae803d06a1e55dc94"
+    }
+  ],
+  "old_C_loader_function_source_unchanged": {
+    "load_split": true,
+    "load_train_validation": true
+  },
+  "scope": {
+    "matrix_opened": false,
+    "serialized_artifacts_loaded": false,
+    "preprocessor_fit_or_transform": false,
+    "model_training_or_prediction": false,
+    "dependency_changes_by_this_agent": false
+  },
+  "environment": {
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scipy": "1.15.3",
+    "scikit-learn": "1.9.1",
+    "PyYAML": "6.0.2",
+    "pytest": "8.4.2",
+    "furcast-los-cox-data": "0.1.0",
+    "furcast-los-cox-training": "0.1.0"
+  },
+  "minimal_reader_dependencies": {
+    "python": "package metadata declares >=3.12,<3.13; actual3.12.15",
+    "direct_runtime": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "PyYAML",
+      "furcast-los-cox-data",
+      "furcast-los-cox-training"
+    ],
+    "transitive_import_note": "AAC_FEATURES is imported from furcast_data, whose module imports sklearn.model_selection; scikit-learn plus its normal joblib/threadpoolctl dependencies are therefore also needed even though no estimator is used.",
+    "not_needed_for_this_entry": [
+      "lifelines",
+      "scikit-survival",
+      "wandb",
+      "matplotlib",
+      "GCS libraries",
+      "pydantic"
+    ],
+    "package_install": "Existing root-installed isolated packages only, training installed --no-deps; this agent installed nothing."
+  },
+  "real_current_B_read": {
+    "status": "passed",
+    "exit_code": 0,
+    "input": "$MS2_REPO/results/austin_los/austin_current_competing",
+    "rows": 18518,
+    "split_counts": {
+      "train": 7398,
+      "validation": 5755,
+      "test": 3440,
+      "excluded": 1925
+    },
+    "physical_episode_order_equal": true,
+    "schema": null,
+    "matrix_validation_performed": false,
+    "input_sha_before_after_equal": true,
+    "input_sha256": {
+      "intake_features.csv": "8ff384fd0b92282a362923b13f2ef88c61261972593d334f9c5a1fe9991e1821",
+      "labels_and_splits.csv": "3345fe9d5665d56bc6868a9317f44b410c2412223dcf50186d3089f8a62acebb"
+    },
+    "earlier_path_lookup": {
+      "exit_code": 1,
+      "reason": "Task worktree/current directory is not restored; FileNotFoundError occurred in pre-read fingerprint lookup, before calling reader. Switched to actual existing frozen MS2 worktree; no files created or downloaded."
+    }
+  },
+  "independent_exporter_mapping_review": {
+    "blocking_issue_found_in_pinned_snapshot": false,
+    "source_files": [
+      {
+        "path": "$REPO/src/data-processor/austin_los/export_legacy_schema.py",
+        "size": 9814,
+        "sha256": "845bf162f458d61d49b3f9cc5a0a73709e7ea913df6a1ddea7984cddf0ee52bb"
+      },
+      {
+        "path": "$REPO/src/data-processor/austin_los/legacy_schema_mapping.py",
+        "size": 13919,
+        "sha256": "33632fc942f51db62271e27f12cbaedda0b86702df49f627545e777256f3ccfa"
+      }
+    ],
+    "label_semantics": "Selects already verified eligible observed exits; event/time/outcome/cutoff fields are inherited, no censor/p99/re-pairing. B split is unassigned. Candidate subset uses prior pre-train-cutoff eligibility, not all historical episodes.",
+    "alignment_guards": "Candidate episode order defines both tables. Raw IDs and intake clocks are checked against raw dictionaries and source row references. Multiple provenance rows must point to exact raw-dictionary duplicates. Breed/color non-equivalence becomes marker while raw values remain in provenance.",
+    "reproducibility": "No timestamp/random fitting is present in the inspected exporter/mapping; sorted inventories/mapping counts and source-order selection are deterministic within the pinned runtime. This is static review, not a second full export.",
+    "scope_limits": [
+      "Raw outcomes and complete old directory are not freshly re-audited here; prior hash-pinned episode pairing is reused.",
+      "Exporter read_table uses default pandas NA inference: current fixed A+6-digit/numeric source IDs are known safe, but this helper is snapshot-specific rather than a generic arbitrary-ID importer.",
+      "B reader validates basic code/time domains and prediction timezone, not outcome_time/censor_cutoff semantic consistency; dedicated artifact verifier must check those preserved fields.",
+      "Unverified cross-source identity and old-model compatibility are not resolved by reading B tables."
+    ]
+  }
+}

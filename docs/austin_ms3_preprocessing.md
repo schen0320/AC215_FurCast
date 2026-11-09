@@ -1,215 +1,136 @@
-# Austin MS3 preprocessing and review handoff
+# Austin legacy schema 对齐与交接（PR #11）
 
-This version cleans and harmonizes the frozen legacy/current inputs and exports
-reviewable competing-risk candidates. **Legacy has not been authorized to extend
-train.** No reviewed old-to-new animal identity crosswalk was supplied or located
-in the reviewed official descriptions. The default artifact therefore reports
-`training_ready: false` and `delivery_status: blocked_legacy_identity`.
+**用途与可用范围：**独立交付 legacy 的 **B 层：清洗后的 intake 特征表与 competing-risks 标签表**，供 Muxin（Jupiter）读取、核对和后续数据准备。已通过真实表读取与完整性验证；不是完整模型输入验证。**legacy/current 未拼接，legacy 未加入正式 train，current validation/test 成员及标签未改。** 本轮没有拟合预处理器、生成新矩阵、训练模型或部署服务。
 
-The active matrices retain the MS2 current train/validation/test episodes. Legacy
-candidates and exclusion/provenance records are saved separately. This is a data
-review handoff, not a completed legacy-augmented training release. No prediction
-model was trained, scored, or deployed.
+- 分支：`codex/ms3-austin-merged-competing-v1`；现有 [草稿 PR #11](https://github.com/schen0320/AC215_FurCast/pull/11)，目标 `milestone3-runcloud`。本轮起始 commit：`cbda6726637ea13f9ca96de625127f9b5f2530b6`；交付代码版本见本文所在 Git commit（`git rev-parse HEAD`）及下方交付证据。
+- 冻结 MS2 输入：`5b957962138e17f7b745d518da944a98d2f11055`；复用已验证的 PR #11 清洗/配对产物，producer commit `e44e6ff820f583aeb4425a6585045710ee6a9594`。
+- **唯一推荐拉取目标：**`results/austin_los/austin_legacy_schema_v1.dvc`，Austin remote 为 `gs://ac215-furcast/austin-los`。无需拉取原始四表或旧模型即可读取本次交付。
+- 实际目录：`results/austin_los/austin_legacy_schema_v1/`；主表为 `intake_features.csv`、`labels_and_splits.csv`，详见文件清单。
+- 待 Muxin 决定：未来是否、如何进入训练；提供可审查的跨时期身份对应依据；确认复合 breed/color 与 current primary 字段的可靠转换规则。如要扩充标签范围，另行确认 `Rto-Adopt` 和截尾证据。本次独立 schema 交付无需等待这些决定。
 
-## Fixed versions and integration
+## 直接拉取和读取
 
-- Frozen input/evaluation Git commit: `5b957962138e17f7b745d518da944a98d2f11055`.
-- Integration target: `milestone3-runcloud`,
-  `a19be4434ca5dfd8104922e13455427cb8e382b8`. The task initially used
-  `milestone3-gcpsetup` at `cb4d49deb5482f65f7e221e4016199408a0fabec`, then
-  fast-forwarded to the newly discovered three-commit cloud branch. No exact
-  `milestone3` branch existed at the refreshed inventory. Existing GCP/W&B and
-  Cloud Run files are preserved byte-for-byte; their deployment is not executed.
-- The two old DVC pointers, old models, shared Compose, and MS2 branch are not
-  changed. Inputs are verified against committed size and SHA-256 inventories
-  in `src/data-processor/austin_los/configs/ms3_merged_v1.json` before and after
-  processing.
-- Austin remote: `gs://ac215-furcast/austin-los`. New review target:
-  `results/austin_los/austin_merged_competing_v1_review.dvc`.
-- Runtime results, exact hashes, timings, push/recovery results and test evidence
-  are in [the evidence directory](austin_ms3_evidence/). Full per-row data and
-  the transformer are DVC artifacts, not GitHub source files.
-
-## Real input audit
-
-| Frozen source | Rows | Fully identical extra rows |
-|---|---:|---:|
-| Legacy intakes `wter-evkm.json` | 173,812 | 36 |
-| Legacy outcomes `9t4d-g238.json` | 173,775 | 26 |
-| Current intakes `pyqf-r2dc.json` | 18,518 | 0 |
-| Current outcomes `gsvs-ypi7.json` | 18,501 | 0 |
-
-Repeat intakes are episodes, not duplicate animals to remove. Legacy has 13,461
-animals with repeat intake rows after exact-record deduplication; current has
-649. Legacy intake records reduce to 173,766 unique episode keys after the 36
-exact repeats, four invalid/ambiguous intake clocks and six additional rows at
-conflicting same-animal/same-time keys. Conflicting timelines remain quarantined;
-all 173,812 original intake positions remain in provenance.
-
-The observed legacy episode review has 157,008 closed, cohort-eligible candidates:
-81,427 adoption and 75,581 other exit. Separately, 10,114 episodes fail cohort
-criteria, 5,419 have unverified/quarantined outcomes and 1,225 have `Rto-Adopt`
-semantics reserved for explicit endpoint review. All 157,008 candidates remain
-outside train pending identity evidence; the others remain retained review rows.
-
-Current's frozen split counts remain **7,398 train / 5,755 validation / 3,440
-test**, with 1,925 previously excluded episodes. The 562 current training censors
-all have a known paired snapshot exit after the training cutoff; there are no
-unresolved current train episodes. No original legacy split is reused.
-
-Audit details include every field and its missingness, date ranges and parse
-failures, DST/offset conventions, animal/episode repeats, outcome ordering,
-multiple matches, cross-era coverage and category vocabularies. Examples include
-58 current outcome keys with 122 records (not exact duplicates), 17 current exits
-before their linked intake and 1,088 outcomes without an exact intake key. These
-are diagnostics, not permission to select an arbitrary outcome or invent a censor.
-
-## Identity and official evidence
-
-Frozen legacy IDs are `A` plus six digits; current IDs are four/five-digit text.
-Zero literal overlap is not proof of animal independence. Source-qualified
-episode IDs are traceability keys only. They are never used to establish that
-the physical animals differ. The feature category namespaces also express
-unverified vocabulary equivalence, not animal identity.
-
-The [current official description](https://data.austintexas.gov/Health-and-Community-Services/Austin-Animal-Center-Intakes/pyqf-r2dc)
-states that ShelterBuddy started on May 5, 2025. The
-[official May report](https://services.austintexas.gov/edims/document.cfm?id=453054)
-warns of migration-related reporting incompleteness. The four reviewed official
-metadata endpoints declare `animal_id` as text but do not document cross-era
-number continuity, a conversion, or an attached crosswalk. This limited search
-does not prove that no crosswalk exists. No new online animal records replaced
-the frozen data. See `official-id-evidence.json` for exact sources and scope.
-
-Current outcomes include 928 linked intake dates before May 5, 2025, so migration
-and cross-period stays require identity review. Outcome-only historical links
-are retained as quarantine evidence; they do not create new training labels.
-
-## Schema, cohort and labels
-
-- Matrix inputs are exactly the existing eight intake fields: species, intake
-  type, intake condition, sex, breed, color, age in days and intake month.
-  Source IDs, split, outcome, duration and follow-up information stay outside
-  the feature table. Outcome sex/age are never substituted for intake fields.
-- `Kitten/Puppy` map to `Cat/Dog`; clear sex/alteration combinations map to the
-  shared Male/Female/Unknown meaning. Original values remain recoverable from
-  immutable source-file hashes and row indexes. Sterilization is not inferred
-  from an outcome record. Only explicit common intake/health terms are shared;
-  unverified finer categories retain a source-qualified vocabulary.
-- Legacy composite breed/color and current primary breed/color are not silently
-  declared equivalent. Legacy age uses the existing day/week/month/year
-  approximation; current age comes from intake time minus DOB, with invalid or
-  future DOB treated as missing. Months come from Austin-local intake time.
-- Cohort semantics are cats/dogs, excluding euthanasia-request and dead/DOA
-  intakes. Unknown/mixed exits, multiple outcomes and unreliable timelines are
-  retained with exclusion reasons instead of selecting a convenient match.
-- Legacy labels are rebuilt from observed exits: adoption=1, recognized other
-  exit=2. **No legacy administrative event=0 is created.** A missing outcome is
-  unverified, not evidence of still being in shelter. The maximum observed raw
-  timestamp is only a reading boundary, not a completeness/follow-up cutoff.
-  Closed rows record their actual event time as the known observation endpoint.
-- Actual elapsed duration is retained. The inherited static 0.5-day model-time
-  floor is documented separately; no new percentile threshold is fitted.
-
-## Frozen evaluation and inherited limitations
-
-Validation/test label CSV bytes, episode membership, animal IDs, event/time and
-matrix-row order are preserved. Matrices are regenerated by **transform only**;
-the transformer is fitted on active train. New columns may differ from MS2.
-The new transformer must accompany a future retrained model; it cannot replace
-the old model's transformer even if the column count happens to match.
-
-MS2's unresolved rule used an all-current-snapshot adoption-LOS p99, including
-evaluation-period outcomes. It is not rerun, retuned or extended to legacy.
-Frozen evaluation inherits 802 unresolved censor labels (174 validation, 628
-test) whose in-care status is not newly proven here. Existing minimum-time floor
-exceptions are also preserved. Relabeling/removing those rows would create a
-different evaluation version; the old version stays available and no test
-performance is used to choose a correction.
-
-## Jupiter: pull the reviewed artifacts
-
-Use the draft PR branch and an existing authorized GCP runtime identity with
-read access to the Austin remote. Credentials stay outside the checkout/artifacts.
-The Python verifier uses the isolated environment installed in the next section.
-
-```bash
-dvc pull results/austin_los/austin_merged_competing_v1_review.dvc
-.venv-austin-ms3/bin/python -m los_cox_data.verify_merged_artifacts \
-  --input results/austin_los/austin_merged_competing_v1_review
-```
-
-Read `audit.json` first: current default is a blocked review candidate, not an
-authorized legacy-expanded training dataset. The output includes the required
-feature/label CSVs, three CSR NPZ matrices, train-fitted transformer and feature
-names, plus raw audit, mappings, legacy candidates, source/provenance indexes,
-history-link evidence, exclusions and SHA-256 artifact manifest.
-
-## Jupiter: reproduce preprocessing without model training
-
-Use Python 3.12.15 and a separate environment. The version-pinned preprocessing
-environment is intentionally isolated from the teammate's shared training/GCP
-lock, which is preserved. Do not load the old transformer as part of this step.
+在 PR #11 对应 checkout 的仓库根目录执行；沿用已有授权 GCP 身份，不把凭证放入仓库。若已安装下述环境，可直接从 `dvc pull` 开始。
 
 ```bash
 uv venv --python 3.12.15 .venv-austin-ms3
 uv pip install --python .venv-austin-ms3/bin/python \
   -r src/data-processor/austin_los/requirements-ms3.lock
 uv pip install --python .venv-austin-ms3/bin/python --no-deps \
-  -e src/data-processor/austin_los
-dvc pull raw/austin_los/raw_austin.dvc \
-  results/austin_los/austin_current_competing.dvc
-AUSTIN_REVIEW_RUN="$(mktemp -d)"
-.venv-austin-ms3/bin/python -m los_cox_data.export_merged_competing \
-  --raw-dir raw/austin_los/raw_austin \
-  --frozen-dir results/austin_los/austin_current_competing \
-  --out "$AUSTIN_REVIEW_RUN/data" --log "$AUSTIN_REVIEW_RUN/stages.json"
-.venv-austin-ms3/bin/python -m pytest -q -p no:cacheprovider \
-  src/data-processor/austin_los/tests
+  -e src/data-processor/austin_los -e src/model-training/austin_los
+
+dvc pull results/austin_los/austin_legacy_schema_v1.dvc
+.venv-austin-ms3/bin/python -m los_cox_data.read_legacy_schema \
+  --input results/austin_los/austin_legacy_schema_v1
 ```
 
-The input inventory rejects newer/different snapshots. Output must be new/empty;
-logs cannot overwrite inputs or an existing run log. Stage timings are external
-to deterministic data artifacts. They are preprocessing logs, not a Cloud Logging
-deployment. Deterministic NPZ headers allow byte-level output comparison.
+需要 DVC CLI 的新环境可另外安装 `dvc[gs]==3.67.1`；已使用的 DVC 环境不必替换。上面的读取命令检查文件 SHA-256、实际 Austin B 层入口、episode/原始 ID 对齐、时间顺序和原有 0.5 天模型时间下限，输出聚合结果；不加载旧模型或 transformer。
 
-The restored review snapshot contains 20 files totaling 326,417,477 bytes. Its
-DVC directory digest is `9c44872f3d330697e31e20560272cbe4.dir`, under
-`gs://ac215-furcast/austin-los/files/md5/9c/44872f3d330697e31e20560272cbe4.dir`.
-An isolated consumer began with zero cache objects, fetched 21 objects from GCS
-and recovered all 20 files. Manifest hashes, frozen evaluation labels, sparse
-matrix readability and the new transformer's sampled transforms passed. This
-validates recovery/execution of the review snapshot; it does not clear its
-identity blocker or validate an expanded prediction model.
+Python 读取示例（同一环境）：
 
-Two independent full exports in the same pinned local environment used Python
-hash seeds 0 and 215 and produced byte-identical hashes for all 20 files,
-including the transformer, CSVs, CSR archives and audit/manifests. Successful
-wall times were 575.727 and 926.330 seconds. The final preprocessing/artifact
-test suite passed 91 tests. One earlier development failure and a 900-second
-supervisor timeout are retained in local logs and identified in the evidence;
-they are not represented as successful acceptance runs.
+```python
+from los_cox.data_io import load_aligned_feature_labels
 
-An authority-reviewed crosswalk can later be supplied with `--crosswalk FILE`.
-Its columns are `legacy_animal_id,current_animal_id,status`; valid statuses are
-`matched` or explicitly `reviewed_no_current_match`. The latter is a reviewer
-assertion requiring evidence, not an automatic inference from absent matches.
-Only reviewed candidates can enter train; evaluation-animal overlap, duplicate
-episodes, conflicting endpoints and overlapping timelines remain excluded.
-Use `--require-release` to return exit 2 when legacy expansion is still blocked.
-Future model-training entrypoints should enforce that release check; integrity
-verification alone does not authorize mixing the quarantined legacy candidates.
-Do not fabricate reviews or infer mappings from names, ID formatting or prefixes.
+features, labels, metadata = load_aligned_feature_labels(
+    "results/austin_los/austin_legacy_schema_v1"
+)
+assert features.episode_id.tolist() == labels.episode_id.tolist()
+assert labels["split"].eq("unassigned").all()
+# features 是 episode_id + AAC8；labels 保持 CSV 原始行序。
+# metadata["training_readiness_assessed"] 为 False。
+```
 
-## Remaining decisions for Jupiter
+## 三层接口及兼容性边界
 
-1. Obtain the authoritative migration crosswalk or documented identity protocol
-   establishing which legacy animals can be excluded from frozen evaluation.
-2. If legacy censors are desired, obtain source-specific completeness and
-   still-in-care evidence. Current cutoff dates cannot be borrowed for legacy.
-3. Explicitly settle `Rto-Adopt` against this project's adoption endpoint. The
-   official monthly report groups it with returns to owners; this review keeps
-   those rows isolated instead of silently changing their label meaning.
-4. Decide whether a separately versioned corrected current evaluation should
-   replace inherited unresolved/floor assumptions. This PR preserves MS2 and
-   proposes no silent replacement.
+| 层 | current 实际入口/格式 | 本次交付及边界 |
+|---|---|---|
+| A 原始 intake/outcome | `pyqf-r2dc.json` / `gsvs-ypi7.json`，含 current 原始分类、DOB、primary breed/color 等 | 不伪造 current 原始 JSON；legacy 原文件不修改 |
+| B 清洗特征与标签 | `furcast_data.py` 生成 AAC8、episode、event/time/split；新增 `los_cox.data_io.load_aligned_feature_labels` 读取两张真实表 | 本次位于这一层；字段、类型、单位、时间和缺失值已验证，未知语义明确保留缺失 |
+| C 编码矩阵 | `train_only_preprocessing.py` 仅 train fit；`export_competing_arrays.py` 导出 NPZ、split label、feature_names、transformer；`los_cox.data_io.load_split` 读取这些文件 | 本次不生成 C、不改原 `load_split` 行为；B 可读取不等于现有模型可直接训练或预测 |
+
+`__MISSING__` 是现有 current B 表使用的类别缺失标记，不是新增的一种医学状态或物种。新增读取入口把数字类型还原为数值、保留类别字符串和原始 ID，按 labels 的物理行序对齐 features。显式空 age 保持缺失，不插补；没有 fit。
+
+## 字段映射
+
+| legacy 字段 | B 层目标字段/类型 | 转换规则 | 无法等价转换的情况 |
+|---|---|---|---|
+| `animal_type` | `species`，string | Cat/Dog；Kitten→Cat、Puppy→Dog | 非 cohort episode 留在排除记录 |
+| `intake_type` | `intake_type`，string | 明确共享的 Stray、Owner Surrender、Abandoned、Wildlife 原义保留 | Public Assist 等未证实等价渠道→缺失，原值保留 |
+| `intake_condition` | `intake_condition`，string | Normal/Injured/Sick；Neonate/Neonatal/NEONATAL→Neonate | 其他/未知状态→缺失，不猜测为 Normal |
+| `sex_upon_intake` | `sex_at_intake`，string | Intact/Neutered Male→Male；Intact/Spayed Female→Female；Unknown 保留 | 缺失→缺失；不借用 outcome sex |
+| `breed` | `breed_at_intake`，string | 本版全部明确标为缺失，原复合字符串在 provenance | 无法证明 legacy breed 等于 current primary breed；不拆首词或猜主品种 |
+| `color` | `color_at_intake`，string | 本版全部明确标为缺失，原复合字符串在 provenance | 无法证明 legacy color 等于 current primary color；不猜主颜色 |
+| `age_upon_intake` | `age_days_approx`，nullable float，天 | 复用此前验证的 day/week/month/year 近似换算，不重新拟合；7 行缺失 | 不等于 current 由 DOB 计算的精确年龄；不从 outcome age 补齐 |
+| `datetime` | `prediction_time`，带 offset 时间；`intake_month`，int 1–12 | America/Chicago 本地入所时刻；逐行核对来源时刻和月份 | DST/解析不可靠 episode 已隔离；不能把无时区字符串当 UTC |
+| `animal_id` | labels `animal_id`；provenance `raw_animal_id`，string | 原样保留，不去 `A` 前缀、不转数字 | 共享身份关系未独立验证；来源化 episode ID 只用于追溯 |
+| 已验证配对的 outcome | `event_type`，int；`time`，float，天 | Adoption=1；已明确其他离所=2；实际 elapsed duration 另存，模型 time 复用 max(duration, 0.5) | 不产生 event=0；未匹配不认定仍在收容；`Rto-Adopt` 仍隔离 |
+| 已验证 episode 键 | `episode_id`，string | 原 review 键不变；真实再次入所保留为独立 episode | 同动物同时间冲突不任意挑选 |
+
+特征表严格只有 `episode_id` 与 AAC8；来源、ID、outcome、event、duration、split、随访不进入特征。映射从 intake 原值读取，不使用 outcome 补特征。标签及时间不重算，复用旧 review 已审查配对，本轮没有重复拉官网最新数据或重新跑全部原始审计。
+
+## 实际数量与清洗决定
+
+| 项目 | 实际数量 |
+|---|---:|
+| legacy 原始 intake / outcome | 173,812 / 173,775 |
+| legacy 完全重复额外 intake / outcome 记录 | 36 / 26 |
+| legacy review 唯一 episode | 173,766 |
+| 本次独立导出 episode（均 unassigned） | **157,008** |
+| adoption / other exit | **81,427 / 75,581** |
+| 排除唯一 episode | 16,758 |
+| 其中不满足 cohort / 未证实或时间配对冲突 / `Rto-Adopt` 语义待确认 | 10,114 / 5,419 / 1,225 |
+| current 原始 intake / outcome | 18,518 / 18,501 |
+| current 冻结 train / validation / test / excluded | **7,398 / 5,755 / 3,440 / 1,925**，未改 |
+
+不能按 animal_id 删除再次入所：legacy 在 exact-record 去重后有 13,461 个重复入所动物。173,812 原始 intake 到 173,766 个 review episode 的差额为 36 条完全重复、4 条无效/歧义入所时钟、6 条冲突 episode 键的额外记录；所有原始 intake 行引用仍保留。候选范围内 18 个 exact duplicate 额外来源行，只有整个原始 JSON dictionary 完全相同时才归同一 episode，并保留全部来源行索引。
+
+本次 157,008 行中：breed/color 各 157,008 行明确缺失；intake_type 未映射 9,417 行；condition 未映射 5,515 行；sex 缺失 1 行；age 缺失 7 行。schema/audit 内提供聚合映射计数，原始描述留在 DVC provenance。缺失会影响未来模型可用信息，需要在明确训练方案后评估；不能把本版配上旧模型直接使用。
+
+## 文件清单
+
+全部在 `results/austin_los/austin_legacy_schema_v1/`（8 文件）：
+
+| 文件 | 内容 |
+|---|---|
+| `intake_features.csv` | 157,008 行，episode_id + AAC8，严格 intake-time 特征 |
+| `labels_and_splits.csv` | 157,008 行，原 animal_id、来源、入/离所时间、event/time、原始 duration；split 全 unassigned |
+| `episode_provenance.csv` | 157,008 行，源文件和行引用、原始 ID、入所描述；含所有 exact duplicate 行索引，不含动物姓名/地点 |
+| `source_intake_provenance.csv` | 复用原 173,812 行 intake 来源/排除记录，覆盖未能形成有效 episode 的输入 |
+| `excluded_episodes.csv` | 16,758 个唯一 episode 和排除原因 |
+| `schema.json` | 字段/单位/缺失、映射、Muxin 共享 ID 信息及其未独立核实状态 |
+| `audit.json` | 实际数量、源 SHA、复用版本、B 层读取结果；分开声明 schema 完成与合并训练未做 |
+| `artifact_manifest.json` | 其余七文件大小和 SHA-256；DVC directory hash 覆盖全部八文件 |
+
+新目录 DVC digest：`cf0a6ca082ad725d1a95e4cbfa1061b8.dir`；8 文件，124,479,661 bytes。GCS directory object：`gs://ac215-furcast/austin-los/files/md5/cf/0a6ca082ad725d1a95e4cbfa1061b8.dir`。不要将 content-addressed 对象路径当普通 CSV 目录使用，推荐用上面的 DVC target 恢复。
+
+## 身份、标签与评估的未决事项
+
+Muxin（Jupiter）通过用户在 2026-11-10 转述“animal ID 是共享的”。这是团队提供的新信息，**不是已完成对应验证**。冻结 legacy 是 `A`+6 位数字，current 为 4/5 位数字字符串；字面 overlap 为 0 只作格式诊断，不能证明动物不同。已查仓库、原始字段及官方迁移说明，未找到可审查的转换/迁移 crosswalk。本次不去前缀、猜映射、制造 reviewed 状态；独立 schema 导出正常交付。
+
+将 legacy 正式加入训练仍需 Muxin 提供或指定身份对应核对依据，排除与冻结 validation/test 同动物的 legacy。若扩充当前已选的 observed closed 候选，还需确定 `Rto-Adopt` 项目终点语义、legacy 来源完整性及仍在收容的截尾证据；不得借 current 截止日期给 legacy 截尾。
+
+current eval 沿用 MS2：802 条 unresolved 截尾（validation 174、test 628）及旧 p99/时间下限假设仍是继承限制。本次不修正、不重新拆分、不用 test 表现选规则。未来新预处理器只能在明确 train 上 fit，必须配套重训模型，不能替换旧模型的 transformer。
+
+## 复现本次 schema 投影（可选，不训练）
+
+主交接只需新 target。只有需要重新生成本次八文件时，额外恢复旧 review 与 MS2 指针对应输入；配置 SHA 会拒绝其他快照。旧目标均保留，不修改任何旧 DVC 指针。
+
+```bash
+dvc pull results/austin_los/austin_merged_competing_v1_review.dvc \
+  raw/austin_los/raw_austin.dvc results/austin_los/austin_current_competing.dvc
+.venv-austin-ms3/bin/python -m los_cox_data.export_legacy_schema \
+  --review-dir results/austin_los/austin_merged_competing_v1_review \
+  --raw-dir raw/austin_los/raw_austin \
+  --current-dir results/austin_los/austin_current_competing \
+  --out /tmp/austin-legacy-schema-new/data
+```
+
+输出必须是新/空目录，不能覆盖已有产物。`configs/legacy_schema_v1.json` 固定消费的旧 review、原始 intake 及 current B 的大小与 SHA，导出前后再次核对。新投影不重配对、不重新拆分、不读取 outcome 更新标签、不拟合。
+
+## 验证和证据
+
+本轮新增 **94 tests passed，exit 0**。两次独立 schema 投影的八文件逐字节一致（54.769 / 50.302 秒）；DVC push exit 0；独立消费者从 0 缓存开始恢复 9 objects / 8 files，全部大小和 SHA 与 producer 一致，恢复后真实 B reader 读取 157,008 行通过（exit 0）。同一读取入口也读取冻结 current B 的 18,518 行通过；这不涉及 current 矩阵或模型重跑。
+
+本轮新增证据单独保存在 [schema-alignment-20261110](austin_ms3_evidence/schema-alignment-20261110/)。包括实际导出命令/退出码/代码 SHA、读取验证、测试、DVC push、独立空缓存恢复、可复现性及交付版本。阶段耗时在外部 receipts，非数据文件；这些是本地预处理日志，未宣称 Cloud Logging 部署。
+
+旧 PR #11 [证据](austin_ms3_evidence/) 与失败日志说明保留：此前 91 tests、两次完整 review 构建 20 文件逐字节一致、旧 target push/空缓存恢复均已通过。本轮复用这些来源审计/标签证据，**没有重跑完整 review 构建或模型训练**。旧 `austin_merged_competing_v1_review.dvc` 名称含 merged，但实际只让 current 进入矩阵，legacy 为隔离候选；它是本次可选复现输入，不是主推荐交付目标。

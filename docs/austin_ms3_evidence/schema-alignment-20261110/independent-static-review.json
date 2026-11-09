@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-09T17:09:20.615469+00:00",
+  "status": "independent_read_only_review_completed",
+  "scope": "Independent legacy B schema handoff; no legacy/current concatenation, training split assignment, preprocessor fitting or model execution.",
+  "files_inspected": [
+    {
+      "path": "$REPO/src/data-processor/austin_los/export_legacy_schema.py",
+      "size": 9814,
+      "sha256": "845bf162f458d61d49b3f9cc5a0a73709e7ea913df6a1ddea7984cddf0ee52bb"
+    },
+    {
+      "path": "$REPO/src/data-processor/austin_los/legacy_schema_mapping.py",
+      "size": 13919,
+      "sha256": "33632fc942f51db62271e27f12cbaedda0b86702df49f627545e777256f3ccfa"
+    },
+    {
+      "path": "$REPO/src/data-processor/austin_los/read_legacy_schema.py",
+      "size": 3751,
+      "sha256": "2f0f9747b67120f0a1bf3b2807f2879d335190c6fff87bb2c5ece4a9c8630297"
+    },
+    {
+      "path": "$REPO/src/model-training/austin_los/data_io.py",
+      "size": 7477,
+      "sha256": "757710ea76f09c331412027f7673097b36c1c33a3954353bb2773ff8db0903a1"
+    }
+  ],
+  "current_pinned_snapshot_blocker_found": false,
+  "alignment_and_label_findings": [
+    "Exporter fingerprints every consumed review table, raw legacy intake file and frozen current vocabulary before and after export.",
+    "It selects only previously verified candidate_eligible observed exits and preserves existing event/time/outcome/cutoff fields; no episode rebuilding, p99, new censor, resplit or relabel is performed.",
+    "The157008-row target is the previous eligible pre-training-cutoff subset, not all historical legacy records. Explicit unassigned prevents schema handoff from claiming formal-train integration.",
+    "Mapper uses candidate episode order and verifies raw animal ID, original intake timestamp, source row references and exact raw dictionary equality for duplicate provenance rows.",
+    "Unverified primary breed/color and unsupported fine categories are explicit missing markers. Raw composite intake values remain in separate provenance.",
+    "Animal IDs remain strings without prefix removal, numeric coercion or guessed cross-era conversion. Muxin shared-ID statement is recorded as team information with independent correspondence still unverified."
+  ],
+  "reader_findings": {
+    "public_entry": "los_cox.data_io.load_aligned_feature_labels",
+    "old_C_loader_function_source_unchanged": {
+      "load_split": true,
+      "load_train_validation": true
+    },
+    "nonblank_hardening": "animal_id and episode_id reject empty/whitespace-only strings, preserving nonblank original strings including leading/trailing spaces.",
+    "table_contract": "exact episode_id+AAC8, complete unique episode sets, label physical order, finite nonnegative/missing age, integer month1..12, explicit prediction timezone, event0/1/2 and positive time required for unassigned/active splits; review-only empty labels allowed.",
+    "claims": "B readability only; matrix_validation_performed=False and training_readiness_assessed=False.",
+    "minimal_dependencies": {
+      "python": "package metadata declares >=3.12,<3.13; actual3.12.15",
+      "direct_runtime": [
+        "numpy",
+        "pandas",
+        "scipy",
+        "PyYAML",
+        "furcast-los-cox-data",
+        "furcast-los-cox-training"
+      ],
+      "transitive_import_note": "AAC_FEATURES is imported from furcast_data, whose module imports sklearn.model_selection; scikit-learn plus its normal joblib/threadpoolctl dependencies are therefore also needed even though no estimator is used.",
+      "not_needed_for_this_entry": [
+        "lifelines",
+        "scikit-survival",
+        "wandb",
+        "matplotlib",
+        "GCS libraries",
+        "pydantic"
+      ],
+      "package_install": "Existing root-installed isolated packages only, training installed --no-deps; this agent installed nothing."
+    },
+    "real_current_B_read": {
+      "status": "passed",
+      "exit_code": 0,
+      "input": "$MS2_REPO/results/austin_los/austin_current_competing",
+      "rows": 18518,
+      "split_counts": {
+        "train": 7398,
+        "validation": 5755,
+        "test": 3440,
+        "excluded": 1925
+      },
+      "physical_episode_order_equal": true,
+      "schema": null,
+      "matrix_validation_performed": false,
+      "input_sha_before_after_equal": true,
+      "input_sha256": {
+        "intake_features.csv": "8ff384fd0b92282a362923b13f2ef88c61261972593d334f9c5a1fe9991e1821",
+        "labels_and_splits.csv": "3345fe9d5665d56bc6868a9317f44b410c2412223dcf50186d3089f8a62acebb"
+      },
+      "earlier_path_lookup": {
+        "exit_code": 1,
+        "reason": "Task worktree/current directory is not restored; FileNotFoundError occurred in pre-read fingerprint lookup, before calling reader. Switched to actual existing frozen MS2 worktree; no files created or downloaded."
+      }
+    }
+  },
+  "scope_limits_and_remaining_review_notes": [
+    "Hash-pinned input pairing is inherited from PR11. This export does not freshly reread raw outcomes or repeat the full old-data audit.",
+    "Exporter read_table uses default pandas NA inference; fixed known A+6-digit/numeric ID snapshot is safe under reviewed guards. It is snapshot-specific, not a generic arbitrary-ID importer.",
+    "Snapshot verifier checks outcome chronological duration and inherited floor, but parsing outcome_time with utc=True accepts naive strings and it does not compare censor_cutoff with observed outcome. Fixed source labels preserve those values; do not describe this as complete arbitrary-label semantic certification.",
+    "New public B reader does not inspect matrices or model/preprocessor artifacts and cannot certify train readiness or old-model compatibility.",
+    "Schema/label outputs contain original identity references; they are not proof of verified cross-source physical-animal correspondence."
+  ],
+  "reproducibility_review": "Inspected code contains no fit, random draw or generated wall-clock timestamps. Deterministic source order, sorted fingerprints and mapping counts support repeatability within pinned runtime. No independent second real export was executed by this reviewer.",
+  "test_receipts": [
+    {
+      "path": "$TASK/schema-alignment-20261110/reports/b-reader-tests.json",
+      "size": 6108,
+      "sha256": "a7c566bce1fbab31d46ce6bf57bd229cbeceaca42cb64e1de35cc1bc3a1f979e"
+    },
+    {
+      "path": "$TASK/schema-alignment-20261110/reports/verify-cli-tests.json",
+      "size": 2574,
+      "sha256": "a6fe0402e54d9f81d63e8ae091a656446556cc0ac25c40f93a526915ce3e0d29"
+    }
+  ],
+  "real_legacy_B_reverification": "Intentionally not repeated: root owns independent initially-empty-cache restore plus actual published verifier execution. Parent reports actual target has8 files; no9-file count claim is made."
+}

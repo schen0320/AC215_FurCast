@@ -1,0 +1,32 @@
+{
+  "unchanged_from_start": {
+    "raw/austin_los/raw_austin.dvc": true,
+    "results/austin_los/austin_current_competing.dvc": true,
+    "results/austin_los/austin_merged_competing_v1_review.dvc": true,
+    "results/austin_los/product_v1.dvc": true,
+    "results/austin_los/baseline_v1.dvc": true,
+    "src/data-processor/austin_los/audit_merged_inputs.py": true,
+    "src/data-processor/austin_los/export_merged_competing.py": true,
+    "src/data-processor/austin_los/export_competing_arrays.py": true,
+    "src/data-processor/austin_los/furcast_data.py": true,
+    "src/data-processor/austin_los/train_only_preprocessing.py": true
+  },
+  "original_loader_functions_unchanged": {
+    "raw_data_dir": true,
+    "results_dir": true,
+    "resolve_data_dir": true,
+    "check_feature_names": true,
+    "load_split": true,
+    "load_train_validation": true
+  },
+  "changed_source_sha256": {
+    "src/model-training/austin_los/data_io.py": "757710ea76f09c331412027f7673097b36c1c33a3954353bb2773ff8db0903a1",
+    "src/data-processor/austin_los/export_legacy_schema.py": "845bf162f458d61d49b3f9cc5a0a73709e7ea913df6a1ddea7984cddf0ee52bb",
+    "src/data-processor/austin_los/legacy_schema_mapping.py": "33632fc942f51db62271e27f12cbaedda0b86702df49f627545e777256f3ccfa",
+    "src/data-processor/austin_los/read_legacy_schema.py": "2f0f9747b67120f0a1bf3b2807f2879d335190c6fff87bb2c5ece4a9c8630297",
+    "src/data-processor/austin_los/configs/legacy_schema_v1.json": "3ff3d9a4611710a39c7c28d6cc8fe3a85b9a3bc39519acde53ef3e51a5f5a837"
+  },
+  "status": "passed",
+  "start_commit": "cbda6726637ea13f9ca96de625127f9b5f2530b6",
+  "no_force_push_or_branch_creation": true
+}

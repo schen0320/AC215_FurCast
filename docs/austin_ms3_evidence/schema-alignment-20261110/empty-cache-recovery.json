@@ -1,0 +1,152 @@
+{
+  "stage": "independent_empty_cache_recovery",
+  "target": "results/austin_los/austin_legacy_schema_v1.dvc",
+  "cache_objects_before": 0,
+  "setup": [
+    {
+      "argv": [
+        "git",
+        "init",
+        "-q"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.182
+    },
+    {
+      "argv": [
+        "dvc",
+        "init",
+        "-q"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 2.934
+    },
+    {
+      "argv": [
+        "dvc",
+        "config",
+        "--local",
+        "cache.dir",
+        "$TASK/schema-alignment-20261110/empty-cache-dvc"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 1.513
+    },
+    {
+      "argv": [
+        "dvc",
+        "config",
+        "--local",
+        "cache.type",
+        "copy"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 1.789
+    }
+  ],
+  "credential_copied": false,
+  "pull": {
+    "argv": [
+      "dvc",
+      "pull",
+      "results/austin_los/austin_legacy_schema_v1.dvc",
+      "--jobs",
+      "4"
+    ],
+    "exit_code": 0,
+    "wall_seconds": 24.916
+  },
+  "cache_objects_after": 9,
+  "file_comparison": {
+    "artifact_manifest.json": {
+      "sha256": "7a5db4a2a0cce575f2100e4805cd0a208ed08cca998cca8eb57b915a41051ccf",
+      "size": 1038,
+      "equals_producer": true
+    },
+    "audit.json": {
+      "sha256": "9d2f88649eeb684ce659ad5ca6733ef8b63d480c9988fa787d05900b48f6e313",
+      "size": 966246,
+      "equals_producer": true
+    },
+    "episode_provenance.csv": {
+      "sha256": "e84e765c043b47a5fd512e3fc96fc8d746040a97082f148124abae755e3d2d1a",
+      "size": 33474396,
+      "equals_producer": true
+    },
+    "excluded_episodes.csv": {
+      "sha256": "be41b72294c72d6e61971d0af94fb86636e28e1e15cfa49eb66e53626b0da845",
+      "size": 2217782,
+      "equals_producer": true
+    },
+    "intake_features.csv": {
+      "sha256": "12b46597f852adf6164e0507dbb5e998d28e64b89d73bdc0df8ad22e5737fffd",
+      "size": 16779271,
+      "equals_producer": true
+    },
+    "labels_and_splits.csv": {
+      "sha256": "8003f07ec69369fce7065281f39075f48c30d421f9ad02fb00fc27b02a4809f2",
+      "size": 42253631,
+      "equals_producer": true
+    },
+    "schema.json": {
+      "sha256": "fa6a4d945aa2ea5b8a4d16a52596778b868f0d71266832f51a5acaf78dc51478",
+      "size": 448543,
+      "equals_producer": true
+    },
+    "source_intake_provenance.csv": {
+      "sha256": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138",
+      "size": 28338754,
+      "equals_producer": true
+    }
+  },
+  "all_restored_files_equal": true,
+  "reader": {
+    "argv": [
+      "$TASK/.venv/bin/python",
+      "-m",
+      "los_cox_data.read_legacy_schema",
+      "--input",
+      "$TASK/schema-alignment-20261110/empty-cache-consumer/results/austin_los/austin_legacy_schema_v1"
+    ],
+    "exit_code": 0,
+    "wall_seconds": 30.888
+  },
+  "reader_result": {
+    "status": "passed",
+    "delivery_layer": "B",
+    "actual_reader": "los_cox.data_io.load_aligned_feature_labels",
+    "files_verified": 8,
+    "episode_rows": 157008,
+    "feature_columns": [
+      "episode_id",
+      "species",
+      "intake_type",
+      "intake_condition",
+      "sex_at_intake",
+      "breed_at_intake",
+      "color_at_intake",
+      "age_days_approx",
+      "intake_month"
+    ],
+    "event_counts": {
+      "1": 81427,
+      "2": 75581
+    },
+    "split_counts": {
+      "unassigned": 157008
+    },
+    "episode_order_and_raw_ids_equal": true,
+    "time_order_and_inherited_floor_valid": true,
+    "legacy_current_concatenated": false,
+    "legacy_added_to_formal_train": false,
+    "matrix_validation_performed": false,
+    "training_readiness_assessed": false,
+    "preprocessor_fit": false,
+    "model_executed": false
+  },
+  "reader_code_sha256": {
+    "src/model-training/austin_los/data_io.py": "757710ea76f09c331412027f7673097b36c1c33a3954353bb2773ff8db0903a1",
+    "src/data-processor/austin_los/read_legacy_schema.py": "2f0f9747b67120f0a1bf3b2807f2879d335190c6fff87bb2c5ece4a9c8630297"
+  },
+  "status": "passed"
+}

@@ -1,0 +1,18 @@
+{
+  "stage": "new_schema_tests",
+  "argv": [
+    "$TASK/.venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "src/model-training/austin_los/tests/test_aligned_tables.py",
+    "src/data-processor/austin_los/tests/test_legacy_schema_mapping.py",
+    "src/data-processor/austin_los/tests/test_read_legacy_schema.py"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 13.751,
+  "scope": "new B reader, legacy mappings, snapshot consumer; old 91-test result reused",
+  "model_training": false
+}

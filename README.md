@@ -44,6 +44,7 @@ browser evidence are documented in
 | Data and version tracking | DVC pointers, explicit remotes, run manifests, and recorded input/output hashes |
 | Vision model workflows | [Pipeline stages](#pipeline-stages), module reports, and validation artifacts |
 | Austin modeling rationale | [Austin model report](<docs/austin_los_P(adopt)_report.md>) and [Austin deployment README](src/model-deploy/austin_los/README.md) |
+| Austin MS3 legacy schema data | [PR #11 handoff: DVC pull, B-layer reader, field mapping and scope](docs/austin_ms3_preprocessing.md) — legacy remains independent and unassigned; no model training |
 | Application interaction | [Frontend](src/frontend-app/index.html), [API](src/api-service/server.py), browser screenshot, and HTTP 200 log |
 
 ## Run the four-module container pipeline

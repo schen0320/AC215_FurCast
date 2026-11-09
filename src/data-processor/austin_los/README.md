@@ -1,5 +1,18 @@
 # LOS-Cox data preparation
 
+## MS3 legacy schema handoff — PR #11
+
+Start with [the legacy/current schema boundary, exact pull/read commands and
+field mapping](../../../docs/austin_ms3_preprocessing.md). The recommended target
+is `results/austin_los/austin_legacy_schema_v1.dvc`: independent B-layer legacy
+features and observed competing-risk labels, with all episodes `unassigned`.
+It has not been concatenated with current or added to train. Unknown primary
+breed/color equivalence remains explicit missing data with original descriptors
+in DVC provenance. Readability does not establish matrix/model compatibility.
+Keep using the team-designated branch and existing PR; see the root `AGENTS.md`.
+
+## Existing pipeline
+
 Import package: `los_cox_data`. Uses the shared Austin lock and environment
 in `src/model-training/austin_los/`. From the repository root:
 

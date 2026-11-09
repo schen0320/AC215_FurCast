@@ -1,0 +1,64 @@
+{
+  "stage": "independent_schema_projection_reproducibility",
+  "argv": [
+    "$TASK/.venv/bin/python",
+    "-m",
+    "los_cox_data.export_legacy_schema",
+    "--review-dir",
+    "$REPO/results/austin_los/austin_merged_competing_v1_review",
+    "--raw-dir",
+    "$MS2_REPO/raw/austin_los/raw_austin",
+    "--current-dir",
+    "$MS2_REPO/results/austin_los/austin_current_competing",
+    "--out",
+    "$TASK/schema-alignment-20261110/reproduction/data"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 50.302,
+  "pythonhashseed": 215,
+  "full_raw_pipeline_rerun": false,
+  "fit_or_training": false,
+  "files": {
+    "artifact_manifest.json": {
+      "size": 1038,
+      "sha256": "7a5db4a2a0cce575f2100e4805cd0a208ed08cca998cca8eb57b915a41051ccf",
+      "byte_equal": true
+    },
+    "audit.json": {
+      "size": 966246,
+      "sha256": "9d2f88649eeb684ce659ad5ca6733ef8b63d480c9988fa787d05900b48f6e313",
+      "byte_equal": true
+    },
+    "episode_provenance.csv": {
+      "size": 33474396,
+      "sha256": "e84e765c043b47a5fd512e3fc96fc8d746040a97082f148124abae755e3d2d1a",
+      "byte_equal": true
+    },
+    "excluded_episodes.csv": {
+      "size": 2217782,
+      "sha256": "be41b72294c72d6e61971d0af94fb86636e28e1e15cfa49eb66e53626b0da845",
+      "byte_equal": true
+    },
+    "intake_features.csv": {
+      "size": 16779271,
+      "sha256": "12b46597f852adf6164e0507dbb5e998d28e64b89d73bdc0df8ad22e5737fffd",
+      "byte_equal": true
+    },
+    "labels_and_splits.csv": {
+      "size": 42253631,
+      "sha256": "8003f07ec69369fce7065281f39075f48c30d421f9ad02fb00fc27b02a4809f2",
+      "byte_equal": true
+    },
+    "schema.json": {
+      "size": 448543,
+      "sha256": "fa6a4d945aa2ea5b8a4d16a52596778b868f0d71266832f51a5acaf78dc51478",
+      "byte_equal": true
+    },
+    "source_intake_provenance.csv": {
+      "size": 28338754,
+      "sha256": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138",
+      "byte_equal": true
+    }
+  },
+  "all_files_byte_equal": true
+}

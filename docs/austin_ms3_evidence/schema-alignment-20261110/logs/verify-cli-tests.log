@@ -1,0 +1,6 @@
+Observed local synthetic verifier test execution
+Command: PYTHONDONTWRITEBYTECODE=1 $TASK/.venv/bin/python -m pytest -q -p no:cacheprovider $REPO/src/data-processor/austin_los/tests/test_read_legacy_schema.py
+Working directory: $REPO
+............ [100%]
+12 passed in 6.33s
+Exit code: 0

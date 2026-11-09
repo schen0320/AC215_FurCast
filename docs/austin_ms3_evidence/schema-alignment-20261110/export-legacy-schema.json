@@ -1,0 +1,26 @@
+{
+  "stage": "independent_B_schema_export",
+  "argv": [
+    "$TASK/.venv/bin/python",
+    "-m",
+    "los_cox_data.export_legacy_schema",
+    "--review-dir",
+    "$REPO/results/austin_los/austin_merged_competing_v1_review",
+    "--raw-dir",
+    "$MS2_REPO/raw/austin_los/raw_austin",
+    "--current-dir",
+    "$MS2_REPO/results/austin_los/austin_current_competing",
+    "--out",
+    "$REPO/results/austin_los/austin_legacy_schema_v1"
+  ],
+  "source_base_commit": "cbda6726637ea13f9ca96de625127f9b5f2530b6",
+  "working_code_sha256": {
+    "src/data-processor/austin_los/export_legacy_schema.py": "845bf162f458d61d49b3f9cc5a0a73709e7ea913df6a1ddea7984cddf0ee52bb",
+    "src/data-processor/austin_los/legacy_schema_mapping.py": "33632fc942f51db62271e27f12cbaedda0b86702df49f627545e777256f3ccfa",
+    "src/data-processor/austin_los/configs/legacy_schema_v1.json": "3ff3d9a4611710a39c7c28d6cc8fe3a85b9a3bc39519acde53ef3e51a5f5a837",
+    "src/model-training/austin_los/data_io.py": "c27f4bf16bd21db28048c54bcf3e89e1592baa8561c976df5bbc2a5d90532375"
+  },
+  "exit_code": 0,
+  "wall_seconds": 54.769,
+  "no_fit_no_training": true
+}

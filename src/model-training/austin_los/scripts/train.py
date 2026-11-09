@@ -75,7 +75,8 @@ def run(argv=None):
 
     data_dir = materialize_data(args.data_uri, include_test=args.eval_test)
     data_md5, manifest, file_md5 = data_identity(data_dir, args.eval_test)
-    extra = {'params': params, 'eval': eval_cfg, 'data_md5': data_md5, 'data_files_md5': file_md5,
+    # W&B silently drops empty dicts and None, so a model without hyperparameters logs the string '{}'.
+    extra = {'params': params or '{}', 'eval': eval_cfg, 'data_md5': data_md5, 'data_files_md5': file_md5,
              'data_manifest': {k: v for k, v in (manifest or {}).items() if k != 'files'} or None,
              'data_version': (manifest or {}).get('data_version', 'unversioned')}
     tags = ['alpha_on_val'] if params.get('alpha_selection') == 'val' else []

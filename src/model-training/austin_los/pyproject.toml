@@ -23,7 +23,13 @@ dependencies = [
 los-cox-train = "los_cox.scripts.train:main"
 
 [dependency-groups]
-dev = ["pytest", "dvc[gs]>=3.67.1", "furcast-los-cox-deploy", "furcast-los-cox-workflow"]
+dev = [
+    "pytest",
+    "dvc[gs]>=3.67.1",
+    "furcast-los-cox-deploy",
+    "furcast-los-cox-workflow",
+    "google-cloud-aiplatform>=2.7.0",
+]
 
 [tool.uv.sources]
 furcast-los-cox-data = { path = "../../data-processor/austin_los", editable = true }

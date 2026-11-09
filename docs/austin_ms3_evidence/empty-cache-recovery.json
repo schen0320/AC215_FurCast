@@ -1,0 +1,136 @@
+{
+  "started_at_utc": "2026-11-09T15:40:10.472557+00:00",
+  "consumer": "<LOCAL_TASK>/empty-cache-consumer",
+  "cache_initial_file_count": 0,
+  "cache": "<LOCAL_TASK>/empty-consumer-cache",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "init",
+        "--quiet"
+      ],
+      "started_at_utc": "2026-11-09T15:40:10.477069+00:00",
+      "finished_at_utc": "2026-11-09T15:40:11.762029+00:00",
+      "exit_code": 0,
+      "log": "<LOCAL_TASK>/logs/consumer-git-init.log"
+    },
+    {
+      "argv": [
+        "<LOCAL_USER>/.local/bin/dvc",
+        "init",
+        "--quiet"
+      ],
+      "started_at_utc": "2026-11-09T15:40:11.773668+00:00",
+      "finished_at_utc": "2026-11-09T15:40:27.319413+00:00",
+      "exit_code": 0,
+      "log": "<LOCAL_TASK>/logs/consumer-dvc-init.log"
+    },
+    {
+      "argv": [
+        "<LOCAL_USER>/.local/bin/dvc",
+        "config",
+        "--local",
+        "cache.dir",
+        "<LOCAL_TASK>/empty-consumer-cache"
+      ],
+      "started_at_utc": "2026-11-09T15:40:27.343603+00:00",
+      "finished_at_utc": "2026-11-09T15:40:35.985960+00:00",
+      "exit_code": 0,
+      "log": "<LOCAL_TASK>/logs/consumer-cache-config.log"
+    },
+    {
+      "argv": [
+        "<LOCAL_USER>/.local/bin/dvc",
+        "config",
+        "--local",
+        "cache.type",
+        "copy"
+      ],
+      "started_at_utc": "2026-11-09T15:40:35.991951+00:00",
+      "finished_at_utc": "2026-11-09T15:40:44.310822+00:00",
+      "exit_code": 0,
+      "log": "<LOCAL_TASK>/logs/consumer-cache-type.log"
+    },
+    {
+      "argv": [
+        "<LOCAL_USER>/.local/bin/dvc",
+        "pull",
+        "--jobs",
+        "4",
+        "results/austin_los/austin_merged_competing_v1_review.dvc"
+      ],
+      "started_at_utc": "2026-11-09T15:40:44.316573+00:00",
+      "finished_at_utc": "2026-11-09T15:49:12.157918+00:00",
+      "exit_code": 0,
+      "log": "<LOCAL_TASK>/logs/consumer-gcs-pull.log"
+    },
+    {
+      "argv": [
+        "<LOCAL_TASK>/.venv/bin/python",
+        "-m",
+        "los_cox_data.verify_merged_artifacts",
+        "--input",
+        "<LOCAL_TASK>/empty-cache-consumer/results/austin_los/austin_merged_competing_v1_review",
+        "--frozen-dir",
+        "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing",
+        "--verify-transformer"
+      ],
+      "started_at_utc": "2026-11-09T15:49:12.436855+00:00",
+      "finished_at_utc": "2026-11-09T15:49:43.730464+00:00",
+      "exit_code": 0,
+      "log": "<LOCAL_TASK>/logs/consumer-artifact-readability.log"
+    }
+  ],
+  "new_target": "results/austin_los/austin_merged_competing_v1_review.dvc",
+  "pointer_sha256": "ad97fce4d2c8b589899e0da927f0e1d084dbc8a679f0028c9d0dddb2622b8956",
+  "credential_contents_copied_or_logged": false,
+  "cache_initially_empty_verified": true,
+  "dvc_directory_md5_verified": "9c44872f3d330697e31e20560272cbe4.dir",
+  "cache_object_count_after": 21,
+  "status": "passed",
+  "verification": {
+    "status": "passed",
+    "nfiles": 20,
+    "total_bytes": 326417477,
+    "all_manifest_hashes_match": true,
+    "frozen_eval": {
+      "validation_labels_byte_identical": true,
+      "test_labels_byte_identical": true,
+      "matrix_row_contract_preserved": true
+    },
+    "matrix_shapes": {
+      "train": [
+        7398,
+        86
+      ],
+      "validation": [
+        5755,
+        86
+      ],
+      "test": [
+        3440,
+        86
+      ]
+    },
+    "transformer_readability": {
+      "train": {
+        "rows": 32,
+        "maximum_absolute_error": 0.0
+      },
+      "validation": {
+        "rows": 32,
+        "maximum_absolute_error": 4.440892098500626e-16
+      },
+      "test": {
+        "rows": 32,
+        "maximum_absolute_error": 0.0
+      }
+    },
+    "transformer_fit_called": false,
+    "training_ready": false,
+    "delivery_status": "blocked_legacy_identity",
+    "model_training_or_prediction_executed": false
+  },
+  "finished_at_utc": "2026-11-09T15:49:43.743960+00:00"
+}

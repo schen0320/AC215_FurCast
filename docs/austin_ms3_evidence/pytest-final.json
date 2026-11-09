@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "<LOCAL_TASK>/.venv/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "<LOCAL_TASK>/worktree/src/data-processor/austin_los/tests"
+  ],
+  "exit_code": 0,
+  "started_at_utc": "2026-11-09T15:57:53.501099+00:00",
+  "finished_at_utc": "2026-11-09T15:58:52.897952+00:00",
+  "scope": "preprocessing and artifact verification only; no predictive model training"
+}

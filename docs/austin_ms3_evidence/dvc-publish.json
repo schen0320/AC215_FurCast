@@ -1,0 +1,77 @@
+{
+  "started_at_utc": "2026-11-09T15:33:31.574502+00:00",
+  "new_target": "results/austin_los/austin_merged_competing_v1_review.dvc",
+  "new_remote": "gs://ac215-furcast/austin-los",
+  "data_status": "blocked_legacy_identity",
+  "commands": [
+    {
+      "argv": [
+        "<LOCAL_USER>/.local/bin/dvc",
+        "config",
+        "--local",
+        "cache.dir",
+        "<LOCAL_TASK>/dvc-cache"
+      ],
+      "started_at_utc": "2026-11-09T15:33:31.594027+00:00",
+      "finished_at_utc": "2026-11-09T15:33:38.315075+00:00",
+      "exit_code": 0,
+      "log": "<LOCAL_TASK>/logs/dvc-publish-1.log"
+    },
+    {
+      "argv": [
+        "<LOCAL_USER>/.local/bin/dvc",
+        "config",
+        "--local",
+        "cache.type",
+        "copy"
+      ],
+      "started_at_utc": "2026-11-09T15:33:38.320675+00:00",
+      "finished_at_utc": "2026-11-09T15:33:44.349668+00:00",
+      "exit_code": 0,
+      "log": "<LOCAL_TASK>/logs/dvc-publish-2.log"
+    },
+    {
+      "argv": [
+        "<LOCAL_USER>/.local/bin/dvc",
+        "add",
+        "--no-relink",
+        "results/austin_los/austin_merged_competing_v1_review"
+      ],
+      "started_at_utc": "2026-11-09T15:33:44.374223+00:00",
+      "finished_at_utc": "2026-11-09T15:34:06.024778+00:00",
+      "exit_code": 0,
+      "log": "<LOCAL_TASK>/logs/dvc-publish-3.log"
+    },
+    {
+      "argv": [
+        "<LOCAL_USER>/.local/bin/dvc",
+        "push",
+        "--jobs",
+        "4",
+        "results/austin_los/austin_merged_competing_v1_review.dvc"
+      ],
+      "started_at_utc": "2026-11-09T15:34:06.070770+00:00",
+      "finished_at_utc": "2026-11-09T15:35:28.382969+00:00",
+      "exit_code": 0,
+      "log": "<LOCAL_TASK>/logs/dvc-push.log"
+    }
+  ],
+  "old_pointers_changed": false,
+  "credentials_logged_or_uploaded": false,
+  "pointer": {
+    "outs": [
+      {
+        "md5": "9c44872f3d330697e31e20560272cbe4.dir",
+        "size": 326417477,
+        "nfiles": 20,
+        "hash": "md5",
+        "path": "austin_merged_competing_v1_review",
+        "remote": "austin_los"
+      }
+    ]
+  },
+  "pointer_sha256": "ad97fce4d2c8b589899e0da927f0e1d084dbc8a679f0028c9d0dddb2622b8956",
+  "status": "push_and_empty_cache_recovery_passed",
+  "finished_at_utc": "2026-11-09T15:35:28.394856+00:00",
+  "empty_cache_recovery_report_sha256": "bf5a086fce9aacde9403a9c2cbd55d0ff5fab31383dd44cf98cc8076715a0f8c"
+}

@@ -1,0 +1,73 @@
+{
+  "active_splits": {
+    "test": 3440,
+    "train": 7398,
+    "validation": 5755
+  },
+  "dvc_push_exit_code": 0,
+  "empty_cache_and_readability_status": "passed",
+  "empty_cache_recovered_objects": 21,
+  "empty_cache_start_objects": 0,
+  "final_test_log": "logs/pytest-final.log",
+  "frozen_validation_test_labels_byte_identical": true,
+  "gcs_directory_object": "gs://ac215-furcast/austin-los/files/md5/9c/44872f3d330697e31e20560272cbe4.dir",
+  "gcs_remote": "gs://ac215-furcast/austin-los",
+  "handoff_status": "review_snapshot_verified_reproducibility_retry_pending",
+  "integration_base_commit": "a19be4434ca5dfd8104922e13455427cb8e382b8",
+  "integration_target": "milestone3-runcloud",
+  "legacy_active_train": 0,
+  "legacy_candidates": 157008,
+  "legacy_integration_blocker": "No authoritative legacy/current animal identity crosswalk; official descriptions do not establish numbering continuity or physical-animal independence",
+  "local_only_records": [
+    "complete development/failure logs",
+    "raw data and full per-record provenance",
+    "DVC local caches and repeated-run output",
+    "existing external ADC and GitHub keyring credentials (never copied to delivery)"
+  ],
+  "model_training_executed": false,
+  "new_dvc_directory_md5": "9c44872f3d330697e31e20560272cbe4.dir",
+  "new_dvc_target": "results/austin_los/austin_merged_competing_v1_review.dvc",
+  "nfiles": 20,
+  "old_dvc_pointers_changed": false,
+  "producer_component_sha256": {
+    "audit_merged_inputs.py": "c4e60fd619334cf87d9e468800c69b213309199f821d112b96d4f8bbc85b6e3f",
+    "export_merged_competing.py": "2558025d4f58e371a3f6ce7af70a7ccc31ced404a16f17f5396affd766f716b5",
+    "furcast_data.py": "01eb59533a66bf52b7594be89cb94f4d13ca5d54968b57ac5d122ae6a8b12909",
+    "merged_episodes.py": "c731806c116134d7aab638f615ce40db7addfadafae2f578d11723e35e38d926",
+    "train_only_preprocessing.py": "b1b5431204689b81dc85ab44767815f103c4bd7f177b715558fda12856e17f53"
+  },
+  "reproducibility": {
+    "bounded_retry_failure": {
+      "exit_code": 124,
+      "run": 3,
+      "timeout_seconds": 900
+    },
+    "current_retry": 4,
+    "development_failure": {
+      "exit_code": 1,
+      "run": 1,
+      "scope": "uncommitted development version; fixed before accepted run"
+    },
+    "first_complete_run": 2,
+    "status": "retry_running",
+    "timeout_seconds": 2400
+  },
+  "schema_version": 1,
+  "service_deployment_executed": false,
+  "size": 326417477,
+  "source_ms2_commit": "5b957962138e17f7b745d518da944a98d2f11055",
+  "stage_quantities": {
+    "audit_raw_records": 384606,
+    "fit_train_rows": 7398,
+    "frozen_current_episodes": 18518,
+    "legacy_semantic_cohort_candidates": 157008,
+    "legacy_unique_episodes": 173766,
+    "output_files": 20,
+    "transform_test_rows": 3440,
+    "transform_validation_rows": 5755
+  },
+  "task_branch": "codex/ms3-austin-merged-competing-v1",
+  "teammate_deployment_and_gcp_files_preserved": true,
+  "test_summary": "91 preprocessing/artifact verification tests passed; exit0",
+  "training_ready": false
+}

@@ -1,0 +1,118 @@
+{
+  "blockers": [
+    "Authoritative legacy/current animal-ID crosswalk is absent or admits no safe legacy training rows."
+  ],
+  "current_train_unverified_removed": 0,
+  "cutoffs_current_frozen": {
+    "test": "2026-10-11T19:00:00-05:00",
+    "train": "2026-01-01T00:00:00-06:00",
+    "validation": "2026-07-01T00:00:00-05:00"
+  },
+  "dataset_version": "austin_merged_competing_v1_review",
+  "delivery_status": "blocked_legacy_identity",
+  "execution_status": "passed",
+  "feature_columns": 86,
+  "feature_inputs": [
+    "species",
+    "intake_type",
+    "intake_condition",
+    "sex_at_intake",
+    "breed_at_intake",
+    "color_at_intake",
+    "age_days_approx",
+    "intake_month"
+  ],
+  "fit_episode_count": 7398,
+  "fit_episode_membership_sha256": "6cbc1ae4a52f58fcdbbc40e7568373c893b968407bb038c9249f4eadd57f74cc",
+  "fit_scope": "train only; validation/test transform only",
+  "frozen_eval": {
+    "matrix_row_contract_preserved": true,
+    "test_labels_byte_identical": true,
+    "validation_labels_byte_identical": true
+  },
+  "frozen_eval_inherited_assumptions": {
+    "MS2_global_snapshot_p99_not_reestimated": true,
+    "historical_minimum_time_floor_exceptions_preserved": true,
+    "note": "Inherited labels remain a baseline contract, not newly verified follow-up status.",
+    "unmatched_current_censor_labels_preserved": true
+  },
+  "identity": {
+    "authorized_legacy_train_rows": 0,
+    "candidate_exclusion_counts": {
+      "identity_unverified": 157008
+    },
+    "cross_source_identity_verified": false,
+    "crosswalk_review_rows": 0,
+    "crosswalk_supplied": false,
+    "current_labels_modified": false,
+    "current_outcome_only_history_references": 1088,
+    "default_policy": "No legacy training rows without explicit reviewed identity evidence",
+    "frozen_evaluation_overlap_rows": 0,
+    "identity_review_counts": {
+      "unreviewed": 173766
+    },
+    "legacy_candidate_rows": 157008
+  },
+  "included_legacy_train": 0,
+  "legacy": {
+    "administratively_censored_legacy_rows": 0,
+    "candidate_rows_before_identity_review": 157008,
+    "episode_rows": 173766,
+    "exclusion_counts": {
+      "ambiguous_outcome_cause": 1225,
+      "identity_unverified": 157008,
+      "not_cohort_eligible": 10114,
+      "unverified_or_quarantined_outcome": 5419
+    },
+    "observation_cutoff_inferred": false,
+    "raw_intake_rows": 173812,
+    "raw_outcome_rows": 173775,
+    "snapshot_reading_boundary": "2025-05-05T07:22:00-05:00",
+    "status_counts": {
+      "paired": 168120,
+      "quarantine_multiple_outcomes": 57,
+      "quarantine_time_order": 1,
+      "quarantine_timeline": 4251,
+      "quarantine_unknown_outcome": 40,
+      "unmatched_unverified": 1261,
+      "unresolved_before_reintake": 36
+    },
+    "time_floor_applied_rows": 21989
+  },
+  "matrix_shapes": {
+    "test": [
+      3440,
+      86
+    ],
+    "train": [
+      7398,
+      86
+    ],
+    "validation": [
+      5755,
+      86
+    ]
+  },
+  "model_deployment_executed": false,
+  "model_training_executed": false,
+  "new_p99_cleaning_threshold_fitted": false,
+  "new_preprocessor_requires_new_model": true,
+  "schema_version": 1,
+  "source_commit": "5b957962138e17f7b745d518da944a98d2f11055",
+  "split_counts": {
+    "test": 3440,
+    "train": 7398,
+    "validation": 5755
+  },
+  "time_floor_days": 0.5,
+  "training_ready": false,
+  "unresolved_legacy_administrative_censors_created": 0,
+  "versions": {
+    "joblib": "1.5.3",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "python": "3.12.15",
+    "scikit_learn": "1.9.1",
+    "scipy": "1.15.3"
+  }
+}

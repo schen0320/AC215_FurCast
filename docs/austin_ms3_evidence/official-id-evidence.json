@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "status": "official_metadata_and_primary_document_review_completed_identity_relation_unconfirmed",
+  "report_created_at_utc": "2026-11-09T15:27:05.332381+00:00",
+  "task_scope": "Only official schema/metadata and migration explanations. No current online animal records are used to replace the frozen MS2 inputs.",
+  "sources": [
+    {
+      "source_type": "official_dataset_metadata",
+      "dataset_id": "wter-evkm",
+      "url": "https://data.austintexas.gov/api/views/wter-evkm.json",
+      "title": "Austin Animal Center Intakes (10/01/2013 to 05/05/2025)",
+      "observed_on_client_date": "2026-11-09",
+      "observation_capture_at_utc": "2026-11-09T15:27:05.332381+00:00",
+      "observation_basis": "Fields captured from successful verified-TLS system curl metadata responses in this review; no full response or row samples retained.",
+      "quote": "All animals receive a unique Animal ID during intake.",
+      "quote_english_word_count": 9,
+      "description_summary_zh": "历史数据覆盖2013年10月到2025年5月，说明入所时会分配动物编号；没有解释与新系统编号的延续或对应。",
+      "animal_id_column": {
+        "display_name": "Animal ID",
+        "field_name": "animal_id",
+        "data_type": "text",
+        "description": null,
+        "nonempty_field_description": false
+      },
+      "separate_id_column_present": false,
+      "separate_id_column_description": null,
+      "declared_update_frequency": "Historical (Not Updated)",
+      "metadata_attachments": [],
+      "rows_updated_at_unix_observed": 1747667505,
+      "view_last_modified_unix_observed": 1771868376,
+      "explicit_cross_era_id_relation_documented": false,
+      "crosswalk_in_reviewed_description_or_metadata": false
+    },
+    {
+      "source_type": "official_dataset_metadata",
+      "dataset_id": "9t4d-g238",
+      "url": "https://data.austintexas.gov/api/views/9t4d-g238.json",
+      "title": "Austin Animal Center Outcomes (10/01/2013 to 05/05/2025)",
+      "observed_on_client_date": "2026-11-09",
+      "observation_capture_at_utc": "2026-11-09T15:27:05.332381+00:00",
+      "observation_basis": "Fields captured from successful verified-TLS system curl metadata responses in this review; no full response or row samples retained.",
+      "quote": "All animals receive a unique Animal ID during intake.",
+      "quote_english_word_count": 9,
+      "description_summary_zh": "历史数据覆盖2013年10月到2025年5月，说明入所时会分配动物编号；没有解释与新系统编号的延续或对应。",
+      "animal_id_column": {
+        "display_name": "Animal ID",
+        "field_name": "animal_id",
+        "data_type": "text",
+        "description": null,
+        "nonempty_field_description": false
+      },
+      "separate_id_column_present": false,
+      "separate_id_column_description": null,
+      "declared_update_frequency": "Historical (Not Updated)",
+      "metadata_attachments": [],
+      "rows_updated_at_unix_observed": 1747665107,
+      "view_last_modified_unix_observed": 1771868303,
+      "explicit_cross_era_id_relation_documented": false,
+      "crosswalk_in_reviewed_description_or_metadata": false
+    },
+    {
+      "source_type": "official_dataset_metadata",
+      "dataset_id": "pyqf-r2dc",
+      "url": "https://data.austintexas.gov/api/views/pyqf-r2dc.json",
+      "title": "Austin Animal Center Intakes",
+      "observed_on_client_date": "2026-11-09",
+      "observation_capture_at_utc": "2026-11-09T15:27:05.332381+00:00",
+      "observation_basis": "Fields captured from successful verified-TLS system curl metadata responses in this review; no full response or row samples retained.",
+      "quote": "May 5, 2025 (the launch date of our ShelterBuddy system)",
+      "quote_english_word_count": 10,
+      "description_summary_zh": "说明把2025年5月5日标为ShelterBuddy启用日；未说明历史编号是否保留、替换或如何与新编号对应。",
+      "animal_id_column": {
+        "display_name": "Animal ID",
+        "field_name": "animal_id",
+        "data_type": "text",
+        "description": "",
+        "nonempty_field_description": false
+      },
+      "separate_id_column_present": true,
+      "separate_id_column_description": "",
+      "declared_update_frequency": "Multiple Per Day",
+      "metadata_attachments": [],
+      "rows_updated_at_unix_observed": 1794236421,
+      "view_last_modified_unix_observed": 1779313205,
+      "explicit_cross_era_id_relation_documented": false,
+      "crosswalk_in_reviewed_description_or_metadata": false
+    },
+    {
+      "source_type": "official_dataset_metadata",
+      "dataset_id": "gsvs-ypi7",
+      "url": "https://data.austintexas.gov/api/views/gsvs-ypi7.json",
+      "title": "Austin Animal Center Outcomes",
+      "observed_on_client_date": "2026-11-09",
+      "observation_capture_at_utc": "2026-11-09T15:27:05.332381+00:00",
+      "observation_basis": "Fields captured from successful verified-TLS system curl metadata responses in this review; no full response or row samples retained.",
+      "quote": "May 5, 2025 (the launch date of our ShelterBuddy system)",
+      "quote_english_word_count": 10,
+      "description_summary_zh": "说明把2025年5月5日标为ShelterBuddy启用日；未说明历史编号是否保留、替换或如何与新编号对应。",
+      "animal_id_column": {
+        "display_name": "Animal ID",
+        "field_name": "animal_id",
+        "data_type": "text",
+        "description": "",
+        "nonempty_field_description": false
+      },
+      "separate_id_column_present": true,
+      "separate_id_column_description": "",
+      "declared_update_frequency": "Multiple Per Day",
+      "metadata_attachments": [],
+      "rows_updated_at_unix_observed": 1794232829,
+      "view_last_modified_unix_observed": 1791476835,
+      "explicit_cross_era_id_relation_documented": false,
+      "crosswalk_in_reviewed_description_or_metadata": false
+    },
+    {
+      "source_type": "official_city_animal_services_monthly_report",
+      "url": "https://services.austintexas.gov/edims/document.cfm?id=453054",
+      "title": "Austin动物服务2025年5月月报",
+      "observed_on_client_date": "2026-11-09",
+      "observation_capture_at_utc": "2026-11-09T15:27:05.332381+00:00",
+      "retrieval_method": "Official primary document located and read through web results",
+      "quote": "On May 5, 2025, Animal Services transitioned to a new database for shelter management.",
+      "quote_english_word_count": 14,
+      "summary_zh": "官方月报确认2025年5月5日更换收容管理数据库，并说明系统迁移使当月部分数据报告不完整。月报把RTO-Adopt计入返还主人统计，未提供旧新animal_id的对应表。",
+      "explicit_cross_era_id_relation_documented": false,
+      "crosswalk_provided_in_reviewed_report": false
+    }
+  ],
+  "confirmed": [
+    "四个官方数据集都把字段命名为animal_id，类型均为text；这只确认字段名和存储类型，不保证跨系统编号一致。",
+    "两张current数据集说明其覆盖始于2025-05-05，并明确该日启用ShelterBuddy。",
+    "官方2025年5月月报确认当天数据库迁移且部分数据报告受迁移影响而不完整。",
+    "两张legacy animal_id列级description为null；两张current animal_id和单独id列description为空字符串。已检查的描述和metadata没有说明旧新编号关系或提供crosswalk。"
+  ],
+  "not_confirmed": [
+    "未确认legacy与current的animal_id属于同一编号体系。",
+    "未确认迁移时旧编号是保留、替换、重新编号、仅内部保存，还是通过未公开字段关联。",
+    "未定位公开可核实的权威old→new ID crosswalk；本次未找到不等于证明其绝对不存在。",
+    "未确认冻结legacy快照中未匹配outcome的动物在迁移日仍在收容所；月报不能代替个体状态或完整随访证据。"
+  ],
+  "consequence_for_pipeline": "保持身份review门禁：无经确认crosswalk不让legacy候选进入train；冻结current验证和测试成员及标签保持不变。不能用编号外观差异、来源前缀或0个字面交集宣称物理动物独立。",
+  "official_searches": [
+    {
+      "query": "site:austintexas.gov \"ShelterBuddy\" \"Chameleon\" \"ID\"",
+      "result_summary": "部分返回官方合同材料与本问题无关，未用作编号关系证据。"
+    },
+    {
+      "query": "site:data.austintexas.gov \"animal\" \"crosswalk\"",
+      "result_summary": "本次受限检索未定位可核实的动物编号crosswalk；不作全站不存在断言。"
+    }
+  ],
+  "access_notes": [
+    "Web直接open四个metadata URL不可达，系统curl经现有本机代理正常TLS验证后成功读取全部四份metadata。",
+    "uv Python urllib缺本地信任链，未绕过证书验证；改用系统curl正常验证。",
+    "为留取响应hash而额外重复读取metadata时，一份请求达到25秒超时；上述事实来自此前全部四份成功响应，不将重试失败误写为来源未能读取。",
+    "观察日期使用用户端日期；observation_capture_at_utc为审阅捕获时间，不冒充冻结快照的下载时间或HTTP精确完成时间。",
+    "只保存必要字段、短引、摘要和观察时间，未保存整篇官方文字、缓存样本值或动物原始记录。"
+  ],
+  "actions": {
+    "new_animal_record_downloads": 0,
+    "frozen_data_modified": false,
+    "stable_preprocessing_code_modified": false,
+    "gcp_or_git_writes": false
+  }
+}

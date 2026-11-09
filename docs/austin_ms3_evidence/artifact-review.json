@@ -1,0 +1,527 @@
+{
+  "status": "passed_artifact_integrity_review_release_still_blocked_legacy_identity",
+  "reviewed_at_utc": "2026-11-09T15:44:13.845413+00:00",
+  "scope": {
+    "output": "<LOCAL_TASK>/worktree/results/austin_los/austin_merged_competing_v1_review",
+    "only_this_report_written": true,
+    "source_or_artifact_files_modified": false,
+    "predictive_models_trained_or_predicted": false,
+    "old_joblib_loaded": false,
+    "new_preprocessor_loaded_after_manifest_sha_verified": true,
+    "preprocessor_fit_called": false,
+    "raw_json_audit_rerun": false,
+    "network_requests": 0
+  },
+  "artifact_manifest": {
+    "files_listed": 19,
+    "files_present_including_manifest_itself": 20,
+    "total_bytes_including_manifest": 326417477,
+    "manifest_sha256": "bb3b7edce36e42a936e9a1eab83514c82e8294c6b6ce5d667e7b211ed9b3a597",
+    "manifest_self_hash_not_self_listed": true,
+    "all_listed_size_sha256_match": true,
+    "file_checks": {
+      "X_test.npz": {
+        "expected_size": 38267,
+        "actual_size": 38267,
+        "expected_sha256": "e42fa900467d760f02357b2f3210e2bff89cac45e0812e6780c2822529428698",
+        "actual_sha256": "e42fa900467d760f02357b2f3210e2bff89cac45e0812e6780c2822529428698",
+        "passed": true
+      },
+      "X_train.npz": {
+        "expected_size": 82920,
+        "actual_size": 82920,
+        "expected_sha256": "83b84d2ba65d70951a9a3e91de26eb65f0fea4b3e1ffb1f401b48e9025155320",
+        "actual_sha256": "83b84d2ba65d70951a9a3e91de26eb65f0fea4b3e1ffb1f401b48e9025155320",
+        "passed": true
+      },
+      "X_validation.npz": {
+        "expected_size": 64321,
+        "actual_size": 64321,
+        "expected_sha256": "97f9184c686627f8ccb92ca806c2b709b1a173b578b5136e63a6514d5e53933b",
+        "actual_sha256": "97f9184c686627f8ccb92ca806c2b709b1a173b578b5136e63a6514d5e53933b",
+        "passed": true
+      },
+      "audit.json": {
+        "expected_size": 737239,
+        "actual_size": 737239,
+        "expected_sha256": "a33caa58610fb250909d29dcab9fc0ec98eb4445f8c5b6b6fd5dcaa7ce9535df",
+        "actual_sha256": "a33caa58610fb250909d29dcab9fc0ec98eb4445f8c5b6b6fd5dcaa7ce9535df",
+        "passed": true
+      },
+      "current_history_links.csv": {
+        "expected_size": 150347,
+        "actual_size": 150347,
+        "expected_sha256": "b29ba4f59b683ce9003a0ed2df6630a3764c4a0f3a3f69e96ee245cc27515aaa",
+        "actual_sha256": "b29ba4f59b683ce9003a0ed2df6630a3764c4a0f3a3f69e96ee245cc27515aaa",
+        "passed": true
+      },
+      "exclusions.csv": {
+        "expected_size": 69205777,
+        "actual_size": 69205777,
+        "expected_sha256": "61a5756e5b351d9242c243cb792cc84cd313bbefa18c218da816c20dca590b93",
+        "actual_sha256": "61a5756e5b351d9242c243cb792cc84cd313bbefa18c218da816c20dca590b93",
+        "passed": true
+      },
+      "feature_names.json": {
+        "expected_size": 4261,
+        "actual_size": 4261,
+        "expected_sha256": "d75df016ad88fc0016f55bb57fe41f6001d3dc37ad10f025d0fcafbd416d7d67",
+        "actual_sha256": "d75df016ad88fc0016f55bb57fe41f6001d3dc37ad10f025d0fcafbd416d7d67",
+        "passed": true
+      },
+      "input_manifest.json": {
+        "expected_size": 2797,
+        "actual_size": 2797,
+        "expected_sha256": "4ba03f3b395bff5655d1ce2bcb2e3518661e8270f258636e355078b3d7633cee",
+        "actual_sha256": "4ba03f3b395bff5655d1ce2bcb2e3518661e8270f258636e355078b3d7633cee",
+        "passed": true
+      },
+      "intake_features.csv": {
+        "expected_size": 28487023,
+        "actual_size": 28487023,
+        "expected_sha256": "ce4df29a7310ad4aaa8ce9a74ceecdb180fb1cb59766f037632c9ed3db8f5339",
+        "actual_sha256": "ce4df29a7310ad4aaa8ce9a74ceecdb180fb1cb59766f037632c9ed3db8f5339",
+        "passed": true
+      },
+      "labels_and_splits.csv": {
+        "expected_size": 74118789,
+        "actual_size": 74118789,
+        "expected_sha256": "73cb1091cac16a4b97cbc0d2cddf25ad31d4ba88a90edeaabb7545f1fa956dd8",
+        "actual_sha256": "73cb1091cac16a4b97cbc0d2cddf25ad31d4ba88a90edeaabb7545f1fa956dd8",
+        "passed": true
+      },
+      "labels_test.csv": {
+        "expected_size": 524330,
+        "actual_size": 524330,
+        "expected_sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+        "actual_sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+        "passed": true
+      },
+      "labels_train.csv": {
+        "expected_size": 1148066,
+        "actual_size": 1148066,
+        "expected_sha256": "6ae3ba7a1892db3c77bc91d1b43c97b4633072994c25185635c564e63ea42d99",
+        "actual_sha256": "6ae3ba7a1892db3c77bc91d1b43c97b4633072994c25185635c564e63ea42d99",
+        "passed": true
+      },
+      "labels_validation.csv": {
+        "expected_size": 891360,
+        "actual_size": 891360,
+        "expected_sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+        "actual_sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+        "passed": true
+      },
+      "legacy_candidates.csv": {
+        "expected_size": 67774981,
+        "actual_size": 67774981,
+        "expected_sha256": "668519ea69cf2ec87a61d74e5d1131de09c75f99cb1f504c9abd574f5cb4a4a0",
+        "actual_sha256": "668519ea69cf2ec87a61d74e5d1131de09c75f99cb1f504c9abd574f5cb4a4a0",
+        "passed": true
+      },
+      "legacy_episode_provenance.csv": {
+        "expected_size": 28338754,
+        "actual_size": 28338754,
+        "expected_sha256": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138",
+        "actual_sha256": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138",
+        "passed": true
+      },
+      "raw_data_audit.json": {
+        "expected_size": 78433,
+        "actual_size": 78433,
+        "expected_sha256": "18e5d436d7349183e6fbbc420cf10272c8c77960f7b7f971e8697b435ea05201",
+        "actual_sha256": "18e5d436d7349183e6fbbc420cf10272c8c77960f7b7f971e8697b435ea05201",
+        "passed": true
+      },
+      "schema_mappings.json": {
+        "expected_size": 756059,
+        "actual_size": 756059,
+        "expected_sha256": "2033c3e0828053392a880bdb27e71e0127a2967841af4c3b130fa5944853e397",
+        "actual_sha256": "2033c3e0828053392a880bdb27e71e0127a2967841af4c3b130fa5944853e397",
+        "passed": true
+      },
+      "source_record_index.csv": {
+        "expected_size": 53992445,
+        "actual_size": 53992445,
+        "expected_sha256": "ffd65162caed2babfd44016933db988962cc0f562123074da1aeea3f814d7d18",
+        "actual_sha256": "ffd65162caed2babfd44016933db988962cc0f562123074da1aeea3f814d7d18",
+        "passed": true
+      },
+      "train_fitted_preprocessor.joblib": {
+        "expected_size": 18584,
+        "actual_size": 18584,
+        "expected_sha256": "ed39cb73d5f98cbafbe797abe83e43caae3d78b6b6bf0a5a911085d475a62d8a",
+        "actual_sha256": "ed39cb73d5f98cbafbe797abe83e43caae3d78b6b6bf0a5a911085d475a62d8a",
+        "passed": true
+      }
+    }
+  },
+  "active_split_and_csr_checks": {
+    "train": {
+      "active_count": 7398,
+      "matrix_shape": [
+        7398,
+        86
+      ],
+      "csr_nnz": 73980,
+      "csr_structure_valid": true,
+      "all_nonzero_values_finite": true,
+      "physical_matrix_row_contiguous": true,
+      "active_members_equal_master": true
+    },
+    "validation": {
+      "active_count": 5755,
+      "matrix_shape": [
+        5755,
+        86
+      ],
+      "csr_nnz": 56856,
+      "csr_structure_valid": true,
+      "all_nonzero_values_finite": true,
+      "physical_matrix_row_contiguous": true,
+      "active_members_equal_master": true
+    },
+    "test": {
+      "active_count": 3440,
+      "matrix_shape": [
+        3440,
+        86
+      ],
+      "csr_nnz": 34361,
+      "csr_structure_valid": true,
+      "all_nonzero_values_finite": true,
+      "physical_matrix_row_contiguous": true,
+      "active_members_equal_master": true
+    }
+  },
+  "frozen_evaluation": {
+    "validation": {
+      "byte_identical_to_fixed_ms2": true,
+      "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+      "rows": 5755
+    },
+    "test": {
+      "byte_identical_to_fixed_ms2": true,
+      "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+      "rows": 3440
+    }
+  },
+  "existing_current_training_labels_semantically_unchanged": true,
+  "feature_contract": {
+    "feature_input_columns": [
+      "episode_id",
+      "species",
+      "intake_type",
+      "intake_condition",
+      "sex_at_intake",
+      "breed_at_intake",
+      "color_at_intake",
+      "age_days_approx",
+      "intake_month"
+    ],
+    "processor_input_names": [
+      "species",
+      "intake_type",
+      "intake_condition",
+      "sex_at_intake",
+      "breed_at_intake",
+      "color_at_intake",
+      "age_days_approx",
+      "intake_month"
+    ],
+    "feature_names_count": 86,
+    "feature_names_match_processor_output_exactly": true,
+    "all_output_name_prefixes_allowlisted": true,
+    "no_name_address_or_outcome_or_identifier_feature_columns": true,
+    "current_and_legacy_feature_rows": 192284,
+    "unique_feature_episode_ids": true
+  },
+  "preprocessor_review": {
+    "new_artifact_sha256": "ed39cb73d5f98cbafbe797abe83e43caae3d78b6b6bf0a5a911085d475a62d8a",
+    "loaded_type": "sklearn.compose._column_transformer.ColumnTransformer",
+    "sklearn_version": "1.9.1",
+    "producer_version_matches": true,
+    "transform_only_no_fit": true,
+    "sampled_transform_checks": {
+      "train": {
+        "sample_count": 32,
+        "sample_matrix_rows": [
+          0,
+          238,
+          477,
+          715,
+          954,
+          1193,
+          1431,
+          1670,
+          1908,
+          2147,
+          2386,
+          2624,
+          2863,
+          3101,
+          3340,
+          3579,
+          3817,
+          4056,
+          4295,
+          4533,
+          4772,
+          5010,
+          5249,
+          5488,
+          5726,
+          5965,
+          6203,
+          6442,
+          6681,
+          6919,
+          7158,
+          7397
+        ],
+        "episode_id_order_matches_saved_labels": true,
+        "all_86_output_names_match_file": true,
+        "transformed_values_match_stored_csr_rows": true,
+        "max_absolute_difference": 0.0,
+        "rtol": 1e-10,
+        "atol": 1e-12
+      },
+      "validation": {
+        "sample_count": 32,
+        "sample_matrix_rows": [
+          0,
+          185,
+          371,
+          556,
+          742,
+          928,
+          1113,
+          1299,
+          1484,
+          1670,
+          1856,
+          2041,
+          2227,
+          2412,
+          2598,
+          2784,
+          2969,
+          3155,
+          3341,
+          3526,
+          3712,
+          3897,
+          4083,
+          4269,
+          4454,
+          4640,
+          4825,
+          5011,
+          5197,
+          5382,
+          5568,
+          5754
+        ],
+        "episode_id_order_matches_saved_labels": true,
+        "all_86_output_names_match_file": true,
+        "transformed_values_match_stored_csr_rows": true,
+        "max_absolute_difference": 0.0,
+        "rtol": 1e-10,
+        "atol": 1e-12
+      },
+      "test": {
+        "sample_count": 32,
+        "sample_matrix_rows": [
+          0,
+          110,
+          221,
+          332,
+          443,
+          554,
+          665,
+          776,
+          887,
+          998,
+          1109,
+          1220,
+          1331,
+          1442,
+          1553,
+          1664,
+          1774,
+          1885,
+          1996,
+          2107,
+          2218,
+          2329,
+          2440,
+          2551,
+          2662,
+          2773,
+          2884,
+          2995,
+          3106,
+          3217,
+          3328,
+          3439
+        ],
+        "episode_id_order_matches_saved_labels": true,
+        "all_86_output_names_match_file": true,
+        "transformed_values_match_stored_csr_rows": true,
+        "max_absolute_difference": 0.0,
+        "rtol": 1e-10,
+        "atol": 1e-12
+      }
+    },
+    "training_age_median_recomputed": 123.6138888888889,
+    "stored_age_imputer_median": 123.6138888888889,
+    "median_matches_train_only_rows": true,
+    "no_legacy_source_qualified_category_in_fitted_encoder": true,
+    "sampling_limit": "32 evenly spaced existing matrix rows per split were independently transformed; this is not a full every-row transform audit."
+  },
+  "audit_release_gate": {
+    "execution_status": "passed",
+    "delivery_status": "blocked_legacy_identity",
+    "training_ready": false,
+    "legacy_train_rows": 0,
+    "eligible_legacy_candidates": 157008,
+    "all_eligible_legacy_candidates_identity_quarantined": true,
+    "crosswalk_supplied": false,
+    "cross_source_identity_verified": false,
+    "blockers": [
+      "Authoritative legacy/current animal-ID crosswalk is absent or admits no safe legacy training rows."
+    ],
+    "fit_episode_count": 7398,
+    "fit_episode_membership_sha256_matches_ordered_train_labels": true,
+    "model_training_or_deployment_executed": false
+  },
+  "provenance": {
+    "legacy_episode_rows": 173766,
+    "legacy_raw_intake_provenance_rows": 173812,
+    "legacy_raw_row_positions_contiguous": true,
+    "legacy_administrative_censor_rows": 0,
+    "legacy_exclusion_counts": {
+      "unverified_or_quarantined_outcome": 5419,
+      "identity_unverified": 157008,
+      "not_cohort_eligible": 10114,
+      "ambiguous_outcome_cause": 1225
+    },
+    "source_record_index_rows": 384606,
+    "source_record_index_by_role": {
+      "austin_legacy_intakes": 173812,
+      "austin_legacy_outcomes": 173775,
+      "austin_current_intakes": 18518,
+      "austin_current_outcomes": 18501
+    },
+    "source_positions_contiguous_per_role": true,
+    "record_digest_format_valid": true,
+    "raw_record_content_not_rehashed_in_this_review": true,
+    "current_outcome_only_history_rows": 1088,
+    "history_reference_only_excluded_from_active_labels": true,
+    "source_index_columns": [
+      "source_dataset",
+      "record_role",
+      "source_file",
+      "source_row",
+      "raw_record_id",
+      "raw_animal_id",
+      "raw_event_time",
+      "record_sha256"
+    ],
+    "legacy_provenance_columns": [
+      "source_dataset",
+      "source_intake_file",
+      "source_intake_row",
+      "raw_animal_id",
+      "raw_intake_datetime",
+      "exact_duplicate_intake_record",
+      "episode_id",
+      "source_outcome_file",
+      "source_outcome_rows",
+      "exclusion_reason"
+    ]
+  },
+  "all_20_artifact_size_sha256_unchanged_before_after_review": true,
+  "artifact_hashes_before_after": {
+    "labels_test.csv": {
+      "size": 524330,
+      "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b"
+    },
+    "input_manifest.json": {
+      "size": 2797,
+      "sha256": "4ba03f3b395bff5655d1ce2bcb2e3518661e8270f258636e355078b3d7633cee"
+    },
+    "audit.json": {
+      "size": 737239,
+      "sha256": "a33caa58610fb250909d29dcab9fc0ec98eb4445f8c5b6b6fd5dcaa7ce9535df"
+    },
+    "legacy_episode_provenance.csv": {
+      "size": 28338754,
+      "sha256": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138"
+    },
+    "X_validation.npz": {
+      "size": 64321,
+      "sha256": "97f9184c686627f8ccb92ca806c2b709b1a173b578b5136e63a6514d5e53933b"
+    },
+    "labels_and_splits.csv": {
+      "size": 74118789,
+      "sha256": "73cb1091cac16a4b97cbc0d2cddf25ad31d4ba88a90edeaabb7545f1fa956dd8"
+    },
+    "X_test.npz": {
+      "size": 38267,
+      "sha256": "e42fa900467d760f02357b2f3210e2bff89cac45e0812e6780c2822529428698"
+    },
+    "X_train.npz": {
+      "size": 82920,
+      "sha256": "83b84d2ba65d70951a9a3e91de26eb65f0fea4b3e1ffb1f401b48e9025155320"
+    },
+    "labels_train.csv": {
+      "size": 1148066,
+      "sha256": "6ae3ba7a1892db3c77bc91d1b43c97b4633072994c25185635c564e63ea42d99"
+    },
+    "intake_features.csv": {
+      "size": 28487023,
+      "sha256": "ce4df29a7310ad4aaa8ce9a74ceecdb180fb1cb59766f037632c9ed3db8f5339"
+    },
+    "feature_names.json": {
+      "size": 4261,
+      "sha256": "d75df016ad88fc0016f55bb57fe41f6001d3dc37ad10f025d0fcafbd416d7d67"
+    },
+    "schema_mappings.json": {
+      "size": 756059,
+      "sha256": "2033c3e0828053392a880bdb27e71e0127a2967841af4c3b130fa5944853e397"
+    },
+    "train_fitted_preprocessor.joblib": {
+      "size": 18584,
+      "sha256": "ed39cb73d5f98cbafbe797abe83e43caae3d78b6b6bf0a5a911085d475a62d8a"
+    },
+    "current_history_links.csv": {
+      "size": 150347,
+      "sha256": "b29ba4f59b683ce9003a0ed2df6630a3764c4a0f3a3f69e96ee245cc27515aaa"
+    },
+    "labels_validation.csv": {
+      "size": 891360,
+      "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246"
+    },
+    "artifact_manifest.json": {
+      "size": 2724,
+      "sha256": "bb3b7edce36e42a936e9a1eab83514c82e8294c6b6ce5d667e7b211ed9b3a597"
+    },
+    "raw_data_audit.json": {
+      "size": 78433,
+      "sha256": "18e5d436d7349183e6fbbc420cf10272c8c77960f7b7f971e8697b435ea05201"
+    },
+    "source_record_index.csv": {
+      "size": 53992445,
+      "sha256": "ffd65162caed2babfd44016933db988962cc0f562123074da1aeea3f814d7d18"
+    },
+    "legacy_candidates.csv": {
+      "size": 67774981,
+      "sha256": "668519ea69cf2ec87a61d74e5d1131de09c75f99cb1f504c9abd574f5cb4a4a0"
+    },
+    "exclusions.csv": {
+      "size": 69205777,
+      "sha256": "61a5756e5b351d9242c243cb792cc84cd313bbefa18c218da816c20dca590b93"
+    }
+  },
+  "interpretation": "The review candidate is intact and reproducibly ordered, but legacy integration remains blocked. No authoritative identity mapping was invented and no legacy animal entered active training."
+}

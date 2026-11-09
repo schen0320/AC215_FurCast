@@ -1,0 +1,40 @@
+{
+  "model_training_executed": false,
+  "stages": [
+    {
+      "elapsed_seconds": 0.38485805199889,
+      "stage": "verify_frozen_inputs",
+      "status": "passed"
+    },
+    {
+      "elapsed_seconds": 125.8222158110002,
+      "stage": "audit_raw_before_cleaning",
+      "status": "passed"
+    },
+    {
+      "elapsed_seconds": 1.0181199899998319,
+      "stage": "read_frozen_evaluation",
+      "status": "passed"
+    },
+    {
+      "elapsed_seconds": 134.59592491900185,
+      "stage": "rebuild_legacy_competing_candidates",
+      "status": "passed"
+    },
+    {
+      "elapsed_seconds": 6.222770219002996,
+      "stage": "apply_cross_source_identity_gate",
+      "status": "passed"
+    },
+    {
+      "elapsed_seconds": 0.6270030009982293,
+      "stage": "fit_train_only_preprocessor",
+      "status": "passed"
+    },
+    {
+      "elapsed_seconds": 0.8318893160030711,
+      "stage": "verify_frozen_evaluation_and_input_immutability",
+      "status": "passed"
+    }
+  ]
+}

@@ -1,0 +1,574 @@
+{
+  "status": "passed_readonly_frozen_contract_audit_with_design_risks",
+  "audited_at_utc": "2026-11-09T14:02:15.572745+00:00",
+  "scope": {
+    "only_report_written": true,
+    "source_and_data_read_only": true,
+    "joblib_loaded": false,
+    "models_trained_or_predicted": false,
+    "heldout_model_scored": false,
+    "network_requests": 0,
+    "numpy": "2.2.6",
+    "pandas": "2.2.3"
+  },
+  "frozen_reference": {
+    "verified_git_head": "5b957962138e17f7b745d518da944a98d2f11055",
+    "worktree": "<MS2_FROZEN_WORKTREE>",
+    "stage": "results/austin_los/austin_current_competing.dvc",
+    "stage_sha256": "ea1a0372c2ccda73a05d20b6a66c06b8a10e3b79d836fdf5fb63c35aa69cd20d",
+    "actual_dvc_directory_md5": "56c23527573b6ccb47d1503dbf5ebf6e.dir",
+    "actual_nfiles": 11,
+    "actual_bytes": 10211738,
+    "matches_pointer": true,
+    "files": [
+      {
+        "path": "X_test.npz",
+        "bytes": 38254,
+        "sha256": "d50f11fd234a48ff18fe62ecf4cb71046657188c66cba454c10587d7029bd142",
+        "md5": "94d43d04c059bf88e00968372f180085"
+      },
+      {
+        "path": "X_train.npz",
+        "bytes": 82798,
+        "sha256": "df12a1c48ed318449248c25a7e29b239e5bdf6247993bb4d11aae50f7828132a",
+        "md5": "a63bf089a083ae979c15744c906453ca"
+      },
+      {
+        "path": "X_validation.npz",
+        "bytes": 64235,
+        "sha256": "5579c7438c14e652f638bc5d011d1056bf87eeec8efea3d7feb17b44ce318005",
+        "md5": "824cc9c2a2978842cce869b5ea330485"
+      },
+      {
+        "path": "audit.json",
+        "bytes": 7837,
+        "sha256": "24a4b44cc6d02a3ac4403a3f146be274e06b6d2b47b06e2454212c11f02b5192",
+        "md5": "e7bb19ef766a282613f846625fe15aec"
+      },
+      {
+        "path": "feature_names.json",
+        "bytes": 3236,
+        "sha256": "4cde785a348a7a1242c5895ef156875041bbd689b2d10ce64fc40bbd0a13319a",
+        "md5": "9e0df92ef6d7409824710ee643278c10"
+      },
+      {
+        "path": "intake_features.csv",
+        "bytes": 2362394,
+        "sha256": "8ff384fd0b92282a362923b13f2ef88c61261972593d334f9c5a1fe9991e1821",
+        "md5": "ff2ca617dc66bfd64e4a17a68b174ea8"
+      },
+      {
+        "path": "labels_and_splits.csv",
+        "bytes": 5074015,
+        "sha256": "3345fe9d5665d56bc6868a9317f44b410c2412223dcf50186d3089f8a62acebb",
+        "md5": "686248ff7bd95083bf6b454fff0f98e7"
+      },
+      {
+        "path": "labels_test.csv",
+        "bytes": 524330,
+        "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+        "md5": "0e8edc9c2b986a6eacec25c197d80c3e"
+      },
+      {
+        "path": "labels_train.csv",
+        "bytes": 1148919,
+        "sha256": "7ef3232c25574a5e06e8929ed488c2b8a8b6eed6e83a9d23bc56dd891f874e2e",
+        "md5": "96630351b60c0e978d98b14c18de05ef"
+      },
+      {
+        "path": "labels_validation.csv",
+        "bytes": 891360,
+        "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+        "md5": "95a8a5416b6ba2ff99d36b9abad072ac"
+      },
+      {
+        "path": "train_fitted_preprocessor.joblib",
+        "bytes": 14360,
+        "sha256": "fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10",
+        "md5": "0e455b7ca2b2ef4c01320504ffe2c806"
+      }
+    ]
+  },
+  "label_contract": {
+    "columns": [
+      "episode_id",
+      "animal_id",
+      "prediction_time",
+      "censor_cutoff",
+      "event_type",
+      "time",
+      "event_cause_snapshot",
+      "duration_days_snapshot",
+      "matrix_row"
+    ],
+    "master_columns": [
+      "episode_id",
+      "source_dataset",
+      "animal_id",
+      "species",
+      "prediction_time",
+      "outcome_time",
+      "snapshot_cutoff",
+      "duration_days_snapshot",
+      "followup_candidate_days",
+      "event_observed",
+      "event_cause_snapshot",
+      "outcome_type",
+      "status",
+      "cohort_eligible",
+      "split",
+      "split_exclusion_reason",
+      "event_type",
+      "time",
+      "censor_cutoff"
+    ],
+    "master_rows": 18518,
+    "split_counts": {
+      "train": 7398,
+      "excluded": 1925,
+      "test": 3440,
+      "validation": 5755
+    },
+    "excluded_reason_counts": {
+      "unresolved_status_quarantine": 34,
+      "unresolved_outcome_record_missing": 105,
+      "not_cohort_eligible": 1326,
+      "animal_crosses_time_boundary": 460
+    },
+    "cross_boundary_excluded_episodes": 460,
+    "cross_boundary_excluded_animals": 206,
+    "event_encoding": {
+      "0": "censored at split C, including later snapshot exits",
+      "1": "adoption observed <= split C",
+      "2": "other exit observed <= split C"
+    },
+    "cutoffs_C": {
+      "train": "2026-01-01T00:00:00-06:00",
+      "validation": "2026-07-01T00:00:00-05:00",
+      "test": "2026-10-11T19:00:00-05:00"
+    },
+    "window_rule": "train pt < Jan1; validation Jan1 <= pt < Jul1; test Jul1 <= pt <= snapshot; all comparisons offset-aware UTC",
+    "time_rule": "max(fractional days from intake to observed exit <= C, otherwise C, 0.5)",
+    "splits": {
+      "train": {
+        "rows": 7398,
+        "unique_animals": 7175,
+        "label_columns": [
+          "episode_id",
+          "animal_id",
+          "prediction_time",
+          "censor_cutoff",
+          "event_type",
+          "time",
+          "event_cause_snapshot",
+          "duration_days_snapshot",
+          "matrix_row"
+        ],
+        "events": {
+          "2": 2974,
+          "1": 3862,
+          "0": 562
+        },
+        "snapshot_statuses": {
+          "paired": 7398
+        },
+        "intake_min_original": "2025-05-04 20:45:00-05:00",
+        "intake_max_original": "2025-12-31 23:36:00-06:00",
+        "censor_cutoffs": [
+          "2026-01-01T00:00:00-06:00"
+        ],
+        "labels_sha256": "7ef3232c25574a5e06e8929ed488c2b8a8b6eed6e83a9d23bc56dd891f874e2e",
+        "ordered_episode_ids_sha256": "4038e6be5ab2df843336b7a871d515fe9c8459230ac85faa808a6830083bdaaf",
+        "animal_id_set_sha256": "9de5b3f45df6b89d217c76859f4b1862b49a6fb56301635f206f0f5e41fe1c46",
+        "all_label_cells_ordered_sha256": "35c0f4dccff5f0ad58655e394cfc6678d4ad01bf307928d27cd997c7b7196802",
+        "matrix_row_physical_0_to_n_minus1": true,
+        "row_order_matches_filtered_intake_features": true,
+        "labels_match_master_and_censor_formula": true,
+        "time_floor_days": 0.5,
+        "time_floor_rows": 527,
+        "floored_end_after_cutoff_by_event": {
+          "0": 8
+        },
+        "censored_post_cutoff_snapshot_exits": 562,
+        "censored_snapshot_unresolved": 0,
+        "matrix": {
+          "shape": [
+            7398,
+            86
+          ],
+          "format": "csr",
+          "nnz": 73980,
+          "all_nonzero_data_finite": true,
+          "index_structure_valid": true,
+          "sha256": "df12a1c48ed318449248c25a7e29b239e5bdf6247993bb4d11aae50f7828132a"
+        }
+      },
+      "validation": {
+        "rows": 5755,
+        "unique_animals": 5606,
+        "label_columns": [
+          "episode_id",
+          "animal_id",
+          "prediction_time",
+          "censor_cutoff",
+          "event_type",
+          "time",
+          "event_cause_snapshot",
+          "duration_days_snapshot",
+          "matrix_row"
+        ],
+        "events": {
+          "0": 939,
+          "2": 2735,
+          "1": 2081
+        },
+        "snapshot_statuses": {
+          "paired": 5581,
+          "unmatched_unverified": 174
+        },
+        "intake_min_original": "2026-01-01 10:46:00-06:00",
+        "intake_max_original": "2026-06-30 20:46:00-05:00",
+        "censor_cutoffs": [
+          "2026-07-01T00:00:00-05:00"
+        ],
+        "labels_sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+        "ordered_episode_ids_sha256": "6ed983b499bb22f30bd6d9997f222302c6828e239adeb791573547bf27cfaed3",
+        "animal_id_set_sha256": "f3c69cf4367b19d723e2bef9a460a6917e33c9d9cd78d04edf18b12aa09da828",
+        "all_label_cells_ordered_sha256": "d58c4d064f2c2bd71329bdcadc651775ce6b25092c987348ff834a5e2c1ca204",
+        "matrix_row_physical_0_to_n_minus1": true,
+        "row_order_matches_filtered_intake_features": true,
+        "labels_match_master_and_censor_formula": true,
+        "time_floor_days": 0.5,
+        "time_floor_rows": 629,
+        "floored_end_after_cutoff_by_event": {
+          "0": 43,
+          "2": 1
+        },
+        "censored_post_cutoff_snapshot_exits": 765,
+        "censored_snapshot_unresolved": 174,
+        "matrix": {
+          "shape": [
+            5755,
+            86
+          ],
+          "format": "csr",
+          "nnz": 56856,
+          "all_nonzero_data_finite": true,
+          "index_structure_valid": true,
+          "sha256": "5579c7438c14e652f638bc5d011d1056bf87eeec8efea3d7feb17b44ce318005"
+        }
+      },
+      "test": {
+        "rows": 3440,
+        "unique_animals": 3352,
+        "label_columns": [
+          "episode_id",
+          "animal_id",
+          "prediction_time",
+          "censor_cutoff",
+          "event_type",
+          "time",
+          "event_cause_snapshot",
+          "duration_days_snapshot",
+          "matrix_row"
+        ],
+        "events": {
+          "0": 628,
+          "2": 1544,
+          "1": 1268
+        },
+        "snapshot_statuses": {
+          "unmatched_unverified": 628,
+          "paired": 2812
+        },
+        "intake_min_original": "2026-07-01 02:15:00-05:00",
+        "intake_max_original": "2026-10-11 14:51:00-05:00",
+        "censor_cutoffs": [
+          "2026-10-11T19:00:00-05:00"
+        ],
+        "labels_sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+        "ordered_episode_ids_sha256": "4809637549aa62d90579422c972c8da43010260bec6d3b5667207d306b2853a4",
+        "animal_id_set_sha256": "fe87644e76760388e1c742a3aed25b3b38b30afd329d49d11ab41d38a3e5b47d",
+        "all_label_cells_ordered_sha256": "bd3db6ce7240fda76fe047430caf562f21b2b323204966ee18cded823239dd0f",
+        "matrix_row_physical_0_to_n_minus1": true,
+        "row_order_matches_filtered_intake_features": true,
+        "labels_match_master_and_censor_formula": true,
+        "time_floor_days": 0.5,
+        "time_floor_rows": 419,
+        "floored_end_after_cutoff_by_event": {
+          "0": 8,
+          "2": 4
+        },
+        "censored_post_cutoff_snapshot_exits": 0,
+        "censored_snapshot_unresolved": 628,
+        "matrix": {
+          "shape": [
+            3440,
+            86
+          ],
+          "format": "csr",
+          "nnz": 34361,
+          "all_nonzero_data_finite": true,
+          "index_structure_valid": true,
+          "sha256": "d50f11fd234a48ff18fe62ecf4cb71046657188c66cba454c10587d7029bd142"
+        }
+      }
+    },
+    "animal_id_pairwise_overlaps": {
+      "train__validation": 0,
+      "train__test": 0,
+      "validation__test": 0
+    },
+    "train_all_snapshot_status_paired": true,
+    "train_has_no_unresolved": true
+  },
+  "feature_and_loader_contract": {
+    "intake_feature_columns": [
+      "episode_id",
+      "species",
+      "intake_type",
+      "intake_condition",
+      "sex_at_intake",
+      "breed_at_intake",
+      "color_at_intake",
+      "age_days_approx",
+      "intake_month"
+    ],
+    "feature_names": [
+      "age__age_days_approx",
+      "age__missingindicator_age_days_approx",
+      "month__intake_month_sin",
+      "month__intake_month_cos",
+      "cat__species_Cat",
+      "cat__species_Dog",
+      "cat__intake_type_ACO - Impound",
+      "cat__intake_type_ACO - Owner Surrender",
+      "cat__intake_type_Abandoned",
+      "cat__intake_type_Agency",
+      "cat__intake_type_Ambulance",
+      "cat__intake_type_Community Animal - Program",
+      "cat__intake_type_Owner Surrender",
+      "cat__intake_type_Returns",
+      "cat__intake_type_Shelter Offspring",
+      "cat__intake_type_Stray",
+      "cat__intake_type_infrequent_sklearn",
+      "cat__intake_condition_Injured",
+      "cat__intake_condition_Neonate",
+      "cat__intake_condition_Normal",
+      "cat__intake_condition_Sick",
+      "cat__intake_condition___MISSING__",
+      "cat__intake_condition_infrequent_sklearn",
+      "cat__sex_at_intake_Female",
+      "cat__sex_at_intake_Male",
+      "cat__sex_at_intake_Unknown",
+      "cat__sex_at_intake_infrequent_sklearn",
+      "cat__breed_at_intake_American Bulldog",
+      "cat__breed_at_intake_American Pit Bull Terrier",
+      "cat__breed_at_intake_American Staffordshire Terrier",
+      "cat__breed_at_intake_Anatolian Shepherd",
+      "cat__breed_at_intake_Australian Cattle Dog",
+      "cat__breed_at_intake_Beagle",
+      "cat__breed_at_intake_Border Collie",
+      "cat__breed_at_intake_Boxer",
+      "cat__breed_at_intake_Catahoula Leopard Dog",
+      "cat__breed_at_intake_Chihuahua - Long-hair",
+      "cat__breed_at_intake_Chihuahua - Smooth",
+      "cat__breed_at_intake_Domestic Long Hair",
+      "cat__breed_at_intake_Domestic Medium Hair",
+      "cat__breed_at_intake_Domestic Shorthair",
+      "cat__breed_at_intake_French Bulldog",
+      "cat__breed_at_intake_German Shepherd",
+      "cat__breed_at_intake_Great Pyrenees",
+      "cat__breed_at_intake_Jack Russell Terrier",
+      "cat__breed_at_intake_Labrador Retriever",
+      "cat__breed_at_intake_Pointer",
+      "cat__breed_at_intake_Poodle - Miniature",
+      "cat__breed_at_intake_Rottweiler",
+      "cat__breed_at_intake_Schnauzer - Miniature",
+      "cat__breed_at_intake_Shepherd",
+      "cat__breed_at_intake_Shih Tzu",
+      "cat__breed_at_intake_Siamese",
+      "cat__breed_at_intake_Siberian Husky",
+      "cat__breed_at_intake_Yorkshire Terrier",
+      "cat__breed_at_intake_infrequent_sklearn",
+      "cat__color_at_intake_BLUE TABBY",
+      "cat__color_at_intake_Black",
+      "cat__color_at_intake_Black Brindle",
+      "cat__color_at_intake_Blue",
+      "cat__color_at_intake_Blue Merle",
+      "cat__color_at_intake_Blue Ticked",
+      "cat__color_at_intake_Brindle",
+      "cat__color_at_intake_Brown",
+      "cat__color_at_intake_Brown Brindle",
+      "cat__color_at_intake_Brown Tabby",
+      "cat__color_at_intake_Buff",
+      "cat__color_at_intake_Calico",
+      "cat__color_at_intake_Chocolate",
+      "cat__color_at_intake_Cream",
+      "cat__color_at_intake_Cream Ginger Tabby",
+      "cat__color_at_intake_Fawn",
+      "cat__color_at_intake_Flame Point",
+      "cat__color_at_intake_Grey",
+      "cat__color_at_intake_Grey Tabby",
+      "cat__color_at_intake_Lilac Point",
+      "cat__color_at_intake_Orange",
+      "cat__color_at_intake_Orange Tabby",
+      "cat__color_at_intake_Red",
+      "cat__color_at_intake_Seal Point",
+      "cat__color_at_intake_Tan",
+      "cat__color_at_intake_Torbie",
+      "cat__color_at_intake_Tortoiseshell",
+      "cat__color_at_intake_Tri Color",
+      "cat__color_at_intake_White",
+      "cat__color_at_intake_infrequent_sklearn"
+    ],
+    "feature_count": 86,
+    "feature_names_sha256": "4cde785a348a7a1242c5895ef156875041bbd689b2d10ce64fc40bbd0a13319a",
+    "fit_scope": "train only",
+    "transforms": "age median+missing indicator/log1p/standardize; month sin/cos; categorical most_frequent+OHE(handle_unknown=ignore,min_frequency=20)",
+    "export_order": "features left-merge on episode_id, filter split; matrices and labels use that order; matrix_row assigned 0..n-1",
+    "loader_order": "X stored order; labels sorted by matrix_row; raw left-merge in label order with intake_features; validate one_to_one",
+    "loader_checks_nfeatures_from_feature_names_not_hardcoded86": true,
+    "loader_cannot_detect_arbitrary_X_row_permutation_by_its_current_count_checks": true,
+    "loader_requires_nonmissing": [
+      "species",
+      "intake_type",
+      "sex_at_intake"
+    ],
+    "loader_adds_sex_unknown": "sex_at_intake == 'Unknown'",
+    "old_joblib_not_loaded_by_audit": true
+  },
+  "p99_and_unresolved": {
+    "global_p99_days": 218.74434953703695,
+    "pool_rows": 8527,
+    "pool_by_intake_window": {
+      "train_window": 4380,
+      "validation_window": 2826,
+      "test_window": 1321
+    },
+    "pool_by_final_frozen_split": {
+      "train": 4298,
+      "validation": 2701,
+      "test": 1268,
+      "excluded": 260
+    },
+    "alternate_pool_quantiles_diagnostics_only": [
+      {
+        "definition": "all_snapshot_eligible_adoption",
+        "rows": 8527,
+        "p99_days": 218.74434953703695
+      },
+      {
+        "definition": "train_intake_window_all_snapshot_outcomes",
+        "rows": 4380,
+        "p99_days": 266.0209144675926
+      },
+      {
+        "definition": "train_intake_and_outcome_available_by_train_C",
+        "rows": 3909,
+        "p99_days": 145.854564351852
+      },
+      {
+        "definition": "frozen_train_event1",
+        "rows": 3862,
+        "p99_days": 144.98299039351832
+      }
+    ],
+    "missing_record_threshold": "2026-03-07 00:08:08.200000008-06:00",
+    "recent_unresolved_eligible_before_cross_animal_exclusion": 833,
+    "recent_unresolved_final_splits": {
+      "test": 628,
+      "validation": 174,
+      "excluded": 31
+    },
+    "current_cohort_selection_uses_future_snapshot_and_heldout_outcomes": true,
+    "residency_assumption": "Recent unresolved is assumed still in care by competing_split; build_austin itself calls unmatched records unresolved/unverified, so censoring is heuristic rather than independently confirmed occupancy."
+  },
+  "risks_and_required_protections": [
+    {
+      "risk": "Refitting p99 or pooling legacy changes retrospective missing-record eligibility and frozen eval membership.",
+      "protection": "Copy validation/test label CSV bytes unchanged. Do not rerun competing_split for their primary MS3 benchmark. A corrected as-of cohort needs separate version/protocol and non-comparable results disclosure."
+    },
+    {
+      "risk": "Using only train intake date still allows future exits in p99 (266.02 days vs145.85 when availability <=train C).",
+      "protection": "Any newly learned rule must use approved train members AND outcomes available by its true observation cutoff; never use heldout snapshot outcome metadata for fit statistics."
+    },
+    {
+      "risk": "Snapshot cause/duration include post-cutoff outcomes while event_type is correctly censored.",
+      "protection": "Freeze snapshot columns as audit metadata, never feed them to features or substitute them for event_type/time."
+    },
+    {
+      "risk": "Existing floor creates 5 event and59 censored endpoints after nominal C.",
+      "protection": "Retain exact .5-day floor and frozen labels; do not silently clip or relabel these rows."
+    },
+    {
+      "risk": "Current loader checks row count/matrix_row but cannot prove X row identity.",
+      "protection": "Explicitly reindex new eval feature rows to frozen labels sorted matrix_row; assert ordered ID hashes and label bytes, and emit row keys or a permutation regression."
+    },
+    {
+      "risk": "Legacy A+6digit IDs and current numeric IDs have no established physical-animal crosswalk.",
+      "protection": "Zero raw-ID intersection/prefixing is not independence. Require authoritative linkage or an explicitly approved conservative quarantine protocol before claiming combined train/eval animal disjointness."
+    },
+    {
+      "risk": "Legacy observation stops before current train C; unmatched legacy cases are not verified resident through Jan2026.",
+      "protection": "Do not extend their follow-up to current C. Use a separately justified legacy observation/eligibility policy; unresolved cases remain unverified."
+    },
+    {
+      "risk": "New feature encoding may change the86-column layout and Unknown-sex semantics.",
+      "protection": "Keep all MS2 files immutable; new processor and feature_names fit only approved new train data in separate outputs. Preserve eval IDs/labels/clock/order; pair any later new model with its own new processor, never old M1 with changed X."
+    }
+  ],
+  "existing_tests": {
+    "covered": [
+      "toy censor recode/future exits",
+      ".5 floor",
+      "cross-animal temporal exclusion",
+      "basic allowed matrix prefixes/counts",
+      "Austin-scoped paths"
+    ],
+    "gaps": [
+      "exact frozen eval bytes/members/order",
+      "semantic row alignment under feature shuffle",
+      "p99 train-only and outcome availability",
+      "physical identity across namespaces",
+      "no mutation of frozen source files"
+    ]
+  },
+  "source_references": {
+    "export_competing_arrays.py": "LABEL_COLUMNS17-18; left-merge41; y order47-51",
+    "furcast_data.py": "CURRENT_CUTOFFS182-183; p99194-208; split230-254; floor exception257-275",
+    "train_only_preprocessing.py": "fit_competing_preprocessor36-53",
+    "data_io.py": "load_split39-59; onlytrain/validation animal check62-68",
+    "austin_los_P(adopt)_report.md": "current-only99-107; labels109-123; train/eval commands395-410",
+    "austin_model_input_output.md": "artifact pairing42-50; feature schema127-131; public output semantics185-200"
+  },
+  "input_file_sha256_before": {
+    "<MS2_FROZEN_WORKTREE>/src/data-processor/austin_los/export_competing_arrays.py": "c8e5a7d89dd06bfa04e4eaf5d6ef720ab4a93c268db068ae73f7c8085e26c17b",
+    "<MS2_FROZEN_WORKTREE>/src/data-processor/austin_los/furcast_data.py": "01eb59533a66bf52b7594be89cb94f4d13ca5d54968b57ac5d122ae6a8b12909",
+    "<MS2_FROZEN_WORKTREE>/src/data-processor/austin_los/train_only_preprocessing.py": "b1b5431204689b81dc85ab44767815f103c4bd7f177b715558fda12856e17f53",
+    "<MS2_FROZEN_WORKTREE>/src/data-processor/austin_los/tests/test_guards.py": "e0612e1feef07f77688dc3a2a20af693d87bfe47000a88c19472990fe1bf2f1c",
+    "<MS2_FROZEN_WORKTREE>/src/data-processor/austin_los/tests/test_pipeline_paths.py": "88501f2e730339f2554b39d1a137b0c14ca483ed1c5d83bed1407ba51bf0773d",
+    "<MS2_FROZEN_WORKTREE>/src/model-training/austin_los/data_io.py": "12ee999aabb6f4da752251ff1532deaa1d00b78d4215d185c70c88abd2f4aba1",
+    "<MS2_FROZEN_WORKTREE>/docs/austin_los_P(adopt)_report.md": "f9fb45a1c92f4d790b9c5b3403a0da7a26438ad30627dbb38d17fe9b39dc2e58",
+    "<MS2_FROZEN_WORKTREE>/docs/austin_model_input_output.md": "2d6836d1ad4149c04201c35a34192c6539e87ae2d87c0d1317d03a66bc26fd49",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing/X_test.npz": "d50f11fd234a48ff18fe62ecf4cb71046657188c66cba454c10587d7029bd142",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing/X_train.npz": "df12a1c48ed318449248c25a7e29b239e5bdf6247993bb4d11aae50f7828132a",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing/X_validation.npz": "5579c7438c14e652f638bc5d011d1056bf87eeec8efea3d7feb17b44ce318005",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing/audit.json": "24a4b44cc6d02a3ac4403a3f146be274e06b6d2b47b06e2454212c11f02b5192",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing/feature_names.json": "4cde785a348a7a1242c5895ef156875041bbd689b2d10ce64fc40bbd0a13319a",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing/intake_features.csv": "8ff384fd0b92282a362923b13f2ef88c61261972593d334f9c5a1fe9991e1821",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing/labels_and_splits.csv": "3345fe9d5665d56bc6868a9317f44b410c2412223dcf50186d3089f8a62acebb",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing/labels_test.csv": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing/labels_train.csv": "7ef3232c25574a5e06e8929ed488c2b8a8b6eed6e83a9d23bc56dd891f874e2e",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing/labels_validation.csv": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing/train_fitted_preprocessor.joblib": "fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10",
+    "<MS2_FROZEN_WORKTREE>/results/austin_los/austin_current_competing.dvc": "ea1a0372c2ccda73a05d20b6a66c06b8a10e3b79d836fdf5fb63c35aa69cd20d"
+  },
+  "canonical_hash_method": "SHA256 of compact UTF-8 JSON, sort_keys=True, ensure_ascii=False, no trailing newline",
+  "cross_namespace_review": {
+    "path": "<LOCAL_TASK>/reports/schema-semantics-review.json",
+    "sha256": "4edde5328f0107c34c17999e1d54ba512abe6c6de47396a1e6d618ed98fa578b",
+    "provided_by": "parallel schema review; raw cross-namespace profiling not rerun here"
+  },
+  "all_inputs_sha256_unchanged_after_audit": true
+}

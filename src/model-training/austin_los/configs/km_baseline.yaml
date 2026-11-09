@@ -1,0 +1,8 @@
+# Population-average Aalen-Johansen curves from train (competing-risks analogue of KM). No hyperparameters.
+model: km_baseline
+seed: 42
+params: {}
+eval:
+  horizon_days: 30
+  landmarks: [0, 30]
+  rmst_tau: 180

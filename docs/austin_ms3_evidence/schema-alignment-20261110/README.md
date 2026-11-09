@@ -40,3 +40,7 @@ Git. The new eight-file data snapshot is available through DVC/GCS; it is not
 local-only. Full unsanitized local logs and original recovery working folders
 remain local. This evidence directory contains only sanitized aggregate logs
 and reports, no animal names, addresses, credentials or raw records.
+
+Code and DVC pointer commit: `b1c00742c656c131c0cb635c0ac3bf775e84b454`. Independent streaming content checks
+passed all 18 checks; see `independent-schema-review.json`. Published logs also
+normalize trailing whitespace; original local logs remain intact.

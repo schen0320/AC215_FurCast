@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "reviewed_at_utc": "2026-11-09T17:12:30.626764+00:00",
+  "worktree_HEAD": "cbda6726637ea13f9ca96de625127f9b5f2530b6",
+  "dataset_version": "austin_legacy_schema_v1",
+  "artifact_directory": "$REPO/results/austin_los/austin_legacy_schema_v1",
+  "artifact_manifest_sha256": "7a5db4a2a0cce575f2100e4805cd0a208ed08cca998cca8eb57b915a41051ccf",
+  "artifact_files": {
+    "audit.json": {
+      "size": 966246,
+      "sha256": "9d2f88649eeb684ce659ad5ca6733ef8b63d480c9988fa787d05900b48f6e313"
+    },
+    "episode_provenance.csv": {
+      "size": 33474396,
+      "sha256": "e84e765c043b47a5fd512e3fc96fc8d746040a97082f148124abae755e3d2d1a"
+    },
+    "excluded_episodes.csv": {
+      "size": 2217782,
+      "sha256": "be41b72294c72d6e61971d0af94fb86636e28e1e15cfa49eb66e53626b0da845"
+    },
+    "intake_features.csv": {
+      "size": 16779271,
+      "sha256": "12b46597f852adf6164e0507dbb5e998d28e64b89d73bdc0df8ad22e5737fffd"
+    },
+    "labels_and_splits.csv": {
+      "size": 42253631,
+      "sha256": "8003f07ec69369fce7065281f39075f48c30d421f9ad02fb00fc27b02a4809f2"
+    },
+    "schema.json": {
+      "size": 448543,
+      "sha256": "fa6a4d945aa2ea5b8a4d16a52596778b868f0d71266832f51a5acaf78dc51478"
+    },
+    "source_intake_provenance.csv": {
+      "size": 28338754,
+      "sha256": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138"
+    },
+    "artifact_manifest.json": {
+      "size": 1038,
+      "sha256": "7a5db4a2a0cce575f2100e4805cd0a208ed08cca998cca8eb57b915a41051ccf"
+    }
+  },
+  "files_verified": 8,
+  "episode_rows": 157008,
+  "event_counts": {
+    "2": 75581,
+    "1": 81427
+  },
+  "split_counts": {
+    "unassigned": 157008
+  },
+  "time_floor_days": 0.5,
+  "time_at_floor_rows": 17825,
+  "missing_marker_counts": {
+    "species": 0,
+    "intake_type": 9417,
+    "intake_condition": 5515,
+    "sex_at_intake": 1,
+    "breed_at_intake": 157008,
+    "color_at_intake": 157008,
+    "age_days_approx": 7
+  },
+  "raw_intake_rows": 173812,
+  "raw_intake_rows_referenced_by_exported_episodes": 157026,
+  "exact_duplicate_raw_intake_reference_groups": 18,
+  "extra_exact_duplicate_raw_intake_references": 18,
+  "excluded_unique_episodes": 16758,
+  "old_review_manifest_file_count": 20,
+  "protected_input_file_count": 35,
+  "protected_frozen_evaluation_labels": {
+    "labels_validation.csv": {
+      "size": 891360,
+      "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246"
+    },
+    "labels_test.csv": {
+      "size": 524330,
+      "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b"
+    },
+    "labels_and_splits.csv": {
+      "size": 5074015,
+      "sha256": "3345fe9d5665d56bc6868a9317f44b410c2412223dcf50186d3089f8a62acebb"
+    }
+  },
+  "old_DVC_pointers_and_shared_config": {
+    "raw/austin_los/raw_austin.dvc": {
+      "sha256": "1f25f65c198c38c114d1c4da989da80ea9bc312653a4bbf8b94bfa0b6c13ace0",
+      "byte_equal_HEAD": true
+    },
+    "results/austin_los/austin_current_competing.dvc": {
+      "sha256": "ea1a0372c2ccda73a05d20b6a66c06b8a10e3b79d836fdf5fb63c35aa69cd20d",
+      "byte_equal_HEAD": true
+    },
+    "results/austin_los/austin_merged_competing_v1_review.dvc": {
+      "sha256": "ad97fce4d2c8b589899e0da927f0e1d084dbc8a679f0028c9d0dddb2622b8956",
+      "byte_equal_HEAD": true
+    },
+    ".dvc/config": {
+      "sha256": "6cbe662eee8119ab797812bed756c95e3b469b38d795e74ef2a9ea20cb371441",
+      "byte_equal_HEAD": true
+    }
+  },
+  "checks": {
+    "all8_files_exact_manifest_inventory_and_all7_listed_SHA_size": true,
+    "all_original4_raw_and11_current_MS2_files_match_frozen_SHA_size": true,
+    "old_review_entire_artifact_inventory_SHA_size_unchanged": true,
+    "new_schema_input_fingerprints_match_independent_reads": true,
+    "raw_current_old_review_DVC_pointers_and_shared_config_equal_HEAD": true,
+    "157008_unique_feature_label_episode_provenance_rows_same_order": true,
+    "raw_animal_IDs_unchanged_against_raw_JSON_and_prior_review": true,
+    "all_split_unassigned_and_no_formal_train_added": true,
+    "observed_events1_2_and_inherited_time_floor_match_retained_elapsed_duration": true,
+    "only_intake_feature_allowlist_and_values_recomputed_from_intake_fields_not_outcomes": true,
+    "unknown_primary_breed_color_all_missing_and_exact_raw_values_retained": true,
+    "age_month_equal_reviewed_values_and_local_intake_month": true,
+    "all_raw_duplicate_references_exact_equal_and_minimum_row_chosen": true,
+    "source_outcome_references_validate_labels_only_not_features": true,
+    "all173812_raw_intake_provenance_bytes_retained": true,
+    "excluded_and_exported_partition_all173766_reviewed_unique_episodes": true,
+    "old_raw_current_review_bytes_and_old_pointers_unchanged_after_independent_read": true,
+    "B_layer_only_no_matrices_fit_training_deployment_or_identity_confirmation": true
+  },
+  "scope": {
+    "schema_layer": "B",
+    "current_eval_membership_labels_bytes_unchanged": true,
+    "cross_source_identity_independently_confirmed": false,
+    "legacy_added_to_formal_train": false,
+    "new_model_input_C_layer_validated": false,
+    "network_or_DVC_operations": false,
+    "audit_builder_transformer_fit_or_model_execution": false,
+    "validation_method": "Independent streaming CSV/JSON source-reference and content/hash checks; did not rerun exporter, raw audit or model workflow.",
+    "row_level_animal_names_locations_IDs_in_report": false
+  },
+  "findings": []
+}

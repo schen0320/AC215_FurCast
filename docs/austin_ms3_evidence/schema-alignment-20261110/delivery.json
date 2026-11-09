@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "status": "schema_alignment_delivery_verified",
+  "branch": "codex/ms3-austin-merged-competing-v1",
+  "pr": "https://github.com/schen0320/AC215_FurCast/pull/11",
+  "integration_target": "milestone3-runcloud",
+  "integration_target_commit": "a19be4434ca5dfd8104922e13455427cb8e382b8",
+  "code_and_pointer_commit": "b1c00742c656c131c0cb635c0ac3bf775e84b454",
+  "source_ms2_commit": "5b957962138e17f7b745d518da944a98d2f11055",
+  "dvc_target": "results/austin_los/austin_legacy_schema_v1.dvc",
+  "dvc_pointer_sha256": "d4302811da9ba9cf2d47d0fed683c6620072d5fe7f8546014ac951bd49726c27",
+  "directory_md5": "cf0a6ca082ad725d1a95e4cbfa1061b8.dir",
+  "files": 8,
+  "bytes": 124479661,
+  "gcs_remote": "gs://ac215-furcast/austin-los",
+  "push_exit_code": 0,
+  "empty_cache_restore_exit_code": 0,
+  "restored_reader_exit_code": 0,
+  "new_tests": {
+    "passed": 94,
+    "exit_code": 0
+  },
+  "schema_alignment_complete": true,
+  "legacy_current_concatenated": false,
+  "legacy_added_to_formal_train": false,
+  "full_model_input_validated": false,
+  "cross_source_identity_independently_verified": false,
+  "model_training_or_deployment": false,
+  "old_source_snapshots_and_eval_unchanged": true,
+  "collaboration_preference_recorded": "AGENTS.md",
+  "local_only": "Unsanitized logs/receipts and recovery/reproduction working directories; published eight-file snapshot is in DVC/GCS"
+}

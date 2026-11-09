@@ -4,7 +4,9 @@ The split is temporal and fixed upstream (los_cox_data.furcast_data.temporal_spl
 X_{split}.npz / labels_{split}.csv already hold it. No random re-splitting happens here, so `seed` cannot change
 the split. Reading goes through los_cox.data_io.load_split, unchanged.
 """
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -24,6 +26,7 @@ class Split:
     X: np.ndarray
     labels: pd.DataFrame
     raw: pd.DataFrame
+    feature_names: list = None
 
     def __len__(self):
         return len(self.labels)
@@ -39,15 +42,16 @@ def load_splits(data_dir, seed=None, include_test=False):
 
     `seed` is accepted for interface symmetry only: the temporal split does not depend on it.
     """
-    train, val = (Split(*load_split(name, src=data_dir)) for name in ('train', 'validation'))
+    names = json.loads((Path(data_dir) / 'feature_names.json').read_text())
+    train, val = (Split(*load_split(name, src=data_dir), feature_names=names) for name in ('train', 'validation'))
     splits = {'train': train, 'validation': val}
     test = None
     if include_test:
-        test = Split(*load_split('test', src=data_dir))
+        test = Split(*load_split('test', src=data_dir), feature_names=names)
         splits['test'] = test
-    names = list(splits)
-    for i, a in enumerate(names):
-        for b in names[i + 1:]:
+    keys = list(splits)
+    for i, a in enumerate(keys):
+        for b in keys[i + 1:]:
             shared = set(splits[a].labels.animal_id) & set(splits[b].labels.animal_id)
             if shared:
                 raise ValueError(f'{len(shared)} animal_id values appear in both {a} and {b}')

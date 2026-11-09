@@ -61,3 +61,40 @@ def self_check(cif1, cif2, surv, tol_sum, name=''):
     print(f'[{name}] p_adopt mean={summary["mean"]:.3f} p10={summary["p10"]:.3f} p50={summary["p50"]:.3f} '
           f'p90={summary["p90"]:.3f}  max|sum-1|={gap:.2e}')
     return summary
+
+
+class SurvivalModel(ABC):
+    """Uniform wrapper used by los_cox.scripts.train; wraps the unchanged estimators above.
+
+    Splits are los_cox.data.Split objects (X, labels, raw). Curves are on an integer day grid starting at 0:
+    cif_adopt (adoption CIF), cif_other (other-exit CIF), surv (still in shelter = no exit of any cause).
+    """
+    name = 'base'
+
+    def __init__(self, **params):
+        self.params = dict(params)
+
+    @abstractmethod
+    def fit(self, train, val=None):
+        """Fit on train; models that select hyperparameters on validation receive `val`."""
+
+    @abstractmethod
+    def predict_curves(self, split, grid=None):
+        """Return (cif_adopt, cif_other, surv), each (n, len(grid)); grid defaults to 0..90."""
+
+    def predict_risk(self, split):
+        """Adoption risk score used for the C-index: CIF_adopt(H)."""
+        return self.predict_curves(split)[0][:, H]
+
+    def predict_survival(self, split, times):
+        """P(no exit of any cause by t) at integer days `times`."""
+        times = np.asarray(times, dtype=int)
+        return self.predict_curves(split, grid=np.arange(int(times.max()) + 1))[2][:, times]
+
+    def tracking_info(self):
+        """Extra config entries and tables to log (e.g. selected hyperparameters)."""
+        return {'config': {}, 'tables': {}}
+
+    @abstractmethod
+    def feature_schema(self) -> dict:
+        """Input contract for serving: feature names and dtypes."""

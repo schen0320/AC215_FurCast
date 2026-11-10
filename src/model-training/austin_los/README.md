@@ -156,6 +156,14 @@ Vertex runs of `cox_cs` agree exactly, and they also match the MS2 `product_v1` 
   - `citl_90`: calibration-in-the-large at day 90.
   - `auc_at_30d`: IPCW AUC of CIF_adopt(30); competing exits count as non-cases.
   - `rmst_mae_180`: MAE of the restricted mean stay (180 days) on animals with an observed exit.
+    **Caveat:** censored animals (16% of validation, mostly long stays) are dropped, so this metric favours models
+    that predict short stays. On validation the observed-exit mean is 12.4 days while the censoring-aware
+    Kaplan-Meier RMST(180) is 22.6 days. Use `rmst_calib_bias_180` to judge LOS calibration.
+  - `rmst_calib_bias_180`: mean predicted RMST(180) minus the Kaplan-Meier RMST(180) of the scored split.
+    It counts every animal and is negative when stays are under-predicted. The W&B plot `val/d0/rmst_calibration_180`
+    shows deciles of predicted RMST against the Kaplan-Meier RMST within each decile.
+  - `d30/rmst_calib_bias_180` (plot `val/d30/rmst_calibration_180`): the same for remaining stay after day 30,
+    restricted to animals still in care at day 30 and using conditional survival S(t)/S(30). Curve models only.
 - **Landmark `d0/`, `d30/`:** only animals still in the shelter after d days, scoring the next 30 days:
   `brier_adopt_30d`, `bss_adopt_30d`, `c_index_adopt_30d`, `citl_adopt_30d`, `auc_adopt_30d`, and `n`.
 - Metrics that are undefined for a model or split are omitted rather than logged as 0.

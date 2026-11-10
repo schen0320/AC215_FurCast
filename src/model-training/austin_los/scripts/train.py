@@ -18,7 +18,8 @@ import yaml
 
 from los_cox import io_utils, tracking
 from los_cox.data import SPLIT_FILES, load_splits, materialize_data
-from los_cox.evaluate import calibration_figure, curves_figure, evaluate_detailed, landmark_calibration_figure
+from los_cox.evaluate import (calibration_figure, curves_figure, evaluate_detailed, landmark_calibration_figure,
+                              rmst_calibration_figure)
 from los_cox.models import MODEL_REGISTRY
 
 EVAL_DEFAULTS = {'horizon_days': 30, 'landmarks': [0, 30], 'rmst_tau': 180}
@@ -99,6 +100,10 @@ def run(argv=None):
     extra = {'params': params or '{}', 'eval': eval_cfg, 'data_md5': data_md5, 'data_files_md5': file_md5,
              'data_manifest': {k: v for k, v in (manifest or {}).items() if k != 'files'} or None,
              'data_version': (manifest or {}).get('data_version', 'unversioned')}
+    extra['metric_notes'] = {
+        'rmst_mae_180': 'uses only animals with an observed exit (censored, often long stays, are dropped); '
+                        'favours models that predict short stays. Use rmst_calib_bias_180 for LOS calibration.',
+        'rmst_calib_bias_180': 'mean predicted RMST(180) minus Kaplan-Meier RMST(180) of the scored split; all animals.'}
     split_md5, val_ids_path = split_ids(manifest, extra['data_version'])
     extra['split_ids_md5'] = split_md5 or 'unavailable'  # W&B drops empty dicts
     tags = list(MODEL_REGISTRY[args.model].tags)  # e.g. alpha_on_val (cox_cs), hparams_on_val (lgbm)
@@ -133,6 +138,9 @@ def run(argv=None):
                 tracking.log_figure(run, f'{prefix}/calibration_90',
                                     calibration_figure(extras, f'{args.model} on {prefix}, CITL={metrics[prefix]["citl_90"]:+.3f}'))
             h = ekw['horizon_days']
+            for d, table in extras.get('rmst_calibration', {}).items():
+                tracking.log_figure(run, f'{prefix}/d{d}/rmst_calibration_{ekw["rmst_tau"]}',
+                                    rmst_calibration_figure(table, d, ekw['rmst_tau'], f'{args.model} on {prefix}'))
             for d, table in extras['landmark_calibration'].items():
                 tracking.log_figure(run, f'{prefix}/d{d}/calibration_{h}d',
                                     landmark_calibration_figure(table, d, h, f'{args.model} on {prefix}'))

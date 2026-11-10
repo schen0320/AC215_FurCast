@@ -104,7 +104,8 @@ def test_train_offline(model, synthetic_data_dir, tmp_path, no_network, monkeypa
     metrics = json.loads((run_dir / 'metrics.json').read_text())
     assert set(metrics) == {'val'}
     assert all(isinstance(v, float) for v in metrics['val'].values())
-    landmark_keys = {k for k in metrics['val'] if k.startswith(('d0/', 'd30/'))}
+    # target-2 (adoption) landmark keys must match across models; LOS (rmst) keys exist only for curve models
+    landmark_keys = {k for k in metrics['val'] if k.startswith(('d0/', 'd30/')) and 'rmst' not in k}
     _landmark_keys[model] = landmark_keys
     assert {'d0/brier_adopt_30d', 'd0/bss_adopt_30d', 'd0/citl_adopt_30d', 'd30/c_index_adopt_30d'} <= landmark_keys
     curve_keys = {'brier_30', 'bss_90', 'c_index', 'citl_90', 'ibs_adopt_0_90', 'auc_at_30d', 'rmst_mae_180'}

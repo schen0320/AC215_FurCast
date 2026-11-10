@@ -91,6 +91,21 @@ def landmark_calibration(p_all, split, d, h, n_bins=10):
                                                      n=('y', 'size')).reset_index(drop=True)
 
 
+def km_rmst(time, event, tau):
+    """Censoring-aware restricted mean stay: area under the Kaplan-Meier curve of any exit, 0..tau (daily grid)."""
+    surv = em.aalen_johansen_cif(time, event, np.arange(tau + 1))[2]
+    return float(rmst(surv[None, :], tau)[0])
+
+
+def rmst_calibration(pred, time, event, tau, n_bins=10):
+    """Deciles of predicted RMST vs the Kaplan-Meier RMST of the animals in each decile."""
+    frame = pd.DataFrame({'pred': pred, 'time': time, 'event': event})
+    frame['bin'] = pd.qcut(frame.pred, n_bins, duplicates='drop') if frame.pred.nunique() > 1 else 'all'
+    rows = [{'mean_pred_rmst': float(g.pred.mean()), 'km_rmst': km_rmst(g.time, g.event, tau), 'n': len(g)}
+            for _, g in frame.groupby('bin', observed=True)]
+    return pd.DataFrame(rows)
+
+
 def evaluate_detailed(model, split, train, horizon_days=30, landmarks=(0, 30), rmst_tau=180):
     """Return (metrics, extras). Landmark metrics (d{d}/) are computed for every model from p_adopt_within;
     curve metrics from intake only for models with curves (lgbm has none, so those keys are not logged)."""
@@ -105,7 +120,7 @@ def evaluate_detailed(model, split, train, horizon_days=30, landmarks=(0, 30), r
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
         if model.provides_curves:
-            grid_max = max(em.H, rmst_tau)
+            grid_max = max(em.H, rmst_tau + max([int(d) for d in landmarks] + [0]))
             cif_adopt, cif_other, surv = model.predict_curves(split, grid=np.arange(grid_max + 1))
             curves = (cif_adopt[:, :em.H + 1], cif_other[:, :em.H + 1])
             G, G_minus = em.censoring_km(time, event)
@@ -124,6 +139,19 @@ def evaluate_detailed(model, split, train, horizon_days=30, landmarks=(0, 30), r
             m[f'rmst_mae_{rmst_tau}'] = float(np.mean(np.abs(rmst(surv[observed], rmst_tau)
                                                              - np.minimum(time[observed], rmst_tau))))
             m[f'rmst_n_{rmst_tau}'] = int(observed.sum())
+            # Censoring-aware LOS calibration: unlike rmst_mae_*, every animal counts (censored ones via KM).
+            pred_rmst = rmst(surv, rmst_tau)
+            m[f'rmst_calib_bias_{rmst_tau}'] = float(pred_rmst.mean() - km_rmst(time, event, rmst_tau))
+            m[f'mean_pred_rmst_{rmst_tau}'] = float(pred_rmst.mean())
+            extras['rmst_calibration'] = {0: rmst_calibration(pred_rmst, time, event, rmst_tau)}
+            for d in (int(d) for d in landmarks if int(d) > 0):
+                keep, lm = landmark_subset(split.labels, d)
+                cond = surv[keep, d:d + rmst_tau + 1] / np.maximum(surv[keep, d], 1e-12)[:, None]
+                pred_cond = rmst(cond, rmst_tau)
+                lt, le = lm.time.to_numpy(float), lm.event_type.to_numpy(int)
+                m[f'd{d}/rmst_calib_bias_{rmst_tau}'] = float(pred_cond.mean() - km_rmst(lt, le, rmst_tau))
+                m[f'd{d}/mean_pred_rmst_{rmst_tau}'] = float(pred_cond.mean())
+                extras['rmst_calibration'][d] = rmst_calibration(pred_cond, lt, le, rmst_tau)
             extras.update(cif_adopt=curves[0], cif_other=curves[1], calibration_90=table)
         for d in landmarks:
             p_all = p_adopt_within(model, split, int(d), h, curves=curves)
@@ -175,4 +203,16 @@ def landmark_calibration_figure(table, d, h, title):
     ax.set_xlim(0, 1); ax.set_ylim(0, 1)
     ax.set_xlabel(f'mean predicted P(adopt in (d, d+{h}] | in care at d)'); ax.set_ylabel('observed adoption share')
     ax.set_title(f'{title}, d={d} (10 bins, window-censored excluded)', fontsize=9); fig.tight_layout()
+    return fig
+
+
+def rmst_calibration_figure(table, d, tau, title):
+    fig, ax = plt.subplots(figsize=(5, 5))
+    lim = max(table.mean_pred_rmst.max(), table.km_rmst.max()) * 1.1
+    ax.plot([0, lim], [0, lim], 'k--', lw=.8)
+    ax.plot(table.mean_pred_rmst, table.km_rmst, 'o-', ms=4)
+    ax.set_xlim(0, lim); ax.set_ylim(0, lim)
+    what = 'restricted mean stay' if d == 0 else f'restricted mean remaining stay after day {d}'
+    ax.set_xlabel(f'mean predicted {what} (tau={tau})', fontsize=8); ax.set_ylabel('Kaplan-Meier RMST in decile')
+    ax.set_title(f'{title}: RMST calibration, d={d} (deciles of prediction)', fontsize=9); fig.tight_layout()
     return fig

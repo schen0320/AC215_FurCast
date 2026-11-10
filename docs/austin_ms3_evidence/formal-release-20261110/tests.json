@@ -1,0 +1,19 @@
+{
+  "scope": "Focused tests; real loader and recovery checks are separate reports",
+  "promotion": {
+    "passed": 24,
+    "exit_code": 0
+  },
+  "publisher": {
+    "passed": 20,
+    "exit_code": 0,
+    "log": "logs/publisher-tests-final.log"
+  },
+  "storage_backend": {
+    "passed": 11,
+    "exit_code": 0
+  },
+  "total_passed": 55,
+  "model_training_executed": false,
+  "source_commit": "4214ba9d380d2a93751609ca879fac4edd0bd6a9"
+}

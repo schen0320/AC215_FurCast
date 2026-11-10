@@ -1,0 +1,102 @@
+{
+  "DVC_core": {
+    "dvc_file": "results/austin_los/combined_competing/v1.dvc",
+    "dvc_md5": "75a4d8919aca63c3c75f711c6fcecafc.dir",
+    "dvc_nfiles": 11,
+    "dvc_size": 121193438
+  },
+  "DVC_provenance": {
+    "dvc_file": "results/austin_los/combined_competing/v1_provenance.dvc",
+    "dvc_md5": "4eec951f6ff06092491ef0af85a805f2.dir",
+    "dvc_nfiles": 8,
+    "dvc_size": 159370800
+  },
+  "DVC_remote": "gs://ac215-furcast/austin-los",
+  "GCS_URI": "gs://ac215-furcast/processed/austin_los/combined_competing/v1/",
+  "PR": "https://github.com/schen0320/AC215_FurCast/pull/11",
+  "additional_resolved_failures": [
+    "SDK gsutil used anonymous identity (401); authorized ADC Storage SDK backend used instead",
+    "GCS readback first preflight stopped before downloads because an additional local-PR Git tracking guard did not apply; remote f445 frozen lists subsequently independently verified"
+  ],
+  "base": "milestone3-runcloud",
+  "branch": "codex/ms3-austin-merged-competing-v1",
+  "checks": {
+    "DVC_initially_empty_cache_restore_19_files": true,
+    "DVC_restored_actual_latest_loader": true,
+    "GCS_actual_default_materializer_and_loader": true,
+    "GCS_independent_download_22_files": true,
+    "GCS_readback_actual_latest_loader_all_splits": true,
+    "all_matrix_rows_labels_names_and_companion_transform": true,
+    "frozen_val_test_members_order_label_bytes_unchanged": true,
+    "local_actual_latest_loader": true,
+    "manifest_identical_across_GCS_materializer_and_full_readback": true,
+    "no_overwrite_object_generation_precondition": 0,
+    "train_only_statistics_recomputed_without_fit": true
+  },
+  "data_or_credentials_committed_to_Git": false,
+  "data_release_commit": "4214ba9d380d2a93751609ca879fac4edd0bd6a9",
+  "known_limitations": [
+    "Cross-system physical animal identity cannot be verified; source prefixes do not prove no cross-system leakage",
+    "Unmatched legacy outcomes are administratively censored by the accepted contract assumption at May5 local EOD; no observed in-care status claimed",
+    "37 active legacy censor intervals cross later intakes and are retained/flagged",
+    "No verified current migration marker; original current split states retained",
+    "Composite legacy breed/color cannot establish primary taxonomy and are Unknown"
+  ],
+  "manifest_SHA256": "e8aa7b632c205943ca64e06f6a9b81f4887b71513e7b138434f67a043cc999f8",
+  "maximum_transform_error": 6.661338147750939e-16,
+  "model_training_deployment_PR_merge_executed": false,
+  "ordered_feature_names_SHA256": "b59fcf936108f7317f26c82f475f267897145bd55edda914c83e8a2f06967914",
+  "preprocessor_SHA256": "f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e",
+  "published_bytes": 281001337,
+  "published_object_count": 22,
+  "recovery_failure_history": [
+    {
+      "attempt": 1,
+      "exit_code": 1,
+      "log": "$TASK/formal-release20261110/logs/pull-attempt1.log",
+      "wall_seconds": 143.531
+    },
+    {
+      "attempt": 2,
+      "exit_code": 1,
+      "log": "$TASK/formal-release20261110/logs/pull-attempt2.log",
+      "wall_seconds": 240.156
+    },
+    {
+      "attempt": 3,
+      "exit_code": 0,
+      "log": "$TASK/formal-release20261110/logs/pull-attempt3.log",
+      "wall_seconds": 313.413
+    }
+  ],
+  "source_MS2_commit": "5b957962138e17f7b745d518da944a98d2f11055",
+  "splits": {
+    "test": {
+      "adoption": 1268,
+      "censor": 628,
+      "features": 90,
+      "other_exit": 1544,
+      "rows": 3440
+    },
+    "train": {
+      "adoption": 85307,
+      "censor": 1806,
+      "features": 90,
+      "other_exit": 79797,
+      "rows": 166910
+    },
+    "validation": {
+      "adoption": 2081,
+      "censor": 939,
+      "features": 90,
+      "other_exit": 2735,
+      "rows": 5755
+    }
+  },
+  "status": "formally_published_and_verified",
+  "train_sources": {
+    "current": 7398,
+    "legacy": 159512
+  },
+  "verified_training_commit": "f445d9e3e8ab9356ff45be1c193dc0b57a28bef3"
+}

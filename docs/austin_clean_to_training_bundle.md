@@ -1,5 +1,7 @@
 # 从已清洗 legacy 表到 Austin training 配套包
 
+> 当前交付请使用 [combined_competing/v1 正式交接](austin_combined_competing_v1.md)。以下是保留的旧身份门禁导出路线，不适用于 Muxin 已确认的新合并政策。
+
 > Muxin 后续提交的 `legacy_current_merge_spec.md` 已新增独立的合并数据契约。该新契约的实施、2025-05-05 截止日预检、current 迁移候选统计及 90 列特征差异见[合并契约预检交接](austin_contract_merge_preflight.md)。本页描述的是较早的 clean-B→C identity-gated 导出路线；其中要求身份映射的门禁不适用于新契约，但该旧导出器及其历史状态仍保留。
 
 **当前结果：导出流程已实现；正式包含 legacy 的训练包尚未生成。** 清洗/schema 对齐结果继续复用，没有重新配对、重新拆分或下载新动物记录。真实输入预检在身份规则未确认时返回 `needs_identity_rule` / exit 2：157,008 条 legacy 全部 `unassigned`、纳入 train=0、未调用 preprocessor.fit、未创建新 C 目录。这里的 exit 2 是明确的门禁结果，不是成功发布。

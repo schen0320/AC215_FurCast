@@ -1,0 +1,144 @@
+{
+  "all_source_and_data_hashes_unchanged": true,
+  "bundle_files": {
+    "X_test.npz": {
+      "md5": "75f20087b7706d3fbcc59008038e5712",
+      "sha256": "c4350d375337d84ce4c528b9208f846b6b0db26c514eba8a7d0f973fc45ddfd4",
+      "size": 38140
+    },
+    "X_train.npz": {
+      "md5": "3bae8fb12af9852ea028b3d097d6bc84",
+      "sha256": "a555c7ee1afa67c0f312188a10b32de117001d0c52cdb657d11e83f60657dea8",
+      "size": 814840
+    },
+    "X_validation.npz": {
+      "md5": "3deeebadd4cc94c5b6b14fdb0e7a7010",
+      "sha256": "6eeb9ca5fbe4ffaaf149edf376c9c4234b3a4c41fe6340e01490f0160b185cf7",
+      "size": 64140
+    },
+    "audit.json": {
+      "md5": "3605f39e4a72f9a5c63e2524097b0c92",
+      "sha256": "08766ea91953c5eaaf5776df1213388d7361b8d05328263b6c689e475da43af8",
+      "size": 8426
+    },
+    "feature_names.json": {
+      "md5": "ee0c96bef12449e2f140aa3f51544c4b",
+      "sha256": "b59fcf936108f7317f26c82f475f267897145bd55edda914c83e8a2f06967914",
+      "size": 3368
+    },
+    "intake_features.csv": {
+      "md5": "0b0fb33edcf77d0bde00bf6e38ccfff5",
+      "sha256": "da16e8af7849dec22d0acbf7701674e3cbca7912a01b04d5dbf161ae312776bc",
+      "size": 19515283
+    },
+    "labels_and_splits.csv": {
+      "md5": "7e6f7e4a68095a39c4994062a7f54953",
+      "sha256": "ff268a2683f22c7cd2affc12553673cbdae46ffca5a07c592980d06a20095d72",
+      "size": 70505504
+    },
+    "labels_test.csv": {
+      "md5": "0e8edc9c2b986a6eacec25c197d80c3e",
+      "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+      "size": 524330
+    },
+    "labels_train.csv": {
+      "md5": "2999d8eb8db4baebc731f7682f87e11a",
+      "sha256": "5e582eeddf6ee86766227a19678928f4622bb85848c0b3065cc8fbb26a4a2944",
+      "size": 28813583
+    },
+    "labels_validation.csv": {
+      "md5": "95a8a5416b6ba2ff99d36b9abad072ac",
+      "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+      "size": 891360
+    },
+    "train_fitted_preprocessor.joblib": {
+      "md5": "0fc4e8ada87ae097dbe575c9761e6151",
+      "sha256": "f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e",
+      "size": 14464
+    }
+  },
+  "frozen_validation_test_labels_byte_identical": true,
+  "loader": "los_cox.data.load_splits(include_test=True)",
+  "manifest_validation": "not_present_prepublication",
+  "model_imported_or_fitted": false,
+  "prediction_or_performance_scoring": false,
+  "processor_fit_called": false,
+  "processor_train_only_statistics": {
+    "age_median_days": 365.25,
+    "categorical_levels": {
+      "breed_at_intake": 157,
+      "color_at_intake": 94,
+      "intake_condition": 9,
+      "intake_type": 17,
+      "sex_at_intake": 4,
+      "species": 2
+    },
+    "fit_called": false,
+    "log_age_means": [
+      5.397406104554379,
+      0.0009593014121942823
+    ],
+    "log_age_variances": [
+      3.253447814739612,
+      0.0006640168099676608
+    ],
+    "scaler_samples_seen": 166910
+  },
+  "source_commit": "f445d9e3e8ab9356ff45be1c193dc0b57a28bef3",
+  "source_record_sha256": "aca2c67c86cc98f79d142b26ab3ee214eb069bca3cd796d5430661ea0a5aa2fe",
+  "splits": {
+    "test": {
+      "all_loader_values_and_label_fields_equal_source": true,
+      "dtype": "float64",
+      "full_transform_rows": 3440,
+      "maximum_absolute_transform_error": 6.661338147750939e-16,
+      "rows": 3440,
+      "shape": [
+        3440,
+        90
+      ]
+    },
+    "train": {
+      "all_loader_values_and_label_fields_equal_source": true,
+      "dtype": "float64",
+      "full_transform_rows": 166910,
+      "maximum_absolute_transform_error": 4.926614671774132e-16,
+      "rows": 166910,
+      "shape": [
+        166910,
+        90
+      ]
+    },
+    "validation": {
+      "all_loader_values_and_label_fields_equal_source": true,
+      "dtype": "float64",
+      "full_transform_rows": 5755,
+      "maximum_absolute_transform_error": 4.926614671774132e-16,
+      "rows": 5755,
+      "shape": [
+        5755,
+        90
+      ]
+    }
+  },
+  "status": "passed",
+  "test_rows_read_for_integrity": true,
+  "upstream_training_CLI": {
+    "console_script": "los-cox-train = los_cox.scripts.train:main",
+    "git_blob_sha": "9f7ac428807bd2a40a77cf4030884b0daa6d7c3d",
+    "models": [
+      "km_baseline",
+      "cox_cs",
+      "lgbm"
+    ],
+    "path": "src/model-training/austin_los/scripts/train.py",
+    "required_args": [
+      "--model",
+      "--config",
+      "--data-uri",
+      "--output-uri"
+    ],
+    "sha256": "a2192036a32615ffddeed0b008f8e49e6d67c292c64b4c5f19bae2ea76876e59",
+    "validator_does_not_invoke_training_CLI": true
+  }
+}

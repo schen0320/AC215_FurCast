@@ -1,0 +1,25 @@
+{
+  "stage": "formal-promote",
+  "argv": [
+    "$TASK/.venv/bin/python",
+    "-m",
+    "los_cox_data.release_contract",
+    "--preview-dir",
+    "$TASK/merge-contract-20261110/real-preflight/retain_eod",
+    "--raw-dir",
+    "$MS2_REPO/raw/austin_los/raw_austin",
+    "--frozen-dir",
+    "$MS2_REPO/results/austin_los/austin_current_competing",
+    "--review-dir",
+    "results/austin_los/austin_merged_competing_v1_review",
+    "--out",
+    "results/austin_los/combined_competing/v1",
+    "--provenance-out",
+    "results/austin_los/combined_competing/v1_provenance"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 28.549,
+  "source_commit": "682a9e37fd21e953690becdbc8eb514aa9ddbb8b",
+  "log_size": 3555,
+  "log_sha256": "1d2d7bbaa14eb8a6275b5db38d2d6221e19c4a3ae1bf9daec8a3f13f76600ca6"
+}

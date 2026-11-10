@@ -1,5 +1,7 @@
 # Austin training 数据接口与切换交接
 
+> 最新接口：Muxin 的 `f445d9e` training 已支持显式 `--data-uri`，combined v1 的准确路径、配套90列 preprocessor、真实读取结果和切换命令见 [正式数据交接](austin_combined_competing_v1.md)。下文保留之前对旧 training 入口的检查记录，不代表最新接口仍缺少该参数。
+
 Muxin（Jupiter）最新安排：先用原来的 current 数据编写 training，交付后再切数据路径。**当前建议继续使用原 current C 矩阵包；新 legacy B 表不能只改路径接入现有 training。** 本次仅核对与读取，不修改 Muxin 的 training、标签、split、矩阵、预处理器或旧输出。
 
 后续已补齐不重清洗的 B→C 配套导出流程；尚待确认真实 ID 关系，未生成正式 legacy 训练包。见 [导出状态、ID-only 实证及给 Muxin 的具体问题](austin_clean_to_training_bundle.md)。

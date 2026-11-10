@@ -1,5 +1,7 @@
 # Austin legacy schema 对齐与交接（PR #11）
 
+> 最新合并数据入口为 [combined_competing/v1 正式交接](austin_combined_competing_v1.md)。本页保留先前独立 B 层数据的说明和旧版本状态。
+
 > 本页仍记录独立 legacy B 层交付，不代表当前合并训练包已经发布。Muxin 后续提供的 May 5 legacy/current 合并契约、真实数据预检、迁移批次统计和特征维度决策项见[合并契约预检交接](austin_contract_merge_preflight.md)。该契约允许按已知局限处理跨系统 ID；本页旧 C 导出流程的身份门禁仍只适用于该独立流程，不是新契约的前置条件。
 
 **用途与可用范围：**独立交付 legacy 的 **B 层：清洗后的 intake 特征表与 competing-risks 标签表**，供 Muxin（Jupiter）读取、核对和后续数据准备。已通过真实表读取与完整性验证；不是完整模型输入验证。**legacy/current 未拼接，legacy 未加入正式 train，current validation/test 成员及标签未改。** 本轮没有拟合预处理器、生成新矩阵、训练模型或部署服务。

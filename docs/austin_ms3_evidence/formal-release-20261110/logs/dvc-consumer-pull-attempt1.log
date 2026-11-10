@@ -1,0 +1,11 @@
+$USER_HOME/.local/share/uv/tools/dvc/lib/python3.12/site-packages/google/auth/_default.py:113: UserWarning: Your application has authenticated using end user credentials from Google Cloud SDK without a quota project. You might receive a "quota exceeded" or "API not enabled" error. See the following page for troubleshooting: https://cloud.google.com/docs/authentication/adc-troubleshooting/user-creds.
+  warnings.warn(_CLOUD_SDK_CREDENTIALS_WARNING)
+$USER_HOME/.local/share/uv/tools/dvc/lib/python3.12/site-packages/google/auth/_default.py:113: UserWarning: Your application has authenticated using end user credentials from Google Cloud SDK without a quota project. You might receive a "quota exceeded" or "API not enabled" error. See the following page for troubleshooting: https://cloud.google.com/docs/authentication/adc-troubleshooting/user-creds.
+  warnings.warn(_CLOUD_SDK_CREDENTIALS_WARNING)
+I1110 12:02:21.328863  664192 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+ERROR: failed to transfer '7e6f7e4a68095a39c4994062a7f54953' - :
+ERROR: failed to transfer '2999d8eb8db4baebc731f7682f87e11a' - :
+ERROR: failed to transfer '49ac0ed952301356b6d59ed04e9b5795' - :
+ERROR: failed to transfer 'b99d813d81b6bc474e6661fcfe9fd1d3' - :
+ERROR: failed to transfer '1dae0076eb1c7f4548555db06fcaca84' - :
+ERROR: failed to pull data from the cloud - 7 files failed to download

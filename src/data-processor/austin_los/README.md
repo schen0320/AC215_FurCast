@@ -1,5 +1,15 @@
 # LOS-Cox data preparation
 
+## Approved combined data release
+
+The current handoff is [combined_competing/v1](../../../docs/austin_combined_competing_v1.md):
+166,910 train / 5,755 validation / 3,440 test rows, 90 ordered features, paired
+preprocessor and a separate DVC provenance target. Muxin approved the May 5 local
+end-of-day legacy cutoff and retention of original current data. Cross-system
+physical-animal linkage remains a limitation. Follow the linked release receipts
+and use the latest training `--data-uri` entry point; the earlier B-only and
+identity-gated routes below are retained for their historical data versions.
+
 ## MS3 legacy schema handoff — PR #11
 
 Start with [the legacy/current schema boundary, exact pull/read commands and

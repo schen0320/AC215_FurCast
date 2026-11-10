@@ -1,5 +1,7 @@
 # Austin legacy/current merge contract: implementation and preflight
 
+> Muxin has confirmed 90 columns, May 5 local end-of-day, and retention of current records. The formal dataset and verification handoff is now [combined_competing/v1](austin_combined_competing_v1.md). This page preserves the earlier diagnostic scenarios; its pending-decision wording describes that historical preflight.
+
 **This is a non-published preflight for Muxin's merge contract.** The exporter, contract-specific legacy censoring, combined-path publication support, and real-data aggregate preflight are implemented on PR #11. No DVC target or GCS release was created. Current `validation`/`test` labels and IDs remain frozen. The next release step waits for Muxin's decisions below.
 
 - Branch: `codex/ms3-austin-merged-competing-v1` (PR #11, target `milestone3-runcloud`).

@@ -6,7 +6,7 @@ FROM ghcr.io/astral-sh/uv:0.9.11 AS uv
 FROM python:3.12-slim-bookworm
 COPY --from=uv /uv /usr/local/bin/uv
 
-# libgomp1: OpenMP runtime needed by LightGBM (planned next model); installed now so it is not forgotten later.
+# libgomp1: OpenMP runtime needed by LightGBM
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \

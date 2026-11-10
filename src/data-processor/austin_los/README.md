@@ -18,6 +18,16 @@ The [clean B-to-C exporter and concrete ID investigation](../../../docs/austin_c
 reuse the published tables. Until identity evidence is supplied, its real-data
 preflight leaves legacy unassigned and stops before fitting or creating a C bundle.
 
+### Muxin's legacy/current merge contract
+
+The newer [merge-contract preflight and decision summary](../../../docs/austin_contract_merge_preflight.md)
+implements the May 5 legacy observation cutoff, nearest eligible outcome pairing,
+frozen current evaluation checks, combined train-only preprocessing, and explicit
+`combined_competing` publisher path. Cross-system IDs are recorded as
+unidentifiable under the known limitation, not used as a gate. The real-data run
+is a local preview only: it exposed unresolved migration-record handling and a
+90-column schema, so it has not created or published a DVC release.
+
 ## Existing pipeline
 
 Import package: `los_cox_data`. Uses the shared Austin lock and environment

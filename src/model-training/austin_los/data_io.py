@@ -37,7 +37,7 @@ def check_feature_names(names):
 
 
 def load_split(split, src=None):
-    """Return (X, labels, raw): dense (n, 86) matrix, labels sorted by matrix_row, labels joined with intake features.
+    """Return (X, labels, raw): dense (n, n_features) matrix, labels sorted by matrix_row, labels joined with intake features.
 
     `src` defaults to the FURCAST_ROOT-based SRC directory; pass a directory to read the same files elsewhere.
     """

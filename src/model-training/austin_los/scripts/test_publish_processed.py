@@ -159,7 +159,9 @@ def test_local_dry_run_prints_pending_manifest_and_split_ids_without_mutation(pu
     assert any('release_ready' in item for item in manifest['pending'])
     for short in ('val', 'test'):
         content = (p['package'] / f'splits/{short}_ids_v1.csv').read_bytes()
-        assert manifest['split_ids'][f'splits/{short}_ids_v1.csv'] == {'md5': hashlib.md5(content).hexdigest(), 'n': 1}
+        assert manifest['split_ids'][f'splits/{short}_ids_v1.csv'] == {
+            'md5': hashlib.md5(content).hexdigest(), 'sha256': hashlib.sha256(content).hexdigest(),
+            'size': len(content), 'n': 1}
     assert manifest['dvc_nfiles'] == 11
     assert {'data_version', 'git_commit', 'dvc_md5', 'files', 'split_ids'} <= set(manifest)
     assert before == {f.name: f.read_bytes() for f in p['source'].iterdir()}
@@ -213,4 +215,41 @@ def test_dvc_pointer_must_address_selected_source(publication):
     p = publication
     result = combined(p, '--dry-run', '--dvc-file', str(pointer(p, p['current'])))
     assert result.returncode != 0 and 'does not address' in result.stderr
+    assert_no_upload(p)
+
+
+def test_preinstalled_python_selector_avoids_project_dependency_sync(publication):
+    p = publication
+    p['env']['PUBLISH_PYTHON'] = sys.executable
+    result = combined(p, '--dry-run')
+    assert result.returncode == 2, result.stderr
+    assert json.loads(result.stdout)['upload_performed'] is False
+    assert calls(p) == []
+
+
+def test_formal_release_requires_its_provenance_before_cloud(publication):
+    p = publication
+    audit = {'release_ready': True, 'require_provenance_for_release': True,
+             'decision_confirmation': {'confirmed': True, 'reference': 'SYNTHETIC ONLY'}}
+    (p['source'] / 'audit.json').write_text(json.dumps(audit))
+    result = combined(p, '--dvc-file', str(pointer(p)))
+    assert result.returncode != 0 and 'requires provenance' in result.stderr
+    assert all(entry[0] != 'gsutil' and 'dvc' not in entry for entry in calls(p))
+
+
+def test_provenance_is_separate_versioned_manifest_companion(publication):
+    p = publication
+    source = p['source'].with_name('provenance')
+    source.mkdir()
+    (source / 'lineage.csv').write_text('episode_id,source\nsynthetic,fixture\n')
+    dvc_file = pointer(p, source)
+    result = combined(p, '--dry-run', '--provenance-dir', str(source),
+                      '--provenance-dvc-file', str(dvc_file))
+    assert result.returncode == 2, result.stderr
+    companion = json.loads(result.stdout)['provenance']
+    assert companion['dvc_nfiles'] == 1 and companion['prefix'] == 'provenance/'
+    payload = (source / 'lineage.csv').read_bytes()
+    assert companion['files']['lineage.csv']['sha256'] == hashlib.sha256(payload).hexdigest()
+    assert companion['files']['lineage.csv']['md5'] == hashlib.md5(payload).hexdigest()
+    assert companion['dvc_file'].endswith('provenance.dvc')
     assert_no_upload(p)

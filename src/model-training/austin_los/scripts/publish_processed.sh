@@ -3,17 +3,20 @@
 # explicit sources and a confirmed audit; --dry-run is local-only and exits 2.
 set -euo pipefail
 usage() {
-  echo "usage: $0 <DATA_VERSION> [--dataset current_competing|combined_competing] [--source-dir DIR] [--dvc-file FILE] [--dry-run]"
+  echo "usage: $0 <DATA_VERSION> [--dataset current_competing|combined_competing] [--source-dir DIR] [--dvc-file FILE] [--provenance-dir DIR --provenance-dvc-file FILE] [--dry-run]"
 }
 VERSION=""; DATASET="current_competing"; SOURCE_ARG=""; DVC_ARG=""; DRY_RUN=0
+PROVENANCE_ARG=""; PROVENANCE_DVC_ARG=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --dataset|--source-dir|--dvc-file)
+    --dataset|--source-dir|--dvc-file|--provenance-dir|--provenance-dvc-file)
       [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || { usage >&2; exit 2; }
       case "$1" in
         --dataset) DATASET="$2" ;;
         --source-dir) SOURCE_ARG="$2" ;;
         --dvc-file) DVC_ARG="$2" ;;
+        --provenance-dir) PROVENANCE_ARG="$2" ;;
+        --provenance-dvc-file) PROVENANCE_DVC_ARG="$2" ;;
       esac
       shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
@@ -30,6 +33,12 @@ PKG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_ROOT="$(git -C "$PKG_DIR" rev-parse --show-toplevel)"
 set -a; source "$REPO_ROOT/config/gcp.env"; set +a
 cd "$REPO_ROOT"
+publish_python() {
+  if [[ -n "${PUBLISH_PYTHON:-}" ]]; then "$PUBLISH_PYTHON" "$@"; else uv run --project "$PKG_DIR" python "$@"; fi
+}
+publish_dvc() {
+  if [[ -n "${PUBLISH_DVC:-}" ]]; then "$PUBLISH_DVC" "$@"; else uv run --project "$PKG_DIR" dvc "$@"; fi
+}
 if [[ "$DATASET" == combined_competing ]]; then
   [[ "$VERSION" == v1 ]] || { echo "Combined currently targets the approved spec version v1 only" >&2; exit 2; }
   [[ -n "$SOURCE_ARG" ]] || { echo "Combined requires --source-dir" >&2; exit 2; }
@@ -48,10 +57,16 @@ fi
 DVC_PATH="$DVC_FILE"
 [[ -z "$DVC_PATH" || "$DVC_PATH" == /* ]] || DVC_PATH="$REPO_ROOT/$DVC_PATH"
 DEST="${DATA_BUCKET%/}/processed/austin_los/${DATASET}/${VERSION}"
+PROVENANCE_DIR="$PROVENANCE_ARG"; PROVENANCE_DVC_PATH="$PROVENANCE_DVC_ARG"
+[[ -z "$PROVENANCE_DIR" || "$PROVENANCE_DIR" == /* ]] || PROVENANCE_DIR="$REPO_ROOT/$PROVENANCE_DIR"
+[[ -z "$PROVENANCE_DVC_PATH" || "$PROVENANCE_DVC_PATH" == /* ]] || PROVENANCE_DVC_PATH="$REPO_ROOT/$PROVENANCE_DVC_PATH"
+if [[ -n "$PROVENANCE_ARG" || -n "$PROVENANCE_DVC_ARG" ]]; then
+  [[ "$DATASET" == combined_competing && -n "$PROVENANCE_ARG" && -n "$PROVENANCE_DVC_ARG" ]] || { echo "Provenance needs both arguments and combined_competing" >&2; exit 2; }
+fi
 
 # Refuse an unconfirmed combined release before any cloud request or DVC mutation.
 if [[ "$DATASET" == combined_competing && "$DRY_RUN" == 0 ]]; then
-  uv run --project "$PKG_DIR" python - "$LOCAL_DIR/audit.json" <<'GATE'
+  publish_python - "$LOCAL_DIR/audit.json" "$PROVENANCE_DIR" "$PROVENANCE_DVC_PATH" <<'GATE'
 import json, sys
 from pathlib import Path
 p = Path(sys.argv[1])
@@ -61,11 +76,17 @@ audit = json.loads(p.read_text())
 d = audit.get('decision_confirmation')
 if audit.get('release_ready') is not True or not isinstance(d, dict) or d.get('confirmed') is not True or not isinstance(d.get('reference'), str) or not d['reference'].strip():
     sys.exit('Combined release is pending: release_ready and confirmed decision reference are required')
+if audit.get('require_provenance_for_release') and not all(sys.argv[2:4]):
+    sys.exit('This formal combined release requires provenance directory and DVC pointer')
 GATE
 fi
 
 # A failed permission/network lookup is not proof that the target is absent.
 assert_destination_absent() {
+  if [[ -n "${PUBLISH_STORAGE_PYTHON:-}" ]]; then
+    "$PUBLISH_STORAGE_PYTHON" "$PKG_DIR/scripts/publish_storage.py" absent "$DEST"
+    return
+  fi
   local listing
   if listing="$(gsutil ls "$DEST/" 2>&1)"; then
     echo "ERROR: $DEST already exists; refusing to overwrite." >&2; exit 1
@@ -77,9 +98,9 @@ if [[ "$DRY_RUN" == 0 ]]; then
   assert_destination_absent
   if [[ "$DATASET" == current_competing ]]; then
     echo "[publish] dvc pull $DVC_FILE"
-    uv run --project "$PKG_DIR" dvc pull "$DVC_FILE"
+    publish_dvc pull "$DVC_FILE"
   fi
-  STATUS="$(uv run --project "$PKG_DIR" dvc status "$DVC_FILE")"
+  STATUS="$(publish_dvc status "$DVC_FILE")"
   if ! grep -q "up to date" <<<"$STATUS"; then
     echo "ERROR: local data differs from $DVC_FILE: $STATUS" >&2; exit 1
   fi
@@ -87,13 +108,19 @@ if [[ "$DRY_RUN" == 0 ]]; then
   if ! git diff --quiet HEAD -- "$DVC_FILE"; then
     echo "ERROR: commit the DVC pointer before publication." >&2; exit 1
   fi
+  if [[ -n "$PROVENANCE_DVC_ARG" ]]; then
+    STATUS="$(publish_dvc status "$PROVENANCE_DVC_ARG")"
+    [[ "$STATUS" == *"up to date"* ]] || { echo "Provenance differs from DVC pointer: $STATUS" >&2; exit 1; }
+    git ls-files --error-unmatch -- "$PROVENANCE_DVC_ARG" >/dev/null
+    git diff --quiet HEAD -- "$PROVENANCE_DVC_ARG" || { echo "Commit the provenance DVC pointer before publication" >&2; exit 1; }
+  fi
 fi
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 MANIFEST="$STAGE/manifest.json"
-uv run --project "$PKG_DIR" python "$PKG_DIR/scripts/export_split_ids.py" \
+publish_python "$PKG_DIR/scripts/export_split_ids.py" \
   --data-dir "$LOCAL_DIR" --version "$VERSION" --out "$STAGE/splits" >/dev/null
-uv run --project "$PKG_DIR" python - "$VERSION" "$DVC_PATH" "$LOCAL_DIR" "$MANIFEST" "$DEST" "$STAGE/splits" "$DATASET" "$DRY_RUN" "$REPO_ROOT" "$PKG_DIR" <<'MANIFEST_PY'
+publish_python - "$VERSION" "$DVC_PATH" "$LOCAL_DIR" "$MANIFEST" "$DEST" "$STAGE/splits" "$DATASET" "$DRY_RUN" "$REPO_ROOT" "$PKG_DIR" "$PROVENANCE_DIR" "$PROVENANCE_DVC_PATH" <<'MANIFEST_PY'
 import hashlib, json, subprocess, sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -101,7 +128,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 import yaml
-version, dvc_file, local_dir, out, dest, split_dir, dataset, dry_run, repo, package = sys.argv[1:]
+version, dvc_file, local_dir, out, dest, split_dir, dataset, dry_run, repo, package, provenance_dir, provenance_dvc = sys.argv[1:]
 local_dir, repo, package = Path(local_dir), Path(repo), Path(package)
 dry_run = dry_run == '1'
 core = {'intake_features.csv', 'labels_and_splits.csv', 'feature_names.json', 'train_fitted_preprocessor.joblib', 'audit.json',
@@ -163,10 +190,29 @@ if dry_run:
 manifest = {'data_version': version, 'dataset': 'austin_los/' + dataset, 'uri': dest,
     'git_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
     'dvc_file': pointer_rel, 'dvc_md5': out_spec['md5'], 'dvc_size': out_spec['size'], 'dvc_nfiles': out_spec['nfiles'],
-    'files': files, 'split_ids': {f'splits/{p.name}': {'md5': hashlib.md5(p.read_bytes()).hexdigest(), 'n': sum(1 for _ in p.open()) - 1}
+    'files': files, 'split_ids': {f'splits/{p.name}': {'md5': hashlib.md5(p.read_bytes()).hexdigest(),
+        'sha256': hashlib.sha256(p.read_bytes()).hexdigest(), 'size': p.stat().st_size,
+        'n': sum(1 for _ in p.open()) - 1}
                                 for p in sorted(Path(split_dir).glob('*.csv'))},
     'feature_names_sha256': hashlib.sha256((local_dir / 'feature_names.json').read_bytes()).hexdigest(),
     'dry_run': dry_run, 'pending': pending}
+if provenance_dir:
+    root, pointer = Path(provenance_dir), Path(provenance_dvc)
+    if root.is_symlink() or not root.is_dir() or any(p.is_symlink() or not p.is_file() for p in root.iterdir()):
+        sys.exit('Provenance must contain flat regular files')
+    if pointer.is_symlink() or not pointer.is_file():
+        sys.exit('Provenance DVC pointer must be a regular file')
+    (spec,) = yaml.safe_load(pointer.read_text())['outs']
+    if (pointer.parent / spec['path']).resolve() != root.resolve():
+        sys.exit('Provenance pointer does not address selected directory')
+    entries = {p.name: {'md5': hashlib.md5(p.read_bytes()).hexdigest(),
+        'sha256': hashlib.sha256(p.read_bytes()).hexdigest(), 'size': p.stat().st_size}
+        for p in sorted(root.iterdir())}
+    if not entries or spec['nfiles'] != len(entries) or spec['size'] != sum(e['size'] for e in entries.values()):
+        sys.exit('Provenance count/size differs from DVC pointer')
+    manifest['provenance'] = {'prefix': 'provenance/', 'dvc_file': pointer.resolve().relative_to(repo.resolve()).as_posix(),
+        'dvc_md5': spec['md5'], 'dvc_size': spec['size'], 'dvc_nfiles': spec['nfiles'], 'files': entries}
+manifest['files'] = {k: {**v, 'sha256': hashlib.sha256((local_dir/k).read_bytes()).hexdigest()} for k,v in files.items()}
 if dry_run:
     manifest['upload_performed'] = False
 manifest['prepared_at' if dry_run else 'published_at'] = datetime.now(timezone.utc).isoformat(timespec='seconds')
@@ -179,8 +225,13 @@ if [[ "$DRY_RUN" == 1 ]]; then
 fi
 assert_destination_absent
 echo "[publish] uploading to $DEST/"
+if [[ -n "${PUBLISH_STORAGE_PYTHON:-}" ]]; then
+  "$PUBLISH_STORAGE_PYTHON" "$PKG_DIR/scripts/publish_storage.py" upload "$DEST" "$LOCAL_DIR" "$STAGE" "$PROVENANCE_DIR"
+  exit 0
+fi
 gsutil -m cp -n "$LOCAL_DIR"/* "$DEST/"
 gsutil -m cp -n "$STAGE"/splits/*.csv "$DEST/splits/"
+if [[ -n "$PROVENANCE_DIR" ]]; then gsutil -m cp -n "$PROVENANCE_DIR"/* "$DEST/provenance/"; fi
 gsutil cp -n "$MANIFEST" "$DEST/manifest.json"
 echo "[publish] done:"
 gsutil ls -l "$DEST/"

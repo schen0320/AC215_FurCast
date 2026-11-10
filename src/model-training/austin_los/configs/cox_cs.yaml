@@ -6,6 +6,7 @@ params:
   max_iter: 100000
   c_tie_tol: 0.002        # fixed in models/cox_cr.py; checked, not tunable here
   alpha_selection: val    # alpha chosen on validation (TODO: train-internal CV after legacy merge)
+  fail_on_degenerate_cause: true   # error if a cause model selects all-zero coefficients
 eval:
   horizon_days: 30
   landmarks: [0, 30]

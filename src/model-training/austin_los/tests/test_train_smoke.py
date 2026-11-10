@@ -10,6 +10,7 @@ import sys
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 from scipy import sparse
 
 from los_cox.scripts import train as train_script
@@ -82,6 +83,13 @@ def test_train_offline(model, synthetic_data_dir, tmp_path, no_network, monkeypa
     monkeypatch.setenv('WANDB_MODE', 'disabled')
     out = tmp_path / 'out'
     config = train_script.Path(train_script.__file__).parents[1] / 'configs' / f'{model}.yaml'
+    if model == 'cox_cs':
+        # Synthetic 'other' exits carry no signal, so that cause legitimately selects all-zero coefficients:
+        # keep it a warning here (production config fails on it).
+        cfg = yaml.safe_load(config.read_text())
+        cfg['params']['fail_on_degenerate_cause'] = False
+        config = tmp_path / 'cox_cs.yaml'
+        config.write_text(yaml.safe_dump(cfg))
     _opened.clear()
     saved = train_script.run(['--model', model, '--config', str(config), '--data-uri', str(synthetic_data_dir),
                               '--output-uri', str(out), '--no-wandb'])

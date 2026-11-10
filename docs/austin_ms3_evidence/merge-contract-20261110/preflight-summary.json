@@ -331,6 +331,125 @@
   "raw_cleaning_rerun": false,
   "real_preflight_exit_code": 0,
   "real_preflight_wall_seconds": 165.785,
+  "scenario_results": {
+    "exclude_may5_train_eod": {
+      "current_train_rows": 7359,
+      "frozen_eval": {
+        "matrix_row_contract_preserved": true,
+        "test_labels_byte_identical": true,
+        "validation_labels_byte_identical": true
+      },
+      "legacy_active_censors_crossing_next_intake": 37,
+      "legacy_train_events": {
+        "0": 1244,
+        "1": 81445,
+        "2": 76823
+      },
+      "legacy_train_exclusion_reasons": {
+        "not_cohort_eligible": 10114,
+        "unresolved_status_quarantine": 4140
+      },
+      "legacy_train_rows": 159512,
+      "matrix_shapes": {
+        "test": [
+          3440,
+          90
+        ],
+        "train": [
+          166871,
+          90
+        ],
+        "validation": [
+          5755,
+          90
+        ]
+      },
+      "release_ready": false,
+      "train_validation_test_rows": {
+        "test": 3440,
+        "train": 166871,
+        "validation": 5755
+      }
+    },
+    "retain_eod": {
+      "current_train_rows": 7398,
+      "frozen_eval": {
+        "matrix_row_contract_preserved": true,
+        "test_labels_byte_identical": true,
+        "validation_labels_byte_identical": true
+      },
+      "legacy_active_censors_crossing_next_intake": 37,
+      "legacy_train_events": {
+        "0": 1244,
+        "1": 81445,
+        "2": 76823
+      },
+      "legacy_train_exclusion_reasons": {
+        "not_cohort_eligible": 10114,
+        "unresolved_status_quarantine": 4140
+      },
+      "legacy_train_rows": 159512,
+      "matrix_shapes": {
+        "test": [
+          3440,
+          90
+        ],
+        "train": [
+          166910,
+          90
+        ],
+        "validation": [
+          5755,
+          90
+        ]
+      },
+      "release_ready": false,
+      "train_validation_test_rows": {
+        "test": 3440,
+        "train": 166910,
+        "validation": 5755
+      }
+    },
+    "retain_midnight": {
+      "current_train_rows": 7398,
+      "frozen_eval": {
+        "matrix_row_contract_preserved": true,
+        "test_labels_byte_identical": true,
+        "validation_labels_byte_identical": true
+      },
+      "legacy_active_censors_crossing_next_intake": 37,
+      "legacy_train_events": {
+        "0": 1246,
+        "1": 81445,
+        "2": 76821
+      },
+      "legacy_train_exclusion_reasons": {
+        "not_cohort_eligible": 10114,
+        "unresolved_status_quarantine": 4140
+      },
+      "legacy_train_rows": 159512,
+      "matrix_shapes": {
+        "test": [
+          3440,
+          90
+        ],
+        "train": [
+          166910,
+          90
+        ],
+        "validation": [
+          5755,
+          90
+        ]
+      },
+      "release_ready": false,
+      "train_validation_test_rows": {
+        "test": 3440,
+        "train": 166910,
+        "validation": 5755
+      }
+    }
+  },
   "source_ms2_commit": "5b957962138e17f7b745d518da944a98d2f11055",
   "spec_commit": "f445d9e3e8ab9356ff45be1c193dc0b57a28bef3",
   "status": "real_preflight_complete_pending_muxin_decisions_not_published"

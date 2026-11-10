@@ -17,7 +17,7 @@ import pandas as pd
 import yaml
 
 from los_cox import io_utils, tracking
-from los_cox.data import SPLIT_FILES, load_splits, materialize_data
+from los_cox.data import SPLIT_FILES, filter_legacy, load_splits, materialize_data
 from los_cox.evaluate import (calibration_figure, curves_figure, evaluate_detailed, landmark_calibration_figure,
                               rmst_calibration_figure)
 from los_cox.models import MODEL_REGISTRY
@@ -35,6 +35,9 @@ def parse_args(argv=None):
     p.add_argument('--run-name', default=None)
     p.add_argument('--no-wandb', action='store_true', help='disable W&B (no network calls for local data/output)')
     p.add_argument('--eval-test', action='store_true', help='also load and score the TEST split')
+    p.add_argument('--legacy-min-year', default=None,
+                   help="drop legacy TRAIN rows admitted before this year (overrides config legacy_min_year; "
+                        "'null' = keep all)")
     return p.parse_args(argv)
 
 
@@ -88,6 +91,9 @@ def run(argv=None):
     if cfg.get('model', args.model) != args.model:
         raise SystemExit(f"--model {args.model} does not match config model {cfg['model']}")
     params = dict(cfg.get('params') or {})
+    legacy_min_year = cfg.get('legacy_min_year')
+    if args.legacy_min_year is not None:
+        legacy_min_year = None if args.legacy_min_year.lower() in ('null', 'none', '') else int(args.legacy_min_year)
     eval_cfg = {**EVAL_DEFAULTS, **(cfg.get('eval') or {})}
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -114,6 +120,10 @@ def run(argv=None):
             frozen = pd.read_csv(val_ids_path).episode_id.to_numpy()
             if not np.array_equal(frozen, val.labels.episode_id.to_numpy()):
                 raise ValueError(f'validation episodes differ from the frozen {val_ids_path.name}')
+        train, legacy_stats = filter_legacy(train, legacy_min_year)
+        run.config.update(legacy_stats, allow_val_change=True)
+        print(f'[train] legacy_min_year={legacy_min_year}: train rows current={legacy_stats["train_rows_current"]}, '
+              f'legacy kept {legacy_stats["train_rows_legacy_kept"]}/{legacy_stats["train_rows_legacy_total"]}')
         print(f'[train] train n={len(train)}, validation n={len(val)}'
               + (f', test n={len(test)}' if test is not None else ' (test not loaded)'))
 
@@ -152,7 +162,7 @@ def run(argv=None):
         dest = f"{str(args.output_uri).rstrip('/')}/{args.model}/{run_id}"
         resolved = {'model': args.model, 'seed': args.seed, 'params': params, 'eval': eval_cfg,
                     'data_uri': args.data_uri, 'data_md5': data_md5, 'data_version': extra['data_version'],
-                    'split_ids_md5': extra['split_ids_md5'],
+                    'split_ids_md5': extra['split_ids_md5'], **legacy_stats,
                     'git_sha': tracking.git_sha(), 'run_id': run_id, 'run_name': args.run_name,
                     'eval_test': bool(args.eval_test), **info['config']}
         with tempfile.TemporaryDirectory(prefix='los_cox_out_') as tmp:

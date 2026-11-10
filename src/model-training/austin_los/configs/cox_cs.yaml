@@ -1,6 +1,7 @@
 # Cause-specific Coxnet (M1). Hyperparameters mirror the defaults used by train_baselines.py.
 model: cox_cs
 seed: 42
+legacy_min_year: null   # drop legacy TRAIN rows admitted before this year (null = all); CLI --legacy-min-year
 params:
   l1_ratio: 0.1
   max_iter: 100000

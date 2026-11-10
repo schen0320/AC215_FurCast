@@ -96,6 +96,86 @@ The split is made upstream by `competing_split` with the fixed boundaries `CURRE
   matched. An animal seen in both systems cannot be recognised as the same animal, so animal-level disjointness
   is only guaranteed within the current system's data.
 
+## Legacy data in training: `legacy_min_year`
+
+`combined_competing/v1` adds 159,512 legacy train episodes from 2013-10 to 2025-05 to the 7,398 current train
+episodes. Validation and test are identical to v1.
+
+`legacy_min_year` drops legacy **train** rows admitted before that year (local intake year).
+
+- Current train rows, validation and test are never touched.
+- The preprocessor in the data package is used as is, not refit.
+- `null` keeps all rows and gives results identical to running without the option.
+- Set it in the config, or override it per run with `--legacy-min-year 2020` (or `null`).
+- W&B config and `config.yaml` record `legacy_min_year`, `train_rows_current`, `train_rows_legacy_total` and
+  `train_rows_legacy_kept`.
+
+| Model | Production setting |
+|---|---|
+| `cox_cs` | `legacy_min_year: null` (all legacy rows) |
+| `lgbm` | `legacy_min_year: 2020` |
+
+### How the year was chosen (temporal validation inside train; the validation split is not used)
+
+- **Internal validation:** current train episodes admitted on or after 2025-10-01 (n = 2,173). Their outcomes are
+  observed only until the train cutoff 2026-01-01.
+- **Internal training:** all other train rows, with legacy filtered by the candidate year. 70 rows of animals that
+  also appear in the internal validation are dropped.
+- **Hyperparameters:** `cox_cs` alpha selection and `lgbm` early stopping use the internal validation only.
+- **Candidates:** all (`null`), 2018, 2020, 2022, 2024.
+
+| Internal validation | all | 2018 | 2020 | 2022 | 2024 |
+|---|---|---|---|---|---|
+| cox `bss_90` (unreliable, see below) | **0.163** | 0.156 | 0.156 | 0.137 | 0.158 |
+| cox `ibs_adopt_0_90` (unreliable) | **0.1849** | 0.1852 | 0.1857 | 0.1886 | 0.1855 |
+| cox `bss_30` | 0.065 | 0.071 | 0.074 | 0.069 | **0.081** |
+| cox `d0/auc_adopt_30d` | 0.673 | 0.678 | 0.680 | 0.687 | **0.688** |
+| lgbm `d0/bss_adopt_30d` | 0.171 | 0.176 | **0.182** | 0.181 | 0.176 |
+| lgbm `d30/bss_adopt_30d` | **0.083** | 0.077 | 0.081 | 0.079 | 0.080 |
+
+**Conclusion.** No year is clearly better. Following the rule fixed in advance, `cox_cs` uses `null` (best
+`bss_90` / `ibs_adopt_0_90`) and `lgbm` uses 2020 (best `d0/bss_adopt_30d`). The 2022 cutoff that looked best on
+validation earlier is the *worst* cox year here, so that earlier result was likely selection noise.
+
+**Caveats.**
+- `bss_90` and `ibs_adopt_0_90` are unreliable on the internal validation. Follow-up is at most 92 days, only
+  3 animals are still at risk at day 90, and the IPCW floor (`G_FLOOR`) is triggered.
+- The 30-day metrics lean slightly towards recent years, but the gaps are small (about 0.005 to 0.015).
+
+Validation results for the chosen setting (reported only, nothing tuned on them): `lgbm` with legacy ≥ 2020
+reaches `d0/bss_adopt_30d` 0.256 and AUC 0.814, compared with 0.248 / 0.812 using all legacy rows and
+0.243 / 0.809 on current data only.
+
+## Known issue: LOS over-predicted by about 5–6 days on validation
+
+Every curve model over-predicts the censoring-aware restricted mean stay on validation (`rmst_calib_bias_180`):
+`cox_cs` v1 by +5.6 days and `cox_cs` combined by +9.1 days. This is not caused by the legacy merge alone.
+Analysis (no model change):
+
+- **Seasonality contributes about 1–2 days.**
+  - Legacy 2014–2024 shows no consistent difference between intakes in the first and second half of the year
+    (second minus first half is +0.1 days on average and changes sign between years).
+  - By intake month there is a seasonal shape: January to March are shortest (RMST(180) 17–19 days) and May is
+    longest (about 24 days).
+  - Validation covers January to June while current train covers May to December, which accounts for about
+    1 day of RMST(180), or about 2 days of the 30-day RMST.
+- **The main driver is a drop in LOS in the first half of 2026.**
+  - Legacy RMST(180) rose steadily from 16 days (2014) to about 29 days (2023–2025), and current train
+    (second half of 2025) is 29.1 days.
+  - Validation (first half of 2026) is 22.6 days.
+  - Even against the same calendar months in 2022–2024, the validation 30-day RMST is about 1.5 days lower.
+  - This breaks the long upward trend. With current data alone it cannot be told whether the drop is a one-off
+    change or the start of a new trend.
+- **The month features are weak.** The model has `intake_month_sin` and `intake_month_cos`, but their coefficients
+  are small. Current-only training data (May to December) contains no January to April intakes, so seasonality
+  cannot be learned from it.
+
+**Suggested next steps (not implemented):**
+1. Check whether the drop persists on test (2026-07 to 2026-10) once test evaluation is allowed.
+2. Give seasonality more flexibility, for example month one-hot columns or a second harmonic. This only makes
+   sense when training includes January to April, as the combined data does.
+3. At deployment, re-estimate the Breslow baseline on the most recent months of data (a rolling recalibration).
+
 ## Reproduce training on Vertex AI
 
 From `src/model-training/austin_los`, after sourcing `config/gcp.env`:

@@ -1,0 +1,7 @@
+outs:
+- md5: cf0a6ca082ad725d1a95e4cbfa1061b8.dir
+  size: 124479661
+  nfiles: 8
+  hash: md5
+  path: austin_legacy_schema_v1
+  remote: austin_los

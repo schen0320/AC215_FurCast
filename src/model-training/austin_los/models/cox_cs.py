@@ -143,8 +143,7 @@ class CoxCS(SurvivalModel):
     def feature_schema(self):
         from los_cox_data.furcast_data import AAC_FEATURES
         return {'model': self.name,
-                'input': 'dense float64 matrix produced by train_fitted_preprocessor.joblib from raw_features',
+                'input': 'dense float64 matrix produced by preprocessor.joblib (same directory) from raw_features',
                 'n_features': len(self.feature_names_ or []),
                 'features': [{'name': n, 'dtype': 'float64'} for n in (self.feature_names_ or [])],
-                'raw_features': [{'name': c, 'dtype': self.raw_dtypes_.get(c, 'unknown')} for c in AAC_FEATURES],
-                'preprocessor': 'train_fitted_preprocessor.joblib (in the data_uri directory)'}
+                'raw_features': [{'name': c, 'dtype': self.raw_dtypes_.get(c, 'unknown')} for c in AAC_FEATURES]}

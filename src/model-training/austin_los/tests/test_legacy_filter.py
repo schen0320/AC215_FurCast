@@ -34,6 +34,15 @@ def test_filter_legacy_unit():
     assert kept.labels.episode_id.tolist() == ids[3:]          # current rows are never dropped
 
 
+def write_preprocessor(data, features):
+    """Minimal fitted preprocessor whose output columns equal `features` (stands in for the real one)."""
+    import joblib
+    from sklearn.compose import ColumnTransformer
+    ct = ColumnTransformer([('keep', 'passthrough', list(features))], verbose_feature_names_out=False)
+    ct.fit(pd.DataFrame(np.zeros((2, len(features))), columns=list(features)))
+    joblib.dump(ct, data / 'train_fitted_preprocessor.joblib')
+
+
 @pytest.fixture
 def data_with_legacy(tmp_path):
     rng = np.random.default_rng(3)
@@ -59,6 +68,7 @@ def data_with_legacy(tmp_path):
                                   'age_days_approx': rng.uniform(30, 3000, n), 'intake_month': 6}))
     pd.concat(raws).to_csv(data / 'intake_features.csv', index=False)
     (data / 'feature_names.json').write_text(json.dumps(features))
+    write_preprocessor(data, features)
     return data
 
 

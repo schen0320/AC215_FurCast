@@ -190,7 +190,7 @@ uv run python scripts/submit_vertex_job.py --image $IMG --model cox_cs --config 
 - The job runs on one `n1-standard-4` (`--machine-type` changes this) as `$SERVICE_ACCOUNT`.
   The container receives only `PROJECT_ID`, `WANDB_ENTITY`, `WANDB_PROJECT` and `WANDB_SECRET_NAME`.
 - Outputs go to `gs://ac215-furcast/models/austin_los/<model>/<wandb_run_id>/` and contain
-  `model.joblib`, `metrics.json`, `config.yaml` and `schema.json`.
+  `model.joblib`, `preprocessor.joblib`, `metrics.json`, `config.yaml` and `schema.json`.
   The same directory is also logged as a W&B `model` artifact (`austin_los-<model>`).
 
 Other ways to run the same entry point:
@@ -210,8 +210,19 @@ docker run --rm -v ~/.config/gcloud:/tmp/.config/gcloud:ro \
   --output-uri gs://ac215-furcast/models/austin_los --run-name cox_cs-v1-docker
 ```
 
-Serving note: `model.joblib` pickles `los_cox.models.*` classes, so any service that loads it (for example Cloud Run)
-must install this package (`los_cox`, which pulls in `los_cox_data`).
+Serving notes:
+- **Load both files from the same directory.** The model directory contains the model and the exact preprocessor
+  it was trained with. `preprocessor.joblib` is a copy of the data package's `train_fitted_preprocessor.joblib`.
+- **`schema.json` records the contract:**
+  - `feature_names`: the preprocessor's output columns, in order.
+  - `feature_names_sha256`: SHA256 of `feature_names.json`, checked against the data manifest when it has one.
+  - `preprocessor.sha256`, its `source`, and how to load it.
+- **Training checks the files before shipping them.** It fails if the preprocessor's output columns differ from
+  `feature_names.json`, and it checks the preprocessor's md5 against the data manifest.
+- **Load with `los_cox.artifacts.load_artifact`.** The v1 preprocessor is an older pickle that refers to a
+  pre-layout module name. Plain `joblib.load` fails on it; `load_artifact` maps the old name.
+- **Install this package.** `model.joblib` pickles `los_cox.models.*` classes, so any service that loads it
+  (for example Cloud Run) must install `los_cox`, which pulls in `los_cox_data`.
 
 ## How reproducibility is guaranteed
 

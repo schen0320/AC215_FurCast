@@ -48,6 +48,15 @@ def _split(rng, name, n, start_id):
     return sparse.csr_matrix(X), labels, raw
 
 
+def write_preprocessor(data, features):
+    """Minimal fitted preprocessor whose output columns equal `features` (stands in for the real one)."""
+    import joblib
+    from sklearn.compose import ColumnTransformer
+    ct = ColumnTransformer([('keep', 'passthrough', list(features))], verbose_feature_names_out=False)
+    ct.fit(pd.DataFrame(np.zeros((2, len(features))), columns=list(features)))
+    joblib.dump(ct, data / 'train_fitted_preprocessor.joblib')
+
+
 @pytest.fixture
 def synthetic_data_dir(tmp_path):
     rng = np.random.default_rng(0)
@@ -62,6 +71,7 @@ def synthetic_data_dir(tmp_path):
     pd.concat(raws).to_csv(data / 'intake_features.csv', index=False)
     (data / 'labels_and_splits.csv').write_text('episode_id,split\n')
     (data / 'feature_names.json').write_text(json.dumps(FEATURES))
+    write_preprocessor(data, FEATURES)
     return data
 
 
@@ -101,6 +111,14 @@ def test_train_offline(model, synthetic_data_dir, tmp_path, no_network, monkeypa
                   and p.rsplit('/', 1)[-1] in ('X_test.npz', 'labels_test.csv', 'labels_and_splits.csv')]
     assert test_opens == []
     assert any(p.endswith('X_train.npz') for p in _opened), 'audit hook saw no data opens'
+    import hashlib
+    schema = json.loads((run_dir / 'schema.json').read_text())
+    assert (run_dir / 'preprocessor.joblib').exists()
+    assert schema['preprocessor']['sha256'] == hashlib.sha256((run_dir / 'preprocessor.joblib').read_bytes()).hexdigest()
+    assert schema['preprocessor']['sha256'] == hashlib.sha256(
+        (synthetic_data_dir / 'train_fitted_preprocessor.joblib').read_bytes()).hexdigest()
+    assert schema['feature_names'] == FEATURES
+    assert schema['feature_names_sha256'] == hashlib.sha256((synthetic_data_dir / 'feature_names.json').read_bytes()).hexdigest()
     metrics = json.loads((run_dir / 'metrics.json').read_text())
     assert set(metrics) == {'val'}
     assert all(isinstance(v, float) for v in metrics['val'].values())
@@ -132,3 +150,11 @@ def test_eval_test_flag_scores_test(synthetic_data_dir, tmp_path, no_network):
                       '--output-uri', str(tmp_path / 'out'), '--no-wandb', '--eval-test'])
     metrics = json.loads((tmp_path / 'out' / 'km_baseline' / 'local' / 'metrics.json').read_text())
     assert set(metrics) == {'val', 'test'}
+
+
+def test_preprocessor_column_mismatch_fails(synthetic_data_dir, tmp_path, no_network):
+    write_preprocessor(synthetic_data_dir, FEATURES[::-1])          # same columns, wrong order
+    config = train_script.Path(train_script.__file__).parents[1] / 'configs' / 'km_baseline.yaml'
+    with pytest.raises(ValueError, match='preprocessor output columns'):
+        train_script.run(['--model', 'km_baseline', '--config', str(config), '--data-uri', str(synthetic_data_dir),
+                          '--output-uri', str(tmp_path / 'out'), '--no-wandb'])

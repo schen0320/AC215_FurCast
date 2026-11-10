@@ -80,11 +80,10 @@ class LGBMLandmark(SurvivalModel):
     def feature_schema(self):
         from los_cox_data.furcast_data import AAC_FEATURES
         return {'model': self.name,
-                'input': 'preprocessed float64 features (train_fitted_preprocessor.joblib) + landmark_day + '
+                'input': 'preprocessed float64 features (preprocessor.joblib, same directory) + landmark_day + '
                          'age_at_landmark_days (= raw age_days_approx + landmark_day, NaN if missing)',
                 'output': f'P(adopted within {self.horizon_days} days | still in care at landmark_day)',
                 'horizon_days': self.horizon_days, 'landmarks_trained': self.landmarks,
                 'n_features': len(self.feature_names_),
                 'features': [{'name': n, 'dtype': 'float64'} for n in self.feature_names_],
-                'raw_features': [{'name': c, 'dtype': self.raw_dtypes_.get(c, 'unknown')} for c in AAC_FEATURES],
-                'preprocessor': 'train_fitted_preprocessor.joblib (in the data_uri directory)'}
+                'raw_features': [{'name': c, 'dtype': self.raw_dtypes_.get(c, 'unknown')} for c in AAC_FEATURES]}

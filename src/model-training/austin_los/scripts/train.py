@@ -1,12 +1,13 @@
 """Unified Austin LOS training entry point (local or gs:// data and outputs, optional W&B tracking).
 
 Test files are neither downloaded nor opened unless --eval-test is given.
-Outputs: {output_uri}/{model}/{run_id}/{model.joblib, metrics.json, config.yaml, schema.json}
+Outputs: {output_uri}/{model}/{run_id}/{model.joblib, preprocessor.joblib, metrics.json, config.yaml, schema.json}
 """
 import argparse
 import hashlib
 import json
 import random
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -50,9 +51,48 @@ def load_cfg(uri):
     return cfg
 
 
+PREPROCESSOR = 'train_fitted_preprocessor.joblib'
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, 'rb') as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def serving_schema(model, data_dir, data_uri, manifest):
+    """Model schema plus the preprocessor contract, so an API can load both from the model directory.
+
+    The preprocessor is checked before it is shipped: its output columns must equal feature_names.json, and
+    feature_names.json must match the data manifest's feature_names_sha256 when the manifest records one.
+    """
+    from los_cox.artifacts import load_artifact
+    data_dir = Path(data_dir)
+    names_path, prep_path = data_dir / 'feature_names.json', data_dir / PREPROCESSOR
+    names = json.loads(names_path.read_text())
+    names_sha = sha256_file(names_path)
+    expected = (manifest or {}).get('feature_names_sha256')
+    if expected and expected != names_sha:
+        raise ValueError(f'feature_names.json sha256 {names_sha} != manifest feature_names_sha256 {expected}')
+    preprocessor = load_artifact(prep_path)
+    if hasattr(preprocessor, 'get_feature_names_out') and list(preprocessor.get_feature_names_out()) != names:
+        raise ValueError('preprocessor output columns differ from feature_names.json')
+    schema = model.feature_schema()
+    schema['feature_names'] = names
+    schema['feature_names_sha256'] = names_sha
+    schema['preprocessor'] = {
+        'file': 'preprocessor.joblib', 'sha256': sha256_file(prep_path),
+        'source': f"{str(data_uri).rstrip('/')}/{PREPROCESSOR}", 'type': type(preprocessor).__name__,
+        'load_with': 'los_cox.artifacts.load_artifact (maps legacy pickle module names; requires the los_cox package)',
+        'output_columns': 'feature_names, in order'}
+    return schema
+
+
 def data_identity(data_dir, include_test):
     """(data_md5, manifest_or_None, per-file md5 of the files actually used)."""
-    used = list(SPLIT_FILES) + (['X_test.npz', 'labels_test.csv'] if include_test else [])
+    used = list(SPLIT_FILES) + [PREPROCESSOR] + (['X_test.npz', 'labels_test.csv'] if include_test else [])
     files = io_utils.file_md5s(data_dir, used)
     manifest_path = Path(data_dir) / 'manifest.json'
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
@@ -170,7 +210,9 @@ def run(argv=None):
             joblib.dump(model, tmp / 'model.joblib')
             (tmp / 'metrics.json').write_text(json.dumps(metrics, indent=2) + '\n')
             (tmp / 'config.yaml').write_text(yaml.safe_dump(resolved, sort_keys=False))
-            (tmp / 'schema.json').write_text(json.dumps(model.feature_schema(), indent=2) + '\n')
+            shutil.copyfile(Path(data_dir) / PREPROCESSOR, tmp / 'preprocessor.joblib')
+            (tmp / 'schema.json').write_text(json.dumps(serving_schema(model, data_dir, args.data_uri, manifest),
+                                                        indent=2) + '\n')
             saved = io_utils.upload_dir(tmp, dest)
             tracking.log_model_dir(run, tmp, f'austin_los-{args.model}',
                                    metadata={'uri': saved, 'data_md5': data_md5, **{f'val/{k}': v for k, v in metrics['val'].items()}})

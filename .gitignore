@@ -277,3 +277,9 @@ downloads/
 # Local generated data, model inputs, and runtime evidence.
 /artifacts/
 /team_components/
+
+# Weights & Biases local run files
+wandb/
+
+# Austin LOS frozen split IDs (episode_id only) are versioned in git; see src/model-training/austin_los/README.md
+!src/model-training/austin_los/splits/*_ids_*.csv

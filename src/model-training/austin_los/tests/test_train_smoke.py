@@ -1,0 +1,125 @@
+"""Smoke test for los-cox-train on synthetic data with the real file layout and column names.
+
+Runs fully offline (--no-wandb, local data and output), with sockets disabled and test files planted in the data
+directory to prove they are never opened without --eval-test.
+"""
+import json
+import socket
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+from scipy import sparse
+
+from los_cox.scripts import train as train_script
+
+FEATURES = ['age__age_days_approx', 'age__missingindicator_age_days_approx', 'month__intake_month_sin',
+            'month__intake_month_cos', 'cat__species_Cat', 'cat__species_Dog',
+            'cat__intake_type_Stray', 'cat__intake_type_Owner Surrender']
+LABEL_COLUMNS = ['episode_id', 'animal_id', 'prediction_time', 'censor_cutoff', 'event_type', 'time',
+                 'event_cause_snapshot', 'duration_days_snapshot', 'matrix_row']
+RAW_COLUMNS = ['episode_id', 'species', 'intake_type', 'intake_condition', 'sex_at_intake', 'breed_at_intake',
+               'color_at_intake', 'age_days_approx', 'intake_month']
+
+
+def _split(rng, name, n, start_id):
+    X = rng.normal(size=(n, len(FEATURES)))
+    X[:, 4] = rng.random(n) < 0.5
+    X[:, 5] = 1 - X[:, 4]
+    hazard_adopt = 0.03 * np.exp(0.6 * X[:, 0])
+    t_adopt, t_other = rng.exponential(1 / hazard_adopt), rng.exponential(1 / 0.02, n)
+    t_cens = rng.uniform(20, 150, n)
+    time = np.maximum(np.minimum.reduce([t_adopt, t_other, t_cens]), 0.5)
+    event = np.where(time == t_cens, 0, np.where(t_adopt <= t_other, 1, 2))
+    ids = [f'austin_current:{start_id + i}:2025-06-16T11:16:00-05:00' for i in range(n)]
+    labels = pd.DataFrame({
+        'episode_id': ids, 'animal_id': np.arange(start_id, start_id + n), 'prediction_time': '2025-06-16 11:16:00-05:00',
+        'censor_cutoff': '2026-01-01T00:00:00-06:00', 'event_type': event, 'time': time,
+        'event_cause_snapshot': np.select([event == 1, event == 2], ['adoption', 'other_exit'], 'censored'),
+        'duration_days_snapshot': time, 'matrix_row': np.arange(n)})[LABEL_COLUMNS]
+    raw = pd.DataFrame({
+        'episode_id': ids, 'species': np.where(X[:, 4] == 1, 'Cat', 'Dog'),
+        'intake_type': rng.choice(['Stray', 'Owner Surrender'], n), 'intake_condition': 'Normal',
+        'sex_at_intake': rng.choice(['Male', 'Female', 'Unknown'], n, p=[.45, .45, .1]),
+        'breed_at_intake': 'Mixed', 'color_at_intake': 'Black', 'age_days_approx': rng.uniform(30, 3000, n),
+        'intake_month': rng.integers(1, 13, n)})[RAW_COLUMNS]
+    return sparse.csr_matrix(X), labels, raw
+
+
+@pytest.fixture
+def synthetic_data_dir(tmp_path):
+    rng = np.random.default_rng(0)
+    data = tmp_path / 'data'
+    data.mkdir()
+    raws = []
+    for i, (name, n) in enumerate((('train', 80), ('validation', 60), ('test', 40))):
+        X, labels, raw = _split(rng, name, n, start_id=10000 * (i + 1))
+        sparse.save_npz(data / f'X_{name}.npz', X)
+        labels.to_csv(data / f'labels_{name}.csv', index=False)
+        raws.append(raw)
+    pd.concat(raws).to_csv(data / 'intake_features.csv', index=False)
+    (data / 'labels_and_splits.csv').write_text('episode_id,split\n')
+    (data / 'feature_names.json').write_text(json.dumps(FEATURES))
+    return data
+
+
+@pytest.fixture
+def no_network(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise AssertionError(f'network call attempted: {args}')
+    monkeypatch.setattr(socket.socket, 'connect', refuse)
+    monkeypatch.setattr(socket, 'create_connection', refuse)
+
+
+_opened = []
+sys.addaudithook(lambda event, args: _opened.append(str(args[0]))
+                 if event == 'open' and args and isinstance(args[0], (str, bytes)) else None)
+
+
+@pytest.mark.parametrize('model', ['cox_cs', 'km_baseline', 'lgbm'])
+def test_train_offline(model, synthetic_data_dir, tmp_path, no_network, monkeypatch):
+    monkeypatch.setenv('WANDB_MODE', 'disabled')
+    out = tmp_path / 'out'
+    config = train_script.Path(train_script.__file__).parents[1] / 'configs' / f'{model}.yaml'
+    _opened.clear()
+    saved = train_script.run(['--model', model, '--config', str(config), '--data-uri', str(synthetic_data_dir),
+                              '--output-uri', str(out), '--no-wandb'])
+    run_dir = out / model / 'local'
+    assert saved == str(run_dir.resolve())
+    for name in ('model.joblib', 'metrics.json', 'schema.json', 'config.yaml'):
+        assert (run_dir / name).exists(), name
+    test_opens = [p for p in _opened if p.startswith(str(synthetic_data_dir))
+                  and p.rsplit('/', 1)[-1] in ('X_test.npz', 'labels_test.csv', 'labels_and_splits.csv')]
+    assert test_opens == []
+    assert any(p.endswith('X_train.npz') for p in _opened), 'audit hook saw no data opens'
+    metrics = json.loads((run_dir / 'metrics.json').read_text())
+    assert set(metrics) == {'val'}
+    assert all(isinstance(v, float) for v in metrics['val'].values())
+    landmark_keys = {k for k in metrics['val'] if k.startswith(('d0/', 'd30/'))}
+    _landmark_keys[model] = landmark_keys
+    assert {'d0/brier_adopt_30d', 'd0/bss_adopt_30d', 'd0/citl_adopt_30d', 'd30/c_index_adopt_30d'} <= landmark_keys
+    curve_keys = {'brier_30', 'bss_90', 'c_index', 'citl_90', 'ibs_adopt_0_90', 'auc_at_30d', 'rmst_mae_180'}
+    if model == 'lgbm':
+        assert not curve_keys & set(metrics['val'])     # not applicable -> not logged (never 0 or fake)
+        schema = json.loads((run_dir / 'schema.json').read_text())
+        assert 'landmark_day' in [f['name'] for f in schema['features']]
+    else:
+        assert curve_keys <= set(metrics['val'])
+
+
+_landmark_keys = {}
+
+
+def test_landmark_keys_identical_across_models():
+    if len(_landmark_keys) < 3:
+        pytest.skip('runs after test_train_offline for all models')
+    assert _landmark_keys['cox_cs'] == _landmark_keys['km_baseline'] == _landmark_keys['lgbm']
+
+
+def test_eval_test_flag_scores_test(synthetic_data_dir, tmp_path, no_network):
+    config = train_script.Path(train_script.__file__).parents[1] / 'configs' / 'km_baseline.yaml'
+    train_script.run(['--model', 'km_baseline', '--config', str(config), '--data-uri', str(synthetic_data_dir),
+                      '--output-uri', str(tmp_path / 'out'), '--no-wandb', '--eval-test'])
+    metrics = json.loads((tmp_path / 'out' / 'km_baseline' / 'local' / 'metrics.json').read_text())
+    assert set(metrics) == {'val', 'test'}

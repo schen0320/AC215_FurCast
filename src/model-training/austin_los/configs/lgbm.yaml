@@ -2,6 +2,7 @@
 # stays with cox_cs. Early stopping on validation (tag hparams_on_val). No class weighting (keeps calibration).
 model: lgbm
 seed: 42
+legacy_min_year: 2020   # chosen by train-internal temporal validation (see README); CLI --legacy-min-year overrides
 params:
   lgbm:
     objective: binary

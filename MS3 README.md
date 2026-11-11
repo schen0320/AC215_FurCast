@@ -10,9 +10,13 @@
 | Experiment tracking | **Weights & Biases** tracking for every run (config, data/split hashes, Git SHA, Vertex job ID, metrics, model artifact) | [1.2](#12-experiment-tracking-with-weights--biases) |
 | Models | New **LightGBM landmark model** (`lgbm`) alongside the KM baseline and cause-specific Cox model from MS2 | [1.1](#11-models) |
 | Data | Processed data published as immutable, versioned GCS snapshots with a `manifest.json`; frozen validation/test split IDs | [1.4](#14-data-snapshots-and-splits) |
-| Deployment / Pipeline / API | _(filled in by the respective owners)_ | Parts 2–4 |
+| ML Pipeline | Public data collection → preprocessing → existing Vertex training/evaluation | [Part 3](#part-3--run-the-ml-pipeline) |
+| Deployment / API | _(filled in by the respective owners)_ | Parts 2, 4 |
 
 ---
+
+> The direct-image training commands below document the historical v1 setup.
+> For the current source-package/v2 workflow use Part 3 and the linked run guide.
 
 ## Part 1 — Reproduce training runs
 
@@ -160,6 +164,36 @@ Validation metrics are optimistic for `cox_cs` and `lgbm` because hyperparameter
 
 ## Part 2 — Deploy the service
 
-## Part 3 — Run the ML pipeline
+## Part 3 — Run the Austin v2 ML pipeline
+
+See [the complete run guide](docs/AUSTIN_GCP_PIPELINE_ZH.md).
+The active DAG is Collector → Processor → Training. Each component has its own
+Docker scripts. Collector, Processor and Training images are manually published
+using their `docker-build-push.sh` scripts. Workflow runs locally and does not
+require image publication.
+Data ZIPs, uploaded training source tar.gz, and unpacked model files are separate
+artifacts under `gs://ac215-furcast/austin/v2/`, overwritten on subsequent runs.
+
+```bash
+# Host, repository root: publish images once (again when image content changes)
+sh src/data-collector/docker-build-push.sh
+sh src/data-processor/austin_los/docker-build-push.sh
+sh src/model-training/austin_los/docker-build-push.sh
+# Upload source from the training controller
+cd src/model-training/austin_los
+sh docker-shell.sh
+python cli.py --package
+exit
+cd ../../..
+# Submit the pipeline
+cd src/ml-workflow/austin_los
+sh docker-shell.sh
+python cli.py --pipeline --compile-only
+python cli.py --pipeline
+```
+
+Latest branch review: gcpsetup `3d2e521`, runcloud `45d6df1`.
+[pipeline_handoff.md](docs/pipeline_handoff.md) describes frozen production v1
+training; the v2 fresh-data demo is not a reproduction of those validation scores.
 
 ## Part 4 — Access the API

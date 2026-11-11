@@ -1,11 +1,13 @@
 # Cause-specific Coxnet (M1). Hyperparameters mirror the defaults used by train_baselines.py.
 model: cox_cs
 seed: 42
+legacy_min_year: null   # drop legacy TRAIN rows admitted before this year (null = all); CLI --legacy-min-year
 params:
   l1_ratio: 0.1
   max_iter: 100000
   c_tie_tol: 0.002        # fixed in models/cox_cr.py; checked, not tunable here
   alpha_selection: val    # alpha chosen on validation (TODO: train-internal CV after legacy merge)
+  fail_on_degenerate_cause: true   # error if a cause model selects all-zero coefficients
 eval:
   horizon_days: 30
   landmarks: [0, 30]

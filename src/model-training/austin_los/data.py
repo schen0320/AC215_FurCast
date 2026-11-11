@@ -62,3 +62,28 @@ def assert_disjoint(splits):
                 shared = set(splits[a].labels[column]) & set(splits[b].labels[column])
                 if shared:
                     raise ValueError(f'{len(shared)} {column} values appear in both {a} and {b}')
+
+
+LEGACY_PREFIX = 'austin_legacy'
+LOCAL_TZ = 'America/Chicago'
+
+
+def filter_legacy(train, min_year):
+    """Drop legacy train rows admitted before `min_year` (local intake year). Current rows, val and test are never
+    touched; the preprocessor is not refit. min_year=None returns `train` unchanged. Returns (split, stats)."""
+    legacy = train.labels.episode_id.astype(str).str.startswith(LEGACY_PREFIX).to_numpy()
+    stats = {'legacy_min_year': min_year, 'train_rows_current': int((~legacy).sum()),
+             'train_rows_legacy_total': int(legacy.sum())}
+    if min_year is None:
+        stats['train_rows_legacy_kept'] = stats['train_rows_legacy_total']
+        return train, stats
+    year = pd.to_datetime(train.labels.prediction_time, utc=True).dt.tz_convert(LOCAL_TZ).dt.year.to_numpy()
+    keep = ~legacy | (year >= int(min_year))
+    stats['train_rows_legacy_kept'] = int((legacy & keep).sum())
+    return subset(train, keep), stats
+
+
+def subset(split, mask):
+    """Rows of a Split selected by a boolean mask (positions re-indexed)."""
+    return Split(split.X[mask], split.labels[mask].reset_index(drop=True), split.raw[mask].reset_index(drop=True),
+                 split.feature_names)

@@ -62,3 +62,16 @@ Source files live directly here; packaging maps them to `los_cox_data`.
 
 The inherited general data CLI still contains optional non-Austin branches;
 their missing external components are not supplied or validated by this service.
+
+
+## GCP v2 component
+
+`sh docker-shell.sh` builds this component locally and opens Bash. Run
+`python cli.py --clean` to transform `v2/raw.zip` into `v2/clean.zip`.
+`sh docker-build-push.sh` explicitly publishes `austin-processor:v2`.
+See [the v2 guide](../../../docs/AUSTIN_GCP_PIPELINE_ZH.md).
+
+The scientific modules/configs/tests were synchronized from
+`milestone3-runcloud` at `45d6df1`. They include combined-data release machinery;
+the simple cloud CLI still rebuilds current data and does not claim to recreate
+the approved frozen combined release. See `configs/combined_release_v1.json`.

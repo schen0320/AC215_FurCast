@@ -1,3 +1,7 @@
+> Current v2 container commands: [run guide](../../../docs/AUSTIN_GCP_PIPELINE_ZH.md).
+> `Dockerfile` is now the controller; `Dockerfile.runtime` executes uploaded source packages.
+> Historical direct-image examples below describe the previously published trainer images.
+
 # Austin LOS training (`los_cox`)
 
 Competing-risks length-of-stay models for Austin Animal Center (event 1 = adoption, 2 = other exit, 0 = censored),
@@ -180,3 +184,19 @@ uv run pytest tests/test_train_smoke.py tests/test_data_splits.py
 
 - `test_train_smoke.py` trains on synthetic data offline. It blocks sockets and asserts that no test file is opened.
 - `test_data_splits.py` checks that the new loader reproduces the historical split exactly.
+
+
+
+## Current v2 controller
+
+```bash
+sh docker-shell.sh
+python cli.py --package             # source tar.gz → GCS
+python cli.py --train --model cox_cs # package current source, then submit training
+```
+
+`sh docker-build-push.sh` manually publishes the controller and runtime v2 images.
+Local shells never publish images automatically. The runtime downloads the source
+package and runs `trainer.task`; flat model output includes the paired
+`preprocessor.joblib` and schema hashes from the latest handoff implementation.
+Scientific code was synchronized from `milestone3-gcpsetup` at `3d2e521`.

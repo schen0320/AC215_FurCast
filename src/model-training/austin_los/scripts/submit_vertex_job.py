@@ -25,6 +25,9 @@ def parse_args(argv=None):
     p.add_argument('--output-uri', default=None, help='default: $DATA_BUCKET/models/austin_los')
     p.add_argument('--run-name', default=None)
     p.add_argument('--seed', type=int, default=None)
+    p.add_argument('--legacy-min-year', default=None,
+                   help="passed to los-cox-train; omit to use legacy_min_year from the config inside the image "
+                        "(e.g. 2020, or 'null' to keep all legacy rows)")
     p.add_argument('--machine-type', default='n1-standard-4')
     p.add_argument('--staging-bucket', default=None, help='default: $DATA_BUCKET/vertex-staging')
     p.add_argument('--display-name', default=None)
@@ -38,6 +41,22 @@ def require_env(name):
     return value
 
 
+def build_train_args(args, output_uri):
+    """Arguments forwarded to los-cox-train inside the container (optional flags only when given)."""
+    train_args = ['--model', args.model, '--config', args.config, '--data-uri', args.data_uri,
+                  '--output-uri', output_uri]
+    if args.run_name:
+        train_args += ['--run-name', args.run_name]
+    if args.seed is not None:
+        train_args += ['--seed', str(args.seed)]
+    if args.legacy_min_year is not None:
+        value = str(args.legacy_min_year).strip()
+        if value.lower() not in ('null', 'none') and not value.isdigit():
+            raise SystemExit(f"--legacy-min-year must be a year or 'null', got {value!r}")
+        train_args += ['--legacy-min-year', value]
+    return train_args
+
+
 def main(argv=None):
     args = parse_args(argv)
     from google.cloud import aiplatform
@@ -48,12 +67,7 @@ def main(argv=None):
     output_uri = args.output_uri or f'{bucket}/models/austin_los'
     staging = args.staging_bucket or f'{bucket}/vertex-staging'
 
-    train_args = ['--model', args.model, '--config', args.config, '--data-uri', args.data_uri,
-                  '--output-uri', output_uri]
-    if args.run_name:
-        train_args += ['--run-name', args.run_name]
-    if args.seed is not None:
-        train_args += ['--seed', str(args.seed)]
+    train_args = build_train_args(args, output_uri)
 
     aiplatform.init(project=project, location=region, staging_bucket=staging)
     job = aiplatform.CustomJob(

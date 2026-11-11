@@ -1,12 +1,13 @@
 """Unified Austin LOS training entry point (local or gs:// data and outputs, optional W&B tracking).
 
 Test files are neither downloaded nor opened unless --eval-test is given.
-Outputs: {output_uri}/{model}/{run_id}/{model.joblib, metrics.json, config.yaml, schema.json}
+Outputs: {output_uri}/{model}/{run_id}/{model.joblib, preprocessor.joblib, metrics.json, config.yaml, schema.json}
 """
 import argparse
 import hashlib
 import json
 import random
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -17,8 +18,9 @@ import pandas as pd
 import yaml
 
 from los_cox import io_utils, tracking
-from los_cox.data import SPLIT_FILES, load_splits, materialize_data
-from los_cox.evaluate import calibration_figure, curves_figure, evaluate_detailed, landmark_calibration_figure
+from los_cox.data import SPLIT_FILES, filter_legacy, load_splits, materialize_data
+from los_cox.evaluate import (calibration_figure, curves_figure, evaluate_detailed, landmark_calibration_figure,
+                              rmst_calibration_figure)
 from los_cox.models import MODEL_REGISTRY
 
 EVAL_DEFAULTS = {'horizon_days': 30, 'landmarks': [0, 30], 'rmst_tau': 180}
@@ -30,10 +32,14 @@ def parse_args(argv=None):
     p.add_argument('--config', required=True, help='YAML config (local path or gs://)')
     p.add_argument('--data-uri', required=True, help='directory with X_*.npz / labels_*.csv (local or gs://)')
     p.add_argument('--output-uri', required=True, help='root for outputs (local or gs://)')
+    p.add_argument('--flat-output', action='store_true', help='Write directly to output-uri, replacing v2 files')
     p.add_argument('--seed', type=int, default=42)
     p.add_argument('--run-name', default=None)
     p.add_argument('--no-wandb', action='store_true', help='disable W&B (no network calls for local data/output)')
     p.add_argument('--eval-test', action='store_true', help='also load and score the TEST split')
+    p.add_argument('--legacy-min-year', default=None,
+                   help="drop legacy TRAIN rows admitted before this year (overrides config legacy_min_year; "
+                        "'null' = keep all)")
     return p.parse_args(argv)
 
 
@@ -46,9 +52,48 @@ def load_cfg(uri):
     return cfg
 
 
+PREPROCESSOR = 'train_fitted_preprocessor.joblib'
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, 'rb') as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def serving_schema(model, data_dir, data_uri, manifest):
+    """Model schema plus the preprocessor contract, so an API can load both from the model directory.
+
+    The preprocessor is checked before it is shipped: its output columns must equal feature_names.json, and
+    feature_names.json must match the data manifest's feature_names_sha256 when the manifest records one.
+    """
+    from los_cox.artifacts import load_artifact
+    data_dir = Path(data_dir)
+    names_path, prep_path = data_dir / 'feature_names.json', data_dir / PREPROCESSOR
+    names = json.loads(names_path.read_text())
+    names_sha = sha256_file(names_path)
+    expected = (manifest or {}).get('feature_names_sha256')
+    if expected and expected != names_sha:
+        raise ValueError(f'feature_names.json sha256 {names_sha} != manifest feature_names_sha256 {expected}')
+    preprocessor = load_artifact(prep_path)
+    if hasattr(preprocessor, 'get_feature_names_out') and list(preprocessor.get_feature_names_out()) != names:
+        raise ValueError('preprocessor output columns differ from feature_names.json')
+    schema = model.feature_schema()
+    schema['feature_names'] = names
+    schema['feature_names_sha256'] = names_sha
+    schema['preprocessor'] = {
+        'file': 'preprocessor.joblib', 'sha256': sha256_file(prep_path),
+        'source': f"{str(data_uri).rstrip('/')}/{PREPROCESSOR}", 'type': type(preprocessor).__name__,
+        'load_with': 'los_cox.artifacts.load_artifact (maps legacy pickle module names; requires the los_cox package)',
+        'output_columns': 'feature_names, in order'}
+    return schema
+
+
 def data_identity(data_dir, include_test):
     """(data_md5, manifest_or_None, per-file md5 of the files actually used)."""
-    used = list(SPLIT_FILES) + (['X_test.npz', 'labels_test.csv'] if include_test else [])
+    used = list(SPLIT_FILES) + [PREPROCESSOR] + (['X_test.npz', 'labels_test.csv'] if include_test else [])
     files = io_utils.file_md5s(data_dir, used)
     manifest_path = Path(data_dir) / 'manifest.json'
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
@@ -87,6 +132,9 @@ def run(argv=None):
     if cfg.get('model', args.model) != args.model:
         raise SystemExit(f"--model {args.model} does not match config model {cfg['model']}")
     params = dict(cfg.get('params') or {})
+    legacy_min_year = cfg.get('legacy_min_year')
+    if args.legacy_min_year is not None:
+        legacy_min_year = None if args.legacy_min_year.lower() in ('null', 'none', '') else int(args.legacy_min_year)
     eval_cfg = {**EVAL_DEFAULTS, **(cfg.get('eval') or {})}
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -99,6 +147,10 @@ def run(argv=None):
     extra = {'params': params or '{}', 'eval': eval_cfg, 'data_md5': data_md5, 'data_files_md5': file_md5,
              'data_manifest': {k: v for k, v in (manifest or {}).items() if k != 'files'} or None,
              'data_version': (manifest or {}).get('data_version', 'unversioned')}
+    extra['metric_notes'] = {
+        'rmst_mae_180': 'uses only animals with an observed exit (censored, often long stays, are dropped); '
+                        'favours models that predict short stays. Use rmst_calib_bias_180 for LOS calibration.',
+        'rmst_calib_bias_180': 'mean predicted RMST(180) minus Kaplan-Meier RMST(180) of the scored split; all animals.'}
     split_md5, val_ids_path = split_ids(manifest, extra['data_version'])
     extra['split_ids_md5'] = split_md5 or 'unavailable'  # W&B drops empty dicts
     tags = list(MODEL_REGISTRY[args.model].tags)  # e.g. alpha_on_val (cox_cs), hparams_on_val (lgbm)
@@ -109,6 +161,10 @@ def run(argv=None):
             frozen = pd.read_csv(val_ids_path).episode_id.to_numpy()
             if not np.array_equal(frozen, val.labels.episode_id.to_numpy()):
                 raise ValueError(f'validation episodes differ from the frozen {val_ids_path.name}')
+        train, legacy_stats = filter_legacy(train, legacy_min_year)
+        run.config.update(legacy_stats, allow_val_change=True)
+        print(f'[train] legacy_min_year={legacy_min_year}: train rows current={legacy_stats["train_rows_current"]}, '
+              f'legacy kept {legacy_stats["train_rows_legacy_kept"]}/{legacy_stats["train_rows_legacy_total"]}')
         print(f'[train] train n={len(train)}, validation n={len(val)}'
               + (f', test n={len(test)}' if test is not None else ' (test not loaded)'))
 
@@ -133,6 +189,9 @@ def run(argv=None):
                 tracking.log_figure(run, f'{prefix}/calibration_90',
                                     calibration_figure(extras, f'{args.model} on {prefix}, CITL={metrics[prefix]["citl_90"]:+.3f}'))
             h = ekw['horizon_days']
+            for d, table in extras.get('rmst_calibration', {}).items():
+                tracking.log_figure(run, f'{prefix}/d{d}/rmst_calibration_{ekw["rmst_tau"]}',
+                                    rmst_calibration_figure(table, d, ekw['rmst_tau'], f'{args.model} on {prefix}'))
             for d, table in extras['landmark_calibration'].items():
                 tracking.log_figure(run, f'{prefix}/d{d}/calibration_{h}d',
                                     landmark_calibration_figure(table, d, h, f'{args.model} on {prefix}'))
@@ -141,10 +200,11 @@ def run(argv=None):
             print(f'[{prefix}] ' + ', '.join(f'{k}={metrics[prefix][k]:.4f}' for k in shown if k in metrics[prefix]))
 
         run_id = 'local' if run.disabled else run.id
-        dest = f"{str(args.output_uri).rstrip('/')}/{args.model}/{run_id}"
+        dest = (str(args.output_uri).rstrip('/') if args.flat_output else
+                f"{str(args.output_uri).rstrip('/')}/{args.model}/{run_id}")
         resolved = {'model': args.model, 'seed': args.seed, 'params': params, 'eval': eval_cfg,
                     'data_uri': args.data_uri, 'data_md5': data_md5, 'data_version': extra['data_version'],
-                    'split_ids_md5': extra['split_ids_md5'],
+                    'split_ids_md5': extra['split_ids_md5'], **legacy_stats,
                     'git_sha': tracking.git_sha(), 'run_id': run_id, 'run_name': args.run_name,
                     'eval_test': bool(args.eval_test), **info['config']}
         with tempfile.TemporaryDirectory(prefix='los_cox_out_') as tmp:
@@ -152,7 +212,9 @@ def run(argv=None):
             joblib.dump(model, tmp / 'model.joblib')
             (tmp / 'metrics.json').write_text(json.dumps(metrics, indent=2) + '\n')
             (tmp / 'config.yaml').write_text(yaml.safe_dump(resolved, sort_keys=False))
-            (tmp / 'schema.json').write_text(json.dumps(model.feature_schema(), indent=2) + '\n')
+            shutil.copyfile(Path(data_dir) / PREPROCESSOR, tmp / 'preprocessor.joblib')
+            (tmp / 'schema.json').write_text(json.dumps(serving_schema(model, data_dir, args.data_uri, manifest),
+                                                        indent=2) + '\n')
             saved = io_utils.upload_dir(tmp, dest)
             tracking.log_model_dir(run, tmp, f'austin_los-{args.model}',
                                    metadata={'uri': saved, 'data_md5': data_md5, **{f'val/{k}': v for k, v in metrics['val'].items()}})

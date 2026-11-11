@@ -179,10 +179,6 @@ def temporal_split(labels, validation_start, test_start):
     assert (d.loc[d.split.eq('validation'),'label_available_at']<t).all()
     return d
 
-# Frozen split boundaries for the current Austin data (data version v1; see src/model-training/austin_los/README.md).
-# Do NOT change these when merging legacy data. Changing them moves different animals into validation and test,
-# so results are no longer comparable with earlier runs. Any change requires publishing a new data version
-# (scripts/publish_processed.sh <new version>) and marking it in W&B (data_version / a tag on the affected runs).
 CURRENT_CUTOFFS={'train':'2026-01-01T00:00:00-06:00','validation':'2026-07-01T00:00:00-05:00',
                  'test':'2026-10-11T19:00:00-05:00'}  # per-split censoring day C; test C = data snapshot time
 EVENT_CODE={'adoption':1,'other_exit':2}

@@ -1,0 +1,38 @@
+{
+  "current_features": {
+    "sha256": "8ff384fd0b92282a362923b13f2ef88c61261972593d334f9c5a1fe9991e1821",
+    "size": 2362394
+  },
+  "raw_intakes": {
+    "sha256": "e49a1cb880e4f959dbbecd4887c37234c96cec291721b39fd748858a2a4dd81c",
+    "size": 59913552
+  },
+  "review_files": {
+    "audit.json": {
+      "sha256": "a33caa58610fb250909d29dcab9fc0ec98eb4445f8c5b6b6fd5dcaa7ce9535df",
+      "size": 737239
+    },
+    "input_manifest.json": {
+      "sha256": "4ba03f3b395bff5655d1ce2bcb2e3518661e8270f258636e355078b3d7633cee",
+      "size": 2797
+    },
+    "intake_features.csv": {
+      "sha256": "ce4df29a7310ad4aaa8ce9a74ceecdb180fb1cb59766f037632c9ed3db8f5339",
+      "size": 28487023
+    },
+    "legacy_candidates.csv": {
+      "sha256": "668519ea69cf2ec87a61d74e5d1131de09c75f99cb1f504c9abd574f5cb4a4a0",
+      "size": 67774981
+    },
+    "legacy_episode_provenance.csv": {
+      "sha256": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138",
+      "size": 28338754
+    }
+  },
+  "review_manifest_sha256": "bb3b7edce36e42a936e9a1eab83514c82e8294c6b6ce5d667e7b211ed9b3a597",
+  "schema_version": 1,
+  "source_ms2_commit": "5b957962138e17f7b745d518da944a98d2f11055",
+  "source_review_directory_md5": "9c44872f3d330697e31e20560272cbe4.dir",
+  "source_review_dvc_target": "results/austin_los/austin_merged_competing_v1_review.dvc",
+  "source_review_producer_commit": "e44e6ff820f583aeb4425a6585045710ee6a9594"
+}

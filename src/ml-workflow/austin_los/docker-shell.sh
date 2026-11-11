@@ -16,7 +16,7 @@ ADC="${GOOGLE_APPLICATION_CREDENTIALS:-${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}/
 if [[ -f "$ADC" ]]; then
   ARGS+=(--mount "type=bind,source=$ADC,target=/credentials/adc.json,readonly" --env GOOGLE_APPLICATION_CREDENTIALS=/credentials/adc.json)
 fi
-for KEY in PROJECT_ID REGION DATA_BUCKET AR_REPO SERVICE_ACCOUNT WANDB_ENTITY WANDB_PROJECT WANDB_SECRET_workflow AUSTIN_RAW_URI AUSTIN_DATA_URI; do
+for KEY in PROJECT_ID REGION DATA_BUCKET AR_REPO SERVICE_ACCOUNT WANDB_ENTITY WANDB_PROJECT WANDB_SECRET_NAME AUSTIN_RAW_URI AUSTIN_DATA_URI; do
   if [[ -n "${!KEY:-}" ]]; then export "$KEY"; ARGS+=(--env "$KEY"); fi
 done
 exec docker run "${ARGS[@]}" "$IMAGE" "$@"

@@ -9,14 +9,11 @@
 | Training | Austin LOS training packaged as one container (`los-cox-train`) and run as a serverless **Vertex AI CustomJob** | [Part 1](#part-1--reproduce-training-runs) |
 | Experiment tracking | **Weights & Biases** tracking for every run (config, data/split hashes, Git SHA, Vertex job ID, metrics, model artifact) | [1.2](#12-experiment-tracking-with-weights--biases) |
 | Models | New **LightGBM landmark model** (`lgbm`) alongside the KM baseline and cause-specific Cox model from MS2 | [1.1](#11-models) |
+| Preprocessing | Legacy/current schema alignment and a combined training package; frozen current evaluation labels preserved | [1.4.1](#141-preprocessing-changes-from-milestone-2-to-milestone-3) |
 | Data | Processed data published as immutable, versioned GCS snapshots with a `manifest.json`; frozen validation/test split IDs | [1.4](#14-data-snapshots-and-splits) |
-| ML Pipeline | Public data collection → preprocessing → existing Vertex training/evaluation | [Part 3](#part-3--run-the-ml-pipeline) |
-| Deployment / API | _(filled in by the respective owners)_ | Parts 2, 4 |
+| Deployment / Pipeline / API | _(filled in by the respective owners)_ | Parts 2–4 |
 
 ---
-
-> The direct-image training commands below document the historical v1 setup.
-> For the current source-package/v2 workflow use Part 3 and the linked run guide.
 
 ## Part 1 — Reproduce training runs
 
@@ -30,7 +27,7 @@ Milestone 2 ran Austin training/evaluation as part of the multi-module local pip
 | `cox_cs` | Cause-specific Cox model for adoption and other exits (expected LOS + adoption probability) | [`cox_cs.yaml`](src/model-training/austin_los/configs/cox_cs.yaml) | ported |
 | `lgbm` | Landmark model: P(adoption in the next 30 days \| still in care at day *d*) | [`lgbm.yaml`](src/model-training/austin_los/configs/lgbm.yaml) | **[MS3 change] new** |
 
-**[MS3 change] LightGBM landmark model.** Training stacks eligible observations at landmarks *d* = 0, 14, 30, 60 using the shared 86 preprocessed features plus landmark day and age at landmark. Label = adoption within (*d*, *d*+30]; a competing exit or remaining in care is a non-adoption; window-censored observations without an event are excluded. Early stopping (100 rounds) uses validation. `lgbm` predicts adoption probability only; `cox_cs` remains the source of expected length-of-stay. Because LightGBM produces no survival curves, compare it on the shared landmark metrics (`d0/…`, `d30/…`).
+**[MS3 change] LightGBM landmark model.** Training stacks eligible observations at landmarks *d* = 0, 14, 30, 60 using the dataset-specific preprocessed features (86 for `current_competing/v1`; 90 for `combined_competing/v1`) plus landmark day and age at landmark. Label = adoption within (*d*, *d*+30]; a competing exit or remaining in care is a non-adoption; window-censored observations without an event are excluded. Early stopping (100 rounds) uses validation. `lgbm` predicts adoption probability only; `cox_cs` remains the source of expected length-of-stay. Because LightGBM produces no survival curves, compare it on the shared landmark metrics (`d0/…`, `d30/…`).
 
 All models use seed 42. `cox_cs` selects alpha on validation and `lgbm` early-stops on validation (W&B tags `alpha_on_val`, `hparams_on_val`); **test data is never used for model selection.**
 
@@ -140,6 +137,35 @@ uv run los-cox-train --model cox_cs --config configs/cox_cs.yaml \
 
 Splits are temporal and fixed in `furcast_data.py` (`CURRENT_CUTOFFS`): train intakes before 2026-01-01, validation 2026-01-01 to 2026-07-01, test after 2026-07-01 through the snapshot date; each split has its own outcome cutoff. Animals whose episodes cross a boundary are excluded (460 episodes). Validation/test episode IDs are frozen in [`splits/`](src/model-training/austin_los/splits/) and verified at load time. **Test data is not loaded in the default job** and is reserved for a final, pre-specified evaluation. See the [Austin LOS training README](src/model-training/austin_los/README.md) for details.
 
+
+### 1.4.1 Preprocessing changes from Milestone 2 to Milestone 3
+
+**[MS3 change] Austin current + legacy training data.** MS2 already versioned both current and legacy raw JSON snapshots and supported historical experiments. Its frozen `current_competing` package used current-system episodes for training and evaluation. MS3 adds a separately versioned `combined_competing/v1` package: legacy records are cleaned and aligned to the current intake-feature schema, then added **only to training**. The source data remains the frozen MS2 snapshot; this release does not replace it with a fresh upstream download.
+
+| Preprocessing area | Milestone 2: frozen current package | Milestone 3: combined package |
+|---|---|---|
+| Training population | 7,398 current episodes; legacy data was not part of this current training package | 7,398 current + 159,512 legacy = **166,910 training episodes** |
+| Schema and cleaning | Current-system intake features, outcome labels, split assignments and train-fitted preprocessing | Explicit legacy-to-current field/category mappings; ambiguous composite breed/color values remain `Unknown`; source records and exclusion reasons are retained for audit |
+| Legacy episode construction | Historical data existed separately from the frozen current package | Match the nearest outcome for the same legacy animal strictly after intake and before its next intake; isolate unknown outcomes, conflicting records and unreliable timelines |
+| Labels and censoring | Existing competing-risks labels: adoption, other exit and censoring | Preserve current labels; legacy contributes 81,445 adoptions, 76,823 other exits and 1,244 assumed administrative censors at **2025-05-05 end-of-day, America/Chicago** |
+| Evaluation splits | Frozen validation: **5,755**; test: **3,440** | Preserve current validation/test membership, physical order and label CSV bytes; no legacy episodes enter validation/test and no date-only migration exclusion is applied |
+| Feature fitting | Fit preprocessing on current train only; **86 encoded columns** | Fit preprocessing on combined train only; **90 encoded columns**, including four additional Unknown/Other columns. Validation/test are transformed with the new preprocessor |
+| Versioning and handoff | DVC-versioned raw inputs, matrices, labels and fitted preprocessor | Separate core and provenance DVC targets; immutable GCS release with manifest/checksums; actual-loader checks on local, DVC-restored and GCS-downloaded bundles |
+
+The 86-to-90 change is an expansion of the **encoded feature space**, not four new raw input fields. Column order also changes, so the combined matrices, `feature_names.json`, fitted preprocessor and newly trained model must be used together. Frozen evaluation **labels** remain byte-identical; evaluation **feature matrices** are regenerated in the new 90-column space.
+
+**Published data and reproduction.** The combined package is available at:
+
+```text
+gs://ac215-furcast/processed/austin_los/combined_competing/v1/
+```
+
+Its DVC targets are `results/austin_los/combined_competing/v1.dvc` (11 core files) and `results/austin_los/combined_competing/v1_provenance.dvc` (8 provenance files), available in [PR #11](https://github.com/schen0320/AC215_FurCast/pull/11). The GCS release contains 22 objects including the frozen split-ID lists and root manifest. Publication was followed by DVC recovery from an initially empty cache, an independent full GCS download, checksum comparisons and real training-loader verification. See the [release handoff and exact commands](https://github.com/schen0320/AC215_FurCast/blob/b563a009cb4c4799617b21bbf3f325796e7875da/docs/austin_combined_competing_v1.md) and [execution evidence](https://github.com/schen0320/AC215_FurCast/tree/b563a009cb4c4799617b21bbf3f325796e7875da/docs/austin_ms3_evidence/formal-release-20261110).
+
+**Scope and limitations.** Legacy/current animal IDs do not provide a verified cross-system identity mapping. Source prefixes prevent identifier collisions but do not establish independence of physical animals across systems. Unmatched legacy episodes are censored under the agreed administrative assumption, not confirmed in-care status; 37 retained censor intervals cross a later intake and are flagged. These limitations remain documented.
+
+The preprocessing release did **not** train or evaluate new models. The existing commands and reference metrics that specify `current_competing/v1` remain current-only results. To run a separate combined-data experiment, use the combined URI with a new model output directory; do not reuse the old 86-column model.
+
 ### 1.5 Reference runs (evidence)
 
 All runs below were trained on Vertex AI and tracked in W&B (validation metrics, `current_competing/v1`).
@@ -158,42 +184,12 @@ Validation metrics are optimistic for `cox_cs` and `lgbm` because hyperparameter
 
 ### 1.6 Multi-GPU / distributed training
 
-**Not applicable.** All three models are CPU models on tabular data (~7.4k training episodes, 86 features), and each trains in about a minute or less on a single `n1-standard-4`. Multi-GPU or distributed training would add cost and complexity without speeding them up. `--machine-type` is exposed if a larger machine is ever needed.
+**Not applicable for the current-only reference runs.** All three models are CPU models on tabular data (`current_competing/v1`: ~7.4k training episodes, 86 features), and each trains in about a minute or less on a single `n1-standard-4`. Multi-GPU or distributed training would add cost and complexity without speeding them up. `--machine-type` is exposed if a larger machine is ever needed.
 
 ---
 
 ## Part 2 — Deploy the service
 
-## Part 3 — Run the Austin v2 ML pipeline
-
-See [the complete run guide](docs/AUSTIN_GCP_PIPELINE_ZH.md).
-The active DAG is Collector → Processor → Training. Each component has its own
-Docker scripts. Collector, Processor and Training images are manually published
-using their `docker-build-push.sh` scripts. Workflow runs locally and does not
-require image publication.
-Data ZIPs, uploaded training source tar.gz, and unpacked model files are separate
-artifacts under `gs://ac215-furcast/austin/v2/`, overwritten on subsequent runs.
-
-```bash
-# Host, repository root: publish images once (again when image content changes)
-sh src/data-collector/docker-build-push.sh
-sh src/data-processor/austin_los/docker-build-push.sh
-sh src/model-training/austin_los/docker-build-push.sh
-# Upload source from the training controller
-cd src/model-training/austin_los
-sh docker-shell.sh
-python cli.py --package
-exit
-cd ../../..
-# Submit the pipeline
-cd src/ml-workflow/austin_los
-sh docker-shell.sh
-python cli.py --pipeline --compile-only
-python cli.py --pipeline
-```
-
-Latest branch review: gcpsetup `3d2e521`, runcloud `45d6df1`.
-[pipeline_handoff.md](docs/pipeline_handoff.md) describes frozen production v1
-training; the v2 fresh-data demo is not a reproduction of those validation scores.
+## Part 3 — Run the ML pipeline
 
 ## Part 4 — Access the API

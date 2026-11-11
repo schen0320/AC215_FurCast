@@ -9,7 +9,7 @@ set +a
 REVISION="$(git -C "$ROOT" rev-parse HEAD)"
 if [[ -n "$(git -C "$ROOT" status --porcelain)" ]]; then REVISION="$REVISION-dirty"; fi
 IMAGE="$AR_REPO/austin-training:v2"
-docker buildx build --platform linux/amd64 --build-arg "GIT_SHA=$REVISION" -f "$COMPONENT_DIR/Dockerfile" -t "$IMAGE" --push "$ROOT"
+docker buildx build --platform linux/amd64 --build-arg "GIT_SHA=$REVISION" -f "$COMPONENT_DIR/Dockerfile.controller" -t "$IMAGE" --push "$ROOT"
 printf '%s\n' "Published $IMAGE"
 IMAGE="$AR_REPO/austin-trainer-runtime:v2"
 docker buildx build --platform linux/amd64 --build-arg "GIT_SHA=$REVISION" -f "$COMPONENT_DIR/Dockerfile.runtime" -t "$IMAGE" --push "$ROOT"

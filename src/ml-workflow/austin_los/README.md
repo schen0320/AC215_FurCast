@@ -4,8 +4,31 @@ Active cloud entry point: `cli.py`. DAG: Data Collector → Data Processor → M
 Each component owns its Docker shell and entrypoint. Collector, Processor and
 Training provide explicit build/push scripts. Workflow only compiles and submits
 from a local container; its image does not need to be published.
-See [the complete Chinese run guide](../../../docs/AUSTIN_GCP_PIPELINE_ZH.md) and
-[training handoff](../../../docs/pipeline_handoff.md).
+See the [training handoff](../../../docs/pipeline_handoff.md).
+The current v2 workflow rebuilds current data and trains one selected model;
+it does not implement the handoff's frozen-v1 dual-model quality-gate workflow.
+
+Publish component images from the repository root:
+
+```bash
+sh src/data-collector/docker-build-push.sh
+sh src/data-processor/austin_los/docker-build-push.sh
+sh src/model-training/austin_los/docker-build-push.sh
+```
+
+Prepare the source package before submitting the pipeline, and repeat after
+training source changes:
+
+```bash
+cd src/model-training/austin_los
+sh docker-shell.sh
+python cli.py --package
+exit
+```
+
+The v2 training shell builds `Dockerfile.controller`; `Dockerfile.runtime` runs
+the uploaded source package on Vertex. The original training `Dockerfile` and
+`scripts/build_push.sh` remain available for the existing direct-image workflow.
 
 ```bash
 # From repository root, after publishing images and training code:

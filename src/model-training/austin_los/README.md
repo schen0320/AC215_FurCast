@@ -1,7 +1,3 @@
-> Current v2 container commands: [run guide](../../../docs/AUSTIN_GCP_PIPELINE_ZH.md).
-> `Dockerfile` is now the controller; `Dockerfile.runtime` executes uploaded source packages.
-> Historical direct-image examples below describe the previously published trainer images.
-
 # Austin LOS training (`los_cox`)
 
 Competing-risks length-of-stay models for Austin Animal Center (event 1 = adoption, 2 = other exit, 0 = censored),
@@ -100,6 +96,86 @@ The split is made upstream by `competing_split` with the fixed boundaries `CURRE
   matched. An animal seen in both systems cannot be recognised as the same animal, so animal-level disjointness
   is only guaranteed within the current system's data.
 
+## Legacy data in training: `legacy_min_year`
+
+`combined_competing/v1` adds 159,512 legacy train episodes from 2013-10 to 2025-05 to the 7,398 current train
+episodes. Validation and test are identical to v1.
+
+`legacy_min_year` drops legacy **train** rows admitted before that year (local intake year).
+
+- Current train rows, validation and test are never touched.
+- The preprocessor in the data package is used as is, not refit.
+- `null` keeps all rows and gives results identical to running without the option.
+- Set it in the config, or override it per run with `--legacy-min-year 2020` (or `null`).
+- W&B config and `config.yaml` record `legacy_min_year`, `train_rows_current`, `train_rows_legacy_total` and
+  `train_rows_legacy_kept`.
+
+| Model | Production setting |
+|---|---|
+| `cox_cs` | `legacy_min_year: null` (all legacy rows) |
+| `lgbm` | `legacy_min_year: 2020` |
+
+### How the year was chosen (temporal validation inside train; the validation split is not used)
+
+- **Internal validation:** current train episodes admitted on or after 2025-10-01 (n = 2,173). Their outcomes are
+  observed only until the train cutoff 2026-01-01.
+- **Internal training:** all other train rows, with legacy filtered by the candidate year. 70 rows of animals that
+  also appear in the internal validation are dropped.
+- **Hyperparameters:** `cox_cs` alpha selection and `lgbm` early stopping use the internal validation only.
+- **Candidates:** all (`null`), 2018, 2020, 2022, 2024.
+
+| Internal validation | all | 2018 | 2020 | 2022 | 2024 |
+|---|---|---|---|---|---|
+| cox `bss_90` (unreliable, see below) | **0.163** | 0.156 | 0.156 | 0.137 | 0.158 |
+| cox `ibs_adopt_0_90` (unreliable) | **0.1849** | 0.1852 | 0.1857 | 0.1886 | 0.1855 |
+| cox `bss_30` | 0.065 | 0.071 | 0.074 | 0.069 | **0.081** |
+| cox `d0/auc_adopt_30d` | 0.673 | 0.678 | 0.680 | 0.687 | **0.688** |
+| lgbm `d0/bss_adopt_30d` | 0.171 | 0.176 | **0.182** | 0.181 | 0.176 |
+| lgbm `d30/bss_adopt_30d` | **0.083** | 0.077 | 0.081 | 0.079 | 0.080 |
+
+**Conclusion.** No year is clearly better. Following the rule fixed in advance, `cox_cs` uses `null` (best
+`bss_90` / `ibs_adopt_0_90`) and `lgbm` uses 2020 (best `d0/bss_adopt_30d`). The 2022 cutoff that looked best on
+validation earlier is the *worst* cox year here, so that earlier result was likely selection noise.
+
+**Caveats.**
+- `bss_90` and `ibs_adopt_0_90` are unreliable on the internal validation. Follow-up is at most 92 days, only
+  3 animals are still at risk at day 90, and the IPCW floor (`G_FLOOR`) is triggered.
+- The 30-day metrics lean slightly towards recent years, but the gaps are small (about 0.005 to 0.015).
+
+Validation results for the chosen setting (reported only, nothing tuned on them): `lgbm` with legacy ≥ 2020
+reaches `d0/bss_adopt_30d` 0.256 and AUC 0.814, compared with 0.248 / 0.812 using all legacy rows and
+0.243 / 0.809 on current data only.
+
+## Known issue: LOS over-predicted by about 5–6 days on validation
+
+Every curve model over-predicts the censoring-aware restricted mean stay on validation (`rmst_calib_bias_180`):
+`cox_cs` v1 by +5.6 days and `cox_cs` combined by +9.1 days. This is not caused by the legacy merge alone.
+Analysis (no model change):
+
+- **Seasonality contributes about 1–2 days.**
+  - Legacy 2014–2024 shows no consistent difference between intakes in the first and second half of the year
+    (second minus first half is +0.1 days on average and changes sign between years).
+  - By intake month there is a seasonal shape: January to March are shortest (RMST(180) 17–19 days) and May is
+    longest (about 24 days).
+  - Validation covers January to June while current train covers May to December, which accounts for about
+    1 day of RMST(180), or about 2 days of the 30-day RMST.
+- **The main driver is a drop in LOS in the first half of 2026.**
+  - Legacy RMST(180) rose steadily from 16 days (2014) to about 29 days (2023–2025), and current train
+    (second half of 2025) is 29.1 days.
+  - Validation (first half of 2026) is 22.6 days.
+  - Even against the same calendar months in 2022–2024, the validation 30-day RMST is about 1.5 days lower.
+  - This breaks the long upward trend. With current data alone it cannot be told whether the drop is a one-off
+    change or the start of a new trend.
+- **The month features are weak.** The model has `intake_month_sin` and `intake_month_cos`, but their coefficients
+  are small. Current-only training data (May to December) contains no January to April intakes, so seasonality
+  cannot be learned from it.
+
+**Suggested next steps (not implemented):**
+1. Check whether the drop persists on test (2026-07 to 2026-10) once test evaluation is allowed.
+2. Give seasonality more flexibility, for example month one-hot columns or a second harmonic. This only makes
+   sense when training includes January to April, as the combined data does.
+3. At deployment, re-estimate the Breslow baseline on the most recent months of data (a rolling recalibration).
+
 ## Reproduce training on Vertex AI
 
 From `src/model-training/austin_los`, after sourcing `config/gcp.env`:
@@ -114,7 +190,7 @@ uv run python scripts/submit_vertex_job.py --image $IMG --model cox_cs --config 
 - The job runs on one `n1-standard-4` (`--machine-type` changes this) as `$SERVICE_ACCOUNT`.
   The container receives only `PROJECT_ID`, `WANDB_ENTITY`, `WANDB_PROJECT` and `WANDB_SECRET_NAME`.
 - Outputs go to `gs://ac215-furcast/models/austin_los/<model>/<wandb_run_id>/` and contain
-  `model.joblib`, `metrics.json`, `config.yaml` and `schema.json`.
+  `model.joblib`, `preprocessor.joblib`, `metrics.json`, `config.yaml` and `schema.json`.
   The same directory is also logged as a W&B `model` artifact (`austin_los-<model>`).
 
 Other ways to run the same entry point:
@@ -134,8 +210,19 @@ docker run --rm -v ~/.config/gcloud:/tmp/.config/gcloud:ro \
   --output-uri gs://ac215-furcast/models/austin_los --run-name cox_cs-v1-docker
 ```
 
-Serving note: `model.joblib` pickles `los_cox.models.*` classes, so any service that loads it (for example Cloud Run)
-must install this package (`los_cox`, which pulls in `los_cox_data`).
+Serving notes:
+- **Load both files from the same directory.** The model directory contains the model and the exact preprocessor
+  it was trained with. `preprocessor.joblib` is a copy of the data package's `train_fitted_preprocessor.joblib`.
+- **`schema.json` records the contract:**
+  - `feature_names`: the preprocessor's output columns, in order.
+  - `feature_names_sha256`: SHA256 of `feature_names.json`, checked against the data manifest when it has one.
+  - `preprocessor.sha256`, its `source`, and how to load it.
+- **Training checks the files before shipping them.** It fails if the preprocessor's output columns differ from
+  `feature_names.json`, and it checks the preprocessor's md5 against the data manifest.
+- **Load with `los_cox.artifacts.load_artifact`.** The v1 preprocessor is an older pickle that refers to a
+  pre-layout module name. Plain `joblib.load` fails on it; `load_artifact` maps the old name.
+- **Install this package.** `model.joblib` pickles `los_cox.models.*` classes, so any service that loads it
+  (for example Cloud Run) must install `los_cox`, which pulls in `los_cox_data`.
 
 ## How reproducibility is guaranteed
 
@@ -160,6 +247,14 @@ Vertex runs of `cox_cs` agree exactly, and they also match the MS2 `product_v1` 
   - `citl_90`: calibration-in-the-large at day 90.
   - `auc_at_30d`: IPCW AUC of CIF_adopt(30); competing exits count as non-cases.
   - `rmst_mae_180`: MAE of the restricted mean stay (180 days) on animals with an observed exit.
+    **Caveat:** censored animals (16% of validation, mostly long stays) are dropped, so this metric favours models
+    that predict short stays. On validation the observed-exit mean is 12.4 days while the censoring-aware
+    Kaplan-Meier RMST(180) is 22.6 days. Use `rmst_calib_bias_180` to judge LOS calibration.
+  - `rmst_calib_bias_180`: mean predicted RMST(180) minus the Kaplan-Meier RMST(180) of the scored split.
+    It counts every animal and is negative when stays are under-predicted. The W&B plot `val/d0/rmst_calibration_180`
+    shows deciles of predicted RMST against the Kaplan-Meier RMST within each decile.
+  - `d30/rmst_calib_bias_180` (plot `val/d30/rmst_calibration_180`): the same for remaining stay after day 30,
+    restricted to animals still in care at day 30 and using conditional survival S(t)/S(30). Curve models only.
 - **Landmark `d0/`, `d30/`:** only animals still in the shelter after d days, scoring the next 30 days:
   `brier_adopt_30d`, `bss_adopt_30d`, `c_index_adopt_30d`, `citl_adopt_30d`, `auc_adopt_30d`, and `n`.
 - Metrics that are undefined for a model or split are omitted rather than logged as 0.
@@ -184,19 +279,3 @@ uv run pytest tests/test_train_smoke.py tests/test_data_splits.py
 
 - `test_train_smoke.py` trains on synthetic data offline. It blocks sockets and asserts that no test file is opened.
 - `test_data_splits.py` checks that the new loader reproduces the historical split exactly.
-
-
-
-## Current v2 controller
-
-```bash
-sh docker-shell.sh
-python cli.py --package             # source tar.gz → GCS
-python cli.py --train --model cox_cs # package current source, then submit training
-```
-
-`sh docker-build-push.sh` manually publishes the controller and runtime v2 images.
-Local shells never publish images automatically. The runtime downloads the source
-package and runs `trainer.task`; flat model output includes the paired
-`preprocessor.joblib` and schema hashes from the latest handoff implementation.
-Scientific code was synchronized from `milestone3-gcpsetup` at `3d2e521`.

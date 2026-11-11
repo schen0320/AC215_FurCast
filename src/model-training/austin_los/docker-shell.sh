@@ -9,14 +9,14 @@ set +a
 IMAGE="furcast-austin-training:v2"
 REVISION="$(git -C "$ROOT" rev-parse HEAD)"
 if [[ -n "$(git -C "$ROOT" status --porcelain)" ]]; then REVISION="$REVISION-dirty"; fi
-docker build --platform linux/amd64 --build-arg "GIT_SHA=$REVISION" -f "$COMPONENT_DIR/Dockerfile" -t "$IMAGE" "$ROOT" >&2
+docker build --platform linux/amd64 --build-arg "GIT_SHA=$REVISION" -f "$COMPONENT_DIR/Dockerfile.controller" -t "$IMAGE" "$ROOT" >&2
 ARGS=(--rm -i --platform linux/amd64 --mount "type=volume,source=furcast-austin-v2,target=/workspace")
 [[ -t 0 && -t 1 ]] && ARGS+=(-t)
 ADC="${GOOGLE_APPLICATION_CREDENTIALS:-${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}/application_default_credentials.json}"
 if [[ -f "$ADC" ]]; then
   ARGS+=(--mount "type=bind,source=$ADC,target=/credentials/adc.json,readonly" --env GOOGLE_APPLICATION_CREDENTIALS=/credentials/adc.json)
 fi
-for KEY in PROJECT_ID REGION DATA_BUCKET AR_REPO SERVICE_ACCOUNT WANDB_ENTITY WANDB_PROJECT WANDB_SECRET_training AUSTIN_RAW_URI AUSTIN_DATA_URI; do
+for KEY in PROJECT_ID REGION DATA_BUCKET AR_REPO SERVICE_ACCOUNT WANDB_ENTITY WANDB_PROJECT WANDB_SECRET_NAME AUSTIN_RAW_URI AUSTIN_DATA_URI; do
   if [[ -n "${!KEY:-}" ]]; then export "$KEY"; ARGS+=(--env "$KEY"); fi
 done
 exec docker run "${ARGS[@]}" "$IMAGE" "$@"

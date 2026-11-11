@@ -11,7 +11,8 @@
 | Models | New **LightGBM landmark model** (`lgbm`) alongside the KM baseline and cause-specific Cox model from MS2 | [1.1](#11-models) |
 | Preprocessing | Legacy/current schema alignment and a combined training package; frozen current evaluation labels preserved | [1.4.1](#141-preprocessing-changes-from-milestone-2-to-milestone-3) |
 | Data | Processed data published as immutable, versioned GCS snapshots with a `manifest.json`; frozen validation/test split IDs | [1.4](#14-data-snapshots-and-splits) |
-| Deployment / Pipeline / API | _(filled in by the respective owners)_ | Parts 2–4 |
+| API | Austin adoption probability and remaining-stay endpoints; Adoption Speed, Pawpularity, and Breed APIs | [Part 4](#part-4--access-the-api) |
+| Deployment / Pipeline | Deployment details pending; Austin v2 pipeline documented below | Parts 2–3 |
 
 ---
 
@@ -295,3 +296,79 @@ If submission shows:
 this is a Vertex artifacts-bucket ownership check, not a model-specific failure. Use a bucket owned by the active project for pipeline artifacts (or configure an explicit `output_artifacts_gcs_dir` in the workflow submission path).
 
 ## Part 4 — Access the API
+
+**[MS3 change]**
+
+| Service | Endpoint | Input | Output |
+|---|---|---|---|
+| Austin (`localhost:8080`) | `GET /health` | None | Startup readiness |
+| Austin | `POST /predict/adoption` | Animal intake JSON and `days_in_shelter` (0–60) | Probability of adoption in the next 30 days |
+| Austin | `POST /predict/remaining-stay` | Same Austin JSON | Median remaining days until any exit, or a lower bound |
+| Austin | `POST /predict` | Same Austin JSON | Both Austin outputs |
+| Module API (`localhost:8001`) | `POST /predict/adoption-speed` | JSON: `{"split":"validation","row":0}` | Slow-adoption probability and classification |
+| Module API | `POST /predict/pawpularity` | Multipart `file`: JPEG/PNG | Photo/profile engagement score |
+| Module API | `POST /predict/breed` | Multipart `file`: JPEG/PNG | Top-three breed candidates and uncertainty assessment |
+
+For local use, check out `milestone3-runcloud`, restore the model artifacts, and start the relevant service using its guide. Send Austin requests with `Content-Type: application/json` and the [sample input](https://github.com/schen0320/AC215_FurCast/blob/59f8a98/src/deploy/cloud-run/austin/sample_request.json); use `/predict` when both outputs are needed. For the other modules, open `http://localhost:8001/docs` to submit a prepared matrix row or upload a photo interactively.
+
+### 4.1 Example requests
+
+Run from the repository root on `milestone3-runcloud` after starting the services:
+
+```bash
+# Austin: next-30-day adoption probability.
+curl -sS http://localhost:8080/predict/adoption \
+  -H 'Content-Type: application/json' \
+  --data-binary @src/deploy/cloud-run/austin/sample_request.json
+
+# Austin: median remaining stay until any exit.
+curl -sS http://localhost:8080/predict/remaining-stay \
+  -H 'Content-Type: application/json' \
+  --data-binary @src/deploy/cloud-run/austin/sample_request.json
+
+# Adoption Speed: one row from the prepared validation matrix.
+curl -sS http://localhost:8001/predict/adoption-speed \
+  -H 'Content-Type: application/json' -d '{"split":"validation","row":0}'
+
+# Photo-based modules: replace the image path with a local JPEG/PNG.
+curl -sS http://localhost:8001/predict/pawpularity -F 'file=@/absolute/path/pet.jpg'
+curl -sS http://localhost:8001/predict/breed -F 'file=@/absolute/path/pet.jpg'
+```
+
+The Austin sample contains the intake attributes and `days_in_shelter=14`.
+The adoption response includes `episode_id`, `days_in_shelter`, `horizon_days=30`, and `p_adopt_next30`.
+The remaining-stay response includes the identifiers and `remaining_stay`; display a beyond-window lower bound as `76+ days`, rather than an exact estimate.
+
+### 4.2 Unit tests
+
+Austin unit tests isolate the HTTP handler with mocked inference. They verify each endpoint's exact output fields, validated input, rejection before inference, and generic `500` errors without internal details. The other modules' unit tests cover CLI arguments, input/image validation, and worker error/timeout mapping.
+
+```bash
+# Austin: 4 unit tests.
+uv run --locked --project src/model-training/austin_los \
+  python -m unittest discover -s src/deploy/cloud-run/austin \
+  -p 'test_endpoint_unit.py' -v
+
+# Other modules: 7 unit tests.
+PYTHONPATH=src/module-api uv run --locked --project src/module-api \
+  python -m unittest discover -s src/module-api/tests -p 'test_unit.py' -v
+```
+
+### 4.3 Integration tests
+
+Austin integration tests send real local HTTP requests through schema validation and production curve-output calculations. Analytical curves verify the conditional adoption probability, median remaining stay, beyond-window lower bound, invalid inputs, and consistency with `/predict` at days 0 and 60. The other modules' integration tests exercise ASGI HTTP requests, multipart uploads, CLI adapters, real subprocess execution with a fixture worker, and temporary-file cleanup.
+
+```bash
+# Austin: 5 integration tests.
+uv run --locked --project src/model-training/austin_los \
+  python -m unittest discover -s src/deploy/cloud-run/austin \
+  -p 'test_endpoint_integration.py' -v
+
+# Other modules: 8 integration tests.
+PYTHONPATH=src/module-api uv run --locked --project src/module-api \
+  python -m unittest discover -s src/module-api/tests -p 'test_integration.py' -v
+```
+
+All 15 Austin tests (including 6 API/DVC regression tests) and all 15 other-module tests passed locally. These tests use controlled curves or prediction fixtures; they do not verify trained weights, live GCS access, or deployed Cloud Run routes. See the contract below for the recorded test environment and detailed assertions.
+
+See the [Austin API contract](https://github.com/schen0320/AC215_FurCast/blob/59f8a98/docs/austin_api_behavior_contract.md) for startup commands, complete schemas, curl examples, error responses, and unit/integration tests. See the [module API guide](https://github.com/schen0320/AC215_FurCast/blob/59f8a98/src/module-api/README.md) for the other services' setup and tests. Cloud access and the verified revision are described in the [Austin deployment guide](https://github.com/schen0320/AC215_FurCast/blob/59f8a98/src/deploy/cloud-run/austin/deployment-verification.md); the split Austin routes and module API currently require local execution.

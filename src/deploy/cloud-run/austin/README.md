@@ -7,12 +7,7 @@ endpoints are documented in the [local module API guide](../../../module-api/REA
 
 ## 2.1 Model artifacts and runtime identity
 
-This directory is the Cloud Run contribution on `milestone3-runcloud`, based
-on `milestone3-gcpsetup`. The build uses the branch's shared Austin `uv.lock`
-and two DVC pointers. The deployment and smoke scripts read project settings
-from the team's existing [`config/gcp.env`](../../../../config/gcp.env).
-See the [original Cox-only predeployment check](predeploy-verification.md) for
-the initial container test and source revision.
+The build uses the shared Austin `uv.lock` and two DVC pointers. The deployment and smoke scripts read project settings from [`config/gcp.env`](../../../../config/gcp.env).
 See [live deployment verification](deployment-verification.md) for the Cloud
 Run URL, deployed image, HTTPS test evidence, and redeployment commands.
 

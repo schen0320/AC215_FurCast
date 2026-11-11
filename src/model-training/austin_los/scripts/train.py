@@ -32,6 +32,7 @@ def parse_args(argv=None):
     p.add_argument('--config', required=True, help='YAML config (local path or gs://)')
     p.add_argument('--data-uri', required=True, help='directory with X_*.npz / labels_*.csv (local or gs://)')
     p.add_argument('--output-uri', required=True, help='root for outputs (local or gs://)')
+    p.add_argument('--flat-output', action='store_true', help='Write directly to output-uri, replacing v2 files')
     p.add_argument('--seed', type=int, default=42)
     p.add_argument('--run-name', default=None)
     p.add_argument('--no-wandb', action='store_true', help='disable W&B (no network calls for local data/output)')
@@ -199,7 +200,8 @@ def run(argv=None):
             print(f'[{prefix}] ' + ', '.join(f'{k}={metrics[prefix][k]:.4f}' for k in shown if k in metrics[prefix]))
 
         run_id = 'local' if run.disabled else run.id
-        dest = f"{str(args.output_uri).rstrip('/')}/{args.model}/{run_id}"
+        dest = (str(args.output_uri).rstrip('/') if args.flat_output else
+                f"{str(args.output_uri).rstrip('/')}/{args.model}/{run_id}")
         resolved = {'model': args.model, 'seed': args.seed, 'params': params, 'eval': eval_cfg,
                     'data_uri': args.data_uri, 'data_md5': data_md5, 'data_version': extra['data_version'],
                     'split_ids_md5': extra['split_ids_md5'], **legacy_stats,

@@ -10,14 +10,17 @@ def get(url):
     with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'FurCast-AC215/0.1'}),timeout=55) as r:
         return r.read()
 
-def main():
-    p=argparse.ArgumentParser();p.add_argument('--out',required=True);args=p.parse_args()
+def main(argv=None):
+    p=argparse.ArgumentParser();p.add_argument('--out',required=True)
+    p.add_argument('--datasets', nargs='+', choices=['wter-evkm','9t4d-g238','pyqf-r2dc','gsvs-ypi7'],
+                   default=['wter-evkm','9t4d-g238','pyqf-r2dc','gsvs-ypi7'])
+    args=p.parse_args(argv)
     root=Path(args.out)
     if root.exists():raise SystemExit('Use a new output directory to preserve existing snapshots.')
     root.mkdir(parents=True)
     manifest=[]
     try:
-        for rid in ['wter-evkm','9t4d-g238','pyqf-r2dc','gsvs-ypi7']:
+        for rid in args.datasets:
             meta_url=f'https://data.austintexas.gov/api/views/{rid}.json'
             before=get(meta_url);metadata=json.loads(before)
             base=f'https://data.austintexas.gov/resource/{rid}.json'

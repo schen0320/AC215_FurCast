@@ -1,0 +1,729 @@
+{
+  "DVC_target_specs": {
+    "core": {
+      "md5": "75a4d8919aca63c3c75f711c6fcecafc.dir",
+      "nfiles": 11,
+      "path": "v1",
+      "remote": "austin_los",
+      "size": 121193438,
+      "stage": "results/austin_los/combined_competing/v1.dvc"
+    },
+    "provenance": {
+      "md5": "4eec951f6ff06092491ef0af85a805f2.dir",
+      "nfiles": 8,
+      "path": "v1_provenance",
+      "remote": "austin_los",
+      "size": 159370800,
+      "stage": "results/austin_los/combined_competing/v1_provenance.dvc"
+    }
+  },
+  "all_19_files_md5_sha256_size_inventory_equal": true,
+  "attempts_summary": [
+    {
+      "attempt": 1,
+      "exit_code": 1,
+      "log": "$TASK/formal-release20261110/logs/pull-attempt1.log",
+      "wall_seconds": 143.531
+    },
+    {
+      "attempt": 2,
+      "exit_code": 1,
+      "log": "$TASK/formal-release20261110/logs/pull-attempt2.log",
+      "wall_seconds": 240.156
+    },
+    {
+      "attempt": 3,
+      "exit_code": 0,
+      "log": "$TASK/formal-release20261110/logs/pull-attempt3.log",
+      "wall_seconds": 313.413
+    }
+  ],
+  "cache": "$TASK/formal-release20261110/empty-cache",
+  "cache_after_first_attempt": {
+    "all_regular_files": 14,
+    "logical_bytes": 21888554,
+    "md5_objects": 14
+  },
+  "cache_after_pull": {
+    "all_regular_files": 21,
+    "logical_bytes": 280565727,
+    "md5_objects": 21
+  },
+  "cache_before_pull": {
+    "all_regular_files": 0,
+    "logical_bytes": 0,
+    "md5_objects": 0
+  },
+  "cache_before_retry3": {
+    "all_regular_files": 15,
+    "logical_bytes": 50702137,
+    "md5_objects": 15
+  },
+  "commands": [
+    {
+      "argv": [
+        "$USER_HOME/.local/share/uv/tools/dvc/bin/dvc",
+        "init",
+        "--no-scm"
+      ],
+      "cwd": "$TASK/formal-release20261110/empty-cache-consumer",
+      "exit_code": 0,
+      "log": "$TASK/formal-release20261110/logs/init.log",
+      "log_fingerprint": {
+        "md5": "71de5d64c16cfefafdf9c582e5449cf9",
+        "sha256": "5e4dbecce055c0d78442fbb5cfb193bf7f3aaa89e042430fb7e47559d548cfa6",
+        "size": 215
+      },
+      "wall_seconds": 3.205
+    },
+    {
+      "argv": [
+        "$USER_HOME/.local/share/uv/tools/dvc/bin/dvc",
+        "remote",
+        "add",
+        "-d",
+        "austin_los",
+        "gs://ac215-furcast/austin-los"
+      ],
+      "cwd": "$TASK/formal-release20261110/empty-cache-consumer",
+      "exit_code": 0,
+      "log": "$TASK/formal-release20261110/logs/remote.log",
+      "log_fingerprint": {
+        "md5": "2aa23de22b90dbdbdf2f98ce88c0e7dd",
+        "sha256": "6f766af74be17a634ce22d8b293f13fadc269cfcd7a8fcac5b06fbde4b9f976b",
+        "size": 42
+      },
+      "wall_seconds": 1.838
+    },
+    {
+      "argv": [
+        "$USER_HOME/.local/share/uv/tools/dvc/bin/dvc",
+        "config",
+        "--local",
+        "cache.dir",
+        "$TASK/formal-release20261110/empty-cache"
+      ],
+      "cwd": "$TASK/formal-release20261110/empty-cache-consumer",
+      "exit_code": 0,
+      "log": "$TASK/formal-release20261110/logs/cache-dir.log",
+      "log_fingerprint": {
+        "md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size": 0
+      },
+      "wall_seconds": 1.85
+    },
+    {
+      "argv": [
+        "$USER_HOME/.local/share/uv/tools/dvc/bin/dvc",
+        "config",
+        "--local",
+        "cache.type",
+        "copy"
+      ],
+      "cwd": "$TASK/formal-release20261110/empty-cache-consumer",
+      "exit_code": 0,
+      "log": "$TASK/formal-release20261110/logs/cache-type.log",
+      "log_fingerprint": {
+        "md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size": 0
+      },
+      "wall_seconds": 1.679
+    },
+    {
+      "argv": [
+        "$USER_HOME/.local/share/uv/tools/dvc/bin/dvc",
+        "config",
+        "--local",
+        "core.analytics",
+        "false"
+      ],
+      "cwd": "$TASK/formal-release20261110/empty-cache-consumer",
+      "exit_code": 0,
+      "log": "$TASK/formal-release20261110/logs/analytics.log",
+      "log_fingerprint": {
+        "md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "size": 0
+      },
+      "wall_seconds": 1.989
+    },
+    {
+      "argv": [
+        "$USER_HOME/.local/share/uv/tools/dvc/bin/dvc",
+        "pull",
+        "results/austin_los/combined_competing/v1.dvc",
+        "results/austin_los/combined_competing/v1_provenance.dvc",
+        "--jobs",
+        "4"
+      ],
+      "cwd": "$TASK/formal-release20261110/empty-cache-consumer",
+      "exit_code": 1,
+      "log": "$TASK/formal-release20261110/logs/pull-attempt1.log",
+      "log_fingerprint": {
+        "md5": "9c9028d3ca88eaee3e646c3a9c1d6679",
+        "sha256": "d1e5ff1c366c3bbf37ba0cd04f04af9fd74d1fb7a16d479c5b4fe06cc2eca65d",
+        "size": 1433
+      },
+      "wall_seconds": 143.531
+    },
+    {
+      "argv": [
+        "$USER_HOME/.local/share/uv/tools/dvc/bin/dvc",
+        "pull",
+        "results/austin_los/combined_competing/v1.dvc",
+        "results/austin_los/combined_competing/v1_provenance.dvc",
+        "--jobs",
+        "4"
+      ],
+      "cwd": "$TASK/formal-release20261110/empty-cache-consumer",
+      "exit_code": 1,
+      "log": "$TASK/formal-release20261110/logs/pull-attempt2.log",
+      "log_fingerprint": {
+        "md5": "18d26312a636824391b348f337b88a96",
+        "sha256": "7bbcd23dd71d179b5f81355fa62169457253608636fbf183bc7bbcbf8ed3d472",
+        "size": 1371
+      },
+      "wall_seconds": 240.156
+    },
+    {
+      "argv": [
+        "$USER_HOME/.local/share/uv/tools/dvc/bin/dvc",
+        "pull",
+        "results/austin_los/combined_competing/v1.dvc",
+        "results/austin_los/combined_competing/v1_provenance.dvc",
+        "--jobs",
+        "2"
+      ],
+      "cwd": "$TASK/formal-release20261110/empty-cache-consumer",
+      "exit_code": 0,
+      "log": "$TASK/formal-release20261110/logs/pull-attempt3.log",
+      "log_fingerprint": {
+        "md5": "295fb5e6575d4592bfe44d7f7eb92cf4",
+        "sha256": "b39201f331a12e82c06730b91bd4c2b83b2f862794af4fa085e5678a337ec666",
+        "size": 1178
+      },
+      "scoped_environment": {
+        "FSSPEC_GCS": "{\"session_kwargs\":{\"trust_env\":true},\"requests_timeout\":300}",
+        "FSSPEC_GS": "{\"session_kwargs\":{\"trust_env\":true},\"requests_timeout\":300}",
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890"
+      },
+      "wall_seconds": 313.413
+    },
+    {
+      "argv": [
+        "$USER_HOME/.local/share/uv/tools/dvc/bin/dvc",
+        "status",
+        "results/austin_los/combined_competing/v1.dvc",
+        "results/austin_los/combined_competing/v1_provenance.dvc",
+        "--json"
+      ],
+      "cwd": "$TASK/formal-release20261110/empty-cache-consumer",
+      "exit_code": 0,
+      "log": "$TASK/formal-release20261110/logs/status-after-pull.log",
+      "log_fingerprint": {
+        "md5": "8a80554c91d9fca8acb82f023de02f11",
+        "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+        "size": 3
+      },
+      "scoped_environment": {
+        "FSSPEC_GCS": "{\"session_kwargs\":{\"trust_env\":true},\"requests_timeout\":300}",
+        "FSSPEC_GS": "{\"session_kwargs\":{\"trust_env\":true},\"requests_timeout\":300}",
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890"
+      },
+      "wall_seconds": 3.722
+    },
+    {
+      "argv": [
+        "$TASK/training-interface-20261110/.venv-read/bin/python",
+        "$REPO/docs/austin_ms3_evidence/formal-release-20261110/validate_bundle.py",
+        "--data-dir",
+        "$TASK/formal-release20261110/empty-cache-consumer/results/austin_los/combined_competing/v1",
+        "--frozen-dir",
+        "$MS2_REPO/results/austin_los/austin_current_competing",
+        "--source-snapshot",
+        "$TASK/formal-release-20261110/sources/f445d9e3e8ab9356ff45be1c193dc0b57a28bef3",
+        "--report",
+        "$TASK/formal-release20261110/reports/dvc-restored-real-loader.json"
+      ],
+      "cwd": "$TASK/formal-release20261110/empty-cache-consumer",
+      "exit_code": 0,
+      "log": "$TASK/formal-release20261110/logs/dvc-restored-real-loader.log",
+      "log_fingerprint": {
+        "md5": "e48936085e7e8de37c6f89a88a650ab0",
+        "sha256": "e6b78a8632971c91b66659a4316c4ae2b6b2e128e0b4caad5811c958e747526c",
+        "size": 975
+      },
+      "scoped_environment": {
+        "FSSPEC_GCS": "{\"session_kwargs\":{\"trust_env\":true},\"requests_timeout\":300}",
+        "FSSPEC_GS": "{\"session_kwargs\":{\"trust_env\":true},\"requests_timeout\":300}",
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890"
+      },
+      "wall_seconds": 31.415
+    }
+  ],
+  "consumer": "$TASK/formal-release20261110/empty-cache-consumer",
+  "failure_history": [
+    {
+      "cache_at_failure": {
+        "all_regular_files": 15,
+        "logical_bytes": 50702137,
+        "md5_objects": 15
+      },
+      "error": "DVC pull failed",
+      "error_type": "AssertionError",
+      "status": "failed_or_blocked"
+    }
+  ],
+  "finished_utc": "2026-11-10T04:15:40.514392+00:00",
+  "flat_directory_inventory": {
+    "core": {
+      "entries": [
+        "X_test.npz",
+        "X_train.npz",
+        "X_validation.npz",
+        "audit.json",
+        "feature_names.json",
+        "intake_features.csv",
+        "labels_and_splits.csv",
+        "labels_test.csv",
+        "labels_train.csv",
+        "labels_validation.csv",
+        "train_fitted_preprocessor.joblib"
+      ],
+      "nfiles": 11,
+      "regular_files_only": true,
+      "source_and_restored_inventory_equal": true
+    },
+    "provenance": {
+      "entries": [
+        "README.md",
+        "artifact_manifest.json",
+        "episode_assignments.csv",
+        "field_mappings.json",
+        "input_manifest.json",
+        "legacy_episode_sources.csv",
+        "release_policy.json",
+        "source_record_index.csv"
+      ],
+      "nfiles": 8,
+      "regular_files_only": true,
+      "source_and_restored_inventory_equal": true
+    }
+  },
+  "logical_bytes": 280564238,
+  "logical_file_count": 19,
+  "pointer_fingerprints_after": {
+    "results/austin_los/combined_competing/v1.dvc": {
+      "md5": "3086f530a7f93f54fd0d13e0eee3a344",
+      "sha256": "025790f0438d3421d99123faf31878b3e4d67d043847fac2f6ed1b8190322a10",
+      "size": 125
+    },
+    "results/austin_los/combined_competing/v1_provenance.dvc": {
+      "md5": "c6bae1e4d89c1be364f4f9240e584bb3",
+      "sha256": "4670ba1ef2d6fe918671baff4fb64bd2e36970c7aed2f96ce32be3fcfe0f9f51",
+      "size": 135
+    }
+  },
+  "pointer_fingerprints_before": {
+    "results/austin_los/combined_competing/v1.dvc": {
+      "md5": "3086f530a7f93f54fd0d13e0eee3a344",
+      "sha256": "025790f0438d3421d99123faf31878b3e4d67d043847fac2f6ed1b8190322a10",
+      "size": 125
+    },
+    "results/austin_los/combined_competing/v1_provenance.dvc": {
+      "md5": "c6bae1e4d89c1be364f4f9240e584bb3",
+      "sha256": "4670ba1ef2d6fe918671baff4fb64bd2e36970c7aed2f96ce32be3fcfe0f9f51",
+      "size": 135
+    }
+  },
+  "previous_failure_cache_state": {
+    "all_regular_files": 15,
+    "logical_bytes": 50702137,
+    "md5_objects": 15
+  },
+  "push_success_signal": {
+    "commit": "4214ba9d380d2a93751609ca879fac4edd0bd6a9",
+    "exit_code": 0,
+    "files_pushed": 18,
+    "other_objects_already_remote": true,
+    "owner": "root",
+    "wall_seconds": 56.627
+  },
+  "recovery_started_with_empty_cache": true,
+  "remote": "gs://ac215-furcast/austin-los",
+  "restored": {
+    "core": {
+      "X_test.npz": {
+        "md5": "75f20087b7706d3fbcc59008038e5712",
+        "sha256": "c4350d375337d84ce4c528b9208f846b6b0db26c514eba8a7d0f973fc45ddfd4",
+        "size": 38140
+      },
+      "X_train.npz": {
+        "md5": "3bae8fb12af9852ea028b3d097d6bc84",
+        "sha256": "a555c7ee1afa67c0f312188a10b32de117001d0c52cdb657d11e83f60657dea8",
+        "size": 814840
+      },
+      "X_validation.npz": {
+        "md5": "3deeebadd4cc94c5b6b14fdb0e7a7010",
+        "sha256": "6eeb9ca5fbe4ffaaf149edf376c9c4234b3a4c41fe6340e01490f0160b185cf7",
+        "size": 64140
+      },
+      "audit.json": {
+        "md5": "3605f39e4a72f9a5c63e2524097b0c92",
+        "sha256": "08766ea91953c5eaaf5776df1213388d7361b8d05328263b6c689e475da43af8",
+        "size": 8426
+      },
+      "feature_names.json": {
+        "md5": "ee0c96bef12449e2f140aa3f51544c4b",
+        "sha256": "b59fcf936108f7317f26c82f475f267897145bd55edda914c83e8a2f06967914",
+        "size": 3368
+      },
+      "intake_features.csv": {
+        "md5": "0b0fb33edcf77d0bde00bf6e38ccfff5",
+        "sha256": "da16e8af7849dec22d0acbf7701674e3cbca7912a01b04d5dbf161ae312776bc",
+        "size": 19515283
+      },
+      "labels_and_splits.csv": {
+        "md5": "7e6f7e4a68095a39c4994062a7f54953",
+        "sha256": "ff268a2683f22c7cd2affc12553673cbdae46ffca5a07c592980d06a20095d72",
+        "size": 70505504
+      },
+      "labels_test.csv": {
+        "md5": "0e8edc9c2b986a6eacec25c197d80c3e",
+        "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+        "size": 524330
+      },
+      "labels_train.csv": {
+        "md5": "2999d8eb8db4baebc731f7682f87e11a",
+        "sha256": "5e582eeddf6ee86766227a19678928f4622bb85848c0b3065cc8fbb26a4a2944",
+        "size": 28813583
+      },
+      "labels_validation.csv": {
+        "md5": "95a8a5416b6ba2ff99d36b9abad072ac",
+        "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+        "size": 891360
+      },
+      "train_fitted_preprocessor.joblib": {
+        "md5": "0fc4e8ada87ae097dbe575c9761e6151",
+        "sha256": "f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e",
+        "size": 14464
+      }
+    },
+    "provenance": {
+      "README.md": {
+        "md5": "58fd693a116eeaceff69da63e0800f06",
+        "sha256": "77e3aabe5d096962b233316d5bb30e130b472c34ac62cb7742a96bb12236c813",
+        "size": 1075
+      },
+      "artifact_manifest.json": {
+        "md5": "139f25e32bbaeb811dc8b9d7e18a2bda",
+        "sha256": "f04fc33bf7b61e9e2c4393b69083c52852b806799a14b23693361408b2909e25",
+        "size": 2675
+      },
+      "episode_assignments.csv": {
+        "md5": "49ac0ed952301356b6d59ed04e9b5795",
+        "sha256": "79160d0a7bc811ddba9ec30697ea560eb6b9dd6b124405d49c8d0ba43a8f6ac3",
+        "size": 54327428
+      },
+      "field_mappings.json": {
+        "md5": "f280e6eb6e864b56cdde7ddeec9d9ca3",
+        "sha256": "84e71122af3641430180788eef7491b9050a037f7ebd56f2a251754ae21d2743",
+        "size": 4885
+      },
+      "input_manifest.json": {
+        "md5": "772b7c61ccc54ae785a2fcfba33d249e",
+        "sha256": "2a9c927425910dc3c3956c4491dc1f088f8b39ad6076e8a1be53a3837d279bbe",
+        "size": 5184
+      },
+      "legacy_episode_sources.csv": {
+        "md5": "1dae0076eb1c7f4548555db06fcaca84",
+        "sha256": "fa9e3ee0561911f79f6c59cbdcfa64ae02ce6ea54c589c722248a9b683cd1e5d",
+        "size": 51036724
+      },
+      "release_policy.json": {
+        "md5": "9981396108bedc73d5000d3c370f6c52",
+        "sha256": "cadf1a656ff9cdbbf85e09ce80f4e77c7ed28bd317a05d025ca3f323fe774159",
+        "size": 384
+      },
+      "source_record_index.csv": {
+        "md5": "b99d813d81b6bc474e6661fcfe9fd1d3",
+        "sha256": "ffd65162caed2babfd44016933db988962cc0f562123074da1aeea3f814d7d18",
+        "size": 53992445
+      }
+    }
+  },
+  "retries_reused_completed_cache_objects": true,
+  "scope": {
+    "WT_mutation": false,
+    "credentials_modified": false,
+    "models_fitted_or_scored": false,
+    "no_scm_consumer": true
+  },
+  "scoped_environment": {
+    "FSSPEC_GCS": "{\"session_kwargs\":{\"trust_env\":true},\"requests_timeout\":60}",
+    "FSSPEC_GS": "{\"session_kwargs\":{\"trust_env\":true},\"requests_timeout\":60}",
+    "HTTPS_PROXY": "http://127.0.0.1:7890",
+    "HTTP_PROXY": "http://127.0.0.1:7890"
+  },
+  "source_after": {
+    "core": {
+      "X_test.npz": {
+        "md5": "75f20087b7706d3fbcc59008038e5712",
+        "sha256": "c4350d375337d84ce4c528b9208f846b6b0db26c514eba8a7d0f973fc45ddfd4",
+        "size": 38140
+      },
+      "X_train.npz": {
+        "md5": "3bae8fb12af9852ea028b3d097d6bc84",
+        "sha256": "a555c7ee1afa67c0f312188a10b32de117001d0c52cdb657d11e83f60657dea8",
+        "size": 814840
+      },
+      "X_validation.npz": {
+        "md5": "3deeebadd4cc94c5b6b14fdb0e7a7010",
+        "sha256": "6eeb9ca5fbe4ffaaf149edf376c9c4234b3a4c41fe6340e01490f0160b185cf7",
+        "size": 64140
+      },
+      "audit.json": {
+        "md5": "3605f39e4a72f9a5c63e2524097b0c92",
+        "sha256": "08766ea91953c5eaaf5776df1213388d7361b8d05328263b6c689e475da43af8",
+        "size": 8426
+      },
+      "feature_names.json": {
+        "md5": "ee0c96bef12449e2f140aa3f51544c4b",
+        "sha256": "b59fcf936108f7317f26c82f475f267897145bd55edda914c83e8a2f06967914",
+        "size": 3368
+      },
+      "intake_features.csv": {
+        "md5": "0b0fb33edcf77d0bde00bf6e38ccfff5",
+        "sha256": "da16e8af7849dec22d0acbf7701674e3cbca7912a01b04d5dbf161ae312776bc",
+        "size": 19515283
+      },
+      "labels_and_splits.csv": {
+        "md5": "7e6f7e4a68095a39c4994062a7f54953",
+        "sha256": "ff268a2683f22c7cd2affc12553673cbdae46ffca5a07c592980d06a20095d72",
+        "size": 70505504
+      },
+      "labels_test.csv": {
+        "md5": "0e8edc9c2b986a6eacec25c197d80c3e",
+        "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+        "size": 524330
+      },
+      "labels_train.csv": {
+        "md5": "2999d8eb8db4baebc731f7682f87e11a",
+        "sha256": "5e582eeddf6ee86766227a19678928f4622bb85848c0b3065cc8fbb26a4a2944",
+        "size": 28813583
+      },
+      "labels_validation.csv": {
+        "md5": "95a8a5416b6ba2ff99d36b9abad072ac",
+        "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+        "size": 891360
+      },
+      "train_fitted_preprocessor.joblib": {
+        "md5": "0fc4e8ada87ae097dbe575c9761e6151",
+        "sha256": "f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e",
+        "size": 14464
+      }
+    },
+    "provenance": {
+      "README.md": {
+        "md5": "58fd693a116eeaceff69da63e0800f06",
+        "sha256": "77e3aabe5d096962b233316d5bb30e130b472c34ac62cb7742a96bb12236c813",
+        "size": 1075
+      },
+      "artifact_manifest.json": {
+        "md5": "139f25e32bbaeb811dc8b9d7e18a2bda",
+        "sha256": "f04fc33bf7b61e9e2c4393b69083c52852b806799a14b23693361408b2909e25",
+        "size": 2675
+      },
+      "episode_assignments.csv": {
+        "md5": "49ac0ed952301356b6d59ed04e9b5795",
+        "sha256": "79160d0a7bc811ddba9ec30697ea560eb6b9dd6b124405d49c8d0ba43a8f6ac3",
+        "size": 54327428
+      },
+      "field_mappings.json": {
+        "md5": "f280e6eb6e864b56cdde7ddeec9d9ca3",
+        "sha256": "84e71122af3641430180788eef7491b9050a037f7ebd56f2a251754ae21d2743",
+        "size": 4885
+      },
+      "input_manifest.json": {
+        "md5": "772b7c61ccc54ae785a2fcfba33d249e",
+        "sha256": "2a9c927425910dc3c3956c4491dc1f088f8b39ad6076e8a1be53a3837d279bbe",
+        "size": 5184
+      },
+      "legacy_episode_sources.csv": {
+        "md5": "1dae0076eb1c7f4548555db06fcaca84",
+        "sha256": "fa9e3ee0561911f79f6c59cbdcfa64ae02ce6ea54c589c722248a9b683cd1e5d",
+        "size": 51036724
+      },
+      "release_policy.json": {
+        "md5": "9981396108bedc73d5000d3c370f6c52",
+        "sha256": "cadf1a656ff9cdbbf85e09ce80f4e77c7ed28bd317a05d025ca3f323fe774159",
+        "size": 384
+      },
+      "source_record_index.csv": {
+        "md5": "b99d813d81b6bc474e6661fcfe9fd1d3",
+        "sha256": "ffd65162caed2babfd44016933db988962cc0f562123074da1aeea3f814d7d18",
+        "size": 53992445
+      }
+    }
+  },
+  "source_before": {
+    "core": {
+      "X_test.npz": {
+        "md5": "75f20087b7706d3fbcc59008038e5712",
+        "sha256": "c4350d375337d84ce4c528b9208f846b6b0db26c514eba8a7d0f973fc45ddfd4",
+        "size": 38140
+      },
+      "X_train.npz": {
+        "md5": "3bae8fb12af9852ea028b3d097d6bc84",
+        "sha256": "a555c7ee1afa67c0f312188a10b32de117001d0c52cdb657d11e83f60657dea8",
+        "size": 814840
+      },
+      "X_validation.npz": {
+        "md5": "3deeebadd4cc94c5b6b14fdb0e7a7010",
+        "sha256": "6eeb9ca5fbe4ffaaf149edf376c9c4234b3a4c41fe6340e01490f0160b185cf7",
+        "size": 64140
+      },
+      "audit.json": {
+        "md5": "3605f39e4a72f9a5c63e2524097b0c92",
+        "sha256": "08766ea91953c5eaaf5776df1213388d7361b8d05328263b6c689e475da43af8",
+        "size": 8426
+      },
+      "feature_names.json": {
+        "md5": "ee0c96bef12449e2f140aa3f51544c4b",
+        "sha256": "b59fcf936108f7317f26c82f475f267897145bd55edda914c83e8a2f06967914",
+        "size": 3368
+      },
+      "intake_features.csv": {
+        "md5": "0b0fb33edcf77d0bde00bf6e38ccfff5",
+        "sha256": "da16e8af7849dec22d0acbf7701674e3cbca7912a01b04d5dbf161ae312776bc",
+        "size": 19515283
+      },
+      "labels_and_splits.csv": {
+        "md5": "7e6f7e4a68095a39c4994062a7f54953",
+        "sha256": "ff268a2683f22c7cd2affc12553673cbdae46ffca5a07c592980d06a20095d72",
+        "size": 70505504
+      },
+      "labels_test.csv": {
+        "md5": "0e8edc9c2b986a6eacec25c197d80c3e",
+        "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+        "size": 524330
+      },
+      "labels_train.csv": {
+        "md5": "2999d8eb8db4baebc731f7682f87e11a",
+        "sha256": "5e582eeddf6ee86766227a19678928f4622bb85848c0b3065cc8fbb26a4a2944",
+        "size": 28813583
+      },
+      "labels_validation.csv": {
+        "md5": "95a8a5416b6ba2ff99d36b9abad072ac",
+        "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+        "size": 891360
+      },
+      "train_fitted_preprocessor.joblib": {
+        "md5": "0fc4e8ada87ae097dbe575c9761e6151",
+        "sha256": "f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e",
+        "size": 14464
+      }
+    },
+    "provenance": {
+      "README.md": {
+        "md5": "58fd693a116eeaceff69da63e0800f06",
+        "sha256": "77e3aabe5d096962b233316d5bb30e130b472c34ac62cb7742a96bb12236c813",
+        "size": 1075
+      },
+      "artifact_manifest.json": {
+        "md5": "139f25e32bbaeb811dc8b9d7e18a2bda",
+        "sha256": "f04fc33bf7b61e9e2c4393b69083c52852b806799a14b23693361408b2909e25",
+        "size": 2675
+      },
+      "episode_assignments.csv": {
+        "md5": "49ac0ed952301356b6d59ed04e9b5795",
+        "sha256": "79160d0a7bc811ddba9ec30697ea560eb6b9dd6b124405d49c8d0ba43a8f6ac3",
+        "size": 54327428
+      },
+      "field_mappings.json": {
+        "md5": "f280e6eb6e864b56cdde7ddeec9d9ca3",
+        "sha256": "84e71122af3641430180788eef7491b9050a037f7ebd56f2a251754ae21d2743",
+        "size": 4885
+      },
+      "input_manifest.json": {
+        "md5": "772b7c61ccc54ae785a2fcfba33d249e",
+        "sha256": "2a9c927425910dc3c3956c4491dc1f088f8b39ad6076e8a1be53a3837d279bbe",
+        "size": 5184
+      },
+      "legacy_episode_sources.csv": {
+        "md5": "1dae0076eb1c7f4548555db06fcaca84",
+        "sha256": "fa9e3ee0561911f79f6c59cbdcfa64ae02ce6ea54c589c722248a9b683cd1e5d",
+        "size": 51036724
+      },
+      "release_policy.json": {
+        "md5": "9981396108bedc73d5000d3c370f6c52",
+        "sha256": "cadf1a656ff9cdbbf85e09ce80f4e77c7ed28bd317a05d025ca3f323fe774159",
+        "size": 384
+      },
+      "source_record_index.csv": {
+        "md5": "b99d813d81b6bc474e6661fcfe9fd1d3",
+        "sha256": "ffd65162caed2babfd44016933db988962cc0f562123074da1aeea3f814d7d18",
+        "size": 53992445
+      }
+    }
+  },
+  "started_utc": "2026-11-10T04:01:59.727994+00:00",
+  "status": "passed",
+  "successful_pull_attempt": 3,
+  "successful_pull_scoped_environment": {
+    "FSSPEC_GCS": "{\"session_kwargs\":{\"trust_env\":true},\"requests_timeout\":300}",
+    "FSSPEC_GS": "{\"session_kwargs\":{\"trust_env\":true},\"requests_timeout\":300}",
+    "HTTPS_PROXY": "http://127.0.0.1:7890",
+    "HTTP_PROXY": "http://127.0.0.1:7890"
+  },
+  "validator_report": {
+    "md5": "356f8338e73b732ad8298e74a4dbe6a9",
+    "sha256": "0298426e3d0ad468e65127029f78649943cc7f462cab167a16bc271b03fa14c1",
+    "size": 4557
+  },
+  "validator_source": {
+    "md5": "88b826f7d2a1a9c6dc5baa5d8886b411",
+    "sha256": "7ab05d0987de256809fc810c3d153e32f52d63fa57ad256d7b99b37937ae96a7",
+    "size": 22087
+  },
+  "validator_splits": {
+    "test": {
+      "all_loader_values_and_label_fields_equal_source": true,
+      "dtype": "float64",
+      "full_transform_rows": 3440,
+      "maximum_absolute_transform_error": 6.661338147750939e-16,
+      "rows": 3440,
+      "shape": [
+        3440,
+        90
+      ]
+    },
+    "train": {
+      "all_loader_values_and_label_fields_equal_source": true,
+      "dtype": "float64",
+      "full_transform_rows": 166910,
+      "maximum_absolute_transform_error": 4.926614671774132e-16,
+      "rows": 166910,
+      "shape": [
+        166910,
+        90
+      ]
+    },
+    "validation": {
+      "all_loader_values_and_label_fields_equal_source": true,
+      "dtype": "float64",
+      "full_transform_rows": 5755,
+      "maximum_absolute_transform_error": 4.926614671774132e-16,
+      "rows": 5755,
+      "shape": [
+        5755,
+        90
+      ]
+    }
+  }
+}

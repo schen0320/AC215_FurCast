@@ -1,0 +1,14 @@
+{
+  "stage": "dvc-add",
+  "argv": [
+    "$USER_HOME/.local/bin/dvc",
+    "add",
+    "results/austin_los/combined_competing/v1",
+    "results/austin_los/combined_competing/v1_provenance"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 3.402,
+  "source_commit": "682a9e37fd21e953690becdbc8eb514aa9ddbb8b",
+  "log_size": 260,
+  "log_sha256": "6bedf195e9a902c1f10b5c768a6d28c86f48a7eb855c6db3d4b16b3c98ad748c"
+}

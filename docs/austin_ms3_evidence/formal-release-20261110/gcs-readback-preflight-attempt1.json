@@ -1,0 +1,28 @@
+{
+  "DVC_cache_consulted": false,
+  "credential_contents_logged": false,
+  "data_or_config_writes_in_producer": false,
+  "destination": "gs://ac215-furcast/processed/austin_los/combined_competing/v1",
+  "downloads": [],
+  "elapsed_seconds": 1.996,
+  "error_class": "CheckFailed",
+  "error_code": "pinned_git_blob_unavailable",
+  "expected_object_count": 22,
+  "finished_at_utc": "2026-11-10T04:04:46.849491+00:00",
+  "http_status": null,
+  "independent_download_readback_performed": false,
+  "new_empty_output_directory": false,
+  "output_directory": "$TASK/formal-release-20261110/gcs-readback",
+  "producer_commit": "4214ba9d380d2a93751609ca879fac4edd0bd6a9",
+  "schema_version": 1,
+  "script_sha256": "0f87ed455572bb77551d86d51ed1bcc9a5bcbd80e59be1d0f0f51d9a8e8857c8",
+  "started_at_utc": "2026-11-10T04:04:44.853249+00:00",
+  "status": "failed",
+  "timeouts": {
+    "download_seconds": 90,
+    "overall_seconds": 1200,
+    "request_seconds": 60,
+    "retry": null
+  },
+  "uploads": false
+}

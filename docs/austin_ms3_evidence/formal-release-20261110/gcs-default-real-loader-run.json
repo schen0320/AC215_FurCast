@@ -1,0 +1,12 @@
+{
+  "stage": "gcs-default-real-loader",
+  "argv": [
+    "$TASK/training-interface-20261110/.venv-read/bin/python",
+    "$TASK/formal-release-20261110/validate_gcs_default.py"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 153.781,
+  "source_commit": "4214ba9d380d2a93751609ca879fac4edd0bd6a9",
+  "log_size": 969,
+  "log_sha256": "e8297d2a3d667d6137c872fa07fa68a2194f5f70af642872c11b7fe086e50854"
+}

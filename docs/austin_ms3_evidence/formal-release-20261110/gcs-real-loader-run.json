@@ -1,0 +1,21 @@
+{
+  "stage": "gcs-real-loader",
+  "argv": [
+    "$TASK/training-interface-20261110/.venv-read/bin/python",
+    "docs/austin_ms3_evidence/formal-release-20261110/validate_bundle.py",
+    "--data-dir",
+    "$TASK/formal-release-20261110/gcs-readback",
+    "--frozen-dir",
+    "$MS2_REPO/results/austin_los/austin_current_competing",
+    "--source-snapshot",
+    "$TASK/formal-release-20261110/sources/f445d9e3e8ab9356ff45be1c193dc0b57a28bef3",
+    "--require-manifest",
+    "--report",
+    "$TASK/formal-release-20261110/reports/gcs-real-loader.json"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 30.349,
+  "source_commit": "4214ba9d380d2a93751609ca879fac4edd0bd6a9",
+  "log_size": 975,
+  "log_sha256": "e6b78a8632971c91b66659a4316c4ae2b6b2e128e0b4caad5811c958e747526c"
+}

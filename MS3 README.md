@@ -18,46 +18,91 @@
 
 ## Part 1 — Reproduce training runs
 
+This part explains how to reproduce the Austin length-of-stay (LOS) training runs. It covers the experiment-tracking
+setup ([1.2](#12-experiment-tracking-with-weights--biases)), the Vertex AI job configuration and the exact commands
+([1.3](#13-serverless-training-on-vertex-ai-ms3-change)), the data snapshots each run reads (1.4), and the reference
+runs with evidence (1.5).
+
+**[MS3 change] What changed relative to Milestone 2**
+
+| | Milestone 2 | Milestone 3 |
+|---|---|---|
+| Where training runs | Locally, inside the docker-compose workflow (`run_product_v1`: EDA → `train_baselines` → `run_eval` → landmark evaluation) | **Serverless Vertex AI CustomJob** running one training container (`los-cox-train`), one job per model |
+| Experiment tracking | Files under `results/austin_los/product_v1/` plus `run_log.json`, versioned with DVC | **Weights & Biases**: every run logs config, code version, data/split hashes, Vertex job ID, metrics, plots and the model as an artifact |
+| Training data | Local processed folder | **Immutable GCS snapshots** with a `manifest.json` (`--data-uri`); new combined current + legacy training package (1.4.1) |
+| Models | Population average, group lookup (B0b), cause-specific Cox (M1), Ridge | `km_baseline` (= population average), `cox_cs` (= M1) and the **new `lgbm` landmark model**. B0b and Ridge are not ported |
+| Evaluation | Separate scripts after training | **Computed in every training run** and logged to W&B: landmark metrics (`d0/`, `d30/`) and the new censoring-aware LOS calibration (`rmst_calib_bias_180`) |
+| Model output | Model files in the results folder | `{model.joblib, preprocessor.joblib, schema.json, metrics.json, config.yaml}` in GCS. **The fitted preprocessor ships with the model** |
+
 ### 1.1 Models
 
-Milestone 2 ran Austin training/evaluation as part of the multi-module local pipeline. Milestone 3 adds a standalone, reproducible Austin competing-risks training workflow on Vertex AI with W&B tracking. Registered models:
+The service answers two questions for each animal in care. Each one is served by a production model:
 
-| Model key | Purpose | Config | MS3? |
-|---|---|---|---|
-| `km_baseline` | Train-derived Aalen–Johansen reference curves (population average; reference for BSS) | [`km_baseline.yaml`](src/model-training/austin_los/configs/km_baseline.yaml) | ported |
-| `cox_cs` | Cause-specific Cox model for adoption and other exits (expected LOS + adoption probability) | [`cox_cs.yaml`](src/model-training/austin_los/configs/cox_cs.yaml) | ported |
-| `lgbm` | Landmark model: P(adoption in the next 30 days \| still in care at day *d*) | [`lgbm.yaml`](src/model-training/austin_los/configs/lgbm.yaml) | **[MS3 change] new** |
+| Product question | Production model | Main validation metrics |
+|---|---|---|
+| ① How many more days is this animal likely to stay? | `cox_cs`: cause-specific Cox model for adoption vs. other exits, giving full survival curves and a restricted mean remaining stay | `rmst_calib_bias_180`: mean predicted stay minus the Kaplan-Meier stay, in days (0 = calibrated); `d0/c_index_adopt_30d` |
+| ② What is the probability it is adopted in the next 30 days? | **[MS3 change]** `lgbm`: LightGBM landmark model for P(adoption in (*d*, *d*+30] \| still in care at day *d*) | `d0/auc_adopt_30d`: does the model rank likely adoptions higher; `d0/brier_adopt_30d` and `d0/bss_adopt_30d`: probability accuracy and its gain over the baseline; `d0/citl_adopt_30d`: overall calibration |
+| Reference | `km_baseline`: the same population-average curve for every animal | Baseline for skill scores (BSS = 0, AUC = 0.5 by construction) |
 
-**[MS3 change] LightGBM landmark model.** Training stacks eligible observations at landmarks *d* = 0, 14, 30, 60 using the dataset-specific preprocessed features (86 for `current_competing/v1`; 90 for `combined_competing/v1`) plus landmark day and age at landmark. Label = adoption within (*d*, *d*+30]; a competing exit or remaining in care is a non-adoption; window-censored observations without an event are excluded. Early stopping (100 rounds) uses validation. `lgbm` predicts adoption probability only; `cox_cs` remains the source of expected length-of-stay. Because LightGBM produces no survival curves, compare it on the shared landmark metrics (`d0/…`, `d30/…`).
+- **What `d0/` and `d30/` mean:** metrics are computed for animals still in care at day 0 (intake) and at day 30. This matches how the product is used, which is re-scoring animals while they wait.
+- **How censoring is handled:** censored stays are handled with inverse-probability-of-censoring weights (IPCW).
 
-All models use seed 42. `cox_cs` selects alpha on validation and `lgbm` early-stops on validation (W&B tags `alpha_on_val`, `hparams_on_val`); **test data is never used for model selection.**
+| Model key | Config | Status |
+|---|---|---|
+| `km_baseline` | [`km_baseline.yaml`](src/model-training/austin_los/configs/km_baseline.yaml) | ported from MS2 |
+| `cox_cs` | [`cox_cs.yaml`](src/model-training/austin_los/configs/cox_cs.yaml) | ported from MS2. **[MS3 change]** it now fails if a cause-specific model collapses to all-zero coefficients (`fail_on_degenerate_cause`), and refits an early-stopped regularisation path in chunks |
+| `lgbm` | [`lgbm.yaml`](src/model-training/austin_los/configs/lgbm.yaml) | **[MS3 change] new** |
+
+**[MS3 change] How `lgbm` is trained:**
+- **Rows:** training stacks the animals in care at landmarks *d* = 0, 14, 30, 60.
+- **Features:** the dataset's preprocessed features (86 for `current_competing/v1`, 90 for `combined_competing/v1`), plus the landmark day and the age at the landmark.
+- **Labels:** adoption within (*d*, *d*+30] is a positive. A competing exit, or still being in care, is a negative. Animals censored inside the window with no event are excluded.
+- **Legacy data:** `legacy_min_year` drops legacy training rows admitted before that year. Production uses 2020, chosen by a time-based validation inside train (see the [module README](src/model-training/austin_los/README.md)).
+
+**Why each production model uses its data:**
+- **`lgbm` uses the combined data.** Adding legacy training data improves it on every adoption metric (table in 1.5).
+- **`cox_cs` stays on current-only data.** On combined data its LOS over-prediction grows from +5.6 to +9.1 days.
+
+All runs use seed 42. `cox_cs` selects its regularisation strength (alpha) on validation, and `lgbm` early-stops on validation; W&B tags `alpha_on_val` and `hparams_on_val` mark this. So validation metrics are somewhat optimistic. **Test data is never loaded during training or model selection.**
 
 ### 1.2 Experiment tracking with Weights & Biases
 
-**[MS3 change]**
+**[MS3 change]** Every training run, local or on Vertex AI, is tracked in W&B.
 
-- **Project:** <https://wandb.ai/furcast215/furcast215> (entity `furcast215`, project `furcast215`). Teaching staff: _<invited to the team / public project / report link>_.
-- **What each run records:** code version (`git_sha`), exact data (`data_manifest` with DVC md5 and file hashes,
-  frozen `split_ids_md5`), run settings (`model`, `seed`, hyperparameters, `vertex_job_id`),
-  validation metrics (`val/…`, landmark `d0/…`, `d30/…`), diagnostic plots, and the trained model directory
-  as a W&B model artifact. Together, image tag + data snapshot + config + seed reproduce a run exactly.
+- **Project:** entity `furcast215`, project `furcast215`, hosted at
+  <https://forge.coreweave.com/wandb/furcast215/furcast215>.
+  Teaching staff access: _TODO: invite the teaching staff to the team or share a report link._
+- **Setup:** nothing needs to be configured per run.
+  - **On Vertex AI**, the container reads the W&B API key from **Secret Manager** (`wandb-api-key`) using the job's service account. The key is never in the image, the job spec or the repository.
+  - **Locally**, the same code uses `WANDB_API_KEY` if it is set; otherwise it reads the same secret through your gcloud application-default credentials.
+  - `--no-wandb` disables tracking for offline development.
+- **What each run records:**
 
-- **Authentication:** inside Vertex AI, the job reads the W&B API key from **Secret Manager** (`wandb-api-key`) using its service account; the key is never in the image, job spec or repository. Locally, run `wandb login` (or export `WANDB_API_KEY`).
-- **Comparing models:** in the W&B runs table filter on tag `vertex`, group by `config.model`, and chart `d0/brier_adopt_30d`, `d0/bss_adopt_30d`, `d0/auc_adopt_30d`.
+| Recorded as | Contents |
+|---|---|
+| Config | `model`, `seed`, all hyperparameters, `git_sha` (= image tag), `vertex_job_id`, `data_uri`, `data_version`, `data_md5`, `data_manifest`, `split_ids_md5`, `legacy_min_year` and training rows per source |
+| Summary metrics | `val/…` metrics, including the landmark metrics `val/d0/…` and `val/d30/…` |
+| Plots | Calibration (landmark and RMST), predicted vs. observed curves (`cox_cs`), feature importance (`lgbm`) |
+| Model artifact | `austin_los-<model>`: the same 5 files that are written to GCS. **The production versions carry the alias `production`** |
+| Tags | `austin_los`, `<model>`, `vertex` or `local`, plus `alpha_on_val` / `hparams_on_val`; pipeline runs add tags through `WANDB_EXTRA_TAGS` |
+
+- **Comparing runs:** in the runs table, filter on the tag `vertex`, then group or colour by `config.model` and `config.data_uri`. Compare `val/d0/auc_adopt_30d`, `val/d0/bss_adopt_30d` and `val/rmst_calib_bias_180`. Runs replaced by a later version are tagged `superseded`.
 
 ### 1.3 Serverless training on Vertex AI [MS3 change]
 
 ```text
-local code + locked dependencies
-  -> build/push image to Artifact Registry          (no training happens here)
-  -> submit CustomJob to Vertex AI
-  -> Vertex AI runs `los-cox-train` on data read from GCS
-  -> config / metrics / model artifact logged to W&B; model files written to GCS
+code + uv.lock ──build_push.sh──> training image in Artifact Registry (tag = Git short SHA; no data, models or secrets)
+                                        │
+submit_vertex_job.py ──> Vertex AI CustomJob (n1-standard-4, service account furcast-ml)
+                                        │  runs: los-cox-train --model … --config … --data-uri gs://…snapshot… --output-uri gs://…
+                                        ├──> reads the data snapshot from GCS and checks it against manifest.json
+                                        ├──> logs config, metrics, plots and the model artifact to W&B
+                                        └──> writes {model, preprocessor, schema, metrics, config} to gs://ac215-furcast/models/austin_los/<model>/<wandb_run_id>/
 ```
 
 #### Prerequisites
 
-Tools: `gcloud`, Docker with `buildx`, `uv`. Shared, non-secret settings are committed in [`config/gcp.env`](config/gcp.env) (`PROJECT_ID`, `REGION`, `DATA_BUCKET`, `AR_REPO`, `SERVICE_ACCOUNT`, `WANDB_ENTITY`, `WANDB_PROJECT`, `WANDB_SECRET_NAME`). Run from the repository root:
+Tools: `gcloud`, Docker with `buildx`, `uv`. Shared, non-secret settings are committed in [`config/gcp.env`](config/gcp.env): `PROJECT_ID`, `REGION`, `DATA_BUCKET`, `AR_REPO`, `SERVICE_ACCOUNT`, `WANDB_ENTITY`, `WANDB_PROJECT`, `WANDB_SECRET_NAME`. Run from the repository root:
 
 ```bash
 set -a; source config/gcp.env; set +a
@@ -69,59 +114,77 @@ uv sync --project src/model-training/austin_los
 
 #### One-time GCP setup (already done for project `ac215-508611`)
 
-- APIs enabled: Agent Platform (`aiplatform`), Artifact Registry, Cloud Run, Cloud Build, Secret Manager
-- Artifact Registry Docker repo `furcast215` in `us-central1`
-- Service account `furcast-ml@ac215-508611.iam.gserviceaccount.com` with roles: Agent Platform (Vertex AI) User, Storage Object Admin, Artifact Registry Reader, Secret Manager Secret Accessor, Logs Writer
-- Secret `wandb-api-key` in Secret Manager
+- **APIs enabled:** Agent Platform (`aiplatform`), Artifact Registry, Cloud Run, Cloud Build, Secret Manager.
+- **Artifact Registry:** Docker repository `furcast215` in `us-central1`.
+- **Service account** `furcast-ml@ac215-508611.iam.gserviceaccount.com`:
+  - project roles: `roles/aiplatform.user`, `roles/storage.objectAdmin`, `roles/artifactregistry.reader`, `roles/secretmanager.secretAccessor`, `roles/logging.logWriter`;
+  - plus `roles/iam.serviceAccountUser` on itself, which a pipeline step needs in order to submit CustomJobs as this account.
+- **Secret** `wandb-api-key` in Secret Manager.
 
-#### Step 1 — Build and push the training image
+#### Step 1 — Choose the training image
 
-The tag is the current Git short SHA, so commit first (the script warns on uncommitted changes). The image contains code and locked runtime dependencies only — no data, model or secrets.
+- **To reproduce the reference runs exactly**, use the image they were trained with. It is already in Artifact Registry:
 
-```bash
-IMG=$(bash src/model-training/austin_los/scripts/build_push.sh)
-echo "$IMG"   # us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-los-train:<sha>
-```
+  ```bash
+  IMG=$AR_REPO/austin-los-train:b75cb47   # digest sha256:556122ce1b6d1f2f7574d56035e04c63762647b2ab63956ce2f8f1687655fbfc
+  ```
+
+- **For new experiments**, build an image from your current commit. The tag is the Git short SHA, and the script warns if there are uncommitted changes:
+
+  ```bash
+  IMG=$(bash src/model-training/austin_los/scripts/build_push.sh)
+  ```
 
 #### Step 2 — Submit Vertex AI CustomJobs
 
+These commands reproduce the reference runs in 1.5:
+
 ```bash
 cd src/model-training/austin_los
-DATA_URI=gs://ac215-furcast/processed/austin_los/current_competing/v1
+CURRENT=gs://ac215-furcast/processed/austin_los/current_competing/v1
+COMBINED=gs://ac215-furcast/processed/austin_los/combined_competing/v1
 
-uv run python scripts/submit_vertex_job.py --image "$IMG" --model km_baseline \
-  --config configs/km_baseline.yaml --data-uri "$DATA_URI" --run-name km-v1-vertex
-
+# ① remaining LOS (production): current-only data
 uv run python scripts/submit_vertex_job.py --image "$IMG" --model cox_cs \
-  --config configs/cox_cs.yaml --data-uri "$DATA_URI" --run-name cox_cs-v1-vertex
+  --config configs/cox_cs.yaml --data-uri "$CURRENT" --run-name cox_cs-v1-vertex
 
+# ② P(adopted within 30 days) (production): combined data, legacy rows from 2020 on
 uv run python scripts/submit_vertex_job.py --image "$IMG" --model lgbm \
-  --config configs/lgbm.yaml --data-uri "$DATA_URI" --run-name lgbm-v1-vertex
+  --config configs/lgbm.yaml --data-uri "$COMBINED" --legacy-min-year 2020 \
+  --run-name lgbm-combined-v1-legacy2020-vertex
+
+# baseline (optional)
+uv run python scripts/submit_vertex_job.py --image "$IMG" --model km_baseline \
+  --config configs/km_baseline.yaml --data-uri "$CURRENT" --run-name km-v1-vertex
 ```
 
-**Job configuration** (defaults in `scripts/submit_vertex_job.py`):
+**Job configuration** (defaults in [`scripts/submit_vertex_job.py`](src/model-training/austin_los/scripts/submit_vertex_job.py)):
 
 | Setting | Value |
 |---|---|
-| Job type | Vertex AI CustomJob, 1 replica, custom container |
-| Region | `us-central1` |
-| Machine | `n1-standard-4` (override with `--machine-type`) |
-| Service account | `$SERVICE_ACCOUNT` |
-| Staging | `$DATA_BUCKET/vertex-staging` (override with `--staging-bucket`) |
-| Container entrypoint | `los-cox-train --model … --config … --data-uri … --output-uri … --run-name …` |
-| Env passed to container | `PROJECT_ID`, `WANDB_ENTITY`, `WANDB_PROJECT`, `WANDB_SECRET_NAME` (no secrets) |
-| Outputs | `$DATA_BUCKET/models/austin_los/<model>/<wandb_run_id>/{model.joblib, schema.json, metrics.json, config.yaml}` |
+| Job type | Vertex AI CustomJob, 1 replica, custom container (`ENTRYPOINT los-cox-train`) |
+| Region / machine | `us-central1` / `n1-standard-4` (override with `--machine-type`) |
+| Service account | `$SERVICE_ACCOUNT` (`furcast-ml`) |
+| Staging bucket | `$DATA_BUCKET/vertex-staging` (override with `--staging-bucket`) |
+| Container arguments | `--model`, `--config` (path inside the image, e.g. `configs/lgbm.yaml`), `--data-uri`, `--output-uri` (default `$DATA_BUCKET/models/austin_los`), `--run-name`, optional `--seed` (default 42) and `--legacy-min-year` |
+| Environment passed to the container | `PROJECT_ID`, `WANDB_ENTITY`, `WANDB_PROJECT`, `WANDB_SECRET_NAME`. **No secrets**: the key is read from Secret Manager inside the job |
+| Outputs | `<output-uri>/<model>/<wandb_run_id>/{model.joblib, preprocessor.joblib, schema.json, metrics.json, config.yaml}`, also logged as the W&B artifact `austin_los-<model>` |
+| Runtime | `cox_cs` about 2 min on current data (5 min on combined); `lgbm` and `km_baseline` under 1 min; plus about 3 min of provisioning |
 
-The submitter returns after submission and prints the job resource name and console URL. Monitor from the CLI:
+The submitter returns as soon as the job is created, and prints the job resource name and the console URL. To monitor a job:
 
 ```bash
 gcloud ai custom-jobs describe <JOB_ID> --region=$REGION --format="value(state)"
 gcloud ai custom-jobs stream-logs <JOB_ID> --region=$REGION
 ```
 
-#### Reproducing a run exactly
+#### Reproducing a run exactly, and checking it
 
-Keep the same **image tag (Git SHA)**, **data snapshot** (`--data-uri`), **config** and **seed**; all four are recorded in the W&B run, so any reference run below can be re-submitted from its W&B config. Use unique `--run-name`s for repeated experiments.
+A run is fully determined by four things: the **image** (Git SHA), the **data snapshot** (`--data-uri`), the **config** (including `--legacy-min-year`) and the **seed**. All four are recorded in the W&B run config, so any reference run can be resubmitted from its W&B page.
+
+To check a reproduction, compare its `metrics.json` with the reference run in 1.5. Runs on the same image and data agree to floating-point precision:
+- reruns of the same configuration differed by at most 1e-5;
+- `cox_cs` v1 was identical to 0.0 across reruns.
 
 #### Local run (optional, development only)
 
@@ -165,27 +228,64 @@ Its DVC targets are `results/austin_los/combined_competing/v1.dvc` (11 core file
 
 **Scope and limitations.** Legacy/current animal IDs do not provide a verified cross-system identity mapping. Source prefixes prevent identifier collisions but do not establish independence of physical animals across systems. Unmatched legacy episodes are censored under the agreed administrative assumption, not confirmed in-care status; 37 retained censor intervals cross a later intake and are flagged. These limitations remain documented.
 
-The preprocessing release did **not** train or evaluate new models. The existing commands and reference metrics that specify `current_competing/v1` remain current-only results. To run a separate combined-data experiment, use the combined URI with a new model output directory; do not reuse the old 86-column model.
+**[MS3 change] Models trained on this package.** The production `lgbm` is trained on `combined_competing/v1` with `legacy_min_year: 2020`. The production `cox_cs` and the `km_baseline` reference stay on `current_competing/v1` (see 1.1 and 1.5). The combined package has its own 90-column preprocessor, so a model trained on it must be served with the `preprocessor.joblib` from its own model directory. 86-column and 90-column models are not interchangeable.
 
 ### 1.5 Reference runs (evidence)
 
-All runs below were trained on Vertex AI and tracked in W&B (validation metrics, `current_competing/v1`).
+All of these runs were trained on Vertex AI and tracked in W&B. The metrics are on the frozen validation split (5,755 episodes).
 
-| Model | W&B run | Vertex job ID | Image tag | `d0/brier_adopt_30d` ↓ | `d0/bss_adopt_30d` ↑ | `d0/auc_adopt_30d` ↑ |
-|---|---|---|---|---|---|---|
-| `km_baseline` | [km-v1-vertex](<URL>) | `<id>` | `<sha>` | 0.216 | 0 | 0.500 |
-| `cox_cs` | [cox_cs-v1-vertex](<URL>) | `<id>` | `<sha>` | 0.194 | 0.100 | 0.695 |
-| `lgbm` | [lgbm-v1-vertex](<URL>) | `<id>` | `<sha>` | 0.164 | 0.243 | 0.809 |
+| Role | Model | Training data | W&B run | Vertex job ID | Image | `d0/brier_adopt_30d` ↓ | `d0/bss_adopt_30d` ↑ | `d0/auc_adopt_30d` ↑ | `rmst_calib_bias_180` (days, 0 = calibrated) |
+|---|---|---|---|---|---|---|---|---|---|
+| **Production ①** remaining LOS | `cox_cs` | `current_competing/v1` | [cox_cs-v1-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/jdimt3hz) (`jdimt3hz`) | `7750220321868742656` | `b75cb47` | 0.194 | 0.100 | 0.695 | +5.6 |
+| **Production ②** P(adopted ≤ 30 days) | `lgbm` | `combined_competing/v1`, legacy ≥ 2020 | [lgbm-combined-v1-legacy2020-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/dgc7360k) (`dgc7360k`) | `3906960989861445632` | `b75cb47` | **0.162** | **0.256** | **0.814** | — (no curves) |
+| Baseline | `km_baseline` | `current_competing/v1` | [km-v1-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/y8eveyni) (`y8eveyni`) | `1985612798834507776` | `b75cb47` | 0.216 | 0 | 0.500 | +6.6 |
+| Comparison | `lgbm` | `current_competing/v1` | [lgbm-v1-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/cszjg6tu) (`cszjg6tu`) | `8413532872039727104` | `d3edbba` | 0.163 | 0.243 | 0.809 | — |
+| Comparison | `cox_cs` | `combined_competing/v1` | [cox_cs-combined-v1-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/viy10xh7) (`viy10xh7`) | `716160653869449216` | `b75cb47` | 0.194 | 0.102 | 0.688 | +9.1 |
 
-Validation metrics are optimistic for `cox_cs` and `lgbm` because hyperparameters were selected on validation.
+How to read the table:
+- **Adoption probability (②):** `lgbm` clearly beats the baseline and `cox_cs`. Adding legacy training data improves it further.
+- **Remaining LOS (①):** `cox_cs` over-predicts the average stay by about 5.6 days, and by more (9.1 days) when trained on combined data. This is why production `cox_cs` stays on current-only data. Most of the remaining bias comes from shorter stays in the first half of 2026 than in the training period; see "Known issue" in the [module README](src/model-training/austin_los/README.md).
+- **Optimistic metrics:** validation scores of `cox_cs` and `lgbm` are somewhat optimistic, because their hyperparameters were selected on validation.
 
-![W&B run tracked from a Vertex AI job](docs/images/wandb_run_cox_vertex.png)
-![Vertex AI custom job succeeded](docs/images/vertex_job_succeeded.png)
-![Model comparison in W&B](docs/images/wandb_model_comparison.png)
+#### Evidence: training runs tracked in W&B
+
+The screenshots below come from the two production runs (W&B model artifact alias `production`). Both were trained on Vertex AI with image `b75cb47`.
+
+The W&B run overview pages, exported as PDF, show:
+- the run state (Finished) and the tags (`vertex`, …);
+- the Vertex worker hostname (`cmle-training-workerpool0-…`);
+- the config and the validation summary.
+
+[cox_cs-v1-vertex overview (PDF)](<docs/evidence/ms3/austin_pipeline/cox_cs-v1-vertex _ Muxin_fu's workspace _ furcast215 – Weights & Biases.pdf>) ·
+[lgbm-combined-v1-legacy2020-vertex overview (PDF)](<docs/evidence/ms3/austin_pipeline/lgbm-combined-v1-legacy2020-vertex _ Muxin_fu's workspace _ furcast215 – Weights & Biases.pdf>)
+
+**`cox_cs`: remaining LOS (①)**
+
+![cox_cs on validation: mean predicted adoption / other-exit CIF vs Aalen-Johansen estimate](<docs/evidence/ms3/austin_pipeline/cox_curves_vs_aj cs.png>)
+
+*`val/curves_vs_aj`: mean predicted cumulative incidence (dashed) against the observed Aalen-Johansen curves (solid), for adoption and other exits.*
+
+![cox_cs RMST calibration at intake](docs/evidence/ms3/austin_pipeline/cox_media_images_val_d0_rmst_calibration_180_4_481265116e6837881e0d.png)
+![cox_cs RMST calibration at day 30](docs/evidence/ms3/austin_pipeline/cox_media_images_val_d30_rmst_calibration_180_5_41b54ae8123f9549f648.png)
+
+*`val/d0/rmst_calibration_180` and `val/d30/rmst_calibration_180`: the predicted restricted mean (remaining) stay, grouped into deciles, against the Kaplan-Meier estimate.*
+- *At intake (left) the points rise in order, so the ranking is right, but they sit below the diagonal: stays are over-predicted (`rmst_calib_bias_180 = +5.6` days).*
+- *For animals still in care at day 30 (right) they sit above it: the remaining stay is under-predicted (`d30/rmst_calib_bias_180 = −8.8` days).*
+
+**`lgbm`: P(adopted within 30 days) (②)**
+
+![lgbm calibration at landmark day 0](docs/evidence/ms3/austin_pipeline/lgbm_media_images_val_d0_calibration_30d_3_8554754f593fc38fbd71.png)
+![lgbm calibration at landmark day 30](docs/evidence/ms3/austin_pipeline/lgbm_media_images_val_d30_calibration_30d_4_0d82fec4961b18da7390.png)
+
+*`val/d0/calibration_30d` and `val/d30/calibration_30d`: predicted P(adopted in the next 30 days) against the observed adoption share, in 10 bins, for animals in care at day 0 and at day 30. The points follow the diagonal.*
+
+![lgbm feature importance (gain), top 20](docs/evidence/ms3/austin_pipeline/lgbm_media_images_model_feature_importance_gain_top20_1_d1b2ded1855c9f031238.png)
+
+*`model/feature_importance_gain_top20`: age-related features (`age_at_landmark_days`, intake age) and `landmark_day` dominate.*
 
 ### 1.6 Multi-GPU / distributed training
 
-**Not applicable for the current-only reference runs.** All three models are CPU models on tabular data (`current_competing/v1`: ~7.4k training episodes, 86 features), and each trains in about a minute or less on a single `n1-standard-4`. Multi-GPU or distributed training would add cost and complexity without speeding them up. `--machine-type` is exposed if a larger machine is ever needed.
+**Not applicable.** All three models are CPU models on tabular data. The largest job, `cox_cs` on the 166,910-episode combined training set with 90 features, finishes in about 5 minutes on a single `n1-standard-4`, and the production runs take 2 minutes or less. Multi-GPU or distributed training would add cost and complexity without a meaningful speed-up. `--machine-type` is available if a larger machine is ever needed.
 
 ---
 

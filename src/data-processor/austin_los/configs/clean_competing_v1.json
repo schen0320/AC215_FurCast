@@ -1,0 +1,105 @@
+{
+  "history_source_directory_md5": "9c44872f3d330697e31e20560272cbe4.dir",
+  "history_source_target": "results/austin_los/austin_merged_competing_v1_review.dvc",
+  "inputs": {
+    "frozen": {
+      "X_test.npz": {
+        "md5": "94d43d04c059bf88e00968372f180085",
+        "sha256": "d50f11fd234a48ff18fe62ecf4cb71046657188c66cba454c10587d7029bd142",
+        "size": 38254
+      },
+      "X_train.npz": {
+        "md5": "a63bf089a083ae979c15744c906453ca",
+        "sha256": "df12a1c48ed318449248c25a7e29b239e5bdf6247993bb4d11aae50f7828132a",
+        "size": 82798
+      },
+      "X_validation.npz": {
+        "md5": "824cc9c2a2978842cce869b5ea330485",
+        "sha256": "5579c7438c14e652f638bc5d011d1056bf87eeec8efea3d7feb17b44ce318005",
+        "size": 64235
+      },
+      "audit.json": {
+        "md5": "e7bb19ef766a282613f846625fe15aec",
+        "sha256": "24a4b44cc6d02a3ac4403a3f146be274e06b6d2b47b06e2454212c11f02b5192",
+        "size": 7837
+      },
+      "feature_names.json": {
+        "md5": "9e0df92ef6d7409824710ee643278c10",
+        "sha256": "4cde785a348a7a1242c5895ef156875041bbd689b2d10ce64fc40bbd0a13319a",
+        "size": 3236
+      },
+      "intake_features.csv": {
+        "md5": "ff2ca617dc66bfd64e4a17a68b174ea8",
+        "sha256": "8ff384fd0b92282a362923b13f2ef88c61261972593d334f9c5a1fe9991e1821",
+        "size": 2362394
+      },
+      "labels_and_splits.csv": {
+        "md5": "686248ff7bd95083bf6b454fff0f98e7",
+        "sha256": "3345fe9d5665d56bc6868a9317f44b410c2412223dcf50186d3089f8a62acebb",
+        "size": 5074015
+      },
+      "labels_test.csv": {
+        "md5": "0e8edc9c2b986a6eacec25c197d80c3e",
+        "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+        "size": 524330
+      },
+      "labels_train.csv": {
+        "md5": "96630351b60c0e978d98b14c18de05ef",
+        "sha256": "7ef3232c25574a5e06e8929ed488c2b8a8b6eed6e83a9d23bc56dd891f874e2e",
+        "size": 1148919
+      },
+      "labels_validation.csv": {
+        "md5": "95a8a5416b6ba2ff99d36b9abad072ac",
+        "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+        "size": 891360
+      },
+      "train_fitted_preprocessor.joblib": {
+        "md5": "0e455b7ca2b2ef4c01320504ffe2c806",
+        "sha256": "fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10",
+        "size": 14360
+      }
+    },
+    "history": {
+      "sha256": "b29ba4f59b683ce9003a0ed2df6630a3764c4a0f3a3f69e96ee245cc27515aaa",
+      "size": 150347
+    },
+    "legacy": {
+      "artifact_manifest.json": {
+        "sha256": "7a5db4a2a0cce575f2100e4805cd0a208ed08cca998cca8eb57b915a41051ccf",
+        "size": 1038
+      },
+      "audit.json": {
+        "sha256": "9d2f88649eeb684ce659ad5ca6733ef8b63d480c9988fa787d05900b48f6e313",
+        "size": 966246
+      },
+      "episode_provenance.csv": {
+        "sha256": "e84e765c043b47a5fd512e3fc96fc8d746040a97082f148124abae755e3d2d1a",
+        "size": 33474396
+      },
+      "excluded_episodes.csv": {
+        "sha256": "be41b72294c72d6e61971d0af94fb86636e28e1e15cfa49eb66e53626b0da845",
+        "size": 2217782
+      },
+      "intake_features.csv": {
+        "sha256": "12b46597f852adf6164e0507dbb5e998d28e64b89d73bdc0df8ad22e5737fffd",
+        "size": 16779271
+      },
+      "labels_and_splits.csv": {
+        "sha256": "8003f07ec69369fce7065281f39075f48c30d421f9ad02fb00fc27b02a4809f2",
+        "size": 42253631
+      },
+      "schema.json": {
+        "sha256": "fa6a4d945aa2ea5b8a4d16a52596778b868f0d71266832f51a5acaf78dc51478",
+        "size": 448543
+      },
+      "source_intake_provenance.csv": {
+        "sha256": "472906d47fc7a56d9e215ba861ba54262dec2c968ca39b0ad92e461d1fbad138",
+        "size": 28338754
+      }
+    }
+  },
+  "legacy_source_directory_md5": "cf0a6ca082ad725d1a95e4cbfa1061b8.dir",
+  "legacy_source_target": "results/austin_los/austin_legacy_schema_v1.dvc",
+  "schema_version": 1,
+  "source_ms2_commit": "5b957962138e17f7b745d518da944a98d2f11055"
+}

@@ -158,3 +158,46 @@ def test_preprocessor_column_mismatch_fails(synthetic_data_dir, tmp_path, no_net
     with pytest.raises(ValueError, match='preprocessor output columns'):
         train_script.run(['--model', 'km_baseline', '--config', str(config), '--data-uri', str(synthetic_data_dir),
                           '--output-uri', str(tmp_path / 'out'), '--no-wandb'])
+
+
+def test_v2_zip_input_and_flat_output_overwrite(synthetic_data_dir, tmp_path, no_network):
+    import zipfile
+    archive = tmp_path / 'clean.zip'
+    with zipfile.ZipFile(archive, 'w') as z:
+        for p in synthetic_data_dir.iterdir():
+            if p.is_file():
+                z.write(p, p.name)
+    out = tmp_path / 'model'
+    config = train_script.Path(train_script.__file__).parents[1] / 'configs' / 'km_baseline.yaml'
+    args = ['--model', 'km_baseline', '--config', str(config), '--data-uri', str(archive),
+            '--output-uri', str(out), '--flat-output', '--no-wandb']
+    saved = train_script.run(args)
+    assert saved == str(out.resolve())
+    (out / 'metrics.json').write_text('stale')
+    train_script.run(args)
+    assert set(json.loads((out / 'metrics.json').read_text())) == {'val'}
+    assert (out / 'preprocessor.joblib').exists()
+    assert not (out / 'km_baseline').exists()
+
+
+def test_uploaded_package_runner_executes_source(synthetic_data_dir, tmp_path):
+    import importlib.util
+    import subprocess
+    import zipfile
+    here = train_script.Path(train_script.__file__).parents[1]
+    spec = importlib.util.spec_from_file_location('source_package_test', here / 'package.py')
+    package = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(package)
+    archive = package.build_package(tmp_path / 'austin-los-trainer.tar.gz')
+    clean = tmp_path / 'clean.zip'
+    with zipfile.ZipFile(clean, 'w') as z:
+        for path in synthetic_data_dir.iterdir():
+            if path.is_file():
+                z.write(path, path.name)
+    output = tmp_path / 'package-model'
+    subprocess.run([sys.executable, str(here/'package_runner.py'), '--package-uri', str(archive),
+                    '--model','km_baseline','--config','configs/km_baseline.yaml',
+                    '--data-uri',str(clean),'--output-uri',str(output),'--flat-output','--no-wandb'], check=True)
+    assert (output/'model.joblib').exists()
+    assert (output/'preprocessor.joblib').exists()
+    assert set(json.loads((output/'metrics.json').read_text())) == {'val'}

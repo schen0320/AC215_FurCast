@@ -64,6 +64,17 @@ def materialize(uri, exclude=(), log=print) -> Path:
     gs:// directories are downloaded (top level only) into a fresh temporary directory, skipping basenames that
     match any glob in `exclude`; local directories are returned unchanged (excludes are enforced by the reader).
     """
+    if str(uri).endswith('.zip'):
+        from common.austin_artifacts import extract_zip
+        local = Path(tempfile.mkdtemp(prefix='austin_clean_'))
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp)/'clean.zip'
+            if is_gcs(uri):
+                _fs().get(str(uri), str(archive))
+            else:
+                shutil.copyfile(resolve_local(uri), archive)
+            extract_zip(archive, local, exclude=exclude)
+        return local
     if not is_gcs(uri):
         return resolve_local(uri)
     fs = _fs()

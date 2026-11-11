@@ -34,7 +34,7 @@ From the repository root in Cloud Shell, an authorized deployer can redeploy
 the verified digest with the following settings. This reuses the registry
 image. To build a new revision from changed source, first follow the local
 image test in the [deployment guide](README.md), then run
-`bash deploy/cloud-run/austin/deploy.sh --update` with Cloud Build access.
+`bash src/deploy/cloud-run/austin/deploy.sh --update` with Cloud Build access.
 
 ```bash
 source config/gcp.env
@@ -47,7 +47,7 @@ gcloud run deploy furcast-austin-los --project "$PROJECT_ID" --region "$REGION" 
   --concurrency 1 --timeout 60s --min-instances 0 --max-instances 2 \
   --update-labels 'component=austin-los,source-revision=65e5a7d' \
   --startup-probe 'httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=2,failureThreshold=18'
-bash deploy/cloud-run/austin/smoke.sh
+bash src/deploy/cloud-run/austin/smoke.sh
 ```
 
 To reproduce the logging check, run `gcloud run services logs read

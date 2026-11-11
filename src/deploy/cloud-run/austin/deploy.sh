@@ -2,7 +2,7 @@
 set -euo pipefail
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-cd "$here/../../.."
+cd "$here/../../../.."
 
 # Read the team's checked-in, non-secret project settings.
 source config/gcp.env
@@ -15,7 +15,7 @@ service=furcast-austin-los
 
 case "${1:-}" in
   ''|--update) ;;
-  *) echo 'Usage: bash deploy/cloud-run/austin/deploy.sh [--update]' >&2; exit 2 ;;
+  *) echo 'Usage: bash src/deploy/cloud-run/austin/deploy.sh [--update]' >&2; exit 2 ;;
 esac
 if [[ ! -f src/model-training/austin_los/uv.lock || ! -f results/austin_los/product_v1.dvc || ! -f results/austin_los/austin_current_competing.dvc ]]; then
   echo 'Run with the FurCast source tree, Austin lockfile, and both Austin DVC pointers.' >&2

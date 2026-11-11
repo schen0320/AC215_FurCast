@@ -2,7 +2,7 @@
 set -euo pipefail
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-source "$here/../../../config/gcp.env"
+source "$here/../../../../config/gcp.env"
 project=${FURCAST_PROJECT:-$PROJECT_ID}
 region=${FURCAST_REGION:-$REGION}
 url=$(gcloud run services describe furcast-austin-los --project "$project" --region "$region" \

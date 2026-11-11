@@ -9,7 +9,7 @@ adapter can be replaced separately when the team's API is ready.
 This directory is the Cloud Run contribution on `milestone3-runcloud`, based
 on `milestone3-gcpsetup`. The build uses the branch's shared Austin `uv.lock`
 and two DVC pointers. The deployment and smoke scripts read project settings
-from the team's existing [`config/gcp.env`](../../../config/gcp.env).
+from the team's existing [`config/gcp.env`](../../../../config/gcp.env).
 See [predeployment verification](predeploy-verification.md) for the tested
 image and real prediction, including the source revision used for that build.
 See [live deployment verification](deployment-verification.md) for the Cloud
@@ -33,7 +33,7 @@ the two referenced GCS objects. Cloud Run uses its attached identity to read GCS
 Run the deployment only after the team confirms an approved billing arrangement.
 
 ```bash
-bash deploy/cloud-run/austin/deploy.sh
+bash src/deploy/cloud-run/austin/deploy.sh
 ```
 
 The defaults come from `PROJECT_ID`, `REGION`, `AR_REPO`, `SERVICE_ACCOUNT`,
@@ -59,7 +59,7 @@ the Austin results directory read-only:
 ```bash
 uv run --locked --project src/model-training/austin_los dvc pull \
   results/austin_los/product_v1.dvc results/austin_los/austin_current_competing.dvc
-docker build --platform linux/amd64 -f deploy/cloud-run/austin/Dockerfile -t furcast-austin-los:local .
+docker build --platform linux/amd64 -f src/deploy/cloud-run/austin/Dockerfile -t furcast-austin-los:local .
 docker run --rm -p 127.0.0.1:8080:8080 \
   --mount "type=bind,source=$PWD/results/austin_los,target=/model-files,readonly" \
   -e AUSTIN_MODEL_PATH=/model-files/product_v1/models/M1.joblib \
@@ -79,7 +79,7 @@ Application Default Credentials, as shown in the [identity tutorial](https://git
 | `POST` | `/predict` | Accepts one Austin JSON record and returns the repository's `PredictionOutput`. |
 
 See [`sample_request.json`](sample_request.json) for the full request and
-[`docs/austin_model_input_output.md`](../../../docs/austin_model_input_output.md)
+[`docs/austin_model_input_output.md`](../../../../docs/austin_model_input_output.md)
 for field and output semantics. `p_adopt_next30` is the probability of adoption
 in the next 30 days, conditional on still being in the shelter at the request's
 `days_in_shelter`. `remaining_stay` contains an estimated median until any exit
@@ -91,7 +91,7 @@ After the deployment reports a ready revision, run this with an identity that
 has Cloud Run Invoker on the service:
 
 ```bash
-bash deploy/cloud-run/austin/smoke.sh
+bash src/deploy/cloud-run/austin/smoke.sh
 ```
 
 The script prints the HTTPS endpoint and actual prediction response, checks
@@ -104,7 +104,7 @@ Share the service URL and smoke command with authorized reviewers.
 
 ```bash
 uv run --locked --project src/model-training/austin_los \
-  python -m unittest discover -s deploy/cloud-run/austin -v
+  python -m unittest discover -s src/deploy/cloud-run/austin -v
 
 gcloud run services logs read furcast-austin-los \
   --project ac215-508611 --region us-central1 --limit 30
@@ -123,7 +123,7 @@ the two restored files and run `server.py` in the locked Austin environment:
 
 ```bash
 uv run --locked --project src/model-training/austin_los \
-  python deploy/cloud-run/austin/server.py
+  python src/deploy/cloud-run/austin/server.py
 ```
 
 In another terminal, call the same API on port 8080:
@@ -131,7 +131,7 @@ In another terminal, call the same API on port 8080:
 ```bash
 curl -fsS http://localhost:8080/health
 curl -fsS -H 'Content-Type: application/json' \
-  --data-binary @deploy/cloud-run/austin/sample_request.json \
+  --data-binary @src/deploy/cloud-run/austin/sample_request.json \
   http://localhost:8080/predict
 ```
 

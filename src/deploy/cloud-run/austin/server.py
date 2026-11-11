@@ -84,7 +84,7 @@ def main():
 
     logging.basicConfig(level=logging.INFO)
     directory = Path(__file__).resolve().parent
-    preprocessor, model = load_model_pair(directory.parents[2])
+    preprocessor, model = load_model_pair(directory.parents[3])
 
     def predict(record):
         (result,) = predict_animals([record], preprocessor, model)

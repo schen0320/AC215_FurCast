@@ -15,8 +15,8 @@ RUN uv sync --locked --project src/model-training/austin_los
 ENV PATH="/app/src/model-training/austin_los/.venv/bin:$PATH"
 
 COPY results/austin_los/product_v1.dvc results/austin_los/austin_current_competing.dvc results/austin_los/
-COPY deploy/cloud-run/austin/server.py deploy/cloud-run/austin/artifacts.py \
-     deploy/cloud-run/austin/sample_request.json deploy/cloud-run/austin/
+COPY src/deploy/cloud-run/austin/server.py src/deploy/cloud-run/austin/artifacts.py \
+     src/deploy/cloud-run/austin/sample_request.json src/deploy/cloud-run/austin/
 
 USER 65532:65532
-CMD ["python", "/app/deploy/cloud-run/austin/server.py"]
+CMD ["python", "/app/src/deploy/cloud-run/austin/server.py"]

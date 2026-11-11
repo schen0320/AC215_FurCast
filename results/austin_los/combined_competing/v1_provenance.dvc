@@ -1,0 +1,7 @@
+outs:
+- md5: 4eec951f6ff06092491ef0af85a805f2.dir
+  size: 159370800
+  nfiles: 8
+  hash: md5
+  path: v1_provenance
+  remote: austin_los

@@ -1,0 +1,7 @@
+outs:
+- md5: 9c44872f3d330697e31e20560272cbe4.dir
+  size: 326417477
+  nfiles: 20
+  hash: md5
+  path: austin_merged_competing_v1_review
+  remote: austin_los

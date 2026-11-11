@@ -1,6 +1,8 @@
 FROM ghcr.io/astral-sh/uv:0.9.11 AS uv
 FROM python:3.12-slim-bookworm
 
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PYTHONUNBUFFERED=1 \

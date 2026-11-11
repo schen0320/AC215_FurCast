@@ -1,4 +1,4 @@
-"""Temporary HTTP adapter around FurCast's Austin model interface."""
+"""Serve the Austin Cox remaining-stay and LightGBM adoption predictions."""
 
 import json
 import logging
@@ -6,10 +6,10 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from los_cox_deploy.prediction_schema import PredictionInput
+from los_cox_deploy.prediction_schema import PredictionInput, PredictionOutput
 from pydantic import ValidationError
 
-from artifacts import load_model_pair
+from artifacts import load_adoption_model, load_model_pair
 
 
 LOG = logging.getLogger("furcast.austin")
@@ -87,22 +87,46 @@ def make_handler(predict):
     return Handler
 
 
-def main():
+def make_predictor(cox_pair, adoption_pair):
+    import numpy as np
+    import pandas as pd
+    from scipy import sparse
+
+    from los_cox.data import Split
+    from los_cox_data.furcast_data import AAC_FEATURES
     from los_cox_deploy.scripts.predict_sample import predict_animals
 
-    logging.basicConfig(level=logging.INFO)
-    directory = Path(__file__).resolve().parent
-    preprocessor, model = load_model_pair(directory.parents[3])
+    adoption_preprocessor, adoption_model = adoption_pair
 
     def predict(record):
-        (result,) = predict_animals([record], preprocessor, model)
-        return result
+        (cox_result,) = predict_animals([record], *cox_pair)
+        raw = pd.DataFrame([record.model_dump()]).loc[:, AAC_FEATURES]
+        raw = raw.where(raw.notna(), np.nan)
+        features = adoption_preprocessor.transform(raw)
+        if sparse.issparse(features):
+            features = features.toarray()
+        split = Split(np.asarray(features, dtype=float), pd.DataFrame(index=raw.index), raw)
+        (probability,) = adoption_model.predict_adopt_prob(split, record.days_in_shelter, 30)
+        return PredictionOutput(
+            episode_id=record.episode_id,
+            days_in_shelter=record.days_in_shelter,
+            p_adopt_next30=probability,
+            remaining_stay=cox_result.remaining_stay,
+        )
+
+    return predict
+
+
+def main():
+    logging.basicConfig(level=logging.INFO)
+    directory = Path(__file__).resolve().parent
+    predict = make_predictor(load_model_pair(directory.parents[3]), load_adoption_model())
 
     sample = PredictionInput.model_validate_json((directory / "sample_request.json").read_text(encoding="utf-8"))
     predict(sample)
     port = int(os.environ.get("PORT", "8080"))
     with ThreadingHTTPServer(("0.0.0.0", port), make_handler(predict)) as server:
-        LOG.info("startup model=austin-m1 sample_prediction=passed port=%d", port)
+        LOG.info("startup adoption_model=lgbm remaining_stay_model=cox_cs sample_prediction=passed port=%d", port)
         server.serve_forever()
 
 

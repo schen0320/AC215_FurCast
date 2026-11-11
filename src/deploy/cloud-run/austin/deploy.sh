@@ -11,6 +11,7 @@ region=${FURCAST_REGION:-$REGION}
 registry=${FURCAST_AR_REPO:-$AR_REPO}
 runtime_account=${FURCAST_RUNTIME_ACCOUNT:-$SERVICE_ACCOUNT}
 remote=${AUSTIN_DVC_REMOTE:-${DATA_BUCKET%/}/austin-los}
+adoption_uri=${AUSTIN_ADOPTION_MODEL_URI:-${DATA_BUCKET%/}/models/austin_los/lgbm/dgc7360k}
 service=furcast-austin-los
 
 case "${1:-}" in
@@ -70,7 +71,7 @@ fi
 gcloud run deploy "$service" --project "$project" --region "$region" --quiet \
   --image "$image_base@$digest" --service-account "$runtime_account" \
   "${access[@]}" \
-  --update-env-vars "AUSTIN_DVC_REMOTE=$remote" \
+  --update-env-vars "AUSTIN_DVC_REMOTE=$remote,AUSTIN_ADOPTION_MODEL_URI=$adoption_uri" \
   --port 8080 --cpu 1 --memory 1Gi --cpu-throttling --concurrency 1 --timeout 60s \
   --no-cpu-boost --min-instances 0 --max-instances 2 \
   --update-labels "$labels" "${rollout[@]}" \

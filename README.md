@@ -7,7 +7,7 @@
 | Area | **[MS3 change]** | Section |
 |---|---|---|
 | Training | Austin LOS training runs as a serverless **Vertex AI CustomJob** with **Weights & Biases** tracking; new **LightGBM landmark model** (`lgbm`) alongside `km_baseline` and `cox_cs`; combined current + legacy training package; immutable, versioned GCS data snapshots with frozen validation/test splits | [Part 1](#part-1--reproduce-training-runs) |
-| Deployment | Austin prediction API deployed as a public **Cloud Run** service serving `cox_cs` for both questions (deployed by image digest, startup health check, Cloud Logging); `lgbm` is not yet served | [Part 2](#part-2--deploy-the-service) |
+| Deployment | Public **Cloud Run** service using `lgbm` for 30-day adoption probability and `cox_cs` for remaining stay, deployed by image digest | [Part 2](#part-2--deploy-the-service) |
 | ML pipeline | Austin v2 **Vertex AI pipeline**: Data Collector → Data Processor → Model Training, compiled to KFP YAML | [Part 3](#part-3--run-the-ml-pipeline) |
 | Monitoring | **Cloud Logging** (request status/latency, startup and prediction-failure logs) and Cloud Run metrics for the deployed API, with access instructions | [Part 4](#part-4--production-monitoring) |
 | API | Austin adoption probability and remaining-stay endpoints; Adoption Speed, Pawpularity, and Breed APIs | [Part 5](#part-5--access-the-api) |
@@ -15,6 +15,8 @@
 ---
 
 ## Part 1 — Reproduce training runs
+
+> The serving-status notes in this part refer to the earlier Cox-only revision. See [Part 2](#part-2--deploy-the-service) for the current deployment.
 
 **[MS3 change] What changed relative to Milestone 2**
 
@@ -305,15 +307,16 @@ The W&B run overview pages, exported as PDF, show:
 
 ## Part 2 — Deploy the service
 
-**[MS3 change]** We deployed the Austin prediction API as a Cloud Run service. It serves `cox_cs` (MS2 name "M1"), the model selected for ① in [1.1](#11-models), and answers both questions with it: the 30-day adoption probability (②) comes from `cox_cs`'s adoption curve, and the remaining stay (①) is the median of its any-exit survival curve. `lgbm`, selected for ② on validation, is not yet served.
+**[MS3 change]** The public Austin API serves LightGBM for adoption in the next 30 days given the animal is still in care on day `d`, and Cox M1 for the median remaining stay until any exit.
 
 ### 2.1 Cloud Run configuration
 
 | Setting | Value |
 |---|---|
-| Model | `cox_cs`: the MS2 file `M1.joblib` (DVC pointer `results/austin_los/product_v1.dvc`) with the 86-column preprocessor from `austin_current_competing.dvc`. It is numerically identical to W&B run [`jdimt3hz`](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/jdimt3hz) (same alphas and coefficients; same medians for every validation animal, see [1.5](#served-remaining-stay-median-what-the-api-returns)). `lgbm` is not yet served |
+| Remaining stay | `cox_cs` uses `M1.joblib` (`results/austin_los/product_v1.dvc`) and its 86-column preprocessor (`austin_current_competing.dvc`). See [1.5](#served-remaining-stay-median-what-the-api-returns) for the comparison with W&B run [`jdimt3hz`](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/jdimt3hz). |
+| 30-day adoption probability | `lgbm` run [`dgc7360k`](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/dgc7360k), with its own preprocessor and schema at `gs://ac215-furcast/models/austin_los/lgbm/dgc7360k`. |
 | Project / region | `ac215-508611` / `us-central1` |
-| Service / verified revision | `furcast-austin-los` / `furcast-austin-los-00002-xax` |
+| Service / verified revision | `furcast-austin-los` / `furcast-austin-los-00004-qeg` (100% of traffic at verification) |
 | HTTPS URL | <https://furcast-austin-los-kfdpaun62a-uc.a.run.app> |
 | Access | Public invocation. Teaching staff can call the API without a Google Cloud account. |
 | Runtime service account | `furcast-ml@ac215-508611.iam.gserviceaccount.com` |
@@ -321,7 +324,7 @@ The W&B run overview pages, exported as PDF, show:
 | Scaling / billing | 0–2 instances, request-based billing |
 | Startup probe | `GET /health` on port `8080` after the model loads and a sample prediction succeeds |
 
-The container reads the model and its fitted preprocessor from `gs://ac215-furcast/austin-los` using the runtime service account. The DVC pointers identify the artifacts and the loader checks the downloaded file hashes. The tested `linux/amd64` image was pushed to Artifact Registry and deployed by digest.
+The runtime service account reads both model pairs from Cloud Storage. The loader checks the Cox DVC hashes and validates the LightGBM preprocessor SHA-256 and feature order. LightGBM takes 90 preprocessed features plus `landmark_day` and `age_at_landmark_days`. Both predictions pass on the startup sample before the API becomes ready. The tested `linux/amd64` image was pushed to Artifact Registry and deployed by digest.
 
 ### 2.2 Call the public API
 
@@ -332,6 +335,7 @@ url=https://furcast-austin-los-kfdpaun62a-uc.a.run.app
 sample='{"episode_id":"furcast-cloud-run-smoke","species":"Dog","intake_type":"Stray","intake_condition":null,"sex_at_intake":"Male","breed_at_intake":"American Pit Bull Terrier","color_at_intake":"White","age_days_approx":730,"intake_month":3,"days_in_shelter":14}'
 
 curl -fsS "$url/health"
+printf '\n'
 curl -fsS "$url/predict" -H 'Content-Type: application/json' --data-binary "$sample"
 ```
 
@@ -348,8 +352,8 @@ Deploy the verified digest to a tagged revision, run the public checks, then mov
 ```bash
 service=furcast-austin-los
 tag="ms3-$(date -u +%Y%m%d%H%M%S)"
-image="$AR_REPO/$service@sha256:fe7fdb1354af5b5086e0532c6694ec844234a53a15d283a81e1a7bbe2b1402df"
-FURCAST_IMAGE="$image" FURCAST_DEPLOY_TAG="$tag" FURCAST_SOURCE_REVISION=59f8a98 \
+image="$AR_REPO/$service@sha256:f1a0b7afda7a827d82d69c4aa7551bd9d33ec212ab0f3fdfbd603b7fedfd18db"
+FURCAST_IMAGE="$image" FURCAST_DEPLOY_TAG="$tag" FURCAST_SOURCE_REVISION=d207fc7 \
   bash src/deploy/cloud-run/austin/deploy.sh --update
 
 state=$(gcloud run services describe "$service" --project "$PROJECT_ID" --region "$REGION" --format=json)
@@ -365,11 +369,11 @@ See the [deployment guide](src/deploy/cloud-run/austin/README.md) for building a
 
 ### 2.4 Verification
 
-All 15 Austin tests passed in the release container. The public HTTPS checks ([`smoke.sh`](src/deploy/cloud-run/austin/smoke.sh)) returned `200` for readiness and all three prediction routes, and `422` for an empty prediction request. The sample returned `p_adopt_next30=0.23708243262201018` and a median remaining stay of 47 days (full responses in [5.1](#51-example-requests)). The split endpoints agreed with the combined response. Logs and metrics of the running service are covered in [Part 4](#part-4--production-monitoring).
+All 17 Austin tests passed in the release container. Before shifting traffic, we compared the tagged revision with direct predictions from the two models at `d=0,14,30,60`. The permanent HTTPS URL passed the same checks. [`smoke.sh`](src/deploy/cloud-run/austin/smoke.sh) verified `200` for readiness and all three prediction routes, `422` for empty input, and matching split and combined responses. See [5.1](#51-example-requests) for the response and [Part 4](#part-4--production-monitoring) for the logs.
 
 The [release record](src/deploy/cloud-run/austin/deployment-verification.md) includes the request log IDs and image digest.
 
-![Austin Cloud Run returning real predictions over public HTTPS](docs/evidence/ms3/cloud-run/austin-https.jpg)
+![Austin Cloud Run returning LightGBM adoption probability and Cox remaining stay over public HTTPS](docs/evidence/ms3/cloud-run/austin-lightgbm-https.jpg)
 
 ---
 
@@ -508,6 +512,10 @@ Example entries from the live service (2026-11-11):
 2026-11-11T19:34:38.103606Z  INFO:furcast.austin:request route=/predict/remaining-stay status=200
 ```
 
+The [dual-model release log export](docs/evidence/ms3/cloud-run/austin-lightgbm-logs.json) records startup on `furcast-austin-los-00004-qeg`, four successful public requests and a `422` validation response. It includes timestamps, insert IDs, latency and the corresponding responses. The startup entry identifies `lgbm` for adoption and `cox_cs` for remaining stay.
+
+For this revision, Cloud Monitoring returned request-count and latency data for `2xx` and `4xx`, and instance, CPU and memory data. The server-error filter below returned no matching entries at verification.
+
 ### 4.2 Access logs and dashboards
 
 Project members with log access (for example `roles/logging.viewer`) can use the console or `gcloud`. The API itself is public, but its logs are not.
@@ -541,9 +549,9 @@ The screenshot in [2.4](#24-verification) shows the public HTTPS checks together
 | Service (base URL) | Endpoint | Model | Input | Output |
 |---|---|---|---|---|
 | Austin (Cloud Run URL above; local `localhost:8080`) | `GET /health` | — | None | Startup readiness |
-| Austin | `POST /predict/adoption` | `cox_cs` (adoption curve) | Austin JSON (fields below) | Probability of adoption in the next 30 days |
+| Austin | `POST /predict/adoption` | `lgbm` (landmark model) | Austin JSON (fields below) | Probability of adoption in the next 30 days |
 | Austin | `POST /predict/remaining-stay` | `cox_cs` (any-exit survival curve) | Austin JSON | Median remaining days until any exit, or a lower bound |
-| Austin | `POST /predict` | `cox_cs` | Austin JSON | Both Austin outputs |
+| Austin | `POST /predict` | `lgbm` and `cox_cs` | Austin JSON | Both Austin outputs |
 | Module API (local only, `localhost:8001`) | `POST /predict/adoption-speed` | Adoption Speed `baseline_v1` (`baseline_model.joblib`) | JSON: `{"split":"validation","row":0}` | Slow-adoption probability and classification |
 | Module API | `POST /predict/pawpularity` | Pawpularity `baseline_v1` | Multipart `file`: JPEG/PNG | Photo/profile engagement score |
 | Module API | `POST /predict/breed` | Breed identification `product_v1` (`best_model.pth`) | Multipart `file`: JPEG/PNG | Top-three breed candidates and uncertainty assessment |
@@ -580,7 +588,7 @@ curl -sS "$url/predict" -H 'Content-Type: application/json' \
 Response from Cloud Run (HTTP 200, captured 2026-11-11):
 
 ```json
-{"episode_id": "furcast-cloud-run-smoke", "days_in_shelter": 14, "horizon_days": 30, "p_adopt_next30": 0.23708243262201018, "remaining_stay": {"statistic": "median", "endpoint": "any_exit", "estimated_days": 47, "exceeds_prediction_window": false, "lower_bound_days": null}}
+{"episode_id": "furcast-cloud-run-smoke", "days_in_shelter": 14, "horizon_days": 30, "p_adopt_next30": 0.25959706954006706, "remaining_stay": {"statistic": "median", "endpoint": "any_exit", "estimated_days": 47, "exceeds_prediction_window": false, "lower_bound_days": null}}
 ```
 
 `/predict/adoption` returns `episode_id`, `days_in_shelter`, `horizon_days` and `p_adopt_next30`; `/predict/remaining-stay` returns `episode_id`, `days_in_shelter` and `remaining_stay`, with the same values. An invalid request returns HTTP 422 and lists the failing fields, for example the sample with `"days_in_shelter": 61`:
@@ -636,8 +644,7 @@ uv run --locked --project src/model-training/austin_los \
   python -m unittest discover -s src/deploy/cloud-run/austin \
   -p 'test_endpoint_integration.py' -v
 
-# Austin: 6 API/DVC regression tests (repository schema, input rejection, split endpoints,
-# beyond-window lower bound, generic 500 error, DVC fetch with hash check).
+# Austin: 8 API, artifact and model-routing regression tests.
 uv run --locked --project src/model-training/austin_los \
   python -m unittest discover -s src/deploy/cloud-run/austin \
   -p 'test_cloud_run.py' -v
@@ -647,7 +654,7 @@ PYTHONPATH=src/module-api uv run --locked --project src/module-api \
   python -m unittest discover -s src/module-api/tests -p 'test_integration.py' -v
 ```
 
-All 15 Austin tests (4 unit + 5 integration + 6 API/DVC regression) and all 15 other-module tests (7 unit + 8 integration) pass locally. These tests use controlled curves or prediction fixtures; they do not verify trained weights, live GCS access, or deployed Cloud Run routes. The deployed routes are covered by [`smoke.sh`](src/deploy/cloud-run/austin/smoke.sh) ([2.3](#23-redeploy-the-verified-image), [2.4](#24-verification)), and the served model's validation accuracy by [1.5](#served-remaining-stay-median-what-the-api-returns). See the contract below for the recorded test environment and detailed assertions.
+All 17 Austin tests (4 unit, 5 integration and 8 regression) passed in the release container. The other-module tests (7 unit and 8 integration) pass locally. These tests use controlled curves or prediction fixtures; real weights, GCS access and live routes were verified separately in [2.4](#24-verification). See the contract below for the test assertions.
 
 See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup commands, complete schemas, curl examples, error responses, and unit/integration tests. See the [module API guide](src/module-api/README.md) for the other services' setup and tests. Cloud access and the verified revision are described in the [Austin release record](src/deploy/cloud-run/austin/deployment-verification.md).
 
@@ -657,9 +664,6 @@ See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup 
 
 ### Part 1 — Training
 - **Recalibrate `cox_cs` on recent data.** Its served median is too long at intake and too short at day 30 ([1.5](#served-remaining-stay-median-what-the-api-returns)).
-
-### Part 2 — Deployment
-- **Serve `lgbm` for ②.** Cloud Run still answers P(adopted within 30 days) with `cox_cs`'s adoption curve (`d0/auc_adopt_30d` 0.695 vs 0.814 for `lgbm`; [1.1](#11-models)).
 
 ### Part 3 — ML pipeline
 - **Immutable images and outputs.** Use Git-SHA image tags and per-run output paths instead of the mutable `:v2` tags and the fixed `$DATA_BUCKET/austin/v2/` paths.

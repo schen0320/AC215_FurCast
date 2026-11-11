@@ -12,7 +12,7 @@ The Austin API exposes predictions from the trained M1 cause-specific Cox compet
 | Documented endpoints, input/output formats, and examples | Sections 3–7 describe the HTTP contract and executable requests. |
 | Unit or integration tests | Sections 9–11 document the individual tests, expected results, commands, and recorded execution result. |
 
-**Release boundary:** `/predict/adoption` and `/predict/remaining-stay` are implemented and tested locally in the current source. They have not been deployed as part of this work. Historical Cloud Run evidence covers `/health` and `/predict` only. This document does not establish that the new routes are available on the deployed service or that the service is currently running.
+**Cloud Run release:** Revision `furcast-austin-los-00002-xax` passed HTTPS checks for `/health`, `/predict`, `/predict/adoption`, and `/predict/remaining-stay`. See the [deployment verification](../src/deploy/cloud-run/austin/deployment-verification.md) for the deployed image, responses, and request logs.
 
 ## 2. Prediction lifecycle
 
@@ -43,7 +43,7 @@ Historically verified Cloud Run base URL: `https://furcast-austin-los-kfdpaun62a
 
 All prediction endpoints accept one JSON object, not an array or HTTP batch. They require `Content-Type: application/json` and a valid `Content-Length`. The request body limit is 65,536 bytes (64 KiB); the request socket read timeout is 15 seconds. JSON responses include `Content-Type: application/json; charset=utf-8` and `Content-Length`. Successful prediction output contains no NaN or Infinity.
 
-Cloud Run authentication is enforced by platform IAM: callers need Cloud Run Invoker and a valid identity token. The local adapter does not implement its own authentication layer. `/health` reports startup readiness; it does not reload the model or check GCS on every request.
+Cloud Run access is controlled by platform IAM. The current service allows public invocation through its service IAM policy. A private deployment requires Cloud Run Invoker and a valid identity token. `/health` reports startup readiness from the model-loading and sample-prediction checks.
 
 ## 4. Input contract
 
@@ -375,11 +375,11 @@ OK
 
 Execution time will vary. The recorded run used Python 3.12 in a temporary dependency environment with package aliases pointing to current source, executing the same unittest discovery suite. It did not reinstall the complete locked Austin training environment. The result verifies API behavior and production curve-output conversion; it does not establish full training-lockfile installation or trained-model loading compatibility.
 
-Coverage limitations: these tests do not use trained weights, access live GCS, deploy Cloud Run, verify IAM, evaluate model quality or load performance, or exercise every Content-Length and timeout branch. A complete release check should additionally restore trusted artifacts, run the real-model startup and sample requests, deploy the new image, and verify all routes using an authorized cloud caller. Those release checks are not claimed as completed here.
+These tests cover HTTP and inference behavior with fixtures. The [release verification](../src/deploy/cloud-run/austin/deployment-verification.md) separately records real-model loading, deployment and live HTTPS calls. Model quality and load performance are outside these checks.
 
 ## 12. Historical real-model verification
 
-The repository's [Cloud Run deployment verification](../src/deploy/cloud-run/austin/deployment-verification.md) records a November 8, 2026 verification of revision `furcast-austin-los-00001-759`, built from source commit `65e5a7db584c3184b97d1fe4bbbd9757a7c587ca`.
+The [original HTTPS evidence](../src/deploy/cloud-run/austin/evidence/cloud-run-https.jpg) records a November 8, 2026 verification of revision `furcast-austin-los-00001-759`, built from source commit `65e5a7db584c3184b97d1fe4bbbd9757a7c587ca`.
 
 | Request | Historical observation |
 | --- | --- |
@@ -388,7 +388,7 @@ The repository's [Cloud Run deployment verification](../src/deploy/cloud-run/aus
 | Authenticated POST /predict with an empty object | 422 |
 | GET /health without an identity token | 403 |
 
-The recorded successful prediction log is timestamped `2026-11-08T18:04:13.693594Z` and reports approximately 20.7 ms latency. This single request does not characterize cold starts or the overall latency distribution. The online result matched the local container result at that verification. This work has not refreshed that live evidence.
+The recorded successful prediction log is timestamped `2026-11-08T18:04:13.693594Z` and reports approximately 20.7 ms latency. The online result matched the local container result at that verification.
 
 ## 13. Interpretation limits and source references
 

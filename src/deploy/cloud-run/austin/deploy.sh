@@ -39,25 +39,41 @@ fi
 gcloud artifacts repositories describe "$repository" --project "$project" --location "$region" >/dev/null
 
 image_base="$registry/$service"
-image="$image_base:$(date -u +%Y%m%d-%H%M%S)-$$"
-gcloud builds submit . --project "$project" --region "$region" \
-  --config "$here/cloudbuild.yaml" --ignore-file "$here/Dockerfile.dockerignore" \
-  --substitutions "_IMAGE=$image"
-
-digest=$(gcloud artifacts docker images describe "$image" --project "$project" \
-  --format='value(image_summary.digest)')
+image=${FURCAST_IMAGE:-}
+if [[ -n "$image" ]]; then
+  digest=${image#"$image_base@"}
+else
+  image="$image_base:$(date -u +%Y%m%d-%H%M%S)-$$"
+  gcloud builds submit . --project "$project" --region "$region" \
+    --config "$here/cloudbuild.yaml" --ignore-file "$here/Dockerfile.dockerignore" \
+    --substitutions "_IMAGE=$image"
+  digest=$(gcloud artifacts docker images describe "$image" --project "$project" \
+    --format='value(image_summary.digest)')
+fi
 if [[ ! "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]; then
-  echo "Could not resolve the built image digest for $image" >&2
+  echo "Expected a digest for $image_base; received $image" >&2
   exit 1
 fi
 
-gcloud run deploy "$service" --project "$project" --region "$region" \
+rollout=()
+if [[ -n "${FURCAST_DEPLOY_TAG:-}" ]]; then
+  rollout=(--no-traffic --tag "$FURCAST_DEPLOY_TAG")
+fi
+access=()
+if [[ -z "$existing" ]]; then
+  access=(--invoker-iam-check --no-allow-unauthenticated)
+fi
+labels=component=austin-los
+if [[ -n "${FURCAST_SOURCE_REVISION:-}" ]]; then
+  labels+=",source-revision=$FURCAST_SOURCE_REVISION"
+fi
+gcloud run deploy "$service" --project "$project" --region "$region" --quiet \
   --image "$image_base@$digest" --service-account "$runtime_account" \
-  --invoker-iam-check --no-allow-unauthenticated \
+  "${access[@]}" \
   --update-env-vars "AUSTIN_DVC_REMOTE=$remote" \
   --port 8080 --cpu 1 --memory 1Gi --cpu-throttling --concurrency 1 --timeout 60s \
   --no-cpu-boost --min-instances 0 --max-instances 2 \
-  --update-labels 'component=austin-los' \
+  --update-labels "$labels" "${rollout[@]}" \
   --startup-probe 'httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=2,failureThreshold=18'
 
 gcloud run services describe "$service" --project "$project" --region "$region" \

@@ -1,10 +1,11 @@
-# FurCast Austin LOS on Cloud Run
+# Part 2 — Deploy the service
 
-This deployment adds an authenticated HTTP adapter for Austin M1. It uses the
-team's existing prediction schemas, preprocessing and inference code. The
-adapter can be replaced separately when the team's API is ready.
+**[MS3 change]** The Austin API runs on the `furcast-austin-los`
+Cloud Run service. It uses the team's Austin M1 model, preprocessing and
+prediction schemas. This guide covers the Austin deployment. The other model
+endpoints are documented in the [local module API guide](../../../module-api/README.md).
 
-## MS3 integration
+## 2.1 Model artifacts and runtime identity
 
 This directory is the Cloud Run contribution on `milestone3-runcloud`, based
 on `milestone3-gcpsetup`. The build uses the branch's shared Austin `uv.lock`
@@ -22,32 +23,47 @@ objects under `gs://ac215-furcast/austin-los/files/md5/`, validates their hashes
 loads the pair with the existing artifact loader, and runs the sample prediction.
 It starts listening on Cloud Run's `PORT` after the check passes.
 
-## Build and deploy
+## 2.2 Build, test and deploy
 
-Run from the repository root in a Bash terminal with the Google Cloud CLI,
-such as Cloud Shell. The active Google identity must have permission to submit
-Cloud Build jobs, deploy Cloud Run and use the runtime service account. The
-Cloud Build identity needs write access to the existing Artifact Registry
-repository. The runtime account needs read access to the two DVC manifests and
-the two referenced GCS objects. Cloud Run uses its attached identity to read GCS.
-Run the deployment only after the team confirms an approved billing arrangement.
+Run from the repository root in Cloud Shell. The deployer needs write access to
+the existing Artifact Registry repository, permission to deploy Cloud Run, and
+permission to use the runtime service account. The runtime account needs read
+access to the DVC objects in GCS. The default project, region, registry, account
+and data bucket come from `config/gcp.env`.
+
+Test the image using the instructions below. Then tag and push the same image
+from Cloud Shell, and deploy its immutable digest. For the current service,
+use `--update`. `FURCAST_DEPLOY_TAG` creates a URL for testing the new revision
+before moving traffic. An update preserves the service's IAM policy.
 
 ```bash
-bash src/deploy/cloud-run/austin/deploy.sh
+source config/gcp.env
+sha=$(git rev-parse --short HEAD)
+gcloud auth configure-docker "${AR_REPO%%/*}" --quiet
+image="$AR_REPO/furcast-austin-los:ms3-$sha"
+docker tag furcast-austin-los:local "$image"
+docker push "$image"
+digest=$(gcloud artifacts docker images describe "$image" --project "$PROJECT_ID" \
+  --format='value(image_summary.digest)')
+FURCAST_IMAGE="$AR_REPO/furcast-austin-los@$digest" \
+  FURCAST_DEPLOY_TAG="ms3-$sha" FURCAST_SOURCE_REVISION="$sha" \
+  bash src/deploy/cloud-run/austin/deploy.sh --update
+
+service=furcast-austin-los
+state=$(gcloud run services describe "$service" --project "$PROJECT_ID" --region "$REGION" --format=json)
+revision=$(jq -er --arg tag "ms3-$sha" '.status.traffic[] | select(.tag == $tag) | .revisionName' <<< "$state")
+tag_url=$(jq -er --arg tag "ms3-$sha" '.status.traffic[] | select(.tag == $tag) | .url' <<< "$state")
+FURCAST_ACCESS=public FURCAST_URL="$tag_url" bash src/deploy/cloud-run/austin/smoke.sh &&
+  gcloud run services update-traffic "$service" --project "$PROJECT_ID" --region "$REGION" \
+    --remove-tags "ms3-$sha" --to-revisions "$revision=100" &&
+  FURCAST_ACCESS=public bash src/deploy/cloud-run/austin/smoke.sh
 ```
 
-The defaults come from `PROJECT_ID`, `REGION`, `AR_REPO`, `SERVICE_ACCOUNT`,
-and `DATA_BUCKET` in `config/gcp.env`. The Austin DVC remote defaults to
-`$DATA_BUCKET/austin-los`. To use a separate project, set `FURCAST_PROJECT`,
-`FURCAST_REGION`, `FURCAST_AR_REPO`, `FURCAST_RUNTIME_ACCOUNT`, and
-`AUSTIN_DVC_REMOTE` before running the script. The Artifact Registry path
-must match the selected project and region.
-
-Cloud Build uses a filtered Austin source context and pushes the image to the
-existing registry. The deploy script uses the image digest and targets only
-`furcast-austin-los`. An existing service with that name requires `--update`.
-The default configuration requires an authorized caller, uses request-based
-billing, and sets one request per instance and zero to two instances.
+When `FURCAST_IMAGE` is omitted, the script builds and pushes the image using
+Cloud Build, which requires separate build permissions and may incur build
+charges. The service uses request-based billing with one request per instance,
+1 vCPU, 1 GiB RAM, a 60-second timeout, and zero to two instances. The Austin
+DVC remote defaults to `$DATA_BUCKET/austin-los`.
 
 ## Verify the image before deployment
 
@@ -71,11 +87,10 @@ Use the local calls below in a second terminal. Cloud Build uses the same
 Dockerfile and lockfile. On Cloud Run the attached service account supplies
 Application Default Credentials, as shown in the [identity tutorial](https://github.com/dlops-io/serverless-deployment#part-3-give-the-web-app-access-to-agent-platform).
 
-## API and smoke test
+## 2.3 Access the API and verify the deployment
 
 See the [Austin API behavior contract](../../../../docs/austin_api_behavior_contract.md)
-for input/output formats, example requests, status codes, test evidence, and the
-distinction between locally implemented routes and the verified cloud revision.
+for input/output formats, example requests, status codes and test evidence.
 
 | Method | Path | Contract |
 | --- | --- | --- |
@@ -89,8 +104,7 @@ An interactive client can call `/predict/adoption` for an adoption-probability
 action and `/predict/remaining-stay` for a remaining-stay action. When both
 outputs are needed together, use `/predict` to avoid running inference twice.
 The separate routes preserve the existing validation, authentication, and error
-handling. They become available on Cloud Run after deploying the updated image;
-the historical deployment verification below does not verify these new routes.
+handling. See the [release evidence](deployment-verification.md) for online checks.
 
 See [`sample_request.json`](sample_request.json) for the full request and
 [`docs/austin_model_input_output.md`](../../../../docs/austin_model_input_output.md)
@@ -101,20 +115,21 @@ or a lower bound if the median falls beyond the prediction window.
 Malformed JSON returns `400`, invalid fields return `422`, and inference
 failures return `500`.
 
-After the deployment reports a ready revision, run this with an identity that
-has Cloud Run Invoker on the service:
+The current service accepts public requests. After the deployment reports a
+ready revision, teaching staff can run the checks with the service URL:
 
 ```bash
-bash src/deploy/cloud-run/austin/smoke.sh
+FURCAST_ACCESS=public FURCAST_URL=https://furcast-austin-los-kfdpaun62a-uc.a.run.app \
+  bash src/deploy/cloud-run/austin/smoke.sh
 ```
 
-The script prints the HTTPS endpoint and actual prediction response, checks
-the prediction output, and expects HTTP `422` for an invalid record. Capture
-the successful run for the MS3 evidence. The project owner can grant approved
-teaching staff Cloud Run Invoker on this service through its Permissions tab.
-Share the service URL and smoke command with authorized reviewers.
+The script verifies readiness, all three prediction endpoints, agreement
+between split and combined outputs, and invalid input. In public mode the
+requests use no token. For a private service, use `FURCAST_ACCESS=private`
+with a caller who has Cloud Run Invoker. That mode also verifies anonymous
+requests are denied.
 
-## Tests and logs
+## 2.4 Tests and logs
 
 `test_endpoint_unit.py` tests both routes in isolation without opening sockets:
 response fields, validated input, rejection before inference, and generic errors.
@@ -144,7 +159,7 @@ gcloud run services logs read furcast-austin-los \
 
 The unit tests exercise the repository schema, HTTP status handling and DVC
 object selection with controlled test data. The deployed smoke test verifies
-the actual model, container startup, service identity, and authenticated access.
+the actual model, container startup and service access.
 Cloud Logging includes startup status and request path/status, plus Cloud Run's
 request latency and response codes. When startup fails, inspect the revision
 logs for GCS access errors, missing DVC objects, or dependency incompatibility.
@@ -167,13 +182,6 @@ curl -fsS -H 'Content-Type: application/json' \
   http://localhost:8080/predict
 ```
 
-## Replace the temporary API
-
-Package the teammate's API to listen on `0.0.0.0:$PORT` and expose a readiness
-route. Preserve `/health`, `/predict` and the response contract for a drop-in
-replacement, or update the probe and caller tests to match the new contract.
-Build its image and deploy a revision to the same Cloud Run service with the
-existing identity and access policy. To use this script for that rollout,
-update the Dockerfile and build context, then run `deploy.sh --update`.
-Verify the new revision with a real prediction and keep the previous revision
-available for a traffic rollback.
+To roll back, use `gcloud run services update-traffic` with the previous
+verified revision in `--to-revisions PREVIOUS_REVISION=100` and run the checks
+appropriate to that revision.

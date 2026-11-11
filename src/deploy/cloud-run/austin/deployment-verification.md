@@ -1,55 +1,55 @@
-# Austin Cloud Run deployment
+# Austin Cloud Run release verification
 
-The `furcast-austin-los` service is live in project `ac215-508611` and region
-`us-central1`. Revision `furcast-austin-los-00001-759` received 100% of traffic
-at verification. Callers need Cloud Run Invoker. Teaching staff access is
-pending the team's approval to grant it.
+**[MS3 change]** The `furcast-austin-los` service in `ac215-508611` (`us-central1`)
+serves the Austin API from commit `59f8a988755e8450f88a5f1fbfdb7c7240bf412a`.
+Revision `furcast-austin-los-00002-xax` received 100% of service traffic at
+verification on 2026-11-11 at 17:35:51 UTC.
 
-- [Service URL](https://furcast-austin-los-kfdpaun62a-uc.a.run.app)
-- [HTTPS test and Cloud Logging screenshot](evidence/cloud-run-https.jpg)
-- Source commit `65e5a7db584c3184b97d1fe4bbbd9757a7c587ca`
-- Image `us-central1-docker.pkg.dev/ac215-508611/furcast215/furcast-austin-los@sha256:836f32ce5830ce0156469c4b87ef1a5310e6773cc4dc108b3ca3ccda8a27c908`
+| Setting | Value |
+| --- | --- |
+| HTTPS URL | <https://furcast-austin-los-kfdpaun62a-uc.a.run.app> |
+| Access | Public invocation through the pre-existing service IAM binding |
+| Image digest | `us-central1-docker.pkg.dev/ac215-508611/furcast215/furcast-austin-los@sha256:fe7fdb1354af5b5086e0532c6694ec844234a53a15d283a81e1a7bbe2b1402df` |
+| Runtime identity | `furcast-ml@ac215-508611.iam.gserviceaccount.com` |
+| Resource limits | Request-based billing, 1 vCPU, 1 GiB RAM, 0–2 instances, concurrency 1, timeout 60 seconds |
+| Startup | HTTP `/health` on port 8080 after the sample prediction passes |
 
 ## Live checks
 
-The release image was built for `linux/amd64` and tested in Cloud Shell with
-the two DVC artifacts before it was pushed to Artifact Registry and deployed
-by digest. The deployed service read the same Austin M1 model and fitted
-preprocessor from GCS using its attached service account.
+Cloud Shell built the `linux/amd64` image with the locked Austin dependencies.
+All 15 unit and integration tests passed in the container. A second run
+mounted the real Austin M1 model and fitted preprocessor after verifying the
+two DVC file hashes, then exercised all three prediction endpoints. The same
+image was pushed to Artifact Registry and deployed by digest. The Cloud Run
+revision used its runtime identity to load the same artifacts from GCS.
 
-| HTTPS request | Result |
+The tagged revision passed the live checks before traffic moved. The same
+checks passed at the permanent URL after traffic moved, with no identity token.
+The before and after IAM bindings matched, and the cloud response matched the
+local response for the checked-in [sample request](sample_request.json).
+
+| Request | Observed response |
 | --- | --- |
-| Authenticated `GET /health` | `200`, ready |
-| Authenticated `POST /predict` with [`sample_request.json`](sample_request.json) | `200`, `p_adopt_next30` 0.237082432622, median remaining stay 47 days |
-| Authenticated `POST /predict` with `{}` | `422` |
-| `GET /health` without an identity token | `403` |
+| `GET /health` | `200`, `{"status":"ready"}` |
+| `POST /predict` | `200`, adoption probability `0.23708243262201018` and median remaining stay `47` days |
+| `POST /predict/adoption` | `200`, same adoption probability as `/predict` |
+| `POST /predict/remaining-stay` | `200`, same remaining stay as `/predict` |
+| `POST /predict` with `{}` | `422` |
 
-The online prediction matched the local container result. Cloud Logging recorded
-the successful prediction at `2026-11-08T18:04:13.693594Z`, with HTTP `200` and
-latency `0.020658949s`. The log entry insert ID is `6af0b99d000af22ff1be3f46`.
+![Austin HTTPS predictions and Cloud Logging](../../../../docs/evidence/ms3/cloud-run/austin-https.jpg)
 
-## Redeploy and verify
+## Request logs
 
-From the repository root in Cloud Shell, an authorized deployer can redeploy
-the verified digest with the following settings. This reuses the registry
-image. To build a new revision from changed source, first follow the local
-image test in the [deployment guide](README.md), then run
-`bash src/deploy/cloud-run/austin/deploy.sh --update` with Cloud Build access.
+Cloud Logging recorded these successful requests at the permanent HTTPS URL
+on 2026-11-11 UTC. The latency values are individual request measurements.
 
-```bash
-source config/gcp.env
-image="$AR_REPO/furcast-austin-los@sha256:836f32ce5830ce0156469c4b87ef1a5310e6773cc4dc108b3ca3ccda8a27c908"
-gcloud run deploy furcast-austin-los --project "$PROJECT_ID" --region "$REGION" \
-  --image "$image" --service-account "$SERVICE_ACCOUNT" \
-  --invoker-iam-check --no-allow-unauthenticated \
-  --update-env-vars "AUSTIN_DVC_REMOTE=${DATA_BUCKET%/}/austin-los" \
-  --port 8080 --cpu 1 --memory 1Gi --cpu-throttling --no-cpu-boost \
-  --concurrency 1 --timeout 60s --min-instances 0 --max-instances 2 \
-  --update-labels 'component=austin-los,source-revision=65e5a7d' \
-  --startup-probe 'httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=2,failureThreshold=18'
-bash src/deploy/cloud-run/austin/smoke.sh
-```
+| Path | Status | Time (UTC) | Latency | Log insert ID |
+| --- | --- | --- | --- | --- |
+| `/predict` | 200 | `17:35:47.712916` | `15.756 ms` | `6af4a773000b2931478c7ab9` |
+| `/predict/adoption` | 200 | `17:35:47.826553` | `14.417 ms` | `6af4a773000cddbd1a643349` |
+| `/predict/remaining-stay` | 200 | `17:35:47.934944` | `15.546 ms` | `6af4a773000e8b07d9a9245b` |
 
-To reproduce the logging check, run `gcloud run services logs read
-furcast-austin-los --project ac215-508611 --region us-central1 --limit 30`
-after the smoke test and look for the successful prediction request.
+See the [deployment guide](README.md) for building, deploying and rolling
+back. The previous revision `furcast-austin-los-00001-759` is available for
+traffic rollback. Its [earlier HTTPS evidence](evidence/cloud-run-https.jpg)
+records the original `/predict` implementation.

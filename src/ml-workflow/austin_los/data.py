@@ -15,8 +15,11 @@ def data_collector(project: str, raw_uri: str, output_uri: dsl.OutputPath(str)):
 
 
 @dsl.container_component
-def data_processor(project: str, raw_uri: str, clean_uri: str, output_uri: dsl.OutputPath(str)):
+def data_processor(project: str, raw_uri: str, current_uri: str, combined_uri: str,
+                   current_output_uri: dsl.OutputPath(str), combined_output_uri: dsl.OutputPath(str)):
     return dsl.ContainerSpec(
         image=PROCESSOR_IMAGE, command=['sh', '/app/docker-entrypoint.sh'],
         args=['cli.py', '--clean', '--project', project, '--raw-uri', raw_uri,
-              '--output-uri', clean_uri, '--output-path', output_uri])
+              '--current-uri', current_uri, '--combined-uri', combined_uri,
+              '--current-output-path', current_output_uri,
+              '--combined-output-path', combined_output_uri])

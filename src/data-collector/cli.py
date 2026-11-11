@@ -16,7 +16,7 @@ def collect(project, output_uri, client=None):
         client = storage.Client(project=project)
     with tempfile.TemporaryDirectory(prefix='austin-collector-') as tmp:
         raw = Path(tmp) / 'raw'
-        fetch_public(['--out', str(raw), '--datasets', 'pyqf-r2dc', 'gsvs-ypi7'])
+        fetch_public(['--out', str(raw), '--datasets', 'pyqf-r2dc', 'gsvs-ypi7', 'wter-evkm', '9t4d-g238'])
         manifest = json.loads((raw/'manifest.json').read_text())
         manifest['data_version'] = 'v2'
         (raw/'manifest.json').write_text(json.dumps(manifest, indent=2))
@@ -28,7 +28,7 @@ def main(argv=None):
     import os
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--search', action='store_true', required=True,
-                   help='Download current Austin intake/outcome tables from the public API')
+                   help='Download current and legacy Austin intake/outcome tables from the public API')
     p.add_argument('--project', default=os.getenv('PROJECT_ID'))
     p.add_argument('--output-uri', default=os.getenv('AUSTIN_RAW_URI', os.getenv('DATA_BUCKET', 'gs://ac215-furcast').rstrip('/') + '/austin/v2/raw.zip'))
     p.add_argument('--output-path', help='KFP output parameter file; not needed in Part 1')

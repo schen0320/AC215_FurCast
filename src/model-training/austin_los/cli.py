@@ -16,8 +16,8 @@ def main(argv=None):
     p.add_argument('--region', default=os.getenv('REGION', 'us-central1'))
     root = os.getenv('DATA_BUCKET', 'gs://ac215-furcast').rstrip('/') + '/austin/v2'
     p.add_argument('--package-uri', default=root+'/code/austin-los-trainer.tar.gz')
-    p.add_argument('--data-uri', default=os.getenv('AUSTIN_DATA_URI', root+'/clean.zip'))
-    p.add_argument('--model-uri', default=root+'/model')
+    p.add_argument('--data-uri', help='Explicit dataset override; default selects current for Cox/KM, combined for LGBM')
+    p.add_argument('--model-uri', help='Default: v2/model/<model>')
     p.add_argument('--image', default=os.getenv('AR_REPO', 'us-central1-docker.pkg.dev/ac215-508611/furcast215')+'/austin-trainer-runtime:v2')
     p.add_argument('--model', choices=['km_baseline', 'cox_cs', 'lgbm'], default='cox_cs')
     p.add_argument('--legacy-min-year', default='')
@@ -26,6 +26,9 @@ def main(argv=None):
     p.add_argument('--machine-type', default='n1-standard-4')
     p.add_argument('--output', default='/workspace/austin-los-trainer.tar.gz')
     a = p.parse_args(argv)
+    kind = 'combined' if a.model == 'lgbm' else 'current'
+    a.data_uri = a.data_uri or os.getenv('AUSTIN_'+kind.upper()+'_DATA_URI', root+'/'+kind+'/clean.zip')
+    a.model_uri = a.model_uri or root+'/model/'+a.model
     if a.local_only and not a.package:
         p.error('--local-only requires --package')
     if a.local_only:

@@ -5,7 +5,14 @@ def submit_training(project: str, region: str, service_account: str,
                     model: str = 'cox_cs', seed: int = 42,
                     machine_type: str = 'n1-standard-4', config: str = '',
                     wandb_entity: str = 'furcast215', wandb_project: str = 'furcast215',
-                    wandb_secret: str = 'wandb-api-key', legacy_min_year: str = '') -> str:
+                    wandb_secret: str = 'wandb-api-key', legacy_min_year: str = '',
+                    combined_data_uri: str = '') -> str:
+    if model not in ('cox_cs', 'km_baseline', 'lgbm'):
+        raise ValueError('Unsupported model: ' + model)
+    # Pipeline supplies both URIs; standalone callers may supply one explicit dataset.
+    if combined_data_uri and model == 'lgbm':
+        data_uri = combined_data_uri
+    print('Training ' + model + ' with ' + data_uri)
     from google.cloud import aiplatform
     from urllib.parse import urlparse
     # Use the source package's bucket for Vertex-managed staging artifacts.

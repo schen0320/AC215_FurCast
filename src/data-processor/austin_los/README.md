@@ -52,7 +52,7 @@ uv run --locked --project src/model-training/austin_los python -m pytest src/dat
 
 This directory owns Austin label building, train-only feature fitting, sparse
 matrix export and data-pipeline orchestration. `tests/` contains the Austin data
-and pipeline guards. No raw data or Docker configuration is included.
+and pipeline guards. Raw data is not included; Docker files for the v2 cloud component are provided.
 `FURCAST_ROOT` selects the project root. Austin input defaults to
 `raw/austin_los/raw_austin/` under that root; `--data-root` overrides the input directory.
 Outputs default to `results/austin_los/`. To rebuild without overwriting frozen outputs:
@@ -102,3 +102,22 @@ Source files live directly here; packaging maps them to `los_cox_data`.
 
 The inherited general data CLI still contains optional non-Austin branches;
 their missing external components are not supplied or validated by this service.
+
+## Current v2 cloud component
+
+Run `sh docker-shell.sh`, then `python cli.py --clean`. The collector must first
+produce a raw ZIP with all four current/legacy tables. The processor builds both
+`current/clean.zip` and `combined/clean.zip` under `gs://ac215-furcast/austin/v2/`.
+Override destinations with `--current-uri` and `--combined-uri`; `--output-uri`
+remains an alias for the current destination. The old two-table raw ZIP is rejected.
+
+`build_combined.py` reuses the legacy candidate, EOD censoring and retain-current
+rules. Legacy enters train only. Combined validation/test label bytes and row
+order are copied from this run's current bundle; preprocessing is fitted on the
+combined training rows only. This working v2 build does not claim equality to
+published v1 data, and performs no reference-v1 comparison.
+
+The pipeline routes Cox/KM to current and LGBM to combined. Both ZIPs are built
+before upload; uploads replace separate GCS objects, so run serially and proceed
+to training only when processing succeeds. Publish updated component images with
+`sh docker-build-push.sh`. See the [workflow instructions](../../ml-workflow/austin_los/README.md).

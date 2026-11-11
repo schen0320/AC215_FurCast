@@ -13,18 +13,19 @@ TRAINING_IMAGE = 'us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-trai
 
 @dsl.pipeline(name='furcast-austin-v2')
 def pipeline(project: str, region: str, service_account: str,
-             raw_uri: str, clean_uri: str, package_uri: str, model_uri: str,
+             raw_uri: str, current_uri: str, combined_uri: str, package_uri: str, model_uri: str,
              training_image: str = TRAINING_IMAGE, model: str = 'cox_cs', seed: int = 42,
              config: str = '', machine_type: str = 'n1-standard-4',
              wandb_entity: str = 'furcast215', wandb_project: str = 'furcast215',
              wandb_secret: str = 'wandb-api-key', legacy_min_year: str = ''):
     collect = data_collector(project=project, raw_uri=raw_uri).set_display_name('Data Collector')
     process = data_processor(project=project, raw_uri=collect.outputs['output_uri'],
-                             clean_uri=clean_uri).set_display_name('Data Processor').after(collect)
+                             current_uri=current_uri, combined_uri=combined_uri).set_display_name('Data Processor').after(collect)
     process.set_cpu_limit('4').set_memory_limit('16Gi')
     model_training(project=project, region=region, service_account=service_account,
                    image=training_image, package_uri=package_uri,
-                   data_uri=process.outputs['output_uri'], model_uri=model_uri,
+                   data_uri=process.outputs['current_output_uri'],
+                   combined_data_uri=process.outputs['combined_output_uri'], model_uri=model_uri,
                    model=model, seed=seed, config=config, machine_type=machine_type,
                    wandb_entity=wandb_entity, wandb_project=wandb_project,
                    wandb_secret=wandb_secret, legacy_min_year=legacy_min_year).set_display_name('Model Training').after(process)
@@ -55,8 +56,9 @@ def main(argv=None):
     from google.cloud import aiplatform
     root = a.bucket.rstrip('/') + '/austin/v2'
     params = dict(project=a.project, region=a.region, service_account=a.service_account,
-                  raw_uri=root+'/raw.zip', clean_uri=root+'/clean.zip',
-                  package_uri=root+'/code/austin-los-trainer.tar.gz', model_uri=root+'/model',
+                  raw_uri=root+'/raw.zip', current_uri=root+'/current/clean.zip',
+                  combined_uri=root+'/combined/clean.zip',
+                  package_uri=root+'/code/austin-los-trainer.tar.gz', model_uri=root+'/model/'+a.model,
                   training_image=a.training_image, model=a.model, seed=a.seed,
                   config=a.config, machine_type=a.machine_type, legacy_min_year=a.legacy_min_year,
                   wandb_entity=os.getenv('WANDB_ENTITY', 'furcast215'),

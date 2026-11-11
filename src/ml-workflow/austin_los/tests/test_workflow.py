@@ -34,7 +34,9 @@ def test_three_stage_dag_calls_entrypoint_and_passes_outputs(tmp_path):
     tasks = doc['root']['dag']['tasks']
     assert set(tasks) == {'data-collector', 'data-processor', 'submit-training'}
     assert tasks['data-processor']['inputs']['parameters']['raw_uri']['taskOutputParameter']['producerTask'] == 'data-collector'
-    assert tasks['submit-training']['inputs']['parameters']['data_uri']['taskOutputParameter']['producerTask'] == 'data-processor'
+    for parameter, output in [('data_uri', 'current_output_uri'), ('combined_data_uri', 'combined_output_uri')]:
+        link = tasks['submit-training']['inputs']['parameters'][parameter]['taskOutputParameter']
+        assert link == {'producerTask': 'data-processor', 'outputParameterKey': output}
     for name in ('data-collector', 'data-processor'):
         container = doc['deploymentSpec']['executors']['exec-'+name]['container']
         assert container['command'] == ['sh', '/app/docker-entrypoint.sh']
@@ -143,15 +145,62 @@ def test_submission_executes_uploaded_source_with_flat_output():
 
 
 def test_processor_failure_never_uploads():
-    import types
     processor = module('processor_v2', ROOT/'src/data-processor/austin_los/cli.py')
-    data = types.ModuleType('los_cox_data.furcast_data'); data.CURRENT_CUTOFFS={'test':'2026-10-11'}
-    export = types.ModuleType('los_cox.scripts.export_split_ids'); export.export=MagicMock()
-    with patch.dict(sys.modules, {'los_cox_data.furcast_data':data, 'los_cox.scripts.export_split_ids':export}):
-        with patch.object(processor,'fetch_raw'), patch.object(processor.subprocess,'run',side_effect=subprocess.CalledProcessError(1,'process')), patch.object(processor,'publish_zip') as upload:
-            with pytest.raises(subprocess.CalledProcessError):
-                processor.process('p','gs://b/v2/raw.zip','gs://b/v2/clean.zip',MagicMock())
+    with patch.object(processor, 'fetch_raw'), patch.object(processor, 'build_datasets', side_effect=RuntimeError('combined failed')):
+        with patch.object(processor, 'publish_zip') as upload:
+            with pytest.raises(RuntimeError, match='combined failed'):
+                processor.process('p', 'gs://b/raw.zip', 'gs://b/current.zip', 'gs://b/combined.zip', MagicMock())
             upload.assert_not_called()
+
+
+@pytest.mark.parametrize('model,expected', [('cox_cs','current'), ('km_baseline','current'), ('lgbm','combined')])
+def test_training_selects_dataset_by_model(model, expected):
+    submit = module('submit_dual', TRAINING/'submit.py')
+    with patch('google.cloud.aiplatform.init'), patch('google.cloud.aiplatform.CustomJob') as job:
+        submit.submit_training('p','us-central1','sa','runtime:v2','gs://b/code.tar.gz',
+                               'gs://b/current.zip','gs://b/model/'+model, model=model,
+                               combined_data_uri='gs://b/combined.zip')
+    args = job.call_args.kwargs['worker_pool_specs'][0]['container_spec']['args']
+    assert args[args.index('--data-uri')+1] == 'gs://b/'+expected+'.zip'
+
+
+def test_raw_requires_legacy_for_dual_processing(tmp_path):
+    (tmp_path/'manifest.json').write_text(json.dumps({'complete':True,'tables':[]}))
+    with patch.object(artifacts,'download_zip'):
+        with pytest.raises(ValueError, match='missing wter-evkm'):
+            artifacts.fetch_raw(MagicMock(), 'gs://b/raw.zip', tmp_path, datasets=('wter-evkm',))
+
+
+def test_processor_publishes_both_only_after_both_manifests(tmp_path):
+    processor = module('processor_success', ROOT/'src/data-processor/austin_los/cli.py')
+    bundles = {'current': tmp_path/'current', 'combined': tmp_path/'combined'}
+    events = []
+    with patch.object(processor, 'fetch_raw', return_value={'complete':True}) as fetch, \
+         patch.object(processor, 'build_datasets', return_value=bundles), \
+         patch.object(processor, 'add_manifest', side_effect=lambda directory,kind,*args: events.append('manifest:'+kind)), \
+         patch.object(processor, 'publish_zip', side_effect=lambda client,directory,uri: events.append(uri)):
+        result = processor.process('p','gs://b/raw.zip','gs://b/current.zip','gs://b/combined.zip',MagicMock())
+    assert events == ['manifest:current','manifest:combined','gs://b/current.zip','gs://b/combined.zip']
+    assert result == {'current':'gs://b/current.zip','combined':'gs://b/combined.zip'}
+    assert set(fetch.call_args.kwargs['datasets']) == {'pyqf-r2dc','gsvs-ypi7','wter-evkm','9t4d-g238'}
+
+
+@pytest.mark.parametrize('model,kind', [('cox_cs','current'),('km_baseline','current'),('lgbm','combined')])
+def test_standalone_training_defaults_and_explicit_override(model,kind):
+    import os
+    import types
+    package = types.ModuleType('package'); package.build_package=MagicMock(); package.publish_package=MagicMock()
+    submit = types.ModuleType('submit'); submit.submit_training=MagicMock()
+    with patch.dict(sys.modules, {'package':package,'submit':submit}), \
+         patch.dict(os.environ, {'DATA_BUCKET':'gs://b','SERVICE_ACCOUNT':'sa'},clear=True):
+        cli = module('standalone_training',TRAINING/'cli.py')
+        cli.main(['--train','--model',model])
+        args = submit.submit_training.call_args.args
+        assert args[5] == 'gs://b/austin/v2/'+kind+'/clean.zip'
+        assert args[6] == 'gs://b/austin/v2/model/'+model
+        cli.main(['--train','--model',model,'--data-uri','gs://b/custom-data','--model-uri','gs://b/custom-model'])
+        args = submit.submit_training.call_args.args
+        assert args[5:7] == ('gs://b/custom-data','gs://b/custom-model')
 
 
 @pytest.mark.parametrize('folder', ['data-collector','data-processor/austin_los',

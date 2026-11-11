@@ -309,6 +309,12 @@ The W&B run overview pages, exported as PDF, show:
 
 **[MS3 change]** The public Austin API serves LightGBM for adoption in the next 30 days given the animal is still in care on day `d`, and Cox M1 for the median remaining stay until any exit.
 
+| Area | What changed in MS3 |
+|---|---|
+| Serving | Added a public HTTPS service and a startup check that runs both models before accepting requests. |
+| Inference | Kept the MS2 Cox M1 artifact for remaining stay. Added a separately loaded LightGBM model and its own preprocessor for adoption probability. |
+| Release | Built and tested the container in Cloud Shell, pushed it to Artifact Registry, deployed by digest and checked a tagged revision before moving traffic. |
+
 ### 2.1 Cloud Run configuration
 
 | Setting | Value |
@@ -322,9 +328,16 @@ The W&B run overview pages, exported as PDF, show:
 | Runtime service account | `furcast-ml@ac215-508611.iam.gserviceaccount.com` |
 | Runtime limits | 1 vCPU, 1 GiB memory, concurrency 1, 60-second timeout |
 | Scaling / billing | 0–2 instances, request-based billing |
-| Startup probe | `GET /health` on port `8080` after the model loads and a sample prediction succeeds |
+| Startup probe | HTTP `/health` on port `8080`, every 10 seconds with a 2-second timeout and an 18-failure threshold |
 
-The runtime service account reads both model pairs from Cloud Storage. The loader checks the Cox DVC hashes and validates the LightGBM preprocessor SHA-256 and feature order. LightGBM takes 90 preprocessed features plus `landmark_day` and `age_at_landmark_days`. Both predictions pass on the startup sample before the API becomes ready. The tested `linux/amd64` image was pushed to Artifact Registry and deployed by digest.
+#### Model loading at startup
+
+The image contains the API and locked Python dependencies. The runtime service account reads the model files from Cloud Storage when an instance starts.
+
+- **Cox.** `AUSTIN_DVC_REMOTE` points to `gs://ac215-furcast/austin-los`. The loader uses the two DVC manifests to retrieve M1 and its fitted preprocessor and checks each file against its DVC hash.
+- **LightGBM.** `AUSTIN_ADOPTION_MODEL_URI` points to the run directory above. The loader checks the preprocessor SHA-256 and matches the ordered features against the model and serving schema. The 90 transformed intake features are followed by `landmark_day=d` and `age_at_landmark_days=age_days_approx+d`. Null intake age stays missing.
+
+The API reports ready after the sample prediction succeeds with both model pairs.
 
 ### 2.2 Call the public API
 
@@ -341,35 +354,98 @@ curl -fsS "$url/predict" -H 'Content-Type: application/json' --data-binary "$sam
 
 ### 2.3 Redeploy the verified image
 
-Use Cloud Shell with `gcloud` and `jq`. The deployer needs permission to update the service, read the registry image and use the runtime service account. Run from the repository root of the `milestone3` branch, which contains the deployment scripts in [`src/deploy/cloud-run/austin/`](src/deploy/cloud-run/austin/):
+#### Prerequisites
+
+Use Cloud Shell with `gcloud` and `jq` from the repository root. The deployer needs permission to update the service, read the registry image and use the runtime service account. The runtime account needs read access to the two model locations in [2.1](#21-cloud-run-configuration). The [deployment scripts](src/deploy/cloud-run/austin/) read the project, region, registry, bucket and service account from the shared configuration.
 
 ```bash
 source config/gcp.env
 ```
 
-Deploy the verified digest to a tagged revision, run the public checks, then move traffic to that revision:
+#### Step 1 — Select the image
+
+For an exact redeploy, use the digest from the tested release. Save the current revision so traffic can be restored if needed.
 
 ```bash
 service=furcast-austin-los
-tag="ms3-$(date -u +%Y%m%d%H%M%S)"
 image="$AR_REPO/$service@sha256:f1a0b7afda7a827d82d69c4aa7551bd9d33ec212ab0f3fdfbd603b7fedfd18db"
-FURCAST_IMAGE="$image" FURCAST_DEPLOY_TAG="$tag" FURCAST_SOURCE_REVISION=d207fc7 \
+source_revision=d207fc7
+previous=$(gcloud run services describe "$service" --project "$PROJECT_ID" --region "$REGION" --format=json |
+  jq -er '.status.traffic[] | select(.percent == 100) | .revisionName')
+```
+
+#### Step 2 — Deploy and test a tagged revision
+
+The tag provides a URL for the candidate while the current revision continues serving traffic. The update keeps the service's existing public access policy.
+
+```bash
+tag="ms3-$(date -u +%Y%m%d%H%M%S)"
+FURCAST_IMAGE="$image" FURCAST_DEPLOY_TAG="$tag" FURCAST_SOURCE_REVISION="$source_revision" \
   bash src/deploy/cloud-run/austin/deploy.sh --update
 
 state=$(gcloud run services describe "$service" --project "$PROJECT_ID" --region "$REGION" --format=json)
 revision=$(jq -er --arg tag "$tag" '.status.traffic[] | select(.tag == $tag) | .revisionName' <<< "$state")
 tag_url=$(jq -er --arg tag "$tag" '.status.traffic[] | select(.tag == $tag) | .url' <<< "$state")
+```
+
+#### Step 3 — Move traffic and check the public URL
+
+The tagged checks must pass before promotion. After promotion, the smoke test runs again against the permanent URL.
+
+```bash
 FURCAST_ACCESS=public FURCAST_URL="$tag_url" bash src/deploy/cloud-run/austin/smoke.sh &&
   gcloud run services update-traffic "$service" --project "$PROJECT_ID" --region "$REGION" \
     --remove-tags "$tag" --to-revisions "$revision=100" &&
   FURCAST_ACCESS=public bash src/deploy/cloud-run/austin/smoke.sh
 ```
 
-See the [deployment guide](src/deploy/cloud-run/austin/README.md) for building and testing a new image and rolling back traffic.
+If the permanent URL fails verification, restore traffic to the previous revision:
+
+```bash
+gcloud run services update-traffic "$service" --project "$PROJECT_ID" --region "$REGION" \
+  --to-revisions "$previous=100"
+FURCAST_ACCESS=public bash src/deploy/cloud-run/austin/smoke.sh
+```
+
+#### Build an image from changed source
+
+In Cloud Shell with Docker, build the Linux AMD64 image and run the Austin tests in it. Use the [real-model container check](src/deploy/cloud-run/austin/README.md#verify-the-image-before-deployment) to mount both artifact pairs and verify inference before pushing.
+
+```bash
+deploy_dir=src/deploy/cloud-run/austin
+docker build --platform linux/amd64 -f "$deploy_dir/Dockerfile" -t furcast-austin-los:local .
+docker run --rm --entrypoint python \
+  --mount "type=bind,source=$PWD/$deploy_dir,target=/app/$deploy_dir,readonly" \
+  furcast-austin-los:local -m unittest discover -s "/app/$deploy_dir" -v
+```
+
+With write access to Artifact Registry, push the tested image and use its digest in Steps 2 and 3:
+
+```bash
+source_revision=$(git rev-parse --short HEAD)
+image_tag="$AR_REPO/$service:ms3-$source_revision"
+gcloud auth configure-docker "${AR_REPO%%/*}" --quiet
+docker tag furcast-austin-los:local "$image_tag"
+docker push "$image_tag"
+digest=$(gcloud artifacts docker images describe "$image_tag" --project "$PROJECT_ID" \
+  --format='value(image_summary.digest)')
+image="$AR_REPO/$service@$digest"
+```
 
 ### 2.4 Verification
 
-All 17 Austin tests passed in the release container. Before shifting traffic, we compared the tagged revision with direct predictions from the two models at `d=0,14,30,60`. The permanent HTTPS URL passed the same checks. [`smoke.sh`](src/deploy/cloud-run/austin/smoke.sh) verified `200` for readiness and all three prediction routes, `422` for empty input, and matching split and combined responses. See [5.1](#51-example-requests) for the response and [Part 4](#part-4--production-monitoring) for the logs.
+All 17 Austin tests passed in the release container, including regression checks for the LightGBM feature construction, Cox output routing and mismatched preprocessor hashes. We also ran the container with both real artifact pairs and checked a request with null intake age.
+
+On the tagged revision and permanent HTTPS URL, the four cases below matched direct predictions from both models. Each uses the same intake record and changes only `days_in_shelter`.
+
+| `days_in_shelter` | LightGBM adoption probability | Cox median remaining stay |
+|---:|---:|---:|
+| 0 | 0.218804 | 28 days |
+| 14 | 0.259597 | 47 days |
+| 30 | 0.243357 | 46 days |
+| 60 | 0.229983 | At least 30 days |
+
+[`smoke.sh`](src/deploy/cloud-run/austin/smoke.sh) also checked readiness, matching split and combined responses, and `422` for empty input. The full day-14 response is in [5.1](#51-example-requests).
 
 The [release record](src/deploy/cloud-run/austin/deployment-verification.md) includes the request log IDs and image digest.
 
@@ -513,6 +589,14 @@ Example entries from the live service (2026-11-11):
 ```
 
 The [dual-model release log export](docs/evidence/ms3/cloud-run/austin-lightgbm-logs.json) records startup on `furcast-austin-los-00004-qeg`, four successful public requests and a `422` validation response. It includes timestamps, insert IDs, latency and the corresponding responses. The startup entry identifies `lgbm` for adoption and `cox_cs` for remaining stay.
+
+| Public check | HTTP status | Cloud Logging latency |
+|---|---:|---:|
+| `GET /health` | 200 | 2.8 ms |
+| `POST /predict` | 200 | 31.7 ms |
+| `POST /predict/adoption` | 200 | 33.5 ms |
+| `POST /predict/remaining-stay` | 200 | 34.6 ms |
+| `POST /predict` with `{}` | 422 | 3.2 ms |
 
 For this revision, Cloud Monitoring returned request-count and latency data for `2xx` and `4xx`, and instance, CPU and memory data. The server-error filter below returned no matching entries at verification.
 

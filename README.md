@@ -70,7 +70,7 @@ All runs use seed 42. `cox_cs` selects its regularisation strength (alpha) on va
 | Config | `model`, `seed`, all hyperparameters, `git_sha` (= image tag), `vertex_job_id`, `data_uri`, `data_version`, `data_md5`, `data_manifest`, `split_ids_md5`, `legacy_min_year` and training rows per source |
 | Summary metrics | `val/…` metrics, including the landmark metrics `val/d0/…` and `val/d30/…` |
 | Plots | Calibration (landmark and RMST), predicted vs. observed curves (`cox_cs`), feature importance (`lgbm`) |
-| Model artifact | `austin_los-<model>`: the same 5 files that are written to GCS. **The selected versions (`cox_cs` from `jdimt3hz`, `lgbm` from `dgc7360k`) carry the alias `production`**; only `cox_cs` is currently served (1.1) |
+| Model artifact | `austin_los-<model>`: the same 5 files that are written to GCS. **The selected versions (`cox_cs` from `jdimt3hz`, `lgbm` from `dgc7360k`) carry the alias `production`**. Cloud Run serves `lgbm` for 30-day adoption probability and `cox_cs` for median remaining stay. See [Part 2](#part-2--deploy-the-service). |
 | Tags | `austin_los`, `<model>`, `vertex` or `local`, plus `alpha_on_val` / `hparams_on_val`; pipeline runs add tags through `WANDB_EXTRA_TAGS` |
 
 - **Comparing runs:** in the runs table, filter on the tag `vertex`, then group or colour by `config.model` and `config.data_uri`. Compare `val/d0/auc_adopt_30d`, `val/d0/bss_adopt_30d` and `val/rmst_calib_bias_180`. Runs replaced by a later version are tagged `superseded`.

@@ -16,8 +16,6 @@
 
 ## Part 1 — Reproduce training runs
 
-> The serving-status notes in this part refer to the earlier Cox-only revision. See [Part 2](#part-2--deploy-the-service) for the current deployment.
-
 **[MS3 change] What changed relative to Milestone 2**
 
 | | Milestone 2 | Milestone 3 |
@@ -36,7 +34,7 @@ The service answers two questions for each animal in care. For each one, a model
 | Product question | Selected model | Config | Main validation metrics | Served on Cloud Run |
 |---|---|---|---|---|
 | ① How many more days is this animal likely to stay? | `cox_cs`: cause-specific Cox model for adoption vs. other exits, giving full survival curves. Ported from MS2; **[MS3 change]** it now fails if a cause-specific model collapses to all-zero coefficients (`fail_on_degenerate_cause`), and refits an early-stopped regularisation path in chunks | [`cox_cs.yaml`](src/model-training/austin_los/configs/cox_cs.yaml) | **Primary:** `median_exceed_rate` (target 0.5), `c_index`; **secondary:** `rmst_calib_bias_180`. Definitions: [served median metrics](src/model-training/austin_los/README.md#served-median-metric-definitions) | ✅ (MS2 file `M1.joblib`, numerically identical to run `jdimt3hz`) |
-| ② What is the probability it is adopted in the next 30 days? | **[MS3 change]** `lgbm` (new): LightGBM landmark model for P(adoption in (*d*, *d*+30] \| still in care at day *d*) | [`lgbm.yaml`](src/model-training/austin_los/configs/lgbm.yaml) | `d0/auc_adopt_30d`: does the model rank likely adoptions higher; `d0/brier_adopt_30d` and `d0/bss_adopt_30d`: probability accuracy and its gain over the baseline; `d0/citl_adopt_30d`: overall calibration (mean predicted minus observed probability; 0 = calibrated) | ⏳ next step. ② is currently answered by `cox_cs`'s adoption curve (`d0/auc_adopt_30d` 0.695 vs 0.814 for `lgbm`) |
+| ② What is the probability it is adopted in the next 30 days? | **[MS3 change]** `lgbm` (new): LightGBM landmark model for P(adoption in (*d*, *d*+30] \| still in care at day *d*) | [`lgbm.yaml`](src/model-training/austin_los/configs/lgbm.yaml) | `d0/auc_adopt_30d`: does the model rank likely adoptions higher; `d0/brier_adopt_30d` and `d0/bss_adopt_30d`: probability accuracy and its gain over the baseline; `d0/citl_adopt_30d`: overall calibration (mean predicted minus observed probability; 0 = calibrated) | ✅ (run `dgc7360k`, [Part 2](#part-2--deploy-the-service)) |
 | Reference | `km_baseline`: the same population-average curve for every animal. Ported from MS2 | [`km_baseline.yaml`](src/model-training/austin_los/configs/km_baseline.yaml) | Baseline for skill scores (BSS = 0, AUC = C = 0.5 by construction) | — |
 
 - **What `d0/` and `d30/` mean:** metrics are computed for animals still in care at day 0 (intake) and at day 30. This matches how the product is used, which is re-scoring animals while they wait.
@@ -139,7 +137,7 @@ COMBINED=gs://ac215-furcast/processed/austin_los/combined_competing/v1
 uv run python scripts/submit_vertex_job.py --image "$IMG" --model cox_cs \
   --config configs/cox_cs.yaml --data-uri "$CURRENT" --run-name cox_cs-v1-vertex
 
-# ② P(adopted within 30 days) (selected, not yet served): combined data, legacy rows from 2020 on
+# ② P(adopted within 30 days) (selected, served on Cloud Run): combined data, legacy rows from 2020 on
 uv run python scripts/submit_vertex_job.py --image "$IMG" --model lgbm \
   --config configs/lgbm.yaml --data-uri "$COMBINED" --legacy-min-year 2020 \
   --run-name lgbm-combined-v1-legacy2020-vertex
@@ -217,8 +215,8 @@ All of these runs were trained on Vertex AI and tracked in W&B. The metrics are 
 
 | Role | Model | Training data | W&B run | Image | `d0/brier_adopt_30d` ↓ | `d0/bss_adopt_30d` ↑ | `d0/auc_adopt_30d` ↑ | `d0/citl_adopt_30d` (0 = calibrated) | `rmst_calib_bias_180` (days, 0 = calibrated) | Served on Cloud Run |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **Selected for ①** remaining LOS | `cox_cs` | `current_competing/v1` | [cox_cs-v1-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/jdimt3hz) (`jdimt3hz`) | `b75cb47` | 0.194 | 0.100 | 0.695 | −0.034 | +5.6 | ✅ (answers ① and ②) |
-| **Selected for ②** P(adopted ≤ 30 days) | `lgbm` | `combined_competing/v1`, legacy ≥ 2020 | [lgbm-combined-v1-legacy2020-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/dgc7360k) (`dgc7360k`) | `b75cb47` | **0.162** | **0.256** | **0.814** | −0.039 | — (no curves) | ⏳ next step |
+| **Selected for ①** remaining LOS | `cox_cs` | `current_competing/v1` | [cox_cs-v1-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/jdimt3hz) (`jdimt3hz`) | `b75cb47` | 0.194 | 0.100 | 0.695 | −0.034 | +5.6 | ✅ (answers ①) |
+| **Selected for ②** P(adopted ≤ 30 days) | `lgbm` | `combined_competing/v1`, legacy ≥ 2020 | [lgbm-combined-v1-legacy2020-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/dgc7360k) (`dgc7360k`) | `b75cb47` | **0.162** | **0.256** | **0.814** | −0.039 | — (no curves) | ✅ (answers ②) |
 | Baseline | `km_baseline` | `current_competing/v1` | [km-v1-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/y8eveyni) (`y8eveyni`) | `b75cb47` | 0.216 | 0 | 0.500 | −0.013 | +6.6 | — |
 | Comparison | `lgbm` | `current_competing/v1` | [lgbm-v1-b75cb47-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/h2pz8nlj) (`h2pz8nlj`) | `b75cb47` | 0.163 | 0.243 | 0.809 | −0.042 | — | — |
 | Comparison | `cox_cs` | `combined_competing/v1` | [cox_cs-combined-v1-vertex](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/viy10xh7) (`viy10xh7`) | `b75cb47` | 0.194 | 0.102 | 0.688 | +0.000 | +9.1 | — |
@@ -234,7 +232,7 @@ All of these runs were trained on Vertex AI and tracked in W&B. The metrics are 
 *CITL (calibration-in-the-large) = mean predicted P(adopted within 30 days) minus the observed Aalen-Johansen adoption probability, for animals in care at the landmark ([`evaluate.py`](src/model-training/austin_los/evaluate.py)); negative = under-predicts adoption, 0 = calibrated.*
 
 How to read the table:
-- **Adoption probability (②):** `lgbm` clearly beats the baseline and `cox_cs` on Brier, BSS and AUC. It is not yet served: Cloud Run currently answers ② with `cox_cs`'s adoption curve (`d0/auc_adopt_30d` 0.695 vs 0.814). Its day-0 CITL (−0.039) is further from 0 than the baseline's (−0.013): on average it predicts about 4 percentage points too low at intake. On the same image, adding legacy training data slightly improves `d0/brier_adopt_30d`, `d0/bss_adopt_30d`, `d0/auc_adopt_30d`, `d0/citl_adopt_30d` and `d30/citl_adopt_30d`, but the gains are small; see 1.1.
+- **Adoption probability (②):** `lgbm` clearly beats the baseline and `cox_cs` on Brier, BSS and AUC. Cloud Run now serves `lgbm` for ② ([2.4](#24-verification)). Its validation `d0/auc_adopt_30d` is 0.814, compared with 0.695 for the Cox adoption curve used in the previous revision. Its day-0 CITL (−0.039) is further from 0 than the baseline's (−0.013): on average it predicts about 4 percentage points too low at intake. On the same image, adding legacy training data slightly improves `d0/brier_adopt_30d`, `d0/bss_adopt_30d`, `d0/auc_adopt_30d`, `d0/citl_adopt_30d` and `d30/citl_adopt_30d`, but the gains are small; see 1.1.
 - **Remaining LOS (①):** `cox_cs` over-predicts the average stay by about 5.6 days. `km_baseline`, which uses no features, has `rmst_calib_bias_180 = +6.6` days too, and its `d0/citl_adopt_30d = −0.013` (it under-predicts adoption on validation). Both fit the temporal shift, so most of the `cox_cs` bias comes from the temporal shift (shorter stays in the first half of 2026 than in the training period) rather than from the model; see "Known issue" in the [module README](src/model-training/austin_los/README.md).
 - **Limitations:** the served median is too long at intake (`median_exceed_rate` 0.364, target 0.5) and too short for animals still in care at day 30 (0.569; also `d30/rmst_calib_bias_180 = −8.8` days). At day 30, 18 animals (2%) get the "60+ days" lower bound, but only 23% of them actually stay more than 60 days. This matters because the product re-scores animals while they wait ([Next steps](#next-steps)).
 
@@ -264,7 +262,7 @@ uv run python scripts/eval_served_median.py --check-served-m1   # add --no-wandb
 
 #### Evidence: training runs tracked in W&B
 
-The screenshots below come from the two selected runs (W&B model artifact alias `production`; only `cox_cs` is served). Both were trained on Vertex AI with image `b75cb47`.
+The screenshots below come from the two selected runs (W&B model artifact alias `production`). Both were trained on Vertex AI with image `b75cb47`.
 
 The W&B run overview pages, exported as PDF, show:
 - the run state (Finished) and the tags (`vertex`, …);
@@ -356,7 +354,7 @@ curl -fsS "$url/predict" -H 'Content-Type: application/json' --data-binary "$sam
 
 #### Prerequisites
 
-Use Cloud Shell with `gcloud` and `jq` from the repository root. The deployer needs permission to update the service, read the registry image and use the runtime service account. The runtime account needs read access to the two model locations in [2.1](#21-cloud-run-configuration). The [deployment scripts](src/deploy/cloud-run/austin/) read the project, region, registry, bucket and service account from the shared configuration.
+Use Cloud Shell with `gcloud` and `jq` from the repository root. The deployer needs permission to update the service, read the registry image and use the runtime service account. The runtime account needs read access to the two model locations in [2.1](#21-cloud-run-configuration). The [deployment scripts](src/deploy/cloud-run/austin/) read the project, region, registry, bucket and service account from the shared configuration. Use the scripts from the same checkout as this README.
 
 ```bash
 source config/gcp.env
@@ -364,7 +362,7 @@ source config/gcp.env
 
 #### Step 1 — Select the image
 
-For an exact redeploy, use the digest from the tested release. Save the current revision so traffic can be restored if needed.
+Use the tested image digest to redeploy the same container. The model paths are in [2.1](#21-cloud-run-configuration), and the [release record](src/deploy/cloud-run/austin/deployment-verification.md#model-artifact-checks) lists the verified files and their checksums. Save the current revision so traffic can be restored if needed.
 
 ```bash
 service=furcast-austin-los
@@ -577,7 +575,7 @@ this is a Vertex artifacts-bucket ownership check, not a model-specific failure.
 | Cloud Run metrics | Request count by response code class (2xx/4xx/5xx), request latency, container instance count, CPU and memory use | Cloud Run → Metrics |
 | Training and pipeline jobs | CustomJob and pipeline state and logs; per-run config, metrics and model artifacts | Vertex AI ([1.3](#13-serverless-training-on-vertex-ai-ms3-change), [3.6](#36-outputs-and-run-record)); W&B ([1.2](#12-experiment-tracking-with-weights--biases)) |
 
-Example entries from the live service (2026-11-11):
+Example entries from the earlier Cox-only revision (2026-11-11):
 
 ```text
 # run.googleapis.com/requests
@@ -738,7 +736,7 @@ PYTHONPATH=src/module-api uv run --locked --project src/module-api \
   python -m unittest discover -s src/module-api/tests -p 'test_integration.py' -v
 ```
 
-All 17 Austin tests (4 unit, 5 integration and 8 regression) passed in the release container. The other-module tests (7 unit and 8 integration) pass locally. These tests use controlled curves or prediction fixtures; real weights, GCS access and live routes were verified separately in [2.4](#24-verification). See the contract below for the test assertions.
+All 17 Austin tests (4 unit + 5 integration + 8 API/artifact regression) passed in the release container, and all 15 other-module tests (7 unit + 8 integration) pass locally. These tests use controlled curves or prediction fixtures; they do not verify trained weights, live GCS access, or deployed Cloud Run routes. The real models and deployed routes were verified separately in [2.4](#24-verification), and the Austin model validation results are in [1.5](#15-reference-runs-evidence). See the contract below for the recorded test environment and detailed assertions.
 
 See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup commands, complete schemas, curl examples, error responses, and unit/integration tests. See the [module API guide](src/module-api/README.md) for the other services' setup and tests. Cloud access and the verified revision are described in the [Austin release record](src/deploy/cloud-run/austin/deployment-verification.md).
 
@@ -748,6 +746,9 @@ See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup 
 
 ### Part 1 — Training
 - **Recalibrate `cox_cs` on recent data.** Its served median is too long at intake and too short at day 30 ([1.5](#served-remaining-stay-median-what-the-api-returns)).
+
+### Part 2 — Deployment
+- **Pin the LightGBM files to each release.** Keep the model, preprocessor and schema at immutable Cloud Storage paths and record them with the image digest so a rollback can reload the original files. The [current release record](src/deploy/cloud-run/austin/deployment-verification.md#model-artifact-checks) lists the checksums for the files serving ②.
 
 ### Part 3 — ML pipeline
 - **Immutable images and outputs.** Use Git-SHA image tags and per-run output paths instead of the mutable `:v2` tags and the fixed `$DATA_BUCKET/austin/v2/` paths.

@@ -334,7 +334,7 @@ These fixtures validate calculations and API behavior. Their probability and rem
 
 ## 11. Regression coverage and recorded results
 
-Additional source: [test_cloud_run.py](../src/deploy/cloud-run/austin/test_cloud_run.py). Despite the filename, these six tests run locally; they do not contact Cloud Run.
+Additional source: [test_cloud_run.py](../src/deploy/cloud-run/austin/test_cloud_run.py). All eight regression tests run locally with fixtures or mocked storage.
 
 | Test method | Coverage |
 | --- | --- |
@@ -344,8 +344,10 @@ Additional source: [test_cloud_run.py](../src/deploy/cloud-run/austin/test_cloud
 | `test_remaining_stay_preserves_beyond_window_lower_bound` | Split remaining-stay response preserves null estimate and lower bound |
 | `test_internal_prediction_failure_returns_generic_error` | Combined endpoint returns generic 500 on inference failure |
 | `test_fetches_only_the_named_object_and_checks_its_hash` | DVC loader selects the specified object and rejects corrupt file contents using mocked GCS objects |
+| `test_lightgbm_probability_and_cox_stay_use_their_own_inputs` | LightGBM receives the landmark features for adoption, and Cox supplies the remaining-stay output |
+| `test_lightgbm_loader_rejects_a_mismatched_preprocessor` | The LightGBM loader rejects a preprocessor whose checksum differs from the serving schema |
 
-Recorded execution on November 11, 2026:
+The [dual-model release check](../src/deploy/cloud-run/austin/deployment-verification.md#live-checks) passed all 17 Austin tests in the release container (4 unit, 5 integration and 8 regression). The table below records the earlier Cox-only check on November 11, 2026.
 
 | Suite | Test methods | Result |
 | --- | ---: | --- |
@@ -363,7 +365,7 @@ uv run --locked --project src/model-training/austin_los \
   python -m unittest discover -s src/deploy/cloud-run/austin -v
 ```
 
-Recorded summary from the latest execution for this document's evidence:
+Recorded summary from the Cox-only check:
 
 ```text
 Ran 15 tests in 0.270s

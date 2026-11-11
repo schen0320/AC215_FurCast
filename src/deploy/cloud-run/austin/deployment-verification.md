@@ -12,6 +12,18 @@ The Austin service `furcast-austin-los` in `ac215-508611` (`us-central1`) served
 | Runtime identity | `furcast-ml@ac215-508611.iam.gserviceaccount.com` |
 | Runtime limits | Request-based billing, 1 vCPU, 1 GiB RAM, 0–2 instances, concurrency 1, timeout 60 seconds |
 
+## Model artifact checks
+
+These checksums identify the files used for the release checks. The Cox values come from the DVC objects. The LightGBM files are from GCS run `dgc7360k`.
+
+| File | Algorithm | Checksum |
+| --- | --- | --- |
+| Cox `M1.joblib` | MD5 | `5c71ef5040d0dd1df40ffc5512ba2822` |
+| Cox `train_fitted_preprocessor.joblib` | MD5 | `0e455b7ca2b2ef4c01320504ffe2c806` |
+| LightGBM `model.joblib` | SHA-256 | `3749d7b003ee085f77ebc42099031ac67cf564c23eb7f3fc26aa29fa96be6ada` |
+| LightGBM `preprocessor.joblib` | SHA-256 | `f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e` |
+| LightGBM `schema.json` | SHA-256 | `8dba08e8d18afcbc7c1a5ef7f7e8a20c0777906a3f92e5a3b58e057b3e8a03d6` |
+
 ## Live checks
 
 All 17 tests passed in the release container. In Cloud Shell we checked the artifact hashes, ran the container with both model pairs and compared its responses with the direct model predictions. The same image was pushed and deployed by digest. The tagged revision passed before traffic moved, and the permanent URL passed afterward. The service IAM policy was the same before and after deployment.

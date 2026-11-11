@@ -467,15 +467,17 @@ The pipeline DAG is defined in `pipeline(...)` and compiles to a KFP YAML before
 - **W&B:** pipeline training logs to the same W&B project as [1.2](#12-experiment-tracking-with-weights--biases). Each run is named `austin-v2` and gets the extra tags `pipeline` and `furcast-austin-ml` (through `WANDB_EXTRA_TAGS`) on top of the usual tags.
 - **`lgbm` legacy data:** the pipeline's `--legacy-min-year` defaults to empty, so the flag is not passed and `configs/lgbm.yaml` applies `legacy_min_year: 2020`, the same as the selected `lgbm` in 1.1. The pipeline `lgbm` runs in W&B record 2020.
 - **Mutable outputs:** unlike the Git-SHA image tags in 1.3, the `:v2` image tags are mutable (each `docker-build-push.sh` run replaces them), and every run overwrites the fixed output paths under `$DATA_BUCKET/austin/v2/`, including `model/<model>`. The W&B run config (`git_sha`, `data_md5`) is the durable record of what a pipeline run used.
-- **Evidence:** Vertex pipeline run `furcast-austin-v2-20261111060124` (`--model lgbm`) succeeded with all three stages; its training CustomJob `austin-v2-lgbm` (`6507218028621463552`) is W&B run [`l9degzat`](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/l9degzat). Screenshot of the completed DAG (TODO(owner: pipeline): add the file):
+- **Evidence:** Vertex pipeline run `furcast-austin-v2-20261111060124` (`--model lgbm`) succeeded with all three stages; its training CustomJob `austin-v2-lgbm` (`6507218028621463552`) is W&B run [`l9degzat`](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/l9degzat). Completed DAG:
 
   ![Completed Vertex AI pipeline DAG for furcast-austin-v2-20261111060124](docs/evidence/ms3/pipeline/dag-furcast-austin-v2-20261111060124.png)
+
+  *Run `furcast-austin-v2-20261111060124` (`--model lgbm`): 3/3 steps succeeded (Data Collector → Data Processor → Model Training), serverless, `us-central1`, service account `furcast-ml`, about 13 min; training CustomJob `6507218028621463552` = W&B run [`l9degzat`](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/l9degzat).*
 
 ### 3.1 Pipeline behavior (current implementation)
 
 - Collector image: `us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-collector:v2`
 - Processor image: `us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-processor:v2`
-- Default training runtime image: `us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-trainer-runtime:v2`
+- Default training runtime image: `us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-trainer-runtime:v2`. The pipeline's Model Training step itself runs on `python:3.12-slim` (shown in the DAG): it only submits a Vertex AI CustomJob and waits for it, and that CustomJob trains on `austin-trainer-runtime:v2` using the uploaded source package. The `austin-training:v2` controller image built by `docker-build-push.sh` is not used by the pipeline.
 - Caching is disabled (`enable_caching=False`) to force fresh execution.
 - Default root paths are built from `$DATA_BUCKET/austin/v2`:
   - `raw.zip`

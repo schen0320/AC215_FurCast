@@ -1,32 +1,33 @@
 # Austin Model API Behavior and Output Contract
 
-Recorded: November 11, 2026. Source scope: the current working tree on `milestone3-runcloud`.
+The fixture tests below record the original November 11, 2026 API contract. The current Cloud Run release preserves the request and response fields and uses the two models described below.
 
 ## 1. Deliverable and verification status
 
-The Austin API exposes predictions from the trained M1 cause-specific Cox competing-risks model over HTTP. Clients can request the probability of adoption in the next 30 days, median remaining shelter stay, or both outputs together.
+The Austin API serves LightGBM for 30-day adoption probability and the M1 cause-specific Cox model for median remaining shelter stay. Clients can request either output or both together.
 
 | Requirement | Implementation and evidence |
 | --- | --- |
-| A functional API exposing model predictions | `server.py` loads M1 and its fitted preprocessor and calls `predict_animals`. Historical HTTPS evidence verifies real-model inference through `/predict`. |
+| A functional API exposing model predictions | `server.py` loads each model with its fitted preprocessor. LightGBM supplies `p_adopt_next30`, and `predict_animals` supplies the Cox remaining-stay estimate. |
 | Documented endpoints, input/output formats, and examples | Sections 3–7 describe the HTTP contract and executable requests. |
 | Unit or integration tests | Sections 9–11 document the individual tests, expected results, commands, and recorded execution result. |
 
-**Cloud Run release:** Revision `furcast-austin-los-00002-xax` passed HTTPS checks for `/health`, `/predict`, `/predict/adoption`, and `/predict/remaining-stay`. See the [deployment verification](../src/deploy/cloud-run/austin/deployment-verification.md) for the deployed image, responses, and request logs.
+**Cloud Run release.** Revision `furcast-austin-los-00004-qeg` passed HTTPS checks for `/health`, `/predict`, `/predict/adoption`, and `/predict/remaining-stay`. See the [deployment verification](../src/deploy/cloud-run/austin/deployment-verification.md) for the image, responses and request logs.
 
 ## 2. Prediction lifecycle
 
-At startup, the service loads `M1.joblib` and `train_fitted_preprocessor.joblib`. Locally, callers can supply both file paths through environment variables. On Cloud Run, the attached service account reads objects from GCS using Git-tracked DVC pointers; downloaded files are checked against their MD5 hashes. A sample prediction must succeed before the server listens on `0.0.0.0:$PORT` (default: 8080). Loading or startup prediction failures prevent the HTTP server from starting.
+At startup, the service loads the Cox model and preprocessor from the Git-tracked DVC objects and checks their MD5 hashes. It loads the LightGBM model, preprocessor and schema from GCS run `dgc7360k` and checks the preprocessor SHA-256 and feature order. Cloud Run reads the artifacts with its attached service account. Both predictions must pass the startup sample before the server listens on `0.0.0.0:$PORT` (default `8080`).
 
 The request path is:
 
 ```text
-JSON request → PredictionInput validation → fitted preprocessing
-             → M1 competing-risk curves → conditional output calculation
+JSON request → PredictionInput validation
+             → Cox preprocessor → M1 competing-risk curves → remaining stay
+             → LightGBM preprocessor + landmark features → adoption probability
              → endpoint-specific field selection → JSON response
 ```
 
-Internally, `m_adopt` models adoption risk and `m_other` models other-exit risk. Both public outputs are derived from their combined curves. The two separate endpoints use the same prediction pipeline, rather than loading a different model for each output. Use `/predict` when both outputs are needed to avoid duplicate inference.
+For Cox, `m_adopt` models adoption risk and `m_other` models other-exit risk. The combined any-exit survival curve determines remaining stay. Use `/predict` to obtain both outputs in one request.
 
 ## 3. HTTP endpoints
 
@@ -96,17 +97,13 @@ This input is available in [sample_request.json](../src/deploy/cloud-run/austin/
   "episode_id": "furcast-cloud-run-smoke",
   "days_in_shelter": 14,
   "horizon_days": 30,
-  "p_adopt_next30": 0.23708243262201018
+  "p_adopt_next30": 0.25959706954006706
 }
 ```
 
 `p_adopt_next30` is the probability of adoption during `(d, d+30]`, conditional on still being in the shelter at day `d`. Its range is `[0,1]`; it is not expressed as a percentage. `horizon_days` is always 30. This is not the probability of eventual adoption.
 
-Let `F_adopt(t)` and `F_other(t)` be the cumulative incidence of adoption and other exits, and `S(t)=1-F_adopt(t)-F_other(t)`. Then:
-
-```text
-p_adopt_next30 = [F_adopt(d+30) - F_adopt(d)] / S(d)
-```
+LightGBM estimates this probability from 90 ordered preprocessed intake features plus `landmark_day=d` and `age_at_landmark_days=age_days_approx+d`. If intake age is null, the landmark age is missing as in training.
 
 This route does not return `remaining_stay`.
 
@@ -159,7 +156,7 @@ Display this as `76+ days`, not an exact estimate of 76 days. It remains a succe
   "episode_id": "furcast-cloud-run-smoke",
   "days_in_shelter": 14,
   "horizon_days": 30,
-  "p_adopt_next30": 0.23708243262201018,
+  "p_adopt_next30": 0.25959706954006706,
   "remaining_stay": {
     "statistic": "median",
     "endpoint": "any_exit",
@@ -172,7 +169,7 @@ Display this as `76+ days`, not an exact estimate of 76 days. It remains a succe
 
 For identical inputs and model artifacts, fields returned by the separate routes must match the corresponding fields in the combined response.
 
-The probability of approximately 23.708% and median of 47 days come from historical real-model verification. The separate response examples apply the current field-selection rules to that result; they are not evidence of deployed split-route verification. The beyond-window example illustrates the contract only.
+The public Cloud Run release returned a 30-day adoption probability of approximately 25.96% from LightGBM and a median remaining stay of 47 days from Cox. The split responses matched the corresponding fields in the combined response. See the [deployment verification](../src/deploy/cloud-run/austin/deployment-verification.md#live-checks) for the public HTTPS checks. The beyond-window example illustrates the response format.
 
 ## 6. Errors and status codes
 
@@ -231,21 +228,18 @@ curl -i "$base_url/predict/remaining-stay" \
   -H 'Content-Type: application/json' --data '{'
 ```
 
-Authenticated request to the historically deployed `/predict` endpoint (the Google identity must have Invoker permission):
+The deployed Austin service accepts public HTTPS requests:
 
 ```bash
 cloud_url=https://furcast-austin-los-kfdpaun62a-uc.a.run.app
 curl -sS "$cloud_url/predict" \
-  -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
   -H 'Content-Type: application/json' \
   --data-binary @src/deploy/cloud-run/austin/sample_request.json
 ```
 
-The new split routes must be deployed before using their paths against the cloud URL.
-
 ## 8. Start the real-model API locally
 
-Requirements: Python 3.12, uv, and GCS/DVC access to restore the model artifacts.
+Requirements: Python 3.12, uv, gcloud and GCS/DVC access to restore the model artifacts.
 
 ```bash
 uv sync --locked --project src/model-training/austin_los
@@ -255,12 +249,15 @@ uv run --locked --project src/model-training/austin_los dvc pull \
 
 export AUSTIN_MODEL_PATH="$PWD/results/austin_los/product_v1/models/M1.joblib"
 export AUSTIN_PREPROCESSOR_PATH="$PWD/results/austin_los/austin_current_competing/train_fitted_preprocessor.joblib"
+export AUSTIN_ADOPTION_MODEL_DIR=$(mktemp -d)
+lgbm_uri=gs://ac215-furcast/models/austin_los/lgbm/dgc7360k
+gcloud storage cp "$lgbm_uri/model.joblib" "$lgbm_uri/preprocessor.joblib" "$lgbm_uri/schema.json" "$AUSTIN_ADOPTION_MODEL_DIR/"
 export PORT=8080
 uv run --locked --project src/model-training/austin_los \
   python src/deploy/cloud-run/austin/server.py
 ```
 
-Both local artifact paths must be set together. A successful startup log includes `sample_prediction=passed`, after which `/health` returns ready. If artifacts are missing/incompatible or the startup prediction fails, inspect startup logs; a health response will not be available. The process binds to all network interfaces, so network access restrictions belong to the runtime environment.
+Set both Cox file paths and the LightGBM directory. The startup log includes `sample_prediction=passed` when both models are ready. The process binds to all network interfaces.
 
 ## 9. Unit tests
 
@@ -337,7 +334,7 @@ These fixtures validate calculations and API behavior. Their probability and rem
 
 ## 11. Regression coverage and recorded results
 
-Additional source: [test_cloud_run.py](../src/deploy/cloud-run/austin/test_cloud_run.py). Despite the filename, these six tests run locally; they do not contact Cloud Run.
+Additional source: [test_cloud_run.py](../src/deploy/cloud-run/austin/test_cloud_run.py). All eight regression tests run locally with fixtures or mocked storage.
 
 | Test method | Coverage |
 | --- | --- |
@@ -347,8 +344,10 @@ Additional source: [test_cloud_run.py](../src/deploy/cloud-run/austin/test_cloud
 | `test_remaining_stay_preserves_beyond_window_lower_bound` | Split remaining-stay response preserves null estimate and lower bound |
 | `test_internal_prediction_failure_returns_generic_error` | Combined endpoint returns generic 500 on inference failure |
 | `test_fetches_only_the_named_object_and_checks_its_hash` | DVC loader selects the specified object and rejects corrupt file contents using mocked GCS objects |
+| `test_lightgbm_probability_and_cox_stay_use_their_own_inputs` | LightGBM receives the landmark features for adoption, and Cox supplies the remaining-stay output |
+| `test_lightgbm_loader_rejects_a_mismatched_preprocessor` | The LightGBM loader rejects a preprocessor whose checksum differs from the serving schema |
 
-Recorded execution on November 11, 2026:
+The [dual-model release check](../src/deploy/cloud-run/austin/deployment-verification.md#live-checks) passed all 17 Austin tests in the release container (4 unit, 5 integration and 8 regression). The table below records the earlier Cox-only check on November 11, 2026.
 
 | Suite | Test methods | Result |
 | --- | ---: | --- |
@@ -366,7 +365,7 @@ uv run --locked --project src/model-training/austin_los \
   python -m unittest discover -s src/deploy/cloud-run/austin -v
 ```
 
-Recorded summary from the latest execution for this document's evidence:
+Recorded summary from the Cox-only check:
 
 ```text
 Ran 15 tests in 0.270s

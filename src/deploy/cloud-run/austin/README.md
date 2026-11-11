@@ -1,35 +1,36 @@
 # Part 2 — Deploy the service
 
 **[MS3 change]** The Austin API runs on the `furcast-austin-los`
-Cloud Run service. It uses the team's Austin M1 model, preprocessing and
-prediction schemas. This guide covers the Austin deployment. The other model
+Cloud Run service. It serves Austin M1 (`cox_cs`) for remaining stay and the
+MS3 LightGBM landmark model for adoption probability. The other model
 endpoints are documented in the [local module API guide](../../../module-api/README.md).
 
 ## 2.1 Model artifacts and runtime identity
 
-This directory is the Cloud Run contribution on `milestone3-runcloud`, based
-on `milestone3-gcpsetup`. The build uses the branch's shared Austin `uv.lock`
-and two DVC pointers. The deployment and smoke scripts read project settings
-from the team's existing [`config/gcp.env`](../../../../config/gcp.env).
-See [predeployment verification](predeploy-verification.md) for the tested
-image and real prediction, including the source revision used for that build.
+The build uses the shared Austin `uv.lock` and two DVC pointers. The deployment and smoke scripts read project settings from [`config/gcp.env`](../../../../config/gcp.env).
 See [live deployment verification](deployment-verification.md) for the Cloud
 Run URL, deployed image, HTTPS test evidence, and redeployment commands.
 
-The service reads `models/M1.joblib` from the directory tracked by
+For remaining stay, the service reads `models/M1.joblib` from the directory tracked by
 `results/austin_los/product_v1.dvc` and `train_fitted_preprocessor.joblib` from
 `results/austin_los/austin_current_competing.dvc`. At startup it resolves both
-objects under `gs://ac215-furcast/austin-los/files/md5/`, validates their hashes,
-loads the pair with the existing artifact loader, and runs the sample prediction.
-It starts listening on Cloud Run's `PORT` after the check passes.
+objects under `gs://ac215-furcast/austin-los/files/md5/` and checks their hashes.
+
+For adoption, `AUSTIN_ADOPTION_MODEL_URI` defaults to
+`$DATA_BUCKET/models/austin_los/lgbm/dgc7360k`. The loader reads `model.joblib`,
+`preprocessor.joblib` and `schema.json`. It checks the preprocessor SHA-256 and
+matches the ordered features against the model and schema. The preprocessor
+produces 90 columns. The training code appends `landmark_day` and
+`age_at_landmark_days`. Both predictions must pass the startup sample before
+the server listens on `PORT`.
 
 ## 2.2 Build, test and deploy
 
 Run from the repository root in Cloud Shell. The deployer needs write access to
 the existing Artifact Registry repository, permission to deploy Cloud Run, and
 permission to use the runtime service account. The runtime account needs read
-access to the DVC objects in GCS. The default project, region, registry, account
-and data bucket come from `config/gcp.env`.
+access to the DVC objects and the LightGBM artifact directory. The project,
+region, registry, account and data bucket come from `config/gcp.env`.
 
 Test the image using the instructions below. Then tag and push the same image
 from Cloud Shell, and deploy its immutable digest. For the current service,
@@ -69,17 +70,24 @@ DVC remote defaults to `$DATA_BUCKET/austin-los`.
 
 Lecture 14's [Cloud Run walkthrough](https://github.com/dlops-io/serverless-deployment#part-2-deploy-a-translation-web-app)
 tests the container first, then deploys a revision from the image. To check
-the FurCast image locally, restore the approved artifacts with DVC and mount
-the Austin results directory read-only:
+the FurCast image locally, restore the Cox artifacts with DVC and download the
+LightGBM model with its matching preprocessor and schema:
 
 ```bash
 uv run --locked --project src/model-training/austin_los dvc pull \
   results/austin_los/product_v1.dvc results/austin_los/austin_current_competing.dvc
+lgbm_dir=$(mktemp -d)
+lgbm_uri=gs://ac215-furcast/models/austin_los/lgbm/dgc7360k
+gcloud storage cp "$lgbm_uri/model.joblib" "$lgbm_uri/preprocessor.joblib" "$lgbm_uri/schema.json" "$lgbm_dir/"
+chmod a+rx "$lgbm_dir"
+chmod a+r "$lgbm_dir/"{model.joblib,preprocessor.joblib,schema.json}
 docker build --platform linux/amd64 -f src/deploy/cloud-run/austin/Dockerfile -t furcast-austin-los:local .
 docker run --rm -p 127.0.0.1:8080:8080 \
   --mount "type=bind,source=$PWD/results/austin_los,target=/model-files,readonly" \
+  --mount "type=bind,source=$lgbm_dir,target=/adoption-model,readonly" \
   -e AUSTIN_MODEL_PATH=/model-files/product_v1/models/M1.joblib \
   -e AUSTIN_PREPROCESSOR_PATH=/model-files/austin_current_competing/train_fitted_preprocessor.joblib \
+  -e AUSTIN_ADOPTION_MODEL_DIR=/adoption-model \
   furcast-austin-los:local
 ```
 
@@ -164,9 +172,10 @@ Cloud Logging includes startup status and request path/status, plus Cloud Run's
 request latency and response codes. When startup fails, inspect the revision
 logs for GCS access errors, missing DVC objects, or dependency incompatibility.
 
-For a local inference check, use the trusted pair from this snapshot. From
-the repository root, set `AUSTIN_MODEL_PATH` and `AUSTIN_PREPROCESSOR_PATH` to
-the two restored files and run `server.py` in the locked Austin environment:
+For local inference without Docker, set `AUSTIN_MODEL_PATH` and
+`AUSTIN_PREPROCESSOR_PATH` to the restored Cox files and
+`AUSTIN_ADOPTION_MODEL_DIR` to the downloaded LightGBM directory. Run
+`server.py` from the repository root in the locked Austin environment:
 
 ```bash
 uv run --locked --project src/model-training/austin_los \

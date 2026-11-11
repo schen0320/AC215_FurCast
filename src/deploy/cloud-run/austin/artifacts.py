@@ -63,3 +63,51 @@ def load_model_pair(project_root):
             preprocessor.name, preprocessor,
         )
         return load_artifact(preprocessor), load_artifact(model)
+
+
+def read_adoption_model(directory):
+    from los_cox.artifacts import load_artifact
+    from los_cox.landmark import EXTRA_FEATURES
+
+    schema = json.loads((directory / "schema.json").read_text(encoding="utf-8"))
+    preprocessor_path = directory / "preprocessor.joblib"
+    with preprocessor_path.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if digest != schema["preprocessor"]["sha256"]:
+        raise ValueError("LightGBM preprocessor checksum mismatch")
+
+    preprocessor = load_artifact(preprocessor_path)
+    model = load_artifact(directory / "model.joblib")
+    columns = list(preprocessor.get_feature_names_out())
+    feature_names = columns + list(EXTRA_FEATURES)
+    if (
+        schema["model"] != "lgbm"
+        or schema["horizon_days"] != 30
+        or model.name != "lgbm"
+        or model.horizon_days != 30
+        or columns != schema["feature_names"]
+        or feature_names != [entry["name"] for entry in schema["features"]]
+        or feature_names != list(model.feature_names_)
+        or len(feature_names) != schema["n_features"]
+    ):
+        raise ValueError("LightGBM serving schema does not match the model and preprocessor")
+    return preprocessor, model
+
+
+def load_adoption_model():
+    local = os.environ.get("AUSTIN_ADOPTION_MODEL_DIR")
+    if local:
+        return read_adoption_model(Path(local))
+
+    from google.cloud import storage
+
+    uri = urlsplit(os.environ["AUSTIN_ADOPTION_MODEL_URI"])
+    prefix = uri.path.strip("/")
+    if uri.scheme != "gs" or not uri.netloc or not prefix or uri.query or uri.fragment:
+        raise ValueError("AUSTIN_ADOPTION_MODEL_URI must be a gs://bucket/prefix URI")
+    bucket = storage.Client().bucket(uri.netloc)
+    with TemporaryDirectory(prefix="furcast-austin-lgbm-") as scratch:
+        directory = Path(scratch)
+        for filename in ("schema.json", "preprocessor.joblib", "model.joblib"):
+            bucket.blob(f"{prefix}/{filename}").download_to_filename(str(directory / filename), timeout=30)
+        return read_adoption_model(directory)

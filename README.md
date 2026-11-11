@@ -239,12 +239,12 @@ The 86-to-90 change is an expansion of the **encoded feature space**, not four n
 gs://ac215-furcast/processed/austin_los/combined_competing/v1/
 ```
 
-Its DVC targets are `results/austin_los/combined_competing/v1.dvc` (11 core files) and `results/austin_los/combined_competing/v1_provenance.dvc` (8 provenance files), available in [PR #11](https://github.com/schen0320/AC215_FurCast/pull/11). The GCS release contains 22 objects including the frozen split-ID lists and root manifest. Publication was followed by DVC recovery from an initially empty cache, an independent full GCS download, checksum comparisons and real training-loader verification. The logs and JSON outputs of these checks are in [`docs/austin_ms3_evidence/formal-release-20261110/`](docs/austin_ms3_evidence/formal-release-20261110/) (`SHA256SUMS.txt` covers every file in that folder).
+Its DVC targets are [`results/austin_los/combined_competing/v1.dvc`](results/austin_los/combined_competing/v1.dvc) (11 core files) and [`results/austin_los/combined_competing/v1_provenance.dvc`](results/austin_los/combined_competing/v1_provenance.dvc) (8 provenance files), both on this branch. The GCS release contains 22 objects including the frozen split-ID lists and root manifest. Publication was followed by DVC recovery from an initially empty cache, an independent full GCS download, checksum comparisons and real training-loader verification. The logs and JSON outputs of these checks are in [`docs/austin_ms3_evidence/formal-release-20261110/`](docs/austin_ms3_evidence/formal-release-20261110/) (`SHA256SUMS.txt` covers every file in that folder).
 
 **Reproducing the combined package.** Run from the repository root after `set -a; source config/gcp.env; set +a`:
 
 ```bash
-# Restore the core (11 files) and provenance (8 files) packages from DVC; the .dvc files are in PR #11
+# Restore the core (11 files) and provenance (8 files) packages from DVC; the .dvc files are on this branch
 dvc pull -r austin_los \
   results/austin_los/combined_competing/v1.dvc \
   results/austin_los/combined_competing/v1_provenance.dvc
@@ -467,7 +467,9 @@ The pipeline DAG is defined in `pipeline(...)` and compiles to a KFP YAML before
 - **W&B:** pipeline training logs to the same W&B project as [1.2](#12-experiment-tracking-with-weights--biases). Each run is named `austin-v2` and gets the extra tags `pipeline` and `furcast-austin-ml` (through `WANDB_EXTRA_TAGS`) on top of the usual tags.
 - **`lgbm` legacy data:** the pipeline's `--legacy-min-year` defaults to empty, so the flag is not passed and `configs/lgbm.yaml` applies `legacy_min_year: 2020`, the same as the selected `lgbm` in 1.1. The pipeline `lgbm` runs in W&B record 2020.
 - **Mutable outputs:** unlike the Git-SHA image tags in 1.3, the `:v2` image tags are mutable (each `docker-build-push.sh` run replaces them), and every run overwrites the fixed output paths under `$DATA_BUCKET/austin/v2/`, including `model/<model>`. The W&B run config (`git_sha`, `data_md5`) is the durable record of what a pipeline run used.
-- **Evidence:** Vertex pipeline run `furcast-austin-v2-20261111060124` (`--model lgbm`) succeeded with all three stages; its training CustomJob `austin-v2-lgbm` (`6507218028621463552`) is W&B run [`l9degzat`](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/l9degzat). Screenshot of the completed DAG: TODO(owner: pipeline): add a screenshot of the completed DAG for this run.
+- **Evidence:** Vertex pipeline run `furcast-austin-v2-20261111060124` (`--model lgbm`) succeeded with all three stages; its training CustomJob `austin-v2-lgbm` (`6507218028621463552`) is W&B run [`l9degzat`](https://forge.coreweave.com/wandb/furcast215/furcast215/runs/l9degzat). Screenshot of the completed DAG (TODO(owner: pipeline): add the file):
+
+  ![Completed Vertex AI pipeline DAG for furcast-austin-v2-20261111060124](docs/evidence/ms3/pipeline/dag-furcast-austin-v2-20261111060124.png)
 
 ### 3.1 Pipeline behavior (current implementation)
 

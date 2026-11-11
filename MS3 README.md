@@ -192,4 +192,106 @@ Validation metrics are optimistic for `cox_cs` and `lgbm` because hyperparameter
 
 ## Part 3 — Run the ML pipeline
 
+**[MS3 change]** The Austin v2 ML pipeline is implemented in [`src/ml-workflow/austin_los/cli.py`](src/ml-workflow/austin_los/cli.py) and runs three stages in order:
+
+1. Data Collector
+2. Data Processor
+3. Model Training
+
+The pipeline DAG is defined in `pipeline(...)` and compiles to a KFP YAML before submission to Vertex AI.
+
+### 3.1 Pipeline behavior (current implementation)
+
+- Collector image: `us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-collector:v2`
+- Processor image: `us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-processor:v2`
+- Default training runtime image: `us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-trainer-runtime:v2`
+- Caching is disabled (`enable_caching=False`) to force fresh execution.
+- Default root paths are built from `$DATA_BUCKET/austin/v2`:
+  - `raw.zip`
+  - `current/clean.zip`
+  - `combined/clean.zip`
+  - `code/austin-los-trainer.tar.gz`
+  - `model/<model>`
+- Model routing is automatic in training:
+  - `cox_cs` and `km_baseline` use current data
+  - `lgbm` uses combined data
+
+### 3.2 Prerequisites
+
+From repository root:
+
+```bash
+set -a; source config/gcp.env; set +a
+gcloud auth login
+gcloud auth application-default login
+gcloud auth configure-docker us-central1-docker.pkg.dev
+```
+
+### 3.3 Publish required component images
+
+Publish all three component images before pipeline submission:
+
+```bash
+sh src/data-collector/docker-build-push.sh
+sh src/data-processor/austin_los/docker-build-push.sh
+sh src/model-training/austin_los/docker-build-push.sh
+```
+
+Notes:
+
+- `docker-shell.sh` only builds local images for interactive use; it does **not** publish to Artifact Registry.
+- Exported env vars like `AUSTIN_COLLECTOR_IMAGE` and `AUSTIN_PROCESSOR_IMAGE` are currently not consumed by the workflow code path; image names come from constants in `src/ml-workflow/austin_los/data.py`.
+
+### 3.4 Upload training source package
+
+The training stage expects a source package at `.../austin/v2/code/austin-los-trainer.tar.gz`:
+
+```bash
+cd src/model-training/austin_los
+python cli.py --package
+cd ../../..
+```
+
+Repeat this step whenever training source code changes.
+
+### 3.5 Compile and submit the pipeline
+
+Run from the workflow shell environment:
+
+```bash
+cd src/ml-workflow/austin_los
+sh docker-shell.sh
+```
+
+Inside that shell:
+
+```bash
+python cli.py --pipeline --compile-only
+python cli.py --pipeline --model cox_cs
+python cli.py --pipeline --model km_baseline
+python cli.py --pipeline --model lgbm
+```
+
+Useful options:
+
+- `--project`, `--region`, `--service-account`
+- `--bucket` (controls `gs://.../austin/v2` root)
+- `--training-image`
+- `--machine-type`
+- `--seed`, `--config`, `--legacy-min-year`
+
+### 3.6 Outputs and run record
+
+- Compiled YAML: `/workspace/pipeline.yaml` (inside workflow container) or `outputs/austin-v2/pipeline.yaml` (outside).
+- Submission metadata and status: `run-v2.json` next to the compiled YAML.
+- Vertex pipeline run link is printed at submit time.
+
+### 3.7 Known operational caveat
+
+If submission shows:
+
+`Output artifacts bucket "<bucket>" exists but does not belong to project "<project>"`
+
+this is a Vertex artifacts-bucket ownership check, not a model-specific failure. Use a bucket owned by the active project for pipeline artifacts (or configure an explicit `output_artifacts_gcs_dir` in the workflow submission path).
+
 ## Part 4 — Access the API

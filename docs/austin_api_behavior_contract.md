@@ -169,7 +169,7 @@ Display this as `76+ days`, not an exact estimate of 76 days. It remains a succe
 
 For identical inputs and model artifacts, fields returned by the separate routes must match the corresponding fields in the combined response.
 
-The probability of approximately 23.708% and median of 47 days come from historical real-model verification. The separate response examples apply the current field-selection rules to that result; they are not evidence of deployed split-route verification. The beyond-window example illustrates the contract only.
+The public Cloud Run release returned a 30-day adoption probability of approximately 25.96% from LightGBM and a median remaining stay of 47 days from Cox. The split responses matched the corresponding fields in the combined response. See the [deployment verification](../src/deploy/cloud-run/austin/deployment-verification.md#live-checks) for the public HTTPS checks. The beyond-window example illustrates the response format.
 
 ## 6. Errors and status codes
 

@@ -14,6 +14,11 @@ from artifacts import load_model_pair
 
 LOG = logging.getLogger("furcast.austin")
 MAX_BODY = 64 * 1024
+PREDICTION_FIELDS = {
+    "/predict": None,
+    "/predict/adoption": ("episode_id", "days_in_shelter", "horizon_days", "p_adopt_next30"),
+    "/predict/remaining-stay": ("episode_id", "days_in_shelter", "remaining_stay"),
+}
 
 
 def make_handler(predict):
@@ -31,7 +36,7 @@ def make_handler(predict):
             self.wfile.write(body)
 
         def log_request(self, code="-", size="-"):
-            route = self.path if self.path in ("/health", "/predict") else "unknown"
+            route = self.path if self.path == "/health" or self.path in PREDICTION_FIELDS else "unknown"
             LOG.info("request route=%s status=%s", route, code)
 
         def do_GET(self):
@@ -40,7 +45,7 @@ def make_handler(predict):
             return self.send_json(404, {"error": "not found"})
 
         def do_POST(self):
-            if self.path != "/predict":
+            if self.path not in PREDICTION_FIELDS:
                 return self.send_json(404, {"error": "not found"})
             if self.headers.get_content_type() != "application/json":
                 return self.send_json(415, {"error": "Content-Type must be application/json"})
@@ -71,6 +76,9 @@ def make_handler(predict):
 
             try:
                 result = predict(record).model_dump(mode="json")
+                fields = PREDICTION_FIELDS[self.path]
+                if fields is not None:
+                    result = {field: result[field] for field in fields}
             except Exception as exc:
                 LOG.error("prediction failed error_type=%s", type(exc).__name__)
                 return self.send_json(500, {"error": "prediction failed"})

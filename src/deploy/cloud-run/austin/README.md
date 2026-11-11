@@ -73,10 +73,24 @@ Application Default Credentials, as shown in the [identity tutorial](https://git
 
 ## API and smoke test
 
+See the [Austin API behavior contract](../../../../docs/austin_api_behavior_contract.md)
+for input/output formats, example requests, status codes, test evidence, and the
+distinction between locally implemented routes and the verified cloud revision.
+
 | Method | Path | Contract |
 | --- | --- | --- |
 | `GET` | `/health` | Returns `{"status":"ready"}` after the startup prediction passes. |
 | `POST` | `/predict` | Accepts one Austin JSON record and returns the repository's `PredictionOutput`. |
+| `POST` | `/predict/adoption` | Returns `episode_id`, `days_in_shelter`, `horizon_days`, and `p_adopt_next30`. |
+| `POST` | `/predict/remaining-stay` | Returns `episode_id`, `days_in_shelter`, and `remaining_stay`. |
+
+All three prediction routes accept the same input and use the same model pair.
+An interactive client can call `/predict/adoption` for an adoption-probability
+action and `/predict/remaining-stay` for a remaining-stay action. When both
+outputs are needed together, use `/predict` to avoid running inference twice.
+The separate routes preserve the existing validation, authentication, and error
+handling. They become available on Cloud Run after deploying the updated image;
+the historical deployment verification below does not verify these new routes.
 
 See [`sample_request.json`](sample_request.json) for the full request and
 [`docs/austin_model_input_output.md`](../../../../docs/austin_model_input_output.md)
@@ -101,6 +115,24 @@ teaching staff Cloud Run Invoker on this service through its Permissions tab.
 Share the service URL and smoke command with authorized reviewers.
 
 ## Tests and logs
+
+`test_endpoint_unit.py` tests both routes in isolation without opening sockets:
+response fields, validated input, rejection before inference, and generic errors.
+`test_endpoint_integration.py` starts a real local HTTP server and integrates
+input validation, the production competing-risk output conversion, and JSON
+serialization. Its analytical curves verify the conditional adoption probability,
+remaining-stay median, beyond-window lower bound, and days 0/60 compatibility
+with `/predict`. It uses no trained artifacts or cloud credentials; it does not
+verify model loading, GCS, Cloud Run IAM, or the deployed revision.
+
+Run either layer separately in the shared Austin environment:
+
+```bash
+uv run --locked --project src/model-training/austin_los \
+  python -m unittest discover -s src/deploy/cloud-run/austin -p 'test_endpoint_unit.py' -v
+uv run --locked --project src/model-training/austin_los \
+  python -m unittest discover -s src/deploy/cloud-run/austin -p 'test_endpoint_integration.py' -v
+```
 
 ```bash
 uv run --locked --project src/model-training/austin_los \

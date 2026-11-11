@@ -62,6 +62,30 @@ class APITest(unittest.TestCase):
         self.assertEqual((status, response["fields"]), (422, ["days_in_shelter"]))
         self.predict.assert_not_called()
 
+    def test_separate_endpoints_return_only_the_requested_output(self):
+        _, combined = self.request("POST", "/predict", self.sample)
+        for path, fields in (
+            ("/predict/adoption", {"episode_id", "days_in_shelter", "horizon_days", "p_adopt_next30"}),
+            ("/predict/remaining-stay", {"episode_id", "days_in_shelter", "remaining_stay"}),
+        ):
+            with self.subTest(path=path):
+                status, data = self.request("POST", path, self.sample)
+                self.assertEqual(status, 200)
+                self.assertEqual(data, {key: combined[key] for key in fields})
+                self.assertEqual(self.request("POST", path, "{}")[0], 422)
+
+    def test_remaining_stay_preserves_beyond_window_lower_bound(self):
+        self.predict.side_effect = lambda record: PredictionOutput(
+            episode_id=record.episode_id, days_in_shelter=record.days_in_shelter,
+            p_adopt_next30=0.1,
+            remaining_stay={"estimated_days": None, "exceeds_prediction_window": True,
+                            "lower_bound_days": 76},
+        )
+        status, data = self.request("POST", "/predict/remaining-stay", self.sample)
+        self.assertEqual(status, 200)
+        self.assertIsNone(data["remaining_stay"]["estimated_days"])
+        self.assertEqual(data["remaining_stay"]["lower_bound_days"], 76)
+
     def test_internal_prediction_failure_returns_generic_error(self):
         self.predict.side_effect = RuntimeError("private error detail")
         self.assertEqual(self.request("POST", "/predict", self.sample), (500, {"error": "prediction failed"}))

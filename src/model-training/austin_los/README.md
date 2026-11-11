@@ -146,6 +146,69 @@ Validation results for the chosen setting (reported only, nothing tuned on them)
 reaches `d0/bss_adopt_30d` 0.256 and AUC 0.814, compared with 0.248 / 0.812 using all legacy rows and
 0.243 / 0.809 on current data only.
 
+## Combined training package details
+
+Details for `combined_competing/v1`, summarised in section 1.4.1 of the [repository README](../../../README.md#141-preprocessing-changes-from-milestone-2-to-milestone-3). MS2 already versioned both current and legacy raw JSON snapshots and supported historical experiments; its frozen `current_competing` package used current-system episodes for training and evaluation. **[MS3 change]** `combined_competing/v1` cleans legacy records, aligns them to the current intake-feature schema and adds them only to training. The source data remains the frozen MS2 snapshot; this release does not replace it with a fresh upstream download.
+
+| Preprocessing area | Milestone 2: frozen current package | Milestone 3: combined package |
+|---|---|---|
+| Training population | 7,398 current episodes; legacy data was not part of this current training package | 7,398 current + 159,512 legacy = **166,910 training episodes** |
+| Schema and cleaning | Current-system intake features, outcome labels, split assignments and train-fitted preprocessing | Explicit legacy-to-current field/category mappings; ambiguous composite breed/color values remain `Unknown`; source records and exclusion reasons are retained for audit |
+| Legacy episode construction | Historical data existed separately from the frozen current package | Match the nearest outcome for the same legacy animal strictly after intake and before its next intake; isolate unknown outcomes, conflicting records and unreliable timelines |
+| Labels and censoring | Existing competing-risks labels: adoption, other exit and censoring | Preserve current labels; legacy contributes 81,445 adoptions, 76,823 other exits and 1,244 assumed administrative censors at **2025-05-05 end-of-day, America/Chicago** |
+| Evaluation splits | Frozen validation: **5,755**; test: **3,440** | Preserve current validation/test membership, physical order and label CSV bytes; no legacy episodes enter validation/test. The split-boundary exclusion from 1.4 is unchanged. No additional exclusion is applied to current episodes near the legacy-to-current system migration: no verified migration marker exists, so intake date alone is not used to drop them |
+| Feature fitting | Fit preprocessing on current train only; **86 encoded columns** | Fit preprocessing on combined train only; **90 encoded columns**, including four additional Unknown/Other columns. Validation/test are transformed with the new preprocessor |
+| Versioning and handoff | DVC-versioned raw inputs, matrices, labels and fitted preprocessor | Separate core and provenance DVC targets; immutable GCS release with manifest/checksums; actual-loader checks on local, DVC-restored and GCS-downloaded bundles |
+
+The 86-to-90 change is an expansion of the **encoded feature space**, not four new raw input fields. Column order also changes, so the combined matrices, `feature_names.json`, fitted preprocessor and newly trained model must be used together. Frozen evaluation **labels** remain byte-identical; evaluation **feature matrices** are regenerated in the new 90-column space.
+
+**Published data and reproduction.** The combined package is available at:
+
+```text
+gs://ac215-furcast/processed/austin_los/combined_competing/v1/
+```
+
+Its DVC targets are [`results/austin_los/combined_competing/v1.dvc`](../../../results/austin_los/combined_competing/v1.dvc) (11 core files) and [`results/austin_los/combined_competing/v1_provenance.dvc`](../../../results/austin_los/combined_competing/v1_provenance.dvc) (8 provenance files), both on this branch. The GCS release contains 22 objects including the frozen split-ID lists and root manifest. Publication was followed by DVC recovery from an initially empty cache, an independent full GCS download, checksum comparisons and real training-loader verification. The logs and JSON outputs of these checks are in [`docs/austin_ms3_evidence/formal-release-20261110/`](../../../docs/austin_ms3_evidence/formal-release-20261110/) (`SHA256SUMS.txt` covers every file in that folder).
+
+**Reproducing the combined package.** Run from the repository root after `set -a; source config/gcp.env; set +a`:
+
+```bash
+# Restore the core (11 files) and provenance (8 files) packages from DVC; the .dvc files are on this branch
+dvc pull -r austin_los \
+  results/austin_los/combined_competing/v1.dvc \
+  results/austin_los/combined_competing/v1_provenance.dvc
+
+# If src/model-training/austin_los/splits/ is missing, re-export the frozen split-ID lists from the current package
+python src/model-training/austin_los/scripts/export_split_ids.py \
+  --data-dir results/austin_los/austin_current_competing \
+  --version v1 --out src/model-training/austin_los/splits
+
+cd src/model-training/austin_los
+
+# Checksums: compare each published GCS file's md5 with manifest.json
+uv run --locked python - <<'PY'
+import json, gcsfs
+from los_cox import io_utils
+uri = 'gs://ac215-furcast/processed/austin_los/combined_competing/v1'
+m = json.loads(gcsfs.GCSFileSystem().cat(uri + '/manifest.json'))
+bad = [n for n, f in m['files'].items() if io_utils.fingerprint(f'{uri}/{n}') != f['md5']]
+print(len(m['files']), 'files checked; mismatches:', bad)
+PY
+
+# Loader: read train/validation through the real training loader (test is not downloaded) and check the shapes
+uv run --locked python - <<'PY'
+import json
+from los_cox.data import materialize_data, load_splits
+directory = materialize_data('gs://ac215-furcast/processed/austin_los/combined_competing/v1/', include_test=False)
+train, validation, test = load_splits(directory, include_test=False)
+assert train.X.shape == (166910, 90) and validation.X.shape == (5755, 90) and test is None
+assert len(json.loads((directory / 'feature_names.json').read_text())) == 90
+print(directory, train.X.shape, validation.X.shape)
+PY
+```
+
+**Scope and limitations.** Legacy/current animal IDs do not provide a verified cross-system identity mapping. Source prefixes prevent identifier collisions but do not establish independence of physical animals across systems. Unmatched legacy episodes are censored under the agreed administrative assumption, not confirmed in-care status; 37 retained censor intervals cross a later intake and are flagged. These limitations remain documented.
+
 ## Known issue: LOS over-predicted by about 5–6 days on validation
 
 Every curve model over-predicts the censoring-aware restricted mean stay on validation (`rmst_calib_bias_180`):
@@ -258,6 +321,13 @@ Vertex runs of `cox_cs` agree exactly, and they also match the MS2 `product_v1` 
 - **Landmark `d0/`, `d30/`:** only animals still in the shelter after d days, scoring the next 30 days:
   `brier_adopt_30d`, `bss_adopt_30d`, `c_index_adopt_30d`, `citl_adopt_30d`, `auc_adopt_30d`, and `n`.
 - Metrics that are undefined for a model or split are omitted rather than logged as 0.
+
+## Served median metric definitions
+
+Metrics of [`scripts/eval_served_median.py`](scripts/eval_served_median.py), which evaluates the median remaining stay the Cloud Run API returns (results in the [repository README](../../../README.md#served-remaining-stay-median-what-the-api-returns)).
+
+- **`median_exceed_rate`:** the IPCW estimate (censoring Kaplan-Meier on the landmark subset, as in [`evaluate.py`](evaluate.py)) of the share of animals whose true remaining stay exceeds their predicted median, among animals with a median inside the window. Below 0.5 means the medians are too long; above 0.5 means they are too short. For the 18 day-30 animals with only a lower bound, the same rate is 0.23.
+- **`c_index`:** Uno's IPCW concordance ([`eval_metrics.c_index_ipcw`](eval_metrics.py)) between the predicted median and the observed remaining any-exit stay, truncated at the API window (90 − *d* days). Lower-bound animals are ranked at their bound. Tied predictions (5% of pairs at day 0, 4% at day 30) count as half. `km_baseline` gives every animal the same median, so its C is 0.5 by construction.
 
 ## Multi-GPU / distributed training
 

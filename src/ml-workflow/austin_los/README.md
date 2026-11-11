@@ -62,6 +62,10 @@ Vertex execution IDs and W&B run IDs remain unique. Caching is disabled.
 No legacy `gcp/` pipeline or alternate training-only DAG is retained. To train a
 published snapshot directly, use the training component's own `cli.py --train --data-uri ...`.
 
+## Known issues
+
+- Exported env vars like `AUSTIN_COLLECTOR_IMAGE` and `AUSTIN_PROCESSOR_IMAGE` are currently not consumed by the workflow code path; image names come from constants in [`data.py`](data.py) (the training runtime image is in [`cli.py`](cli.py)).
+
 ## Existing local scientific workflow
 
 `run_product_v1.py` / `run_product_v1.sh` remain available as the original local

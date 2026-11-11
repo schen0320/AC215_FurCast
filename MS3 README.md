@@ -12,7 +12,8 @@
 | Preprocessing | Legacy/current schema alignment and a combined training package; frozen current evaluation labels preserved | [1.4.1](#141-preprocessing-changes-from-milestone-2-to-milestone-3) |
 | Data | Processed data published as immutable, versioned GCS snapshots with a `manifest.json`; frozen validation/test split IDs | [1.4](#14-data-snapshots-and-splits) |
 | API | Austin adoption probability and remaining-stay endpoints; Adoption Speed, Pawpularity, and Breed APIs | [Part 4](#part-4--access-the-api) |
-| Deployment / Pipeline | Deployment details pending; Austin v2 pipeline documented below | Parts 2–3 |
+| Deployment | Austin prediction API deployed as a public **Cloud Run** service (deployed by image digest, startup health check, Cloud Logging) | [Part 2](#part-2--deploy-the-service) |
+| ML pipeline | Austin v2 **Vertex AI pipeline**: Data Collector → Data Processor → Model Training, compiled to KFP YAML | [Part 3](#part-3--run-the-ml-pipeline) |
 | Monitoring | TODO (Part 5) | Part 5 |
 
 **[MS3 change]** Austin is now live on Cloud Run. [Part 2](#part-2--deploy-the-service) records the deployment and its public HTTPS checks.

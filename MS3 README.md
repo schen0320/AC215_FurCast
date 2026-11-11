@@ -14,6 +14,8 @@
 | API | Austin adoption probability and remaining-stay endpoints; Adoption Speed, Pawpularity, and Breed APIs | [Part 4](#part-4--access-the-api) |
 | Deployment / Pipeline | Deployment details pending; Austin v2 pipeline documented below | Parts 2–3 |
 
+**[MS3 change]** Austin is now live on Cloud Run. [Part 2](#part-2--deploy-the-service) records the deployment and its public HTTPS checks.
+
 ---
 
 ## Part 1 — Reproduce training runs
@@ -190,6 +192,86 @@ Validation metrics are optimistic for `cox_cs` and `lgbm` because hyperparameter
 ---
 
 ## Part 2 — Deploy the service
+
+**[MS3 change]** We deployed the Austin prediction API as a Cloud Run service. The deployed API uses the Austin M1 model to estimate 30-day adoption probability and remaining shelter stay.
+
+### 2.1 Cloud Run configuration
+
+| Setting | Value |
+|---|---|
+| Project / region | `ac215-508611` / `us-central1` |
+| Service / verified revision | `furcast-austin-los` / `furcast-austin-los-00002-xax` |
+| HTTPS URL | <https://furcast-austin-los-kfdpaun62a-uc.a.run.app> |
+| Access | Public invocation. Teaching staff can call the API without a Google Cloud account. |
+| Runtime service account | `furcast-ml@ac215-508611.iam.gserviceaccount.com` |
+| Runtime limits | 1 vCPU, 1 GiB memory, concurrency 1, 60-second timeout |
+| Scaling / billing | 0–2 instances, request-based billing |
+| Startup probe | `GET /health` on port `8080` after the model loads and a sample prediction succeeds |
+
+The container reads the model and its fitted preprocessor from `gs://ac215-furcast/austin-los` using the runtime service account. The DVC pointers identify the artifacts and the loader checks the downloaded file hashes. The tested `linux/amd64` image was pushed to Artifact Registry and deployed by digest.
+
+### 2.2 Call the public API
+
+The Austin routes in Part 4 also work at the Cloud Run URL. This sample represents a dog that has been in the shelter for 14 days. `POST /predict` returns both results. `/predict/adoption` returns the adoption probability, and `/predict/remaining-stay` returns the median remaining days until any exit or a lower bound when the median falls outside the prediction window.
+
+```bash
+url=https://furcast-austin-los-kfdpaun62a-uc.a.run.app
+sample='{"episode_id":"furcast-cloud-run-smoke","species":"Dog","intake_type":"Stray","intake_condition":null,"sex_at_intake":"Male","breed_at_intake":"American Pit Bull Terrier","color_at_intake":"White","age_days_approx":730,"intake_month":3,"days_in_shelter":14}'
+
+curl -fsS "$url/health"
+for route in predict predict/adoption predict/remaining-stay; do
+  curl -fsS "$url/$route" -H 'Content-Type: application/json' --data-binary "$sample"
+  printf '\n'
+done
+```
+
+### 2.3 Redeploy the verified image
+
+Use Cloud Shell with `gcloud` and `jq`. The deployer needs permission to update the service, read the registry image and use the runtime service account. From the repository root, prepare a checkout containing the deployment scripts:
+
+```bash
+git fetch origin milestone3-runcloud
+git worktree add --detach ../furcast-cloud-run 21aac10172e6b6d69ab47af08f6b06d8b59a460a
+cd ../furcast-cloud-run
+source config/gcp.env
+```
+
+Deploy the verified digest to a tagged revision, run the public checks, then move traffic to that revision:
+
+```bash
+service=furcast-austin-los
+tag="ms3-$(date -u +%Y%m%d%H%M%S)"
+image="$AR_REPO/$service@sha256:fe7fdb1354af5b5086e0532c6694ec844234a53a15d283a81e1a7bbe2b1402df"
+FURCAST_IMAGE="$image" FURCAST_DEPLOY_TAG="$tag" FURCAST_SOURCE_REVISION=59f8a98 \
+  bash src/deploy/cloud-run/austin/deploy.sh --update
+
+state=$(gcloud run services describe "$service" --project "$PROJECT_ID" --region "$REGION" --format=json)
+revision=$(jq -er --arg tag "$tag" '.status.traffic[] | select(.tag == $tag) | .revisionName' <<< "$state")
+tag_url=$(jq -er --arg tag "$tag" '.status.traffic[] | select(.tag == $tag) | .url' <<< "$state")
+FURCAST_ACCESS=public FURCAST_URL="$tag_url" bash src/deploy/cloud-run/austin/smoke.sh &&
+  gcloud run services update-traffic "$service" --project "$PROJECT_ID" --region "$REGION" \
+    --remove-tags "$tag" --to-revisions "$revision=100" &&
+  FURCAST_ACCESS=public bash src/deploy/cloud-run/austin/smoke.sh
+```
+
+See the [deployment guide](https://github.com/schen0320/AC215_FurCast/blob/21aac10172e6b6d69ab47af08f6b06d8b59a460a/src/deploy/cloud-run/austin/README.md) for building and testing a new image and rolling back traffic.
+
+### 2.4 Verification and Cloud Logging
+
+All 15 Austin tests passed in the release container. The public HTTPS checks returned `200` for readiness and all three prediction routes, and `422` for an empty prediction request. The sample returned `p_adopt_next30=0.23708243262201018` and a median remaining stay of 47 days. The split endpoints agreed with the combined response.
+
+Cloud Logging records startup readiness, request path, status and latency. Project members with log access can open **Cloud Run → furcast-austin-los → Logs** or run:
+
+```bash
+gcloud run services logs read furcast-austin-los \
+  --project ac215-508611 --region us-central1 --limit 30
+```
+
+The [release record](https://github.com/schen0320/AC215_FurCast/blob/21aac10172e6b6d69ab47af08f6b06d8b59a460a/src/deploy/cloud-run/austin/deployment-verification.md) includes the request log IDs and image digest.
+
+![Austin Cloud Run returning real predictions over public HTTPS](docs/evidence/ms3/cloud-run/austin-https.jpg)
+
+---
 
 ## Part 3 — Run the ML pipeline
 
@@ -372,3 +454,5 @@ PYTHONPATH=src/module-api uv run --locked --project src/module-api \
 All 15 Austin tests (including 6 API/DVC regression tests) and all 15 other-module tests passed locally. These tests use controlled curves or prediction fixtures; they do not verify trained weights, live GCS access, or deployed Cloud Run routes. See the contract below for the recorded test environment and detailed assertions.
 
 See the [Austin API contract](https://github.com/schen0320/AC215_FurCast/blob/59f8a98/docs/austin_api_behavior_contract.md) for startup commands, complete schemas, curl examples, error responses, and unit/integration tests. See the [module API guide](https://github.com/schen0320/AC215_FurCast/blob/59f8a98/src/module-api/README.md) for the other services' setup and tests. Cloud access and the verified revision are described in the [Austin deployment guide](https://github.com/schen0320/AC215_FurCast/blob/59f8a98/src/deploy/cloud-run/austin/deployment-verification.md); the split Austin routes and module API currently require local execution.
+
+**Austin deployment update.** The split Austin routes are now live on Cloud Run. Use the [public HTTPS examples in Part 2](#22-call-the-public-api).

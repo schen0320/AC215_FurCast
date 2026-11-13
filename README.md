@@ -714,9 +714,6 @@ See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup 
 ### Part 2 — Deployment
 - **Protect the LightGBM files for each release.** The model, preprocessor and schema already sit under the per-run path `.../lgbm/dgc7360k` ([1.3](#13-serverless-training-on-vertex-ai-ms3-change)), but the objects are not write-protected. Protect them (for example with object retention) and record them with the image digest so a rollback can reload the original files. The [current release record](src/deploy/cloud-run/austin/deployment-verification.md#model-artifact-checks) lists the checksums for the files serving ②.
 
-### Part 3 — ML pipeline
-- **Immutable images and outputs.** Use Git-SHA image tags and per-run output paths instead of the mutable `:v2` tags and the fixed `$DATA_BUCKET/austin/v2/` paths.
-
-### Part 4 — Production monitoring
+### Part 3 — Production monitoring
 - **Alerting.** A log-based alert on the 5xx rate and a Cloud Monitoring uptime check on `/health`.
 - **Drift.** Input-drift monitoring that compares incoming request features with the training snapshot. Concept drift in adoption can only be measured with a 30-day label delay.

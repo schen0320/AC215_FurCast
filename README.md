@@ -40,15 +40,11 @@ The service answers two questions for each animal in care. For each one, a model
 - **What `d0/` and `d30/` mean:** metrics are computed for animals still in care at day 0 (intake) and at day 30. This matches how the product is used, which is re-scoring animals while they wait.
 - **How censoring is handled:** censored stays are handled with inverse-probability-of-censoring weights (IPCW).
 
-**[MS3 change] How `lgbm` is trained:**
-- **Rows:** training stacks the animals in care at landmarks *d* = 0, 14, 30, 60. The selected `lgbm` (`legacy_min_year: 2020`) is trained on **63,065 episodes** (7,398 current + 55,667 of the 159,512 legacy episodes), which give **111,990 labeled landmark rows** (*d* = 0: 62,395; 14: 25,448; 30: 16,505; 60: 7,642). Source: W&B config of run `dgc7360k` (`train_rows_current`, `train_rows_legacy_kept`, `landmark_stats.train`).
-- **Features:** the dataset's preprocessed features (86 for `current_competing/v1`, 90 for `combined_competing/v1`), plus the landmark day and the age at the landmark.
-- **Labels:** adoption within (*d*, *d*+30] is a positive. A competing exit, or still being in care, is a negative. Animals censored inside the window with no event are excluded.
-- **Legacy data:** `legacy_min_year` drops legacy training rows admitted before that year. The selected `lgbm` uses 2020, chosen by a time-based validation inside train (see the [module README](src/model-training/austin_los/README.md)).
+**[MS3 change]** `lgbm` stacks animals in care at landmarks *d* = 0, 14, 30, 60 and labels adoption within (*d*, *d*+30]; training rows, features and labels are in the [module README](src/model-training/austin_los/README.md#selected-lgbm-run-rows-features-and-labels).
 
 **Why each model was selected, and why it uses its data:**
 - **`cox_cs` is selected for ① for its ranking and its full curves**, which are needed to compute the remaining stay at any day *d* in care. It is not selected for level calibration: on validation its served median is no better calibrated than `km_baseline`'s (`median_exceed_rate` 0.364 vs 0.363 at day 0; 1.5).
-- **`lgbm` uses the combined data.** Compared with the same model and image (`b75cb47`) trained on current-only data, adding legacy training data slightly improves `d0/auc_adopt_30d` (0.809 → 0.814), `d0/brier_adopt_30d` (0.163 → 0.162), `d0/bss_adopt_30d` (0.243 → 0.256), `d0/citl_adopt_30d` (−0.042 → −0.039) and `d30/citl_adopt_30d` (+0.054 → +0.016); table in 1.5. The gains are small, and both runs tuned their hyperparameters on validation.
+- **`lgbm` uses the combined data** (small gains on every adoption metric; table in 1.5).
 - **`cox_cs` stays on current-only data.** On combined data its LOS over-prediction grows from +5.6 to +9.1 days.
 
 All runs use seed 42. `cox_cs` selects its regularisation strength (alpha) on validation, and `lgbm` early-stops on validation; W&B tags `alpha_on_val` and `hparams_on_val` mark this. So validation metrics are somewhat optimistic. **Test data is never loaded during training or model selection.**
@@ -87,7 +83,7 @@ submit_vertex_job.py ──> Vertex AI CustomJob (n1-standard-4, service account
                                         └──> writes {model, preprocessor, schema, metrics, config} to gs://ac215-furcast/models/austin_los/<model>/<wandb_run_id>/
 ```
 
-**How this relates to the pipeline in [Part 3](#part-3--run-the-ml-pipeline).** The reference and selected models in 1.5 were trained with this standalone CustomJob path: image `austin-los-train:b75cb47`, built by [`scripts/build_push.sh`](src/model-training/austin_los/scripts/build_push.sh), with outputs under `gs://ac215-furcast/models/austin_los/<model>/<wandb_run_id>/`. Part 3 is the automated pipeline: it rebuilds the data and trains with a different image (`austin-trainer-runtime:v2`, built together with the `austin-training:v2` controller by [`docker-build-push.sh`](src/model-training/austin_los/docker-build-push.sh)) and writes to a fixed output root, `$DATA_BUCKET/austin/v2/model/<model>`.
+**How this relates to the pipeline in [Part 3](#part-3--run-the-ml-pipeline).** The reference and selected models in 1.5 were trained with this standalone CustomJob path: image `austin-los-train:b75cb47`, built by [`scripts/build_push.sh`](src/model-training/austin_los/scripts/build_push.sh), with outputs under `gs://ac215-furcast/models/austin_los/<model>/<wandb_run_id>/`. Part 3 is the automated pipeline: it rebuilds the data and trains with a different image (`austin-trainer-runtime:v2`, built by [`docker-build-push.sh`](src/model-training/austin_los/docker-build-push.sh) together with the `austin-training:v2` controller image, which runs `cli.py` to package the training source or submit a training job manually and is not used by the pipeline) and writes to a fixed output root, `$DATA_BUCKET/austin/v2/model/<model>`.
 
 #### Prerequisites
 
@@ -232,7 +228,7 @@ All of these runs were trained on Vertex AI and tracked in W&B. The metrics are 
 *CITL (calibration-in-the-large) = mean predicted P(adopted within 30 days) minus the observed Aalen-Johansen adoption probability, for animals in care at the landmark ([`evaluate.py`](src/model-training/austin_los/evaluate.py)); negative = under-predicts adoption, 0 = calibrated.*
 
 How to read the table:
-- **Adoption probability (②):** `lgbm` clearly beats the baseline and `cox_cs` on Brier, BSS and AUC. Cloud Run now serves `lgbm` for ② ([2.4](#24-verification)). Its validation `d0/auc_adopt_30d` is 0.814, compared with 0.695 for the Cox adoption curve used in the previous revision. Its day-0 CITL (−0.039) is further from 0 than the baseline's (−0.013): on average it predicts about 4 percentage points too low at intake. On the same image, adding legacy training data slightly improves `d0/brier_adopt_30d`, `d0/bss_adopt_30d`, `d0/auc_adopt_30d`, `d0/citl_adopt_30d` and `d30/citl_adopt_30d`, but the gains are small; see 1.1.
+- **Adoption probability (②):** `lgbm` clearly beats the baseline and `cox_cs` on Brier, BSS and AUC. Cloud Run now serves `lgbm` for ② ([2.4](#24-verification)). Its validation `d0/auc_adopt_30d` is 0.814, compared with 0.695 for the Cox adoption curve used in the previous revision. Its day-0 CITL (−0.039) is further from 0 than the baseline's (−0.013): on average it predicts about 4 percentage points too low at intake.
 - **Remaining LOS (①):** `cox_cs` over-predicts the average stay by about 5.6 days. `km_baseline`, which uses no features, has `rmst_calib_bias_180 = +6.6` days too, and its `d0/citl_adopt_30d = −0.013` (it under-predicts adoption on validation). Both fit the temporal shift, so most of the `cox_cs` bias comes from the temporal shift (shorter stays in the first half of 2026 than in the training period) rather than from the model; see "Known issue" in the [module README](src/model-training/austin_los/README.md).
 - **Limitations:** the served median is too long at intake (`median_exceed_rate` 0.364, target 0.5) and too short for animals still in care at day 30 (0.569; also `d30/rmst_calib_bias_180 = −8.8` days). At day 30, 18 animals (2%) get the "60+ days" lower bound, but only 23% of them actually stay more than 60 days. This matters because the product re-scores animals while they wait ([Next steps](#next-steps)).
 
@@ -262,40 +258,11 @@ uv run python scripts/eval_served_median.py --check-served-m1   # add --no-wandb
 
 #### Evidence: training runs tracked in W&B
 
-The screenshots below come from the two selected runs (W&B model artifact alias `production`). Both were trained on Vertex AI with image `b75cb47`.
+W&B run overview pages, exported as PDF (run state Finished, tag `vertex`, Vertex worker hostname `cmle-training-workerpool0-…`, config and validation summary): [cox_cs-v1-vertex (PDF)](docs/evidence/ms3/austin_pipeline/wandb_cox_cs-v1-vertex_overview.pdf) · [lgbm-combined-v1-legacy2020-vertex (PDF)](docs/evidence/ms3/austin_pipeline/wandb_lgbm-combined-v1-legacy2020-vertex_overview.pdf)
 
-The W&B run overview pages, exported as PDF, show:
-- the run state (Finished) and the tags (`vertex`, …);
-- the Vertex worker hostname (`cmle-training-workerpool0-…`);
-- the config and the validation summary.
+![W&B runs table comparing the five reference runs](docs/evidence/ms3/austin_pipeline/wandb_runs_comparison.png)
 
-[cox_cs-v1-vertex overview (PDF)](docs/evidence/ms3/austin_pipeline/wandb_cox_cs-v1-vertex_overview.pdf) ·
-[lgbm-combined-v1-legacy2020-vertex overview (PDF)](docs/evidence/ms3/austin_pipeline/wandb_lgbm-combined-v1-legacy2020-vertex_overview.pdf)
-
-**`cox_cs`: remaining LOS (①)**
-
-![cox_cs on validation: mean predicted adoption / other-exit CIF vs Aalen-Johansen estimate](docs/evidence/ms3/austin_pipeline/cox_curves_vs_aj.png)
-
-*`val/curves_vs_aj`: mean predicted cumulative incidence (dashed) against the observed Aalen-Johansen curves (solid), for adoption and other exits.*
-
-| At intake (day 0) | Still in care at day 30 |
-|---|---|
-| ![cox_cs RMST calibration at intake](docs/evidence/ms3/austin_pipeline/cox_media_images_val_d0_rmst_calibration_180_4_481265116e6837881e0d.png) | ![cox_cs RMST calibration at day 30](docs/evidence/ms3/austin_pipeline/cox_media_images_val_d30_rmst_calibration_180_5_41b54ae8123f9549f648.png) |
-
-*`val/d0/rmst_calibration_180` and `val/d30/rmst_calibration_180`: the predicted restricted mean (remaining) stay, grouped into deciles, against the Kaplan-Meier estimate.*
-*Same pattern as the 1.5 Limitations: over-predicted at intake, under-predicted at day 30.*
-
-**`lgbm`: P(adopted within 30 days) (②)**
-
-| At intake (day 0) | Still in care at day 30 |
-|---|---|
-| ![lgbm calibration at landmark day 0](docs/evidence/ms3/austin_pipeline/lgbm_media_images_val_d0_calibration_30d_3_8554754f593fc38fbd71.png) | ![lgbm calibration at landmark day 30](docs/evidence/ms3/austin_pipeline/lgbm_media_images_val_d30_calibration_30d_4_0d82fec4961b18da7390.png) |
-
-*`val/d0/calibration_30d` and `val/d30/calibration_30d`: predicted P(adopted in the next 30 days) against the observed adoption share, in 10 bins, for animals in care at day 0 and at day 30. At intake the points lie close to the diagonal, but the model under-predicts on average: `d0/citl_adopt_30d = −0.039`, about 4 percentage points too low.*
-
-![lgbm feature importance (gain), top 20](docs/evidence/ms3/austin_pipeline/lgbm_media_images_model_feature_importance_gain_top20_1_d1b2ded1855c9f031238.png)
-
-*`model/feature_importance_gain_top20`: age-related features (`age_at_landmark_days`, intake age) and `landmark_day` dominate.*
+*W&B runs table: the five reference runs in 1.5, all trained on Vertex AI with image `b75cb47`. Adding legacy training data helps `lgbm` slightly (AUC 0.809 → 0.814) but increases the bias of `cox_cs` (`rmst_calib_bias_180` +5.6 → +9.1 days), which is why each selected model uses its data. Validation plots: [module README](src/model-training/austin_los/README.md#validation-plots-wb).*
 
 ### 1.6 Multi-GPU / distributed training
 
@@ -305,12 +272,12 @@ The W&B run overview pages, exported as PDF, show:
 
 ## Part 2 — Deploy the service
 
-**[MS3 change]** The public Austin API serves LightGBM for adoption in the next 30 days given the animal is still in care on day `d`, and Cox M1 for the median remaining stay until any exit.
+**[MS3 change]** The public Austin API serves LightGBM for adoption in the next 30 days given the animal is still in care on day `d`, and `cox_cs` (MS2 file `M1.joblib`) for the median remaining stay until any exit.
 
 | Area | What changed in MS3 |
 |---|---|
 | Serving | Added a public HTTPS service and a startup check that runs both models before accepting requests. |
-| Inference | Kept the MS2 Cox M1 artifact for remaining stay. Added a separately loaded LightGBM model and its own preprocessor for adoption probability. |
+| Inference | Kept the MS2 `cox_cs` artifact (`M1.joblib`) for remaining stay. Added a separately loaded LightGBM model and its own preprocessor for adoption probability. |
 | Release | Built and tested the container in Cloud Shell, pushed it to Artifact Registry, deployed by digest and checked a tagged revision before moving traffic. |
 
 ### 2.1 Cloud Run configuration
@@ -461,7 +428,7 @@ The [release record](src/deploy/cloud-run/austin/deployment-verification.md) inc
 
 The pipeline DAG is defined in `pipeline(...)` and compiles to a KFP YAML before submission to Vertex AI.
 
-**How this relates to Part 1.** The pipeline is the automated path. The models in [1.5](#15-reference-runs-evidence), including the served `cox_cs`, come from the standalone CustomJob path in [1.3](#13-serverless-training-on-vertex-ai-ms3-change), which reads the frozen `v1` snapshots. The pipeline does **not** use those snapshots: the Data Collector downloads fresh data from the City of Austin open-data API (`data.austintexas.gov`, 4 datasets) on every run, and the Data Processor applies the same `CURRENT_CUTOFFS` as 1.4 but re-derives the splits and writes new `v2` split-ID lists. Pipeline runs therefore train and validate on different data (for example 7,399 training and 5,745 validation episodes, against 7,398 and 5,755 in `v1`), so **their metrics are not comparable to 1.5**.
+**How this relates to Part 1.** The pipeline is the automated path. The models in [1.5](#15-reference-runs-evidence), including both served models (`cox_cs` and `lgbm`), come from the standalone CustomJob path in [1.3](#13-serverless-training-on-vertex-ai-ms3-change), which reads the frozen `v1` snapshots. The pipeline does **not** use those snapshots: the Data Collector downloads fresh data from the City of Austin open-data API (`data.austintexas.gov`, 4 datasets) on every run, and the Data Processor applies the same `CURRENT_CUTOFFS` as 1.4 but re-derives the splits and writes new `v2` split-ID lists. Pipeline runs therefore train and validate on different data (for example 7,399 training and 5,745 validation episodes, against 7,398 and 5,755 in `v1`), so **their metrics are not comparable to 1.5**.
 
 - **W&B:** pipeline training logs to the same W&B project as [1.2](#12-experiment-tracking-with-weights--biases). Each run is named `austin-v2` and gets the extra tags `pipeline` and `furcast-austin-ml` (through `WANDB_EXTRA_TAGS`) on top of the usual tags.
 - **`lgbm` legacy data:** the pipeline's `--legacy-min-year` defaults to empty, so the flag is not passed and `configs/lgbm.yaml` applies `legacy_min_year: 2020`, the same as the selected `lgbm` in 1.1. The pipeline `lgbm` runs in W&B record 2020.
@@ -476,7 +443,7 @@ The pipeline DAG is defined in `pipeline(...)` and compiles to a KFP YAML before
 
 - Collector image: `us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-collector:v2`
 - Processor image: `us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-processor:v2`
-- Default training runtime image: `us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-trainer-runtime:v2`. The pipeline's Model Training step itself runs on `python:3.12-slim` (shown in the DAG): it only submits a Vertex AI CustomJob and waits for it, and that CustomJob trains on `austin-trainer-runtime:v2` using the uploaded source package. The `austin-training:v2` controller image built by `docker-build-push.sh` is not used by the pipeline.
+- Default training runtime image: `us-central1-docker.pkg.dev/ac215-508611/furcast215/austin-trainer-runtime:v2`. The pipeline's Model Training step itself runs on `python:3.12-slim` (shown in the DAG): it only submits a Vertex AI CustomJob and waits for it, and that CustomJob trains on `austin-trainer-runtime:v2` using the uploaded source package. The `austin-training:v2` controller image built by `docker-build-push.sh` runs `cli.py` (`--package` or `--train`) for manual runs; it is not used by the pipeline.
 - Caching is disabled (`enable_caching=False`) to force fresh execution.
 - Default root paths are built from `$DATA_BUCKET/austin/v2`:
   - `raw.zip`
@@ -575,18 +542,13 @@ this is a Vertex artifacts-bucket ownership check, not a model-specific failure.
 | Cloud Run metrics | Request count by response code class (2xx/4xx/5xx), request latency, container instance count, CPU and memory use | Cloud Run → Metrics |
 | Training and pipeline jobs | CustomJob and pipeline state and logs; per-run config, metrics and model artifacts | Vertex AI ([1.3](#13-serverless-training-on-vertex-ai-ms3-change), [3.6](#36-outputs-and-run-record)); W&B ([1.2](#12-experiment-tracking-with-weights--biases)) |
 
-Example entries from the earlier Cox-only revision (2026-11-11):
+The [dual-model release log export](docs/evidence/ms3/cloud-run/austin-lightgbm-logs.json) records startup on `furcast-austin-los-00004-qeg`, four successful public requests and a `422` validation response. It includes timestamps, insert IDs, latency and the corresponding responses. The startup entry identifies `lgbm` for adoption and `cox_cs` for remaining stay. Entries from the export (`startup_logs`, `request_logs`):
 
 ```text
-# run.googleapis.com/requests
-2026-11-11T19:34:37.647690Z  POST /predict                  200  0.027 s  furcast-austin-los-00002-xax
-2026-11-11T19:34:38.084697Z  POST /predict/remaining-stay   200  0.017 s  furcast-austin-los-00002-xax
-# run.googleapis.com/stderr
-2026-11-11T19:24:35.366900Z  INFO:furcast.austin:startup model=austin-m1 sample_prediction=passed port=8080
-2026-11-11T19:34:38.103606Z  INFO:furcast.austin:request route=/predict/remaining-stay status=200
+2026-11-11T20:21:18.280642Z  INFO:furcast.austin:startup adoption_model=lgbm remaining_stay_model=cox_cs sample_prediction=passed port=8080
+2026-11-11T20:21:43.749617Z  POST /predict                  200  0.031746306s
+2026-11-11T20:21:44.003825Z  POST /predict/remaining-stay   200  0.034555715s
 ```
-
-The [dual-model release log export](docs/evidence/ms3/cloud-run/austin-lightgbm-logs.json) records startup on `furcast-austin-los-00004-qeg`, four successful public requests and a `422` validation response. It includes timestamps, insert IDs, latency and the corresponding responses. The startup entry identifies `lgbm` for adoption and `cox_cs` for remaining stay.
 
 | Public check | HTTP status | Cloud Logging latency |
 |---|---:|---:|
@@ -619,6 +581,8 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
 gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="furcast-austin-los" AND (textPayload:"prediction failed" OR httpRequest.status>=500)' \
   --project ac215-508611 --limit 20
 ```
+
+No alert policies or uptime checks are configured yet; see [Next steps](#next-steps).
 
 The screenshot in [2.4](#24-verification) shows the public HTTPS checks together with the matching Cloud Logging entries (HTTP status and request time).
 
@@ -655,7 +619,7 @@ The screenshot in [2.4](#24-verification) shows the public HTTPS checks together
 
 **What `remaining_stay` means.** It is the median of `cox_cs`'s any-exit survival curve, conditional on the animal still being in care at `days_in_shelter`. The curve grid ends at day 90, so when the median falls beyond it the API returns only a lower bound, `lower_bound_days = 90 − days_in_shelter` (for example `76+ days` at day 14), with `exceeds_prediction_window: true`. Part 1 validates exactly this output; see [Served remaining-stay median](#served-remaining-stay-median-what-the-api-returns).
 
-To run the services locally, follow the [Austin deployment guide](src/deploy/cloud-run/austin/README.md) (restores the model through DVC and starts `server.py` on port 8080) and the [module API guide](src/module-api/README.md) (port 8001). For the other modules, open `http://localhost:8001/docs` to submit a prepared matrix row or upload a photo interactively.
+To run the services locally, follow the [Austin deployment guide](src/deploy/cloud-run/austin/README.md) (restores `cox_cs` through DVC, loads `lgbm` from `AUSTIN_ADOPTION_MODEL_URI` or a downloaded copy in `AUSTIN_ADOPTION_MODEL_DIR`, and starts `server.py` on port 8080) and the [module API guide](src/module-api/README.md) (port 8001). For the other modules, open `http://localhost:8001/docs` to submit a prepared matrix row or upload a photo interactively.
 
 ### 5.1 Example requests
 
@@ -718,7 +682,7 @@ PYTHONPATH=src/module-api uv run --locked --project src/module-api \
 
 ### 5.3 Integration tests
 
-Austin integration tests send real local HTTP requests through schema validation and production curve-output calculations. Analytical curves verify the conditional adoption probability, median remaining stay, beyond-window lower bound, invalid inputs, and consistency with `/predict` at days 0 and 60. The other modules' integration tests exercise ASGI HTTP requests, multipart uploads, CLI adapters, real subprocess execution with a fixture worker, and temporary-file cleanup.
+Austin integration tests send real local HTTP requests through schema validation and the production curve-output calculations, with analytical curves in place of the trained models. They verify the curve-based conditional adoption probability, median remaining stay, beyond-window lower bound, invalid inputs, and consistency with `/predict` at days 0 and 60. The served `lgbm` path (landmark features, routing of adoption to `lgbm` and remaining stay to `cox_cs`, preprocessor hash check) is covered by the regression tests in `test_cloud_run.py`. The other modules' integration tests exercise ASGI HTTP requests, multipart uploads, CLI adapters, real subprocess execution with a fixture worker, and temporary-file cleanup.
 
 ```bash
 # Austin: 5 integration tests.
@@ -748,7 +712,7 @@ See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup 
 - **Recalibrate `cox_cs` on recent data.** Its served median is too long at intake and too short at day 30 ([1.5](#served-remaining-stay-median-what-the-api-returns)).
 
 ### Part 2 — Deployment
-- **Pin the LightGBM files to each release.** Keep the model, preprocessor and schema at immutable Cloud Storage paths and record them with the image digest so a rollback can reload the original files. The [current release record](src/deploy/cloud-run/austin/deployment-verification.md#model-artifact-checks) lists the checksums for the files serving ②.
+- **Protect the LightGBM files for each release.** The model, preprocessor and schema already sit under the per-run path `.../lgbm/dgc7360k` ([1.3](#13-serverless-training-on-vertex-ai-ms3-change)), but the objects are not write-protected. Protect them (for example with object retention) and record them with the image digest so a rollback can reload the original files. The [current release record](src/deploy/cloud-run/austin/deployment-verification.md#model-artifact-checks) lists the checksums for the files serving ②.
 
 ### Part 3 — ML pipeline
 - **Immutable images and outputs.** Use Git-SHA image tags and per-run output paths instead of the mutable `:v2` tags and the fixed `$DATA_BUCKET/austin/v2/` paths.

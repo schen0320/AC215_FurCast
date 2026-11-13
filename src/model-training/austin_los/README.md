@@ -329,6 +329,44 @@ Metrics of [`scripts/eval_served_median.py`](scripts/eval_served_median.py), whi
 - **`median_exceed_rate`:** the IPCW estimate (censoring Kaplan-Meier on the landmark subset, as in [`evaluate.py`](evaluate.py)) of the share of animals whose true remaining stay exceeds their predicted median, among animals with a median inside the window. Below 0.5 means the medians are too long; above 0.5 means they are too short. For the 18 day-30 animals with only a lower bound, the same rate is 0.23.
 - **`c_index`:** Uno's IPCW concordance ([`eval_metrics.c_index_ipcw`](eval_metrics.py)) between the predicted median and the observed remaining any-exit stay, truncated at the API window (90 − *d* days). Lower-bound animals are ranked at their bound. Tied predictions (5% of pairs at day 0, 4% at day 30) count as half. `km_baseline` gives every animal the same median, so its C is 0.5 by construction.
 
+## Selected `lgbm` run: rows, features and labels
+
+**[MS3 change]** How the selected `lgbm` (W&B run `dgc7360k`, summarised in section 1.1 of the [repository README](../../../README.md#11-models)) is trained:
+
+- **Rows:** training stacks the animals in care at landmarks *d* = 0, 14, 30, 60. The selected `lgbm` (`legacy_min_year: 2020`) is trained on **63,065 episodes** (7,398 current + 55,667 of the 159,512 legacy episodes), which give **111,990 labeled landmark rows** (*d* = 0: 62,395; 14: 25,448; 30: 16,505; 60: 7,642). Source: W&B config of run `dgc7360k` (`train_rows_current`, `train_rows_legacy_kept`, `landmark_stats.train`).
+- **Features:** the dataset's preprocessed features (86 for `current_competing/v1`, 90 for `combined_competing/v1`), plus the landmark day and the age at the landmark.
+- **Labels:** adoption within (*d*, *d*+30] is a positive. A competing exit, or still being in care, is a negative. Animals censored inside the window with no event are excluded.
+- **Legacy data:** `legacy_min_year` drops legacy training rows admitted before that year. The selected `lgbm` uses 2020, chosen by a time-based validation inside train (see [Legacy data in training](#legacy-data-in-training-legacy_min_year)).
+
+## Validation plots (W&B)
+
+**[MS3 change]** Plots logged to W&B by the two selected runs (model artifact alias `production`), both trained on Vertex AI with image `b75cb47`. Metrics and run IDs are in section 1.5 of the [repository README](../../../README.md#15-reference-runs-evidence).
+
+**`cox_cs`: remaining LOS (①)**
+
+![cox_cs on validation: mean predicted adoption / other-exit CIF vs Aalen-Johansen estimate](../../../docs/evidence/ms3/austin_pipeline/cox_curves_vs_aj.png)
+
+*`val/curves_vs_aj`: mean predicted cumulative incidence (dashed) against the observed Aalen-Johansen curves (solid), for adoption and other exits.*
+
+| At intake (day 0) | Still in care at day 30 |
+|---|---|
+| ![cox_cs RMST calibration at intake](../../../docs/evidence/ms3/austin_pipeline/cox_media_images_val_d0_rmst_calibration_180_4_481265116e6837881e0d.png) | ![cox_cs RMST calibration at day 30](../../../docs/evidence/ms3/austin_pipeline/cox_media_images_val_d30_rmst_calibration_180_5_41b54ae8123f9549f648.png) |
+
+*`val/d0/rmst_calibration_180` and `val/d30/rmst_calibration_180`: the predicted restricted mean (remaining) stay, grouped into deciles, against the Kaplan-Meier estimate.*
+*Same pattern as the Limitations in section 1.5 of the repository README: over-predicted at intake, under-predicted at day 30.*
+
+**`lgbm`: P(adopted within 30 days) (②)**
+
+| At intake (day 0) | Still in care at day 30 |
+|---|---|
+| ![lgbm calibration at landmark day 0](../../../docs/evidence/ms3/austin_pipeline/lgbm_media_images_val_d0_calibration_30d_3_8554754f593fc38fbd71.png) | ![lgbm calibration at landmark day 30](../../../docs/evidence/ms3/austin_pipeline/lgbm_media_images_val_d30_calibration_30d_4_0d82fec4961b18da7390.png) |
+
+*`val/d0/calibration_30d` and `val/d30/calibration_30d`: predicted P(adopted in the next 30 days) against the observed adoption share, in 10 bins, for animals in care at day 0 and at day 30. At intake the points lie close to the diagonal, but the model under-predicts on average: `d0/citl_adopt_30d = −0.039`, about 4 percentage points too low.*
+
+![lgbm feature importance (gain), top 20](../../../docs/evidence/ms3/austin_pipeline/lgbm_media_images_model_feature_importance_gain_top20_1_d1b2ded1855c9f031238.png)
+
+*`model/feature_importance_gain_top20`: age-related features (`age_at_landmark_days`, intake age) and `landmark_day` dominate.*
+
 ## Multi-GPU / distributed training
 
 Not applicable. Cox and KM are small CPU models: `cox_cs` trains in about 15 s on 7.4k rows × 86 features, and a

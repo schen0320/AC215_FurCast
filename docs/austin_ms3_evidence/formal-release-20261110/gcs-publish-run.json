@@ -1,0 +1,23 @@
+{
+  "stage": "gcs-publish",
+  "argv": [
+    "bash",
+    "src/model-training/austin_los/scripts/publish_processed.sh",
+    "v1",
+    "--dataset",
+    "combined_competing",
+    "--source-dir",
+    "results/austin_los/combined_competing/v1",
+    "--dvc-file",
+    "results/austin_los/combined_competing/v1.dvc",
+    "--provenance-dir",
+    "results/austin_los/combined_competing/v1_provenance",
+    "--provenance-dvc-file",
+    "results/austin_los/combined_competing/v1_provenance.dvc"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 109.278,
+  "source_commit": "4214ba9d380d2a93751609ca879fac4edd0bd6a9",
+  "log_size": 5108,
+  "log_sha256": "ed63d7e6a80cea5ad5dea62aa4fe8479ff927f1d28f9d9369cdc37c852300d7b"
+}

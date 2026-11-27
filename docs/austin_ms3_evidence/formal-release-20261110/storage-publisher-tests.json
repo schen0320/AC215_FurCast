@@ -1,0 +1,68 @@
+{
+  "DVC_mutations_performed": false,
+  "checked_at_utc": "2026-11-10T03:56:57.874438+00:00",
+  "checks": [
+    "Complete core/provenance/split MD5,size,SHA256 validation before client construction or writes",
+    "Dry-run/pending releases, unsafe paths, symlinks, extra files and destination mismatch refused",
+    "Nonempty prefix and authentication errors refused, with no false absence claim",
+    "Every upload uses if_generation_match=0, checksum=md5,timeout90,retry=None",
+    "Generation-qualified reload checks every object MD5+size",
+    "Exact payload inventory verified before root manifest upload; root manifest is last",
+    "Final complete prefix inventory and every MD5/size verified",
+    "Error receipts omit backend exception text/credentials and track partial verified progress"
+  ],
+  "global_config_or_credential_edits": false,
+  "log": "$TASK/formal-release-20261110/logs/storage-helper-tests.log",
+  "log_sha256": "85c323d3b9119dd49e7a7f25b2d808b637be5c6942dcef6218d4f38a55dcbfe4",
+  "material_limits": [
+    "Multi-object GCS writes are not a transaction: a failed publication can leave create-only partial payloads; retry refuses the nonempty prefix and no automatic cleanup occurs.",
+    "Remote checks use SDK MD5 integrity and GCS MD5/size metadata. Root must separately download published objects and compare SHA256; this helper does not claim that independent readback.",
+    "Concurrent foreign object additions can cause final exact-prefix failure, which is reported as failure even if root manifest upload already succeeded."
+  ],
+  "real_cloud_writes_performed": false,
+  "runtime_contract": {
+    "PUBLISH_STORAGE_PYTHON": "$USER_HOME/.local/share/uv/tools/dvc/bin/python",
+    "example_absent_argv": [
+      "$USER_HOME/.local/share/uv/tools/dvc/bin/python",
+      "$REPO/src/model-training/austin_los/scripts/publish_storage.py",
+      "absent",
+      "gs://ac215-furcast/processed/austin_los/combined_competing/v1"
+    ],
+    "example_upload_argv": [
+      "$USER_HOME/.local/share/uv/tools/dvc/bin/python",
+      "$REPO/src/model-training/austin_los/scripts/publish_storage.py",
+      "upload",
+      "DEST",
+      "LOCAL_CORE",
+      "STAGE",
+      "PROVENANCE_DIR"
+    ],
+    "helper": "$REPO/src/model-training/austin_los/scripts/publish_storage.py",
+    "no_authentication_flow": true,
+    "storage_client": "google.cloud.storage.Client(project=os.environ.get(PROJECT_ID)); existing ADC"
+  },
+  "scope": "Only the new publish_storage.py and test_publish_storage.py source files were authored; shell owned by root. Unit tests use tiny local fixtures and an in-memory fake GCS client.",
+  "source_files": {
+    "publish_storage.py": {
+      "bytes": 13124,
+      "sha256": "b197ee47ccdf1f7395a68f20af927a9d38eebd507f1d8be618e00887d98b683a"
+    },
+    "test_publish_storage.py": {
+      "bytes": 10176,
+      "sha256": "e5f0f22cc887a8623807200559ead0ad0bc5348c37957d833d97e3bdb0aa56ec"
+    }
+  },
+  "status": "passed",
+  "stdlib_unit_test_count": 11,
+  "syntax_AST_parse": "passed",
+  "test_argv": [
+    "$USER_HOME/.local/share/uv/tools/dvc/bin/python",
+    "-m",
+    "unittest",
+    "-v",
+    "test_publish_storage"
+  ],
+  "test_cwd": "$REPO/src/model-training/austin_los/scripts",
+  "test_exit_code": 0,
+  "test_seconds": 0.824
+}

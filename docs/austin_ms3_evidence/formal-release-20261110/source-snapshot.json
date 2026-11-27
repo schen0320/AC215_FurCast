@@ -1,0 +1,89 @@
+{
+  "branch_at_verification": "milestone3-gcpsetup",
+  "commit": "f445d9e3e8ab9356ff45be1c193dc0b57a28bef3",
+  "files": [
+    {
+      "git_blob_sha": "00fc6ea52905abcecc89c3dac4099f8570a1a8a1",
+      "path": "los_cox/__init__.py",
+      "repository_path": "src/model-training/austin_los/__init__.py",
+      "sha256": "519df7a8bc64e8a5426254f64fa67a99dd1188e3c0db7d0ef6e83846915c4f68",
+      "size": 57
+    },
+    {
+      "git_blob_sha": "519c26171bde3c379e707e72560d02930d0e5d41",
+      "path": "los_cox/paths.py",
+      "repository_path": "src/model-training/austin_los/paths.py",
+      "sha256": "5fee43c9b1241e1245c9c920182b68a13225b6659fd8351bea8f3dec48ae5d18",
+      "size": 819
+    },
+    {
+      "git_blob_sha": "80fbdca20eeb179e933fcfccb464f2874e2b8a20",
+      "path": "los_cox/data_io.py",
+      "repository_path": "src/model-training/austin_los/data_io.py",
+      "sha256": "464e6c034f9c864c4ae9100b336be63ad7b8fa91605326fe0e3e6be407a2cfc8",
+      "size": 3040
+    },
+    {
+      "git_blob_sha": "2a25d6534b7bfa5162ee03e40829717aa16bc235",
+      "path": "los_cox/data.py",
+      "repository_path": "src/model-training/austin_los/data.py",
+      "sha256": "483dca799a1c72c4a7d91d6f5099ce9f90ce549614db751e325f118cad0d5bda",
+      "size": 2631
+    },
+    {
+      "git_blob_sha": "5f52c822c9a176870065605e3f4a54340a005b45",
+      "path": "los_cox/io_utils.py",
+      "repository_path": "src/model-training/austin_los/io_utils.py",
+      "sha256": "fedbfa2665b15bcabf16c251db742cdca01702868b2d41e210c4a7d264baa051",
+      "size": 4216
+    },
+    {
+      "git_blob_sha": "11f2641b12c6e70f6e5e21905455114a9a5b6bea",
+      "path": "los_cox_data/__init__.py",
+      "repository_path": "src/data-processor/austin_los/__init__.py",
+      "sha256": "9603d367424a15efc5dbe37560eccc2bfc4e90dea09b48b78311e9607690be3a",
+      "size": 38
+    },
+    {
+      "git_blob_sha": "7c8b67cae704a6a6f40c2b265f49eb48495e465e",
+      "path": "los_cox_data/paths.py",
+      "repository_path": "src/data-processor/austin_los/paths.py",
+      "sha256": "587403860465577671a27094a5ece5065bba1e313a1cfe859203adcce74ac093",
+      "size": 367
+    },
+    {
+      "git_blob_sha": "388f28406f6ba007a5dfe8266c5808a90200c2f3",
+      "path": "los_cox_data/furcast_data.py",
+      "repository_path": "src/data-processor/austin_los/furcast_data.py",
+      "sha256": "0103b7e45ad2196da5bf57ad002770fe0feb7414ce8aa124fe68789f7a9675f9",
+      "size": 30363
+    },
+    {
+      "git_blob_sha": "5b3fcb3a60d18422eb4a2f85a69b98aaca31e095",
+      "path": "los_cox_data/train_only_preprocessing.py",
+      "repository_path": "src/data-processor/austin_los/train_only_preprocessing.py",
+      "sha256": "b1b5431204689b81dc85ab44767815f103c4bd7f177b715558fda12856e17f53",
+      "size": 3111
+    }
+  ],
+  "repository": "schen0320/AC215_FurCast",
+  "schema_version": 1,
+  "upstream_training_CLI": {
+    "console_script": "los-cox-train = los_cox.scripts.train:main",
+    "git_blob_sha": "9f7ac428807bd2a40a77cf4030884b0daa6d7c3d",
+    "models": [
+      "km_baseline",
+      "cox_cs",
+      "lgbm"
+    ],
+    "path": "src/model-training/austin_los/scripts/train.py",
+    "required_args": [
+      "--model",
+      "--config",
+      "--data-uri",
+      "--output-uri"
+    ],
+    "sha256": "a2192036a32615ffddeed0b008f8e49e6d67c292c64b4c5f19bae2ea76876e59",
+    "validator_does_not_invoke_training_CLI": true
+  }
+}

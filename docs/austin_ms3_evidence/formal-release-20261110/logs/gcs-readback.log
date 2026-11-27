@@ -1,0 +1,47 @@
+$USER_HOME/.local/share/uv/tools/dvc/lib/python3.12/site-packages/google/auth/_default.py:113: UserWarning: Your application has authenticated using end user credentials from Google Cloud SDK without a quota project. You might receive a "quota exceeded" or "API not enabled" error. See the following page for troubleshooting: https://cloud.google.com/docs/authentication/adc-troubleshooting/user-creds.
+  warnings.warn(_CLOUD_SDK_CREDENTIALS_WARNING)
+{"event": "download_start", "member": "manifest.json", "bytes": 4924, "generation": "1794283327364342"}
+{"event": "download_verified", "member": "manifest.json", "count": 1}
+{"event": "download_start", "member": "X_test.npz", "bytes": 38140, "generation": "1794283245287694"}
+{"event": "download_verified", "member": "X_test.npz", "count": 2}
+{"event": "download_start", "member": "X_train.npz", "bytes": 814840, "generation": "1794283247119066"}
+{"event": "download_verified", "member": "X_train.npz", "count": 3}
+{"event": "download_start", "member": "X_validation.npz", "bytes": 64140, "generation": "1794283249288302"}
+{"event": "download_verified", "member": "X_validation.npz", "count": 4}
+{"event": "download_start", "member": "audit.json", "bytes": 8426, "generation": "1794283250925898"}
+{"event": "download_verified", "member": "audit.json", "count": 5}
+{"event": "download_start", "member": "feature_names.json", "bytes": 3368, "generation": "1794283252359584"}
+{"event": "download_verified", "member": "feature_names.json", "count": 6}
+{"event": "download_start", "member": "intake_features.csv", "bytes": 19515283, "generation": "1794283259980561"}
+{"event": "download_verified", "member": "intake_features.csv", "count": 7}
+{"event": "download_start", "member": "labels_and_splits.csv", "bytes": 70505504, "generation": "1794283274131685"}
+{"event": "download_verified", "member": "labels_and_splits.csv", "count": 8}
+{"event": "download_start", "member": "labels_test.csv", "bytes": 524330, "generation": "1794283276496726"}
+{"event": "download_verified", "member": "labels_test.csv", "count": 9}
+{"event": "download_start", "member": "labels_train.csv", "bytes": 28813583, "generation": "1794283281700493"}
+{"event": "download_verified", "member": "labels_train.csv", "count": 10}
+{"event": "download_start", "member": "labels_validation.csv", "bytes": 891360, "generation": "1794283285132170"}
+{"event": "download_verified", "member": "labels_validation.csv", "count": 11}
+{"event": "download_start", "member": "provenance/README.md", "bytes": 1075, "generation": "1794283291106397"}
+{"event": "download_verified", "member": "provenance/README.md", "count": 12}
+{"event": "download_start", "member": "provenance/artifact_manifest.json", "bytes": 2675, "generation": "1794283291778285"}
+{"event": "download_verified", "member": "provenance/artifact_manifest.json", "count": 13}
+{"event": "download_start", "member": "provenance/episode_assignments.csv", "bytes": 54327428, "generation": "1794283301299700"}
+{"event": "download_verified", "member": "provenance/episode_assignments.csv", "count": 14}
+{"event": "download_start", "member": "provenance/field_mappings.json", "bytes": 4885, "generation": "1794283302307924"}
+{"event": "download_verified", "member": "provenance/field_mappings.json", "count": 15}
+{"event": "download_start", "member": "provenance/input_manifest.json", "bytes": 5184, "generation": "1794283303336570"}
+{"event": "download_verified", "member": "provenance/input_manifest.json", "count": 16}
+{"event": "download_start", "member": "provenance/legacy_episode_sources.csv", "bytes": 51036724, "generation": "1794283312464779"}
+{"event": "download_verified", "member": "provenance/legacy_episode_sources.csv", "count": 17}
+{"event": "download_start", "member": "provenance/release_policy.json", "bytes": 384, "generation": "1794283313923906"}
+{"event": "download_verified", "member": "provenance/release_policy.json", "count": 18}
+{"event": "download_start", "member": "provenance/source_record_index.csv", "bytes": 53992445, "generation": "1794283325305270"}
+{"event": "download_verified", "member": "provenance/source_record_index.csv", "count": 19}
+{"event": "download_start", "member": "splits/test_ids_v1.csv", "bytes": 161688, "generation": "1794283287421369"}
+{"event": "download_verified", "member": "splits/test_ids_v1.csv", "count": 20}
+{"event": "download_start", "member": "splits/val_ids_v1.csv", "bytes": 270487, "generation": "1794283289926563"}
+{"event": "download_verified", "member": "splits/val_ids_v1.csv", "count": 21}
+{"event": "download_start", "member": "train_fitted_preprocessor.joblib", "bytes": 14464, "generation": "1794283285883564"}
+{"event": "download_verified", "member": "train_fitted_preprocessor.joblib", "count": 22}
+{"event": "finished", "status": "passed", "objects_downloaded": 22, "elapsed_seconds": 713.161, "report": "$TASK/formal-release-20261110/reports/gcs-readback.json"}

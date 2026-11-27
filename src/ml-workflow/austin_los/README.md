@@ -5,7 +5,7 @@ Each component owns its Docker shell and entrypoint. Collector, Processor and
 Training provide explicit build/push scripts. Workflow only compiles and submits
 from a local container; its image does not need to be published.
 See the [training handoff](../../../docs/pipeline_handoff.md).
-The current v2 workflow rebuilds current data and trains one selected model;
+The v2 workflow rebuilds both current and combined datasets and trains one selected model;
 it does not implement the handoff's frozen-v1 dual-model quality-gate workflow.
 
 Publish component images from the repository root:
@@ -40,12 +40,31 @@ python cli.py --pipeline
 
 Data images are explicit constants in `data.py`; the runtime image is in `cli.py`.
 `model.py` wraps the standalone training `submit.py` as a KFP Python component.
-All artifacts use `gs://ac215-furcast/austin/v2/`: raw.zip, clean.zip,
-code/austin-los-trainer.tar.gz, model/. Runs overwrite those outputs; run serially.
+All artifacts use `gs://ac215-furcast/austin/v2/`: `raw.zip` (four current/legacy
+source tables), `current/clean.zip`, `combined/clean.zip`,
+`code/austin-los-trainer.tar.gz`, and `model/<model>/`. Runs overwrite those outputs;
+run serially. Both datasets are built before either is published; the two GCS
+uploads are not a single atomic transaction. Training starts only after both succeed.
+
+`--model cox_cs` (default) and `--model km_baseline` select the current dataset.
+`--model lgbm` selects combined, using `legacy_min_year: 2020` from its config.
+The combined processor retains this run's current validation/test label bytes and
+adds legacy only to train, with the May 5, 2025 end-of-day cutoff and a refitted
+train-only preprocessor. It does not assert equality to the frozen v1 releases.
+No comparison with published v1 is run by the CLI or pipeline.
+
+After upgrading, republish the collector and processor images and re-upload the
+training source package. The older raw ZIP contains only two tables and is rejected;
+rerun the collector. Standalone `cli.py --train` also selects the default dataset
+by model; an explicit `--data-uri` overrides that selection.
 Vertex execution IDs and W&B run IDs remain unique. Caching is disabled.
 
 No legacy `gcp/` pipeline or alternate training-only DAG is retained. To train a
 published snapshot directly, use the training component's own `cli.py --train --data-uri ...`.
+
+## Known issues
+
+- Exported env vars like `AUSTIN_COLLECTOR_IMAGE` and `AUSTIN_PROCESSOR_IMAGE` are currently not consumed by the workflow code path; image names come from constants in [`data.py`](data.py) (the training runtime image is in [`cli.py`](cli.py)).
 
 ## Existing local scientific workflow
 

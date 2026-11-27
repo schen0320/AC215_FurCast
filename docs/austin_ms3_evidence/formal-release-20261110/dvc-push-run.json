@@ -1,0 +1,16 @@
+{
+  "stage": "dvc-push",
+  "argv": [
+    "$USER_HOME/.local/bin/dvc",
+    "push",
+    "-r",
+    "austin_los",
+    "results/austin_los/combined_competing/v1.dvc",
+    "results/austin_los/combined_competing/v1_provenance.dvc"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 56.627,
+  "source_commit": "4214ba9d380d2a93751609ca879fac4edd0bd6a9",
+  "log_size": 472,
+  "log_sha256": "3de23d1cd19d536d456e0ff39e8cd7416c039c4d76f766b4c49fcc73dd7df5e5"
+}

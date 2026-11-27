@@ -67,13 +67,15 @@ def download_zip(client, uri, target):
     return target
 
 
-def fetch_raw(client, uri, target):
+def fetch_raw(client, uri, target, datasets=('pyqf-r2dc', 'gsvs-ypi7')):
     download_zip(client, uri, target)
     manifest = json.loads((Path(target)/'manifest.json').read_text())
     if not manifest.get('complete'):
         raise ValueError('Incomplete raw snapshot')
     tables = {t['dataset_id']: t for t in manifest['tables']}
-    for dataset in ('pyqf-r2dc', 'gsvs-ypi7'):
+    for dataset in datasets:
+        if dataset not in tables or not (Path(target)/(dataset+'.json')).is_file():
+            raise ValueError('Raw snapshot missing ' + dataset + '; rerun the updated collector')
         if file_hash(Path(target)/(dataset+'.json')) != tables[dataset]['sha256']:
             raise ValueError('Raw checksum mismatch: ' + dataset)
     return manifest

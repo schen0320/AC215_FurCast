@@ -1,6 +1,7 @@
 # MS4 前端盘点（Phase 0）
 
 > 状态：只读盘点，未修改任何代码。日期：2026-11-28。分支：`ms4-FE`。
+> **更新（2026-11-28）**：第 7 节的问题已由负责人回复，决定写入 [`backend_api_contract.md`](backend_api_contract.md) v0.2：不使用 Adoption Speed；保留 Pawpularity（标注 PetFinder.my 人群）；BFF 由负责 API 的同学用 FastAPI 在 compose 中实现；module API 不部署，作为 compose 服务；按 America/Chicago 日历日计算；缺失类别值按数据处理代码发送 `"__MISSING__"`；原型中的档案/建议等功能前端先保留；mock-up 图片不恢复；在 `ms4-FE` 分支提交。本文件保留为 Phase 0 的原始记录。
 > 所有字段名、取值、指标都标注了出处；读不到的写 `TBD`，并列进第 7 节"待确认问题"。
 
 ---

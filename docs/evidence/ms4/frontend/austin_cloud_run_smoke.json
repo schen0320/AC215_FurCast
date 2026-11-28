@@ -1,0 +1,42 @@
+{
+  "captured_at_utc": "2026-11-28T21:02:56Z",
+  "service": "https://furcast-austin-los-kfdpaun62a-uc.a.run.app",
+  "method": "README.md \u00a72.2 curl (2 requests total; no load testing)",
+  "health": {
+    "http": 200,
+    "seconds": 30.618578,
+    "body": {
+      "status": "ready"
+    },
+    "note": "includes cold start"
+  },
+  "predict": {
+    "http": 200,
+    "seconds": 0.212122,
+    "request": {
+      "episode_id": "furcast-cloud-run-smoke",
+      "species": "Dog",
+      "intake_type": "Stray",
+      "intake_condition": null,
+      "sex_at_intake": "Male",
+      "breed_at_intake": "American Pit Bull Terrier",
+      "color_at_intake": "White",
+      "age_days_approx": 730,
+      "intake_month": 3,
+      "days_in_shelter": 14
+    },
+    "body": {
+      "episode_id": "furcast-cloud-run-smoke",
+      "days_in_shelter": 14,
+      "horizon_days": 30,
+      "p_adopt_next30": 0.25959706954006706,
+      "remaining_stay": {
+        "statistic": "median",
+        "endpoint": "any_exit",
+        "estimated_days": 47,
+        "exceeds_prediction_window": false,
+        "lower_bound_days": null
+      }
+    }
+  }
+}

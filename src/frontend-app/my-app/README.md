@@ -1,75 +1,24 @@
-# React + TypeScript + Vite
+# FurCast dashboard (frontend)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite + TypeScript + Tailwind. Talks only to the FurCast BFF
+([contract](../../../docs/ms4/backend_api_contract.md), [OpenAPI](../../../docs/ms4/openapi.yaml)).
+Project overview, screenshots and open items: main README, Part 6.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm ci
+cp .env.example .env.local   # VITE_API_MODE=mock | real, VITE_API_BASE_URL
+npm run dev                  # http://localhost:5173
+npm test                     # Vitest: display rules, form ↔ PredictionInput, mock BFF, OpenAPI contract
+npm run lint && npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+| Path | Contents |
+|---|---|
+| `src/api/` | `types.ts` (mirrors openapi.yaml), `client.ts` (interface + `ApiError`), `httpClient.ts` (real), `mock/` (fixtures + in-memory BFF), `validation.ts` (shared request rules) |
+| `src/lib/predictionDisplay.ts` | How every prediction status and value is shown (no thresholds) |
+| `src/lib/modelCopy.ts` | Model card text (from the MS3 README and model reports) |
+| `src/lib/austinVocabulary.ts` | Generated dropdown values from the fitted Cox preprocessor |
+| `src/pages/` | Dashboard / animals list, animal detail, new intake, about the models |
+| `tests/` | Vitest suites; `contractSchema.ts` loads `docs/ms4/openapi.yaml` |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+Mock-data provenance is documented at the top of `src/api/mock/fixtures.ts`.

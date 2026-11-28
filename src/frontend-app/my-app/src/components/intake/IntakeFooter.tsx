@@ -19,7 +19,7 @@ export default function IntakeFooter({
   return (
     <footer className="flex items-center justify-between gap-4 border-t border-slate-200 bg-white px-10 py-4">
       <p className="text-xs text-slate-400">
-        All edits are logged to help evaluate and improve the models.
+        Drafts are saved in this browser until the intake is registered.
       </p>
 
       <div className="flex items-center gap-4">

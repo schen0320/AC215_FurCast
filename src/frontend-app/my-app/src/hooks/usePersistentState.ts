@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+// useState that is mirrored to localStorage. Storage failures are ignored on purpose
+// (private mode / quota): the state still works for the current session.
 export function usePersistentState<T>(storageKey: string, initialValue: T) {
   const [value, setValue] = useState<T>(() => {
     try {
@@ -13,6 +15,7 @@ export function usePersistentState<T>(storageKey: string, initialValue: T) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(value));
     } catch {
+      /* storage unavailable: keep in-memory state only */
     }
   }, [storageKey, value]);
 

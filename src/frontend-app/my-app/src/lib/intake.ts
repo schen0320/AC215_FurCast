@@ -1,119 +1,60 @@
 // src/lib/intake.ts
-// intake 相关的小工具：显示文字、新建空草稿、计算步骤状态
+// Intake helpers: labels, empty draft, step status, and the form → AnimalCreate mapping.
 
-import type { AgeGroup } from "@/types/animal";
-import type {
-  AttributeEstimates,
-  CompletedStep,
-  IntakeDraft,
-  PhotoIssue,
-  Sex,
-  StepStatus,
-  VaccinationStatus,
-} from "@/types/intake";
+import type { AnimalCreate, IntakeRecord, Profile, Vaccination, YesNoUnknown } from "@/api/types";
+import type { AgeUnit, CompletedStep, IntakeDraft, IntakeRecordForm, ProfileDetails, StepStatus } from "@/types/intake";
+import { validateAnimalCreate } from "@/api/validation";
+import { todayInChicago } from "@/lib/chicagoDate";
 
-// ---------- 显示用的文字 ----------
-// 数据里存简短的代码（"too_dark"），界面上显示人能读的文字（"Too dark"）
-// 好处：以后改文案或做多语言，只改这里
+// ---------- labels ----------
 
-export const PHOTO_ISSUE_LABELS: Record<Exclude<PhotoIssue, null>, string> = {
-  too_dark: "Too dark",
-  low_angle: "Low angle",
-  blurry: "Blurry",
-  cluttered: "Busy background",
-};
-
-export const SEX_LABELS: Record<Sex, string> = {
-  female: "Female",
-  male: "Male",
-  unknown: "Unknown",
-};
-
-export const VACCINATION_LABELS: Record<VaccinationStatus, string> = {
+export const VACCINATION_LABELS: Record<NonNullable<Vaccination>, string> = {
   fully: "Fully Vaccinated",
   partial: "Partially Vaccinated",
   none: "Not Vaccinated",
   unknown: "Unknown",
 };
 
-// 年龄段后面的括号说明，原型里是 "Adult (1-7 yrs)"
-export const AGE_HINTS: Record<AgeGroup, string> = {
-  Puppy: "under 6 mo",
-  Kitten: "under 6 mo",
-  Young: "6 mo-1 yr",
-  Adult: "1-7 yrs",
-  Senior: "7+ yrs",
+export const YES_NO_UNKNOWN_LABELS: Record<NonNullable<YesNoUnknown>, string> = {
+  yes: "Yes",
+  no: "No",
+  unknown: "Unknown",
 };
 
-// 品种显示：取概率最高的品种，混种加 "mix"
-// { breeds: [{ breed: "Pit Bull type" }], isMixed: true } → "Pit Bull mix"
-export function formatBreedLabel(attrs: AttributeEstimates): string {
-  const top = attrs.breeds[0]?.breed.replace(/ type$/, "") ?? "Unknown breed";
-  return attrs.isMixed ? `${top} mix` : top;
-}
-
-// ---------- AI 原始结果 vs 员工修改 ----------
-
-// 品种列表转成一个字符串，方便比较：["Pit Bull type","Boxer"] → "Pit Bull type, Boxer"
-function breedNames(attrs: AttributeEstimates): string {
-  return attrs.breeds.map((b) => b.breed.trim()).filter(Boolean).join(", ");
-}
-// 返回员工改过的属性名，用于在 Review 里标记 “Edited”
-// 这份差异以后会随提交一起发给后端，作为模型评估数据
-export function getEditedAttributeFields(
-  ai: AttributeEstimates | null,
-  current: AttributeEstimates | null
-): Set<string> {
-  const edited = new Set<string>();
-  if (!ai || !current) return edited;
-  if (ai.species !== current.species) edited.add("species");
-  if (breedNames(ai) !== breedNames(current) || ai.isMixed !== current.isMixed) {
-    edited.add("breed");
-  }
-  if (ai.ageGroup !== current.ageGroup) edited.add("ageGroup");
-  if (ai.coatColor !== current.coatColor) edited.add("coatColor");
-  return edited;
-}
-
-// ---------- 步骤定义 ----------
+// ---------- steps ----------
 
 export const INTAKE_STEPS = [
-  { step: 1, title: "Upload Photos", summaryLabel: "Upload photos" },
-  { step: 2, title: "AI Rating & Attribute Estimates", summaryLabel: "AI rating" },
-  { step: 3, title: "Profile Details", summaryLabel: "Profile details" },
-  { step: 4, title: "Description Draft", summaryLabel: "Description draft" },
-  { step: 5, title: "Review & Publish", summaryLabel: "Review & publish" },
+  { step: 1, title: "Intake Record (model inputs)", summaryLabel: "Intake record" },
+  { step: 2, title: "Profile Details", summaryLabel: "Profile details" },
+  { step: 3, title: "Description", summaryLabel: "Description" },
+  { step: 4, title: "Review & Register", summaryLabel: "Review & register" },
+  { step: 5, title: "Photos", summaryLabel: "Photos" },
 ] as const;
 
-// 某一步现在是什么状态：已完成 / 进行中 / 锁定
-// 例：completedStep = 3 → 第 1–3 步已完成，第 4 步进行中，第 5 步锁定
 export function getStepStatus(step: number, completedStep: CompletedStep): StepStatus {
   if (step <= completedStep) return "completed";
   if (step === completedStep + 1) return "active";
   return "locked";
 }
 
-// ---------- 新建空草稿 ----------
-
-export function todayIso(): string {
-  const d = new Date();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${mm}-${dd}`;
-}
+// ---------- empty draft ----------
 
 export function createEmptyDraft(): IntakeDraft {
   return {
     id: `draft-${Date.now()}`,
-    photos: [],
-    coverPhotoId: null,
-    aiSuggestedCoverId: null,
-    aiEstimates: null,
-    attributes: null,
-    profile: {
+    record: {
       name: "",
-      sex: "unknown",
-      intakeDate: todayIso(),
+      intakeDate: todayInChicago(),
+      species: "",
+      intakeType: "",
+      intakeCondition: "",
+      sexAtIntake: "",
+      breedAtIntake: "",
+      colorAtIntake: "",
+      ageValue: "",
+      ageUnit: "years",
+    },
+    profile: {
       spayedNeutered: null,
       vaccination: "unknown",
       goodWithKids: "unknown",
@@ -122,9 +63,107 @@ export function createEmptyDraft(): IntakeDraft {
       specialNeeds: "",
       behaviorNotes: "",
     },
-    aiDescription: null,
+    templateDescription: null,
     description: "",
     completedStep: 0,
+    registeredAnimalId: null,
     updatedAt: new Date().toISOString(),
   };
+}
+
+// ---------- age ----------
+
+const DAYS_PER_UNIT: Record<AgeUnit, number> = { days: 1, months: 30.44, years: 365.25 };
+
+// "" → null (unknown); invalid text → NaN (rejected by validation); otherwise whole days
+export function ageToDays(value: string, unit: AgeUnit): number | null {
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n)) return Number.NaN;
+  return n < 0 ? n : Math.round(n * DAYS_PER_UNIT[unit]);
+}
+
+// ---------- form → API ----------
+
+const orNull = (s: string) => (s.trim() === "" ? null : s.trim());
+
+export function formToIntakeRecord(f: IntakeRecordForm): IntakeRecord {
+  return {
+    species: f.species as IntakeRecord["species"],
+    intake_type: orNull(f.intakeType),
+    intake_condition: orNull(f.intakeCondition),
+    sex_at_intake: f.sexAtIntake === "" ? null : f.sexAtIntake,
+    breed_at_intake: orNull(f.breedAtIntake),
+    color_at_intake: orNull(f.colorAtIntake),
+    age_days_approx: ageToDays(f.ageValue, f.ageUnit),
+  };
+}
+
+export function profileToApi(p: ProfileDetails, description: string): Profile {
+  return {
+    spayed_neutered: p.spayedNeutered,
+    vaccination: p.vaccination,
+    good_with_kids: p.goodWithKids,
+    good_with_dogs: p.goodWithDogs,
+    good_with_cats: p.goodWithCats,
+    special_needs: orNull(p.specialNeeds),
+    behavior_notes: orNull(p.behaviorNotes),
+    description: orNull(description),
+  };
+}
+
+export function draftToAnimalCreate(d: IntakeDraft): AnimalCreate {
+  return {
+    name: d.record.name.trim(),
+    intake_date: d.record.intakeDate,
+    intake: formToIntakeRecord(d.record),
+    profile: profileToApi(d.profile, d.description),
+  };
+}
+
+// Form field → message, using the SAME validator as the (mock) BFF
+const FIELD_MESSAGES: Record<string, [keyof IntakeRecordForm, string]> = {
+  name: ["name", "Name is required (max 100 characters)."],
+  intake_date: ["intakeDate", "Enter a valid intake date that is not in the future."],
+  "intake.species": ["species", "Choose Dog or Cat."],
+  "intake.intake_type": ["intakeType", "Max 100 characters."],
+  "intake.intake_condition": ["intakeCondition", "Max 100 characters."],
+  "intake.sex_at_intake": ["sexAtIntake", "Choose Female, Male, Unknown, or leave blank."],
+  "intake.breed_at_intake": ["breedAtIntake", "Max 100 characters."],
+  "intake.color_at_intake": ["colorAtIntake", "Max 100 characters."],
+  "intake.age_days_approx": ["ageValue", "Age must be a number ≥ 0, or leave blank if unknown."],
+};
+
+export type RecordErrors = Partial<Record<keyof IntakeRecordForm, string>>;
+
+export function validateRecordForm(f: IntakeRecordForm, today = todayInChicago()): RecordErrors {
+  const body: AnimalCreate = { name: f.name, intake_date: f.intakeDate, intake: formToIntakeRecord(f) };
+  const errors: RecordErrors = {};
+  for (const path of validateAnimalCreate(body, today)) {
+    const entry = FIELD_MESSAGES[path];
+    if (entry) errors[entry[0]] = entry[1];
+  }
+  return errors;
+}
+
+// ---------- description template (deterministic; no AI model) ----------
+
+export function draftDescriptionFromTemplate(d: IntakeDraft): string {
+  const r = d.record;
+  const name = r.name.trim() || "This friend";
+  const species = r.species ? r.species.toLowerCase() : "pet";
+  const they = r.sexAtIntake === "Male" ? "He" : r.sexAtIntake === "Female" ? "She" : "They";
+  const breed = r.breedAtIntake.trim();
+  const noun = `${breed ? `${breed} ` : ""}${species}`;
+  const article = /^[aeiou]/i.test(noun) ? "an" : "a";
+  const sentences = [`Meet ${name}! ${they === "They" ? "They are" : `${they} is`} ${article} ${noun} looking for a home.`];
+  if (d.profile.behaviorNotes.trim()) sentences.push(`Staff describe ${name} as: ${d.profile.behaviorNotes.trim()}`);
+  const goodWith = [
+    d.profile.goodWithKids === "yes" && "kids",
+    d.profile.goodWithDogs === "yes" && "other dogs",
+    d.profile.goodWithCats === "yes" && "cats",
+  ].filter(Boolean);
+  if (goodWith.length) sentences.push(`${they} has done well with ${goodWith.join(" and ")}.`.replace("They has", "They have"));
+  return sentences.join(" ");
 }

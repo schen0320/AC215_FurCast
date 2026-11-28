@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.1.0-draft
+  version: 0.2.0-draft
   description: >
     Backend-for-frontend for the FurCast shelter dashboard. Draft contract; prose,
     rationale and open questions are in backend_api_contract.md (keep both identical).
     Model outputs come from the Austin Cloud Run service (lgbm, cox_cs) and the local
-    module API (breed). Adoption Speed and Pawpularity are out of scope.
+    module API (breed, pawpularity). Adoption Speed is out of scope. Pawpularity is a
+    PetFinder.my photo-engagement score, not an adoption probability.
 servers:
   - url: http://localhost:8000/api/v1
     description: Local compose (port TBD)
@@ -48,7 +49,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [name, days_in_shelter, p_adopt_next30, remaining_stay, breed, intake_date]
+            enum: [name, days_in_shelter, p_adopt_next30, remaining_stay, photo_score, breed, intake_date]
             default: days_in_shelter
         - name: order
           in: query
@@ -121,7 +122,7 @@ paths:
     post:
       tags: [photos]
       operationId: uploadPhoto
-      summary: Upload a JPEG/PNG (<= 8 MiB, <= 20 MP) and run breed identification (synchronous, up to ~130 s)
+      summary: Upload a JPEG/PNG (<= 8 MiB, <= 20 MP) and run breed identification then pawpularity (synchronous, serialized)
       requestBody:
         required: true
         content:
@@ -133,7 +134,7 @@ paths:
                 file: { type: string, contentMediaType: application/octet-stream }
       responses:
         "201":
-          description: Stored. Breed failure is reported in breed.status, the photo is kept.
+          description: Stored. A model failure is reported in breed.status / photo_score.status; the photo is kept.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Photo" }
@@ -174,7 +175,7 @@ paths:
                   type: array
                   minItems: 1
                   uniqueItems: true
-                  items: { type: string, enum: [austin, breed] }
+                  items: { type: string, enum: [austin, breed, photo_score] }
       responses:
         "200":
           description: Recomputed (statuses reflect the outcome)
@@ -401,13 +402,14 @@ components:
     Photo:
       type: object
       additionalProperties: false
-      required: [photo_id, url, content_type, uploaded_at, breed]
+      required: [photo_id, url, content_type, uploaded_at, breed, photo_score]
       properties:
         photo_id: { type: string }
         url: { type: string, description: Usable as <img src>; storage/serving TBD }
         content_type: { type: string, enum: [image/jpeg, image/png] }
         uploaded_at: { type: string, format: date-time }
         breed: { $ref: "#/components/schemas/BreedPrediction" }
+        photo_score: { $ref: "#/components/schemas/PhotoScorePrediction" }
 
     PredictionStatus:
       type: string
@@ -431,13 +433,14 @@ components:
     Predictions:
       type: object
       additionalProperties: false
-      required: [computed_for_date, days_in_shelter, adoption_30d, remaining_stay, breed]
+      required: [computed_for_date, days_in_shelter, adoption_30d, remaining_stay, breed, photo_score]
       properties:
         computed_for_date: { type: string, format: date }
         days_in_shelter: { type: integer, minimum: 0 }
         adoption_30d: { $ref: "#/components/schemas/AdoptionPrediction" }
         remaining_stay: { $ref: "#/components/schemas/RemainingStayPrediction" }
         breed: { $ref: "#/components/schemas/BreedPrediction" }
+        photo_score: { $ref: "#/components/schemas/PhotoScorePrediction" }
 
     AdoptionPrediction:
       description: From Austin POST /predict (lgbm). P(adopted in (d, d+30] | in care on day d).
@@ -527,6 +530,23 @@ components:
                 - { type: "null" }
       unevaluatedProperties: false
 
+    PhotoScorePrediction:
+      description: >
+        From module API POST /predict/pawpularity (frozen EfficientNet-B0 + Ridge, PetFinder.my).
+        Estimated photo/profile engagement, NOT adoption probability. Display display_score_1_100.
+      allOf:
+        - { $ref: "#/components/schemas/PredictionCommon" }
+        - type: object
+          required: [photo_id, display_score_1_100, pawpularity_prediction_raw, meaning, population]
+          properties:
+            model: { const: pawpularity_baseline_v1 }
+            photo_id: { type: [string, "null"] }
+            display_score_1_100: { type: [number, "null"], minimum: 1, maximum: 100 }
+            pawpularity_prediction_raw: { type: [number, "null"], description: Unclipped model output }
+            meaning: { type: [string, "null"] }
+            population: { const: petfinder_my }
+      unevaluatedProperties: false
+
     ModelCatalog:
       type: object
       additionalProperties: false
@@ -541,7 +561,7 @@ components:
       additionalProperties: false
       required: [key, model, question, serving, wandb_run, training_data, population, validation, limitations, source]
       properties:
-        key: { type: string, enum: [adoption_30d, remaining_stay, breed] }
+        key: { type: string, enum: [adoption_30d, remaining_stay, breed, photo_score] }
         model: { type: string }
         question: { type: string }
         serving: { type: string }

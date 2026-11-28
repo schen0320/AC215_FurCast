@@ -24,7 +24,7 @@ const navItems: NavItemData[] = [
   { label: "Dashboard", icon: LayoutGrid, to: "/" },
   { label: "Animals", icon: PawPrint, to: "/animals" },
   { label: "New Intake", icon: Plus, to: "/intake/new" },
-  { label: "Model Monitoring", icon: ChartColumn, to: "/monitoring" },
+  { label: "About the Models", icon: ChartColumn, to: "/models" },
   { label: "Shelter Profile", icon: House, to: "/shelter" },
 ];
 

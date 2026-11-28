@@ -1,0 +1,112 @@
+{
+  "disclaimer": "FurCast is a research prototype. Its scores support inspection and experimentation, not automated shelter decisions or guarantees of adoption.",
+  "models": [
+    {
+      "key": "adoption_30d",
+      "model": "lgbm",
+      "question": "Probability of adoption in the next 30 days, given the animal is still in care on day d",
+      "serving": "Austin Cloud Run POST /predict (p_adopt_next30)",
+      "wandb_run": "dgc7360k",
+      "training_data": "Austin Animal Center, combined_competing/v1 (current + legacy records from 2020 on)",
+      "population": "Austin Animal Center (Austin, Texas, US), cats and dogs",
+      "validation": {
+        "split": "frozen validation, 5,755 episodes",
+        "metrics": {
+          "d0/brier_adopt_30d": 0.162,
+          "d0/bss_adopt_30d": 0.256,
+          "d0/auc_adopt_30d": 0.814,
+          "d0/citl_adopt_30d": -0.039,
+          "d30/citl_adopt_30d": 0.016
+        }
+      },
+      "limitations": [
+        "At intake it predicts on average about 4 percentage points too low (d0/citl_adopt_30d = -0.039).",
+        "Not the probability of eventual adoption; only the next 30 days.",
+        "Validation metrics are somewhat optimistic (early stopping on validation)."
+      ],
+      "source": "README.md §1.5"
+    },
+    {
+      "key": "remaining_stay",
+      "model": "cox_cs",
+      "question": "Median remaining days until any exit (adoption or any other exit), given still in care on day d",
+      "serving": "Austin Cloud Run POST /predict (remaining_stay); MS2 file M1.joblib, numerically identical to run jdimt3hz",
+      "wandb_run": "jdimt3hz",
+      "training_data": "Austin Animal Center, current_competing/v1",
+      "population": "Austin Animal Center (Austin, Texas, US), cats and dogs",
+      "validation": {
+        "split": "frozen validation, 5,755 episodes",
+        "metrics": {
+          "median_exceed_rate@d0": 0.364,
+          "median_exceed_rate@d30": 0.569,
+          "median_exceed_rate_target": 0.5,
+          "c_index@d0": 0.585,
+          "c_index@d30": 0.558,
+          "rmst_calib_bias_180_days": 5.6,
+          "d30/rmst_calib_bias_180_days": -8.8
+        }
+      },
+      "limitations": [
+        "Measures time until any exit, not until adoption.",
+        "The prediction grid ends at day 90: beyond it only a lower bound (90 - d days) is returned.",
+        "At intake the median tends to be too long (median_exceed_rate 0.364 vs target 0.5); for animals still in care at day 30 it tends to be too short (0.569).",
+        "Not called for animals in care more than 60 days."
+      ],
+      "source": "README.md §1.1, §1.5"
+    },
+    {
+      "key": "breed",
+      "model": "efficientnet_b3",
+      "question": "Top-3 breed candidates from one photo, with an uncertainty review flag",
+      "serving": "Module API POST /predict/breed (local compose service)",
+      "wandb_run": null,
+      "artifact_version": "oxford_b3_v1",
+      "training_data": "Oxford-IIIT Pet, oxford_clean_split_v1 (2,922 train / 730 validation / 3,669 test images)",
+      "population": "Oxford-IIIT Pet: 37 cat and dog breeds, photos of (mostly purebred) pets; not Austin shelter animals",
+      "validation": {
+        "split": "Oxford held-out test, 3,669 images",
+        "metrics": {
+          "test_top1_accuracy": 0.9384,
+          "test_top3_accuracy": 0.9932,
+          "test_macro_f1": 0.938,
+          "external_86_images_top1_accuracy": 0.8837,
+          "external_86_images_top3_accuracy": 0.9767
+        }
+      },
+      "limitations": [
+        "Closed-set classifier: cannot reliably identify mixed-breed pets or breeds outside its 37 classes.",
+        "Softmax scores are uncalibrated and are not proof of ancestry; staff must confirm or edit.",
+        "Class names differ from the Austin breed vocabulary and are not used as model input."
+      ],
+      "source": "docs/breed_identification_model_report.md; results/breed_identification/experiments/product_v1/provenance.json; docs/evidence/breed_identification/verification.json"
+    },
+    {
+      "key": "photo_score",
+      "model": "pawpularity_baseline_v1",
+      "question": "Estimated photo/profile engagement (Pawpularity, 1-100) from one photo; not adoption probability",
+      "serving": "Module API POST /predict/pawpularity (local compose service)",
+      "wandb_run": null,
+      "artifact_version": "baseline_v1",
+      "training_data": "PetFinder.my Pawpularity photos (frozen ImageNet EfficientNet-B0 encoder + StandardScaler + Ridge, alpha 10,000)",
+      "population": "PetFinder.my (Malaysia) pet listing photos; not Austin shelter animals",
+      "validation": {
+        "split": "validation split (after model selection; test set not used)",
+        "metrics": {
+          "validation_rmse": 19.1481,
+          "validation_mae": 14.0669,
+          "validation_spearman": 0.3951,
+          "validation_r2": 0.1928,
+          "training_mean_baseline_rmse": 21.315,
+          "training_mean_baseline_mae": 15.9283
+        }
+      },
+      "limitations": [
+        "Measures photo/profile engagement on PetFinder.my, not adoption probability, adoption speed or length of stay.",
+        "Trained on a different population (Malaysia); performance at US shelters is not established.",
+        "Validation MAE is about 14 score points.",
+        "Not objective beauty and not causal evidence for photo-editing advice."
+      ],
+      "source": "docs/pawpularity_handoff.md"
+    }
+  ]
+}

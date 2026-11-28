@@ -4,7 +4,7 @@
 import { useState } from "react";
 
 interface AnimalPhotoProps {
-  src: string;
+  src: string | null; // null / "" = no photo → initial placeholder
   name: string;
   className?: string; // 由使用方决定尺寸和圆角
 }
@@ -13,7 +13,7 @@ export default function AnimalPhoto({ src, name, className = "" }: AnimalPhotoPr
   // 你的第一个 useState：记住“图片是否加载失败”
   const [failed, setFailed] = useState(false);
 
-  if (failed) {
+  if (failed || !src) {
     return (
       <div
         className={

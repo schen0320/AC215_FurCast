@@ -26,5 +26,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "../src/components/intake", "../src/lib/publishAnimal.ts"]
+  "include": ["src"]
 }

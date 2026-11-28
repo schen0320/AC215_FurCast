@@ -1,8 +1,8 @@
 # FurCast BFF — Backend API Contract (MS4, draft v0.1)
 
-> **Status:** draft for review by the API owner. Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1). If the two disagree, raise it — they must be kept identical.
+> **Status:** draft v0.2 for review by the API owner. Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1). If the two disagree, raise it — they must be kept identical.
 > **Audience:** the teammate implementing the BFF (Python + FastAPI, run in Docker Compose) and the frontend (`src/frontend-app/my-app`).
-> **Sources:** every model field below is copied from code: `src/model-deploy/austin_los/prediction_schema.py`, `src/deploy/cloud-run/austin/server.py`, `src/module-api/app.py`, `src/model-deploy/breed_identification/predict.py`. Metrics are copied from the MS3 README §1.5 and the breed provenance files. Inventory and evidence: [`frontend_inventory.md`](frontend_inventory.md).
+> **Sources:** every model field below is copied from code: `src/model-deploy/austin_los/prediction_schema.py`, `src/deploy/cloud-run/austin/server.py`, `src/module-api/app.py`, `src/model-deploy/breed_identification/predict.py`, `src/model-training/pawpularity/pawpularity_baseline.py`. Metrics are copied from the MS3 README §1.5, the breed provenance files and `docs/pawpularity_handoff.md`. Inventory and evidence: [`frontend_inventory.md`](frontend_inventory.md).
 > Items marked **TBD** are open; see §10.
 
 ---
@@ -16,8 +16,11 @@ The dashboard shows, for each animal in care on day *d*:
 | Probability of adoption in the next 30 days, given still in care on day *d* | `lgbm` (W&B `dgc7360k`) | Austin Cloud Run `POST /predict` |
 | Median remaining stay **until any exit** (not until adoption), given still in care on day *d* | `cox_cs` (`M1.joblib`, = W&B `jdimt3hz`) | Austin Cloud Run `POST /predict` |
 | Breed candidates (top 3) + uncertainty assessment, from a photo | `efficientnet_b3` (`oxford_b3_v1`) | Module API `POST /predict/breed` |
+| Photo score: estimated photo/profile engagement (Pawpularity, 1–100) — **not** adoption probability | `pawpularity_baseline_v1` (frozen EfficientNet-B0 + Ridge) | Module API `POST /predict/pawpularity` |
 
-**Out of scope (decided):** Adoption Speed and Pawpularity. Both are PetFinder.my models and are not used. The BFF does **not** call `/predict/adoption-speed` or `/predict/pawpularity`.
+**Out of scope (decided):** Adoption Speed. The BFF does **not** call `/predict/adoption-speed`.
+
+**Population note:** Pawpularity was trained on PetFinder.my (Malaysia) photos, not on Austin animals. Its score measures photo/profile engagement and must always be labelled as such. It is never combined with the Austin outputs.
 
 ## 2. Architecture
 
@@ -27,7 +30,7 @@ Browser (React dashboard)
    ▼
 FurCast BFF  (FastAPI, compose service)
    ├──> Austin model API  ── env AUSTIN_API_BASE_URL  (deployed Cloud Run; lgbm + cox_cs)
-   ├──> Module API        ── env MODULE_API_BASE_URL  (compose service, local only; breed)
+   ├──> Module API        ── env MODULE_API_BASE_URL  (compose service, local only; breed + pawpularity)
    └──> Storage           ── animals, photos, cached predictions  (Firestore or SQLite — API owner decides)
 ```
 
@@ -148,6 +151,7 @@ The breed model output must **not** be copied into `breed_at_intake`. The Oxford
 | `content_type` | `image/jpeg` \| `image/png` | |
 | `uploaded_at` | timestamp | |
 | `breed` | `BreedPrediction` | Breed result for **this** photo (§6.3) |
+| `photo_score` | `PhotoScorePrediction` | Pawpularity result for **this** photo (§6.4) |
 
 ### 4.4 `Profile` (prototype fields — retention TBD)
 
@@ -191,13 +195,13 @@ Imputed most-frequent values for the other fields are: species `Cat`, intake_typ
 
 Therefore the BFF sends **`"__MISSING__"` for every unknown categorical** and **`null` for unknown `age_days_approx`**. The `lgbm` preprocessor was not checked locally (it is in GCS); its training data used the same processor (**TBD:** confirm with the model owner).
 
-### 5.3 Module API (`POST {MODULE_API_BASE_URL}/predict/breed`)
+### 5.3 Module API (`POST {MODULE_API_BASE_URL}/predict/breed` and `/predict/pawpularity`)
 
 - `multipart/form-data`, with the field `file` holding the uploaded bytes and the original content type.
 - The BFF validates first, using the same limits as the module API (JPEG/PNG, ≤ 8 MiB, ≤ 20 MP), so that the module API's 400/413/415 never happen in practice.
-- Module API errors (`{"detail": ...}`): 503 (model or environment unavailable), 504 (timeout), connection error, or BFF timeout. All of these become `breed.status = model_error`. The photo is still saved.
+- Module API errors (`{"detail": ...}`): 503 (model or environment unavailable), 504 (timeout), connection error, or BFF timeout. All of these become `status = model_error` on the affected sub-object (`breed` or `photo_score`). The photo is still saved; one model failing does not block the other.
 - `GET /health` on the module API is liveness only. It does not show that the model loads.
-- At most one in-flight breed request (each request loads the model in a subprocess).
+- At most one in-flight module API request in total (each request loads a model in a subprocess). For one upload, call breed then pawpularity, one after the other.
 
 ---
 
@@ -210,6 +214,7 @@ predictions: {
   adoption_30d:   AdoptionPrediction
   remaining_stay: RemainingStayPrediction
   breed:          BreedPrediction        # breed of the cover photo
+  photo_score:    PhotoScorePrediction   # pawpularity of the cover photo
 }
 ```
 
@@ -220,7 +225,7 @@ Every sub-object has a `status`:
 | `ok` | Current successful result | filled | the value |
 | `not_available` | Not scored: animal `exited`, or the service is not configured. `reason` explains. | null | "Not available" + reason |
 | `outside_model_window` | Austin only: `days_in_shelter > 60`. Not called. | null | "Outside model range (> 60 days)" |
-| `no_photo` | Breed only: animal has no photo | null | "No photo" |
+| `no_photo` | Breed / photo score only: animal has no photo | null | "No photo" |
 | `model_error` | Latest attempt failed (5xx, timeout, 4xx). | **Last successful values, or null if none** | Show the last value with "as of {computed_at}" plus an error note; if null, "Model error" |
 
 Common fields on every sub-object:
@@ -229,7 +234,7 @@ Common fields on every sub-object:
 |---|---|---|
 | `status` | enum above | |
 | `reason` | string \| null | Short machine-readable reason, e.g. `animal_exited`, `days_in_shelter_gt_60`, `timeout`, `upstream_503` |
-| `model` | string | `lgbm`, `cox_cs`, or `efficientnet_b3` |
+| `model` | string | `lgbm`, `cox_cs`, `efficientnet_b3`, or `pawpularity_baseline_v1` |
 | `computed_at` | timestamp \| null | When the values were obtained (null if never) |
 
 The frontend must render every status. None of them may appear as blank or `0`.
@@ -276,6 +281,22 @@ The thresholds (0.65 / 0.20) belong to the model code's own review policy (`bree
 
 `predictions.breed` = the cover photo's `Photo.breed`. If there are no photos, `status: no_photo`.
 
+### 6.4 `PhotoScorePrediction` (from module API `/predict/pawpularity`)
+
+Field names are the module API's own, passed through unchanged, plus `photo_id`.
+
+| Field | Type | Source |
+|---|---|---|
+| `photo_id` | string \| null | The photo that was scored |
+| `display_score_1_100` | float [1,100] \| null | module `display_score_1_100` (raw score clipped to 1–100). **This is the value to display.** |
+| `pawpularity_prediction_raw` | float \| null | module `pawpularity_prediction_raw` (unclipped; may fall outside 1–100). Stored, not displayed. |
+| `meaning` | string \| null | module `meaning`, currently `"Estimated photo/profile engagement; not adoption probability."`. Shown next to the score. |
+| `population` | `"petfinder_my"` | Constant added by the BFF so the UI always labels the training population |
+
+`predictions.photo_score` = the cover photo's `Photo.photo_score`. If there are no photos, `status: no_photo`.
+
+Display: "41 / 100" (rounded to an integer) with the `meaning` text and a "Trained on PetFinder.my photos (Malaysia)" label. There is **no** colour scale and no good/bad cut-off. The validation MAE is about 14 points (§7.9), so decimals add no information.
+
 ---
 
 ## 7. Endpoints
@@ -318,7 +339,7 @@ Query parameters:
 | `status` | `in_care` \| `exited` \| `all` | `in_care` |
 | `species` | `Dog` \| `Cat` | (all) |
 | `q` | text; matches name, `animal_id`, `breed_at_intake` (case-insensitive) | — |
-| `sort` | `name` \| `days_in_shelter` \| `p_adopt_next30` \| `remaining_stay` \| `breed` \| `intake_date` | `days_in_shelter` |
+| `sort` | `name` \| `days_in_shelter` \| `p_adopt_next30` \| `remaining_stay` \| `photo_score` \| `breed` \| `intake_date` | `days_in_shelter` |
 | `order` | `asc` \| `desc` | `desc` |
 | `page` | int ≥ 1 | 1 |
 | `page_size` | int 1–100 | 25 |
@@ -327,6 +348,7 @@ Sorting rules:
 
 - Rows whose sort value is null (any non-`ok` status without retained values) go last in both directions.
 - `remaining_stay` sorts by `estimated_days`, or by `lower_bound_days` when the median exceeds the window. Among equal numbers, a lower bound ranks after an exact estimate.
+- `photo_score` sorts by the cover photo's `display_score_1_100`.
 - `breed` sorts by the top-1 `predictions[0].breed` of the cover photo.
 
 There are **no** tiers or colour thresholds.
@@ -410,7 +432,10 @@ Austin request produced for the example above (with today = 2026-11-28, d = 14, 
                        "statistic": "median", "endpoint": "any_exit", "estimated_days": 47,
                        "exceeds_prediction_window": false, "lower_bound_days": null, "days_in_shelter": 14},
     "breed": {"status": "no_photo", "reason": null, "model": "efficientnet_b3", "computed_at": null,
-              "photo_id": null, "model_version": null, "dataset_version": null, "predictions": null, "assessment": null}
+              "photo_id": null, "model_version": null, "dataset_version": null, "predictions": null, "assessment": null},
+    "photo_score": {"status": "no_photo", "reason": null, "model": "pawpularity_baseline_v1", "computed_at": null,
+                    "photo_id": null, "display_score_1_100": null, "pawpularity_prediction_raw": null, "meaning": null,
+                    "population": "petfinder_my"}
   },
   "created_at": "2026-03-01T15:00:00Z",
   "updated_at": "2026-03-15T06:00:00Z"
@@ -459,15 +484,15 @@ Behaviour:
 
 1. Validate the file.
 2. Store it.
-3. Call the module API breed route synchronously (≤ `MODULE_API_TIMEOUT_SECONDS`).
-4. Store the result on the photo.
+3. Call the module API breed route, then the pawpularity route, synchronously and one after the other (each ≤ `MODULE_API_TIMEOUT_SECONDS`).
+4. Store both results on the photo.
 5. If the animal had no cover, set this photo as the cover.
 
 Returns `201 Photo`.
 
-The upload can take up to about 2 minutes, because the model loads per request. **TBD:** switch to `202` plus polling if that is too slow.
+The upload can take up to about 4 minutes in the worst case (two model loads, each with a 120 s worker timeout). **TBD:** switch to `202` plus polling if that is too slow.
 
-The breed example shows the **shape only**. The values are illustrative, not a captured model output. **TBD:** replace with a real response once the module API runs in compose.
+The breed example shows the **shape only**. Its values are illustrative, not a captured model output. **TBD:** replace with a real response once the module API runs in compose. The `photo_score` values are the **real** MS2 CLI output (`docs/evidence/ms2/pawpularity-20261022/logs/prediction-success.log`).
 
 ```json
 {
@@ -489,6 +514,11 @@ The breed example shows the **shape only**. The values are illustrative, not a c
       "reason_codes": ["low_top1_confidence"], "top1_probability": 0.0, "top1_margin": 0.0,
       "policy": {"version": "breed-uncertainty-v1", "min_top1_probability": 0.65, "min_top1_margin": 0.2}
     }
+  },
+  "photo_score": {
+    "status": "ok", "reason": null, "model": "pawpularity_baseline_v1", "computed_at": "2026-11-28T20:11:20Z",
+    "photo_id": "ph_0001", "display_score_1_100": 41.17948804694, "pawpularity_prediction_raw": 41.17948804694,
+    "meaning": "Estimated photo/profile engagement; not adoption probability.", "population": "petfinder_my"
   }
 }
 ```
@@ -499,7 +529,7 @@ Returns `204`. If the deleted photo was the cover, the cover becomes the earlies
 
 ### 7.8 `POST /api/v1/animals/{animal_id}/rescore`
 
-Optional body: `{"targets": ["austin", "breed"]}` (default: both). `breed` re-scores the cover photo only.
+Optional body: `{"targets": ["austin", "breed", "photo_score"]}` (default: all three). `breed` and `photo_score` re-score the cover photo only.
 
 The call is synchronous and serialized. If a rescore for the same animal is already running, return `409`. Returns `200 Animal`. It must not be called in a loop by the frontend (UI: one button, disabled while pending).
 
@@ -566,6 +596,26 @@ Static metadata maintained in the BFF. The numbers are copied verbatim from the 
         "Class names differ from the Austin breed vocabulary and are not used as model input."
       ],
       "source": "docs/breed_identification_model_report.md; results/breed_identification/experiments/product_v1/provenance.json; docs/evidence/breed_identification/verification.json"
+    },
+    {
+      "key": "photo_score",
+      "model": "pawpularity_baseline_v1",
+      "question": "Estimated photo/profile engagement (Pawpularity, 1-100) from one photo; not adoption probability",
+      "serving": "Module API POST /predict/pawpularity (local compose service)",
+      "wandb_run": null,
+      "artifact_version": "baseline_v1",
+      "training_data": "PetFinder.my Pawpularity photos (frozen ImageNet EfficientNet-B0 encoder + StandardScaler + Ridge, alpha 10,000)",
+      "population": "PetFinder.my (Malaysia) pet listing photos; not Austin shelter animals",
+      "validation": {"split": "validation split (after model selection; test set not used)",
+        "metrics": {"validation_rmse": 19.1481, "validation_mae": 14.0669, "validation_spearman": 0.3951, "validation_r2": 0.1928,
+                    "training_mean_baseline_rmse": 21.3150, "training_mean_baseline_mae": 15.9283}},
+      "limitations": [
+        "Measures photo/profile engagement on PetFinder.my, not adoption probability, adoption speed or length of stay.",
+        "Trained on a different population (Malaysia); performance at US shelters is not established.",
+        "Validation MAE is about 14 score points.",
+        "Not objective beauty and not causal evidence for photo-editing advice."
+      ],
+      "source": "docs/pawpularity_handoff.md"
     }
   ]
 }
@@ -586,6 +636,7 @@ Static metadata maintained in the BFF. The numbers are copied verbatim from the 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-11-28 | First draft (Austin + breed only; Adoption Speed and Pawpularity removed) |
+| 0.2 | 2026-11-28 | Pawpularity restored as `photo_score` (per photo and for the cover photo); Adoption Speed stays out |
 
 ## 10. Open questions (TBD)
 
@@ -599,6 +650,6 @@ Static metadata maintained in the BFF. The numbers are copied verbatim from the 
 | T6 | Which `Profile` fields, suggestions, action history and AI description the backend keeps | Team |
 | T7 | Exit reason field; whether re-intake of an exited animal creates a new animal | Team |
 | T8 | `lgbm` preprocessor (GCS `dgc7360k`) categorical values and `"__MISSING__"` handling — confirm same as Cox | Model owner |
-| T9 | Module API container: Dockerfile, bind `0.0.0.0`, breed model environment and checkpoint mount | API owner |
+| T9 | Module API container: Dockerfile, bind `0.0.0.0`, breed + pawpularity model environments and artifact mounts | API owner |
 | T10 | Replace the illustrative breed example (§7.6) with a captured real response | API owner |
 | T11 | Animals outside the training cohort (intake type containing "Euthanasia Request", condition dead/DOA — excluded in `furcast_data.py`): score anyway, or return `not_available`? | Team |

@@ -9,7 +9,7 @@
 import type { IntakeDraft } from "@/types/intake";
 import { createEmptyDraft } from "@/lib/intake";
 
-const STORAGE_KEY = "furcast:intake-draft:v1";
+const STORAGE_KEY = "furcast:intake-draft:v2";
 
 export function loadDraft(): IntakeDraft | null {
   try {
@@ -29,7 +29,7 @@ export function saveDraft(draft: IntakeDraft): string | null {
     return null;
   } catch (err) {
     if (err instanceof DOMException && err.name === "QuotaExceededError") {
-      return "Draft is too large to save in the browser. Try removing a few photos.";
+      return "Could not save the draft: browser storage is full.";
     }
     return "Could not save draft.";
   }

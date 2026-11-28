@@ -1,6 +1,6 @@
 # FurCast — Milestone 3
 
-> **Change highlighting:** Additions or modifications relative to Milestone 2 are marked **[MS3 change]** throughout this README.
+> **Change highlighting:** Additions or modifications relative to Milestone 2 are marked **[MS3 change]** throughout this README. Milestone 4 work in progress is marked **[MS4 change]** ([Part 6](#part-6--frontend-dashboard-ms4-change)).
 
 ### Summary of MS3 changes
 
@@ -11,6 +11,7 @@
 | ML pipeline | Austin v2 **Vertex AI pipeline**: Data Collector → Data Processor → Model Training, compiled to KFP YAML | [Part 3](#part-3--run-the-ml-pipeline) |
 | Monitoring | **Cloud Logging** (request status/latency, startup and prediction-failure logs) and Cloud Run metrics for the deployed API, with access instructions | [Part 4](#part-4--production-monitoring) |
 | API | Austin adoption probability and remaining-stay endpoints; Adoption Speed, Pawpularity, and Breed APIs | [Part 5](#part-5--access-the-api) |
+| **[MS4 change]** Frontend | React shelter dashboard (mock / real modes) and the backend-for-frontend (BFF) API contract | [Part 6](#part-6--frontend-dashboard-ms4-change) |
 
 ---
 
@@ -703,6 +704,93 @@ PYTHONPATH=src/module-api uv run --locked --project src/module-api \
 All 17 Austin tests (4 unit + 5 integration + 8 API/artifact regression) passed in the release container, and all 15 other-module tests (7 unit + 8 integration) pass locally. These tests use controlled curves or prediction fixtures; they do not verify trained weights, live GCS access, or deployed Cloud Run routes. The real models and deployed routes were verified separately in [2.4](#24-verification), and the Austin model validation results are in [1.5](#15-reference-runs-evidence). See the contract below for the recorded test environment and detailed assertions.
 
 See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup commands, complete schemas, curl examples, error responses, and unit/integration tests. See the [module API guide](src/module-api/README.md) for the other services' setup and tests. Cloud access and the verified revision are described in the [Austin release record](src/deploy/cloud-run/austin/deployment-verification.md).
+
+---
+
+## Part 6 — Frontend dashboard [MS4 change]
+
+**[MS4 change]** The shelter dashboard in [`src/frontend-app/my-app`](src/frontend-app/my-app) (React 19, Vite, TypeScript, Tailwind) replaces the Milestone 1 mock-up. It shows four model outputs for each animal in care and **talks only to a backend-for-frontend (BFF)**. The BFF stores the animal list and calls the model services; it is being built by the API owner from the contract below. Until it exists, the frontend runs on built-in mock data.
+
+```text
+React dashboard ──> FurCast BFF (FastAPI, compose) ──> Austin Cloud Run (lgbm + cox_cs)
+                                               └──> Module API (breed + pawpularity, compose)
+                                               └──> Storage (animals, photos, cached predictions)
+```
+
+| Document | Purpose |
+|---|---|
+| [`docs/ms4/backend_api_contract.md`](docs/ms4/backend_api_contract.md) | BFF contract v0.2: endpoints, the `predictions` object and its statuses, model-call rules (one Cloud Run request at a time, cached per day), examples |
+| [`docs/ms4/openapi.yaml`](docs/ms4/openapi.yaml) | Same contract as OpenAPI 3.1; mock data and examples are tested against it |
+| [`docs/ms4/frontend_inventory.md`](docs/ms4/frontend_inventory.md) | Phase 0 inventory: prototype vs. model outputs, real API fields, code/doc differences |
+
+### 6.1 What the dashboard shows
+
+| Output | Model | Shown as | Not |
+|---|---|---|---|
+| Adoption in the next 30 days, given still in care on day *d* | `lgbm` (`dgc7360k`) | Percentage, e.g. `26%` | Not the probability of eventual adoption |
+| Median remaining stay until **any** exit | `cox_cs` (`M1.joblib`) | `≈ 47 days`, or `≥ 30 days` beyond the 90-day curve | Not time to adoption |
+| Photo score | Pawpularity baseline (PetFinder.my, Malaysia) | `41 / 100` with the model's own note | Not an adoption probability |
+| Breed candidates | EfficientNet-B3 (Oxford-IIIT Pet, 37 breeds) | Top 3 with scores and the model's uncertainty flag | Not used as a model input |
+
+Adoption Speed is not used.
+
+Each value carries a status: `ok`, `not_available`, `outside_model_window` (more than 60 days, so Cloud Run is not called), `no_photo` or `model_error` (the last result is kept and labelled with its day). Every status is shown as text; nothing is shown as blank or 0.
+
+The previous prototype's priority tiers (20/10-day cut-offs), photo "issue" tags, fake AI attribute estimates and hand-written stay rules were removed. **No thresholds or colour scales are applied to model outputs.**
+
+### 6.2 Run it
+
+Requires Node.js ≥ 20.
+
+```bash
+cd src/frontend-app/my-app
+npm ci
+cp .env.example .env.local          # VITE_API_MODE=mock (default) or real
+npm run dev                         # http://localhost:5173
+```
+
+| Mode | Settings | Data |
+|---|---|---|
+| `mock` (default) | `VITE_API_MODE=mock` | In-browser fixtures ([`src/api/mock/fixtures.ts`](src/frontend-app/my-app/src/api/mock/fixtures.ts)). Austin numbers are the four real Cloud Run results from [2.4](#24-verification), and the photo score is the real MS2 output. Breed scores are **illustrative** because no captured module-API response exists yet. New animals get `not_available` instead of invented numbers. |
+| `real` | `VITE_API_MODE=real`, `VITE_API_BASE_URL=http://localhost:8000/api/v1` | The FurCast BFF (not yet implemented) |
+
+Checks: `npm test` (Vitest), `npm run lint`, `npm run build`.
+
+### 6.3 Pages
+
+| Route | Page |
+|---|---|
+| `/` | Animals in care: sortable by every column, species filter, search, paging |
+| `/animals` | All animals, including those that have exited |
+| `/animals/:id` | Detail: photos (upload / cover / delete), intake record (the model inputs), four model cards (model, target, training population, caveats), profile, staff notes |
+| `/intake/new` | Intake: (1) the `PredictionInput` fields (2) profile (3) description from a template, not AI (4) review & register (5) photo upload |
+| `/models` | About the models: W&B runs, validation metrics, populations, limitations, research-prototype disclaimer |
+
+| Dashboard | Animal detail |
+|---|---|
+| ![Dashboard in mock mode](docs/evidence/ms4/frontend/01_dashboard_in_care.png) | ![Animal detail page](docs/evidence/ms4/frontend/03_detail_rex_day0_ok.png) |
+
+All 16 screenshots, one per page and status case, are in [`docs/evidence/ms4/frontend/`](docs/evidence/ms4/frontend/).
+
+### 6.4 Verification
+
+| Check | Result |
+|---|---|
+| Unit tests: display rules, form ↔ `PredictionInput`, mock BFF rules | Passed. Field names are read from `prediction_schema.py`; dropdown values from the fitted Cox preprocessor. |
+| Contract: mock responses and contract examples validated against `openapi.yaml` (Ajv) | Passed |
+| Live Cloud Run smoke test (README 2.2 curl, 2 requests, 2026-11-28) | `/health` 200 (30.6 s including cold start); `/predict` 200 with `p_adopt_next30` 0.25959706954006706 and median 47 days, identical to [5.1](#51-example-requests). The response maps 1:1 into the contract ([evidence](docs/evidence/ms4/frontend/austin_cloud_run_smoke.json)). |
+| Real mode with no BFF running | The page shows "Could not reach the FurCast server" ([screenshot](docs/evidence/ms4/frontend/16_real_mode_bff_unreachable.png)) |
+
+### 6.5 Open items (TBD)
+
+| Item | Owner | Status |
+|---|---|---|
+| BFF implementation (FastAPI in compose); storage: Firestore or SQLite | API owner | Not started; contract v0.2 awaiting review |
+| Module API container (Dockerfile, bind `0.0.0.0`, model environments) | API owner | Open (contract T9) |
+| `lgbm` preprocessor categories and missing-value handling (`"__MISSING__"`) | Model owner | Open (T8). The Cox preprocessor was checked locally. |
+| Real breed response to replace the illustrative example | API owner | Open (T10) |
+| Which profile fields, staff notes and descriptions the backend stores | Team | Open (T6). The frontend keeps them; staff notes are browser-only. |
+| Version prefix, authentication, refresh strategy, async photo upload, exit reason, out-of-cohort animals | Team | Open (T2–T5, T7, T11) |
 
 ---
 

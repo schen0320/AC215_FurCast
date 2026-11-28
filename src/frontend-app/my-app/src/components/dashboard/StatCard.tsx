@@ -6,7 +6,7 @@ import type { LucideIcon } from "lucide-react";
 interface StatCardProps {
   icon: LucideIcon;
   label: string;
-  value: number | null; // null = still loading
+  value: number;
 }
 
 export default function StatCard({ icon: Icon, label, value }: StatCardProps) {
@@ -17,7 +17,7 @@ export default function StatCard({ icon: Icon, label, value }: StatCardProps) {
         <Icon className="mt-0.5 size-4 shrink-0" />
         <span className="leading-snug">{label}</span>
       </div>
-      <div className="mt-3 text-4xl font-bold text-slate-900">{value ?? "–"}</div>
+      <div className="mt-3 text-4xl font-bold text-slate-900">{value}</div>
     </div>
   );
 }

@@ -738,15 +738,31 @@ Each value carries a status: `ok`, `not_available`, `outside_model_window` (more
 
 The previous prototype's priority tiers (20/10-day cut-offs), photo "issue" tags, fake AI attribute estimates and hand-written stay rules were removed. **No thresholds or colour scales are applied to model outputs.**
 
-### 6.2 Run it
+### 6.2 Start the frontend locally
 
-Requires Node.js ≥ 20.
+Requires Node.js ≥ 20 and npm. No backend is needed in mock mode.
 
 ```bash
+# 1. Go to the app folder (from the repository root)
 cd src/frontend-app/my-app
+
+# 2. Install dependencies (first time only, or after package-lock.json changes)
 npm ci
-cp .env.example .env.local          # VITE_API_MODE=mock (default) or real
-npm run dev                         # http://localhost:5173
+
+# 3. Optional: choose the data source. Without .env.local the app runs in mock mode.
+cp .env.example .env.local          # then edit VITE_API_MODE / VITE_API_BASE_URL
+
+# 4. Start the dev server
+npm run dev
+```
+
+Open the URL Vite prints, normally <http://localhost:5173>. The dashboard is at `/`; click any row to open the animal profile. Stop the server with `Ctrl+C`. After changing `.env.local`, restart `npm run dev`.
+
+To use the real backend once the BFF is running, set this in `.env.local`:
+
+```bash
+VITE_API_MODE=real
+VITE_API_BASE_URL=http://localhost:8000/api/v1   # BFF address incl. version prefix
 ```
 
 | Mode | Settings | Data |
@@ -766,11 +782,13 @@ Checks: `npm test` (Vitest), `npm run lint`, `npm run build`.
 | `/intake/new` | Intake: (1) the `PredictionInput` fields (2) profile (3) description from a template, not AI (4) review & register (5) photo upload |
 | `/models` | About the models: W&B runs, validation metrics, populations, limitations, research-prototype disclaimer |
 
-| Dashboard | Animal detail |
-|---|---|
-| ![Dashboard in mock mode](docs/evidence/ms4/frontend/01_dashboard_in_care.png) | ![Animal detail page](docs/evidence/ms4/frontend/03_detail_rex_day0_ok.png) |
+**Dashboard** (animals in care, mock mode). Every prediction status is shown as text, e.g. "Outside model range", "≥ 30 days", "Model error", or a last result labelled with its day.
 
-All 16 screenshots, one per page and status case, are in [`docs/evidence/ms4/frontend/`](docs/evidence/ms4/frontend/).
+![Dashboard in mock mode](docs/evidence/ms4/frontend/dashboard.png)
+
+**Animal profile**: photo, intake record (the model inputs) and the four model cards, each with model, training population and caveats.
+
+![Animal profile page](docs/evidence/ms4/frontend/animal_profile.png)
 
 ### 6.4 Verification
 
@@ -779,7 +797,7 @@ All 16 screenshots, one per page and status case, are in [`docs/evidence/ms4/fro
 | Unit tests: display rules, form ↔ `PredictionInput`, mock BFF rules | Passed. Field names are read from `prediction_schema.py`; dropdown values from the fitted Cox preprocessor. |
 | Contract: mock responses and contract examples validated against `openapi.yaml` (Ajv) | Passed |
 | Live Cloud Run smoke test (README 2.2 curl, 2 requests, 2026-11-28) | `/health` 200 (30.6 s including cold start); `/predict` 200 with `p_adopt_next30` 0.25959706954006706 and median 47 days, identical to [5.1](#51-example-requests). The response maps 1:1 into the contract ([evidence](docs/evidence/ms4/frontend/austin_cloud_run_smoke.json)). |
-| Real mode with no BFF running | The page shows "Could not reach the FurCast server" ([screenshot](docs/evidence/ms4/frontend/16_real_mode_bff_unreachable.png)) |
+| Real mode with no BFF running | The page shows "Could not reach the FurCast server" instead of crashing |
 
 ### 6.5 Open items (TBD)
 

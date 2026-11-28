@@ -1,58 +1,58 @@
-# FurCast BFF — Backend API Contract (MS4, draft v0.1)
+# FurCast BFF — Backend API Contract (MS4, draft v0.3)
 
-> **Status:** draft v0.2 for review by the API owner. Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1). If the two disagree, raise it — they must be kept identical.
+> **Status:** draft v0.3 for review. Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1); the two must stay identical.
 > **Audience:** the teammate implementing the BFF (Python + FastAPI, run in Docker Compose) and the frontend (`src/frontend-app/my-app`).
-> **Sources:** every model field below is copied from code: `src/model-deploy/austin_los/prediction_schema.py`, `src/deploy/cloud-run/austin/server.py`, `src/module-api/app.py`, `src/model-deploy/breed_identification/predict.py`, `src/model-training/pawpularity/pawpularity_baseline.py`. Metrics are copied from the MS3 README §1.5, the breed provenance files and `docs/pawpularity_handoff.md`. Inventory and evidence: [`frontend_inventory.md`](frontend_inventory.md).
-> Items marked **TBD** are open; see §10.
+> **Sources:** model fields are copied from code: `src/model-deploy/austin_los/prediction_schema.py`, `src/deploy/cloud-run/austin/server.py`, `src/module-api/app.py`, `src/model-deploy/breed_identification/predict.py`, `src/model-training/pawpularity/pawpularity_baseline.py`. Metrics are copied from MS3 README §1.5, `docs/reports/pawpularity/2026-10-19/metrics.json` and `results/breed_identification/experiments/product_v1/test_metrics.json`. Inventory: [`frontend_inventory.md`](frontend_inventory.md).
+> Items marked **TBD** are open (§11). Rule tables are in Appendix A–F (status at the top of the appendix).
+
+## Changelog
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | — | Dashboard contract for the prototype: [`src/frontend-app/docs/api-contract.md`](../../src/frontend-app/docs/api-contract.md). It covers summary, animals list/detail, PATCH suggestion, photo upload, Bearer auth and UPPER_SNAKE error codes. |
+| 0.2 | 2026-11-28 | First BFF draft: snake_case, `{"error","code","fields"}`, `/animals` CRUD, `predictions` object with five statuses, Austin call rules. |
+| **0.3** | 2026-11-28 | Follows plan v2.1 — the prototype's pages and flows are kept and the API is shaped around them. **(1) Naming:** all JSON keys are now camelCase; enum *values* stay snake_case (e.g. `outside_model_window`). **(2) Errors:** unified as `{"error":{"code","message","fields"}}`; the BFF converts Austin `{"error",...}` and module-API `{"detail",...}` into this. **(3) Intake flow** uses the prototype's endpoints: `POST /intakes`, `/intakes/{id}/photos`, `/photos/rate`, `/estimate`, `/publish`. **(4) Dashboard:** `GET /dashboard/summary`, `GET /animals` (no tiers), `GET/PATCH /animals/{id}`, `POST /animals/{id}/photo`, suggestion endpoints. **(5) New:** `GET /models`, `GET /monitoring/{services,predictions,feedback}`, `GET/PUT /shelter`. **(6) Provenance:** every returned value carries `source` (`model` \| `rule` \| `staff` \| `template`). **(7) Rule tables** moved to the appendix. **(8) Removed:** v0.2's `POST /animals` (replaced by `/intakes/{id}/publish`), `DELETE …/photos/{id}` on animals, `POST /animals/{id}/rescore`, `GET /health` (replaced by `/monitoring/services`). Prediction statuses, Austin call rules and the `"__MISSING__"` convention are unchanged. |
+| **0.3 (rev. 2)** | 2026-11-28 | After owner review and reconciliation with v0.1. **Restored** `GET /health` as BFF liveness (§7.0). **Auth:** none for MS4 local runs; Bearer per v0.1 later (§3). **Errors:** v0.1's UPPER_SNAKE codes (§3.1). **List** (v0.1): comma-separated filters, `pageSize` 6, `order` default `asc`, `pageCount`, list-level `openSuggestionCount`, out-of-range page → last page (§5.3). **Suggestions** (v0.1): PATCH returns `{suggestion, actionLog}`, optional `reason`, new `expectedStatus`, allowed transitions, 409 cases, feedback events (§5.5); `resolvedBy` distinguishes system auto-close. **Photo upload** (v0.1): returns `{photoId, photoUrl, photoScore}` (§5.4). **D2:** prefill only when `assessment.status == "candidate"` (§4.4); all 7 mapped breeds exist in the lgbm schema (Appendix B). **D3:** `missing_model_inputs_v1` added, `not_featured_v1` dropped (Appendix C). **Appendix A, D, F** approved. Metric keys carry their split (§8.1). |
 
 ---
 
 ## 1. Scope
 
-The dashboard shows, for each animal in care on day *d*:
+| Output | Model | Served by | `source` |
+|---|---|---|---|
+| Probability of adoption in the next 30 days, given still in care on day *d* | `lgbm` (W&B `dgc7360k`) | Austin Cloud Run `POST /predict` | `model` |
+| Median remaining stay **until any exit** (not until adoption), given still in care on day *d* | `cox_cs` (`M1.joblib` = W&B `jdimt3hz`) | Austin Cloud Run `POST /predict` | `model` |
+| Photo score: photo/profile engagement, 1–100 — **not** adoption probability | Pawpularity `baseline_v1` (frozen EfficientNet-B0 + Ridge) | Module API `POST /predict/pawpularity` | `model` |
+| Breed candidates (top 3) + uncertainty assessment | `efficientnet_b3` (`oxford_b3_v1`) | Module API `POST /predict/breed` | `model` |
 
-| Output | Model | Served by |
-|---|---|---|
-| Probability of adoption in the next 30 days, given still in care on day *d* | `lgbm` (W&B `dgc7360k`) | Austin Cloud Run `POST /predict` |
-| Median remaining stay **until any exit** (not until adoption), given still in care on day *d* | `cox_cs` (`M1.joblib`, = W&B `jdimt3hz`) | Austin Cloud Run `POST /predict` |
-| Breed candidates (top 3) + uncertainty assessment, from a photo | `efficientnet_b3` (`oxford_b3_v1`) | Module API `POST /predict/breed` |
-| Photo score: estimated photo/profile engagement (Pawpularity, 1–100) — **not** adoption probability | `pawpularity_baseline_v1` (frozen EfficientNet-B0 + Ridge) | Module API `POST /predict/pawpularity` |
+**Out of scope (decided):** Adoption Speed. The BFF never calls `/predict/adoption-speed`.
 
-**Out of scope (decided):** Adoption Speed. The BFF does **not** call `/predict/adoption-speed`.
-
-**Population note:** Pawpularity was trained on PetFinder.my (Malaysia) photos, not on Austin animals. Its score measures photo/profile engagement and must always be labelled as such. It is never combined with the Austin outputs.
+**Populations:** Austin models — Austin Animal Center (US). Pawpularity — PetFinder.my (Malaysia). Breed — Oxford-IIIT Pet (37 breeds). These outputs are shown side by side and never combined.
 
 ## 2. Architecture
 
 ```text
-Browser (React dashboard)
-   │  HTTP/JSON  (only talks to the BFF)
-   ▼
-FurCast BFF  (FastAPI, compose service)
-   ├──> Austin model API  ── env AUSTIN_API_BASE_URL  (deployed Cloud Run; lgbm + cox_cs)
-   ├──> Module API        ── env MODULE_API_BASE_URL  (compose service, local only; breed + pawpularity)
-   └──> Storage           ── animals, photos, cached predictions  (Firestore or SQLite — API owner decides)
+Browser (React dashboard) ──> FurCast BFF (FastAPI, compose)
+                                 ├──> Austin model API  ── env AUSTIN_API_BASE_URL (deployed Cloud Run)
+                                 ├──> Module API        ── env MODULE_API_BASE_URL (compose service, local only)
+                                 └──> Storage           ── Firestore or SQLite (API owner decides)
 ```
 
-Why the browser must not call the model services directly:
+The browser never calls the model services: neither sends CORS headers (Austin has no `OPTIONS` handler, so preflight gets 501). Austin runs at concurrency 1 with 0–2 instances. The module API reloads a model per request (up to 120 s).
 
-1. **No CORS.** Neither `server.py` (Austin) nor `module-api/app.py` sends `Access-Control-*` headers; Austin has no `OPTIONS` handler, so the browser preflight gets HTTP 501.
-2. **Capacity.** Austin Cloud Run runs at concurrency 1 with 0–2 instances and a 60 s timeout.
-3. **Latency.** The module API starts a subprocess and reloads the model on every request (120 s worker timeout).
-4. **Persistence.** The animal list must be stored somewhere other than the browser.
-
-### 2.1 BFF configuration (environment variables)
+### 2.1 BFF configuration
 
 | Variable | Example | Notes |
 |---|---|---|
-| `AUSTIN_API_BASE_URL` | `https://furcast-austin-los-kfdpaun62a-uc.a.run.app` | Do not hard-code. No trailing slash. |
-| `MODULE_API_BASE_URL` | `http://module-api:8001` | Compose service name. Do not hard-code. The module API binds to `127.0.0.1` by default; in a container it must bind to `0.0.0.0` (it currently has no Dockerfile). |
-| `SHELTER_TIMEZONE` | `America/Chicago` | Fixed to the training-data timezone (`TZ` in `src/data-processor/austin_los/furcast_data.py`). |
-| `AUSTIN_TIMEOUT_SECONDS` | `70` | Cloud Run request timeout is 60 s, plus allowance for a cold start. |
-| `MODULE_API_TIMEOUT_SECONDS` | `130` | Module API worker timeout is 120 s. |
-| `CORS_ALLOW_ORIGINS` | `http://localhost:5173` | The BFF itself must allow the frontend origin. |
+| `AUSTIN_API_BASE_URL` | `https://furcast-austin-los-kfdpaun62a-uc.a.run.app` | Not hard-coded |
+| `MODULE_API_BASE_URL` | `http://module-api:8001` | Compose service name. The module API must bind `0.0.0.0` in its container (it has no Dockerfile yet, T9). |
+| `SHELTER_TIMEZONE` | `America/Chicago` | Training-data timezone (`TZ` in `src/data-processor/austin_los/furcast_data.py`) |
+| `AUSTIN_TIMEOUT_SECONDS` | `70` | Cloud Run timeout is 60 s; a cold start was measured at 30.6 s on 2026-11-28 |
+| `MODULE_API_TIMEOUT_SECONDS` | `150` | Module API worker timeout is 120 s |
+| `CORS_ALLOW_ORIGINS` | `http://localhost:3000` | Frontend origin (port TBD, T12) |
+| `MODELS_CATALOG_PATH` | `config/models.json` | Committed file served by `GET /models` (§9.1); no runtime W&B calls |
 
-The frontend uses `VITE_API_MODE=mock|real` and `VITE_API_BASE_URL` (for example `http://localhost:8000/api/v1`).
+Frontend: `VITE_API_BASE_URL` (e.g. `http://localhost:8000/api/v1`) and `VITE_USE_MOCK=true|false` (MSW).
 
 ---
 
@@ -60,596 +60,780 @@ The frontend uses `VITE_API_MODE=mock|real` and `VITE_API_BASE_URL` (for example
 
 | Topic | Rule |
 |---|---|
-| Base path | `/api/v1` (**TBD:** confirm the version prefix) |
-| JSON naming | `snake_case`. Austin field names are reused unchanged. |
-| Calendar dates | `YYYY-MM-DD`, interpreted as **America/Chicago** calendar dates (e.g. `intake_date`) |
-| Timestamps | ISO 8601 with offset, e.g. `2026-11-28T14:05:31Z` (UTC) |
-| Probabilities | Floats in `[0, 1]`. The frontend formats them as percentages. |
+| Base path | `/api/v1` |
+| JSON keys | **camelCase**. Enum values are snake_case strings. |
+| Calendar dates | `YYYY-MM-DD`, America/Chicago calendar date |
+| Timestamps | ISO 8601 with offset, e.g. `2026-11-28T21:02:56Z` |
+| Probabilities | Floats in [0, 1]; the frontend shows percentages |
 | IDs | Opaque strings generated by the BFF |
-| Unknown values | `null` in the BFF API. Only the BFF translates `null` to model-specific markers (§5.2). |
-| Authentication | **TBD.** The draft has none, and the Austin service is public. |
-| Content type | `application/json; charset=utf-8`, except photo upload (`multipart/form-data`) |
+| Unknown values | `null` in this API. Only the BFF converts to model markers (§6.2). |
+| Authentication | **None for MS4 local runs (decided).** v0.1 specifies `Authorization: Bearer <token>`, with staff and shelter derived from the token. That is deferred: the frontend still never sends `staff` or `shelterId`, and the BFF records the staff name from env `BFF_DEFAULT_STAFF` (e.g. `Shelter staff`). Adding Bearer auth later only adds `401 UNAUTHORIZED`; no request or response bodies change. |
 
-### 3.1 Error format
+### 3.1 Errors
 
-All non-2xx responses use the same body (modelled on Austin's `{"error","fields"}`). FastAPI's default `{"detail": ...}` must be overridden with exception handlers.
+All non-2xx responses use v0.1's format, with an optional `fields`:
 
 ```json
-{"error": "invalid request", "code": "validation_error", "fields": ["intake.age_days_approx"]}
+{"error": {"code": "VALIDATION_ERROR", "message": "Invalid request.", "fields": ["final.predictionInput.ageDaysApprox"]}}
 ```
+
+`code` is UPPER_SNAKE_CASE (v0.1 style) and specific to the resource:
 
 | HTTP | `code` | When |
 |---|---|---|
-| 400 | `bad_request` | Malformed JSON, or unreadable image bytes |
-| 404 | `not_found` | Unknown animal or photo ID |
-| 409 | `conflict` | e.g. PATCH `status` on an animal that has already exited |
-| 413 | `payload_too_large` | Image > 8 MiB or > 20,000,000 pixels (the module API limits) |
-| 415 | `unsupported_media_type` | Image not JPEG/PNG |
-| 422 | `validation_error` | Field validation failed. `fields` lists dotted paths. Submitted values are not echoed. |
-| 500 | `internal_error` | Unexpected BFF failure. No internal details are returned. |
+| 400 | `INVALID_PARAMETER` | Invalid query parameter, e.g. `sort` not allowed (v0.1) |
+| 400 | `BAD_IMAGE` | Image bytes cannot be read |
+| 401 | `UNAUTHORIZED` | Reserved for when Bearer auth is added; not returned in MS4 |
+| 404 | `ANIMAL_NOT_FOUND`, `SUGGESTION_NOT_FOUND`, `INTAKE_NOT_FOUND`, `PHOTO_NOT_FOUND` | Unknown ID |
+| 409 | `SUGGESTION_CONFLICT`, `INTAKE_ALREADY_PUBLISHED`, `ANIMAL_ALREADY_EXITED` | State conflict (§5.5) |
+| 413 | `PAYLOAD_TOO_LARGE` | Image > 8 MiB or > 20,000,000 pixels |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Image not JPEG/PNG |
+| 422 | `VALIDATION_ERROR` | Body validation failed; `fields` lists dotted camelCase paths; values are not echoed |
+| 500 | `INTERNAL_ERROR` | Unexpected BFF failure; no internal details |
 
-A model-service failure is **not** an HTTP error from the BFF. It appears as `status: "model_error"` inside `predictions` (§6).
+Upstream mapping: Austin 422 `{"error","fields"}` and module-API 4xx `{"detail"}` indicate a BFF bug and become a `model_error` status on the affected value (§5), not an HTTP error. Module API 503/504, timeouts and connection errors also become `model_error`. FastAPI's default `{"detail": ...}` must be overridden with exception handlers.
 
----
+### 3.2 Provenance: `source` on every value
 
-## 4. Resources
+Every value the UI displays comes with a `SourceInfo` object, which the frontend shows in a small source badge:
 
-### 4.1 `Animal`
-
-| Field | Type | Writable | Description |
-|---|---|---|---|
-| `animal_id` | string | no | BFF-generated |
-| `episode_id` | string | no | BFF-generated, one per intake episode; sent to Austin as `episode_id` |
-| `name` | string (1–100) | yes | |
-| `status` | `in_care` \| `exited` | PATCH only | New animals start as `in_care` |
-| `exit_date` | date \| null | PATCH only | Required when `status` becomes `exited`. Exit reason: **TBD** |
-| `intake_date` | date | yes | America/Chicago calendar date; must not be in the future |
-| `intake` | `IntakeRecord` | yes | Model inputs (§4.2) |
-| `intake_month` | int 1–12 | no | Derived: month of `intake_date` |
-| `days_in_shelter` | int ≥ 0 | no | Derived each request: `(today_in_America/Chicago − intake_date).days`. For exited animals: `(exit_date − intake_date).days`. **Not** capped at 60. |
-| `photos` | `Photo[]` | via photo endpoints | Ordered by `uploaded_at` |
-| `cover_photo_id` | string \| null | yes | Defaults to the first uploaded photo |
-| `profile` | `Profile` \| null | yes | Non-model profile fields kept by the prototype. **TBD:** which ones the backend keeps (§4.4) |
-| `predictions` | `Predictions` | no | §6 |
-| `created_at`, `updated_at` | timestamp | no | |
-
-### 4.2 `IntakeRecord` → Austin `PredictionInput`
-
-`IntakeRecord` maps 1:1 to `PredictionInput`. The only exceptions are `episode_id`, `intake_month` and `days_in_shelter`, which the BFF derives. The frontend form uses exactly these fields and rules.
-
-| `IntakeRecord` field | Type / rule (BFF) | → `PredictionInput` field | BFF transformation |
-|---|---|---|---|
-| — | — | `episode_id` | `animal.episode_id` |
-| `species` | `"Dog"` \| `"Cat"`, required | `species` | as-is |
-| `intake_type` | string \| null | `intake_type` | `null` → `"__MISSING__"` |
-| `intake_condition` | string \| null | `intake_condition` | `null` → `"__MISSING__"` |
-| `sex_at_intake` | `"Female"` \| `"Male"` \| `"Unknown"` \| null | `sex_at_intake` | `null` → `"__MISSING__"` |
-| `breed_at_intake` | string \| null | `breed_at_intake` | `null` → `"__MISSING__"` |
-| `color_at_intake` | string \| null | `color_at_intake` | `null` → `"__MISSING__"` |
-| `age_days_approx` | number ≥ 0 \| null (finite) | `age_days_approx` | as-is (`null` stays `null`) |
-| (`intake_date`) | date | `intake_month` | month of `intake_date`, int (strict) |
-| (`intake_date`) | date | `days_in_shelter` | §4.1, int (strict); only called when 0 ≤ d ≤ 60 |
-
-Strings are trimmed. An empty string is stored as `null`.
-
-**Suggested values** (for frontend dropdowns; not enforced except where a type above is an enum). They come from the fitted Cox preprocessor `results/austin_los/austin_current_competing/feature_names.json`. Any other value is encoded as "infrequent" by the model.
-
-- `intake_type`: ACO - Impound, ACO - Owner Surrender, Abandoned, Agency, Ambulance, Community Animal - Program, Owner Surrender, Returns, Shelter Offspring, Stray
-- `intake_condition`: Injured, Neonate, Normal, Sick
-- `breed_at_intake` (28) and `color_at_intake` (31): see that file. Use free text with suggestions.
-
-The `lgbm` preprocessor (in GCS, not in the repo) may know more values: **TBD**.
-
-The breed model output must **not** be copied into `breed_at_intake`. The Oxford classes (e.g. `american_pit_bull_terrier`) and the Austin vocabulary (e.g. `Domestic Shorthair`, `Chihuahua - Smooth`) are different vocabularies. Staff enter `breed_at_intake` themselves.
-
-### 4.3 `Photo`
-
-| Field | Type | Description |
-|---|---|---|
-| `photo_id` | string | BFF-generated |
-| `url` | string | URL the browser can use as `<img src>` (served by the BFF or signed storage URL — **TBD**) |
-| `content_type` | `image/jpeg` \| `image/png` | |
-| `uploaded_at` | timestamp | |
-| `breed` | `BreedPrediction` | Breed result for **this** photo (§6.3) |
-| `photo_score` | `PhotoScorePrediction` | Pawpularity result for **this** photo (§6.4) |
-
-### 4.4 `Profile` (prototype fields — retention TBD)
-
-These fields are **not** model inputs. The frontend keeps them for now, and the backend decides which ones to persist. All fields are optional and nullable:
-
-`spayed_neutered` (bool), `vaccination` (`fully`|`partial`|`none`|`unknown`), `good_with_kids` / `good_with_dogs` / `good_with_cats` (`yes`|`no`|`unknown`), `special_needs` (string), `behavior_notes` (string), `description` (string), `is_featured_on_homepage` (bool).
-
-Prototype features with no backend design yet (**TBD**): staff suggestions ("How we can help"), action history, AI-generated description. The frontend implements them in mock mode only, until the backend decides.
-
----
-
-## 5. Calling the model services
-
-### 5.1 Austin (`POST {AUSTIN_API_BASE_URL}/predict`)
-
-- Use the combined `/predict` route, so one call returns both outputs. Do **not** also call the split routes.
-- Request headers: `Content-Type: application/json` and `Content-Length` (Austin returns 415/411 without them). Every field must be present, and no extra fields are allowed.
-- **Only call when** `status == in_care` and `0 ≤ days_in_shelter ≤ 60`. For d > 60, Austin returns 422 by design, so do not call; return `outside_model_window` (§6).
-- **Concurrency:** at most one in-flight Austin request from the BFF (a process-wide semaphore of 1). Never parallelise per row.
-- **Caching:** store the last successful result per animal, keyed by `(episode_id, days_in_shelter, hash of the 8 intake fields)`. Recompute only when:
-  1. the Chicago calendar day changes (so *d* changes),
-  2. `intake` or `intake_date` is changed by PATCH, or
-  3. `POST /rescore` is called.
-- `GET` endpoints must **never block** on a model call. If the cache is behind (stored *d* < current *d*), return the cached values (their own `days_in_shelter` shows the lag) and enqueue a background refresh. The refresh runs serially through the same semaphore. A nightly refresh job is an acceptable alternative (**TBD:** which one).
-- **Errors:**
-  - 429/503 (instance limit) or a timeout: retry once after ≥ 5 s, then `model_error`.
-  - 422 or other 4xx: `model_error`, and log the `fields` list. This indicates a BFF mapping bug.
-  - 500: `model_error`.
-- **Load:** no load tests or loops against Cloud Run.
-
-### 5.2 Missing values (decided: follow the data processor)
-
-The data processor writes missing categoricals as the string `"__MISSING__"` (`furcast_data.py`: `fillna('__MISSING__')`; `merged_episodes.py`), and the preprocessors were fitted on that. Missing age stays `NaN`. The served Cox preprocessor imputes `NaN` categoricals with the **most frequent** training value. A check against the local preprocessor (2026-11-28) gave:
-
-| Sent value | `intake_condition` encoding |
-|---|---|
-| `null` | `__MISSING__` (here it is the most frequent value) |
-| `"__MISSING__"` | `__MISSING__` |
-
-Imputed most-frequent values for the other fields are: species `Cat`, intake_type `Stray`, sex `Male`, breed `Domestic Shorthair`, color `Black`. So `null` would silently become one of these.
-
-Therefore the BFF sends **`"__MISSING__"` for every unknown categorical** and **`null` for unknown `age_days_approx`**. The `lgbm` preprocessor was not checked locally (it is in GCS); its training data used the same processor (**TBD:** confirm with the model owner).
-
-### 5.3 Module API (`POST {MODULE_API_BASE_URL}/predict/breed` and `/predict/pawpularity`)
-
-- `multipart/form-data`, with the field `file` holding the uploaded bytes and the original content type.
-- The BFF validates first, using the same limits as the module API (JPEG/PNG, ≤ 8 MiB, ≤ 20 MP), so that the module API's 400/413/415 never happen in practice.
-- Module API errors (`{"detail": ...}`): 503 (model or environment unavailable), 504 (timeout), connection error, or BFF timeout. All of these become `status = model_error` on the affected sub-object (`breed` or `photo_score`). The photo is still saved; one model failing does not block the other.
-- `GET /health` on the module API is liveness only. It does not show that the model loads.
-- At most one in-flight module API request in total (each request loads a model in a subprocess). For one upload, call breed then pawpularity, one after the other.
-
----
-
-## 6. `Predictions` object (core)
-
-```text
-predictions: {
-  computed_for_date,           # America/Chicago date the BFF evaluated statuses for
-  days_in_shelter,             # current d (same as animal.days_in_shelter)
-  adoption_30d:   AdoptionPrediction
-  remaining_stay: RemainingStayPrediction
-  breed:          BreedPrediction        # breed of the cover photo
-  photo_score:    PhotoScorePrediction   # pawpularity of the cover photo
-}
+```json
+{"source": "model", "model": "lgbm", "modelVersion": "dgc7360k", "population": "austin_animal_center", "computedAt": "2026-11-28T21:02:56Z", "ruleId": null}
 ```
 
-Every sub-object has a `status`:
-
-| `status` | Meaning | Value fields | Frontend display |
-|---|---|---|---|
-| `ok` | Current successful result | filled | the value |
-| `not_available` | Not scored: animal `exited`, or the service is not configured. `reason` explains. | null | "Not available" + reason |
-| `outside_model_window` | Austin only: `days_in_shelter > 60`. Not called. | null | "Outside model range (> 60 days)" |
-| `no_photo` | Breed / photo score only: animal has no photo | null | "No photo" |
-| `model_error` | Latest attempt failed (5xx, timeout, 4xx). | **Last successful values, or null if none** | Show the last value with "as of {computed_at}" plus an error note; if null, "Model error" |
-
-Common fields on every sub-object:
-
-| Field | Type | Description |
+| `source` | Meaning | Required fields |
 |---|---|---|
-| `status` | enum above | |
-| `reason` | string \| null | Short machine-readable reason, e.g. `animal_exited`, `days_in_shelter_gt_60`, `timeout`, `upstream_503` |
-| `model` | string | `lgbm`, `cox_cs`, `efficientnet_b3`, or `pawpularity_baseline_v1` |
-| `computed_at` | timestamp \| null | When the values were obtained (null if never) |
+| `model` | Output of a real model | `model`, `modelVersion`, `population`, `computedAt` |
+| `rule` | Deterministic rule or calculation (Appendix A–F); may be based on a model output | `ruleId` (e.g. `oxford_species_v1`); `basedOn` optional |
+| `staff` | Entered or changed by staff | `updatedAt` optional |
+| `template` | Text filled from a template | `ruleId` = template id |
 
-The frontend must render every status. None of them may appear as blank or `0`.
-
-### 6.1 `AdoptionPrediction` (from Austin `/predict`)
-
-| Field | Type | Source |
-|---|---|---|
-| `p_adopt_next30` | float [0,1] \| null | Austin `p_adopt_next30`. P(adopted in (d, d+30] \| in care on day d). It is not the probability of eventual adoption. |
-| `horizon_days` | `30` \| null | Austin `horizon_days` |
-| `days_in_shelter` | int \| null | The *d* these values were computed for (Austin `days_in_shelter`) |
-
-### 6.2 `RemainingStayPrediction` (from Austin `/predict`)
-
-| Field | Type | Source |
-|---|---|---|
-| `statistic` | `"median"` | Austin `remaining_stay.statistic` |
-| `endpoint` | `"any_exit"` | Austin `remaining_stay.endpoint`. Time until **any** exit (adoption, transfer, return to owner, …), not until adoption. |
-| `estimated_days` | int ≥ 0 \| null | Austin `remaining_stay.estimated_days` |
-| `exceeds_prediction_window` | bool \| null | Austin `remaining_stay.exceeds_prediction_window` |
-| `lower_bound_days` | int ≥ 0 \| null | Austin `remaining_stay.lower_bound_days` = `90 − d` when the median is beyond the day-90 grid |
-| `days_in_shelter` | int \| null | The *d* these values were computed for |
-
-Display rule:
-
-- If `exceeds_prediction_window` is true, show **"≥ {lower_bound_days} days"** and never an exact number. Austin guarantees `estimated_days == null` in this case.
-- Otherwise show "≈ {estimated_days} days".
-
-### 6.3 `BreedPrediction` (from module API `/predict/breed`)
-
-Field names are the module API's own; the BFF passes them through unchanged except for adding `photo_id`.
-
-| Field | Type | Source |
-|---|---|---|
-| `photo_id` | string \| null | The photo that was scored |
-| `model_version` | string \| null | module `model_version` |
-| `dataset_version` | string \| null | module `dataset_version` (`oxford_clean_split_v1`) |
-| `predictions` | `[{breed: string, probability: float}]` (3) \| null | module `predictions`. `breed` is an Oxford class name (e.g. `american_pit_bull_terrier`); the frontend replaces `_` with spaces for display. |
-| `assessment` | object \| null | module `assessment`, unchanged: `status` (`candidate`\|`uncertain`), `is_uncertain`, `requires_human_review`, `display_label` (`"Possibly mixed breed / uncertain"` or null), `reason_codes` (`low_top1_confidence`, `small_top2_margin`), `top1_probability`, `top1_margin`, `policy {version, min_top1_probability, min_top1_margin}` |
-
-The module also returns `model_name` (→ `model`) and `model_sha256`. The BFF may store `model_sha256` but does not need to return it.
-
-The thresholds (0.65 / 0.20) belong to the model code's own review policy (`breed-uncertainty-v1`). They are shown as-is and are not product thresholds.
-
-`predictions.breed` = the cover photo's `Photo.breed`. If there are no photos, `status: no_photo`.
-
-### 6.4 `PhotoScorePrediction` (from module API `/predict/pawpularity`)
-
-Field names are the module API's own, passed through unchanged, plus `photo_id`.
-
-| Field | Type | Source |
-|---|---|---|
-| `photo_id` | string \| null | The photo that was scored |
-| `display_score_1_100` | float [1,100] \| null | module `display_score_1_100` (raw score clipped to 1–100). **This is the value to display.** |
-| `pawpularity_prediction_raw` | float \| null | module `pawpularity_prediction_raw` (unclipped; may fall outside 1–100). Stored, not displayed. |
-| `meaning` | string \| null | module `meaning`, currently `"Estimated photo/profile engagement; not adoption probability."`. Shown next to the score. |
-| `population` | `"petfinder_my"` | Constant added by the BFF so the UI always labels the training population |
-
-`predictions.photo_score` = the cover photo's `Photo.photo_score`. If there are no photos, `status: no_photo`.
-
-Display: "41 / 100" (rounded to an integer) with the `meaning` text and a "Trained on PetFinder.my photos (Malaysia)" label. There is **no** colour scale and no good/bad cut-off. The validation MAE is about 14 points (§7.9), so decimals add no information.
+`population` values: `austin_animal_center`, `petfinder_my`, `oxford_iiit_pet`.
 
 ---
 
-## 7. Endpoints
+## 4. Intake flow (New Intake page)
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/v1/health` | BFF liveness + last observed dependency state |
-| GET | `/api/v1/animals` | List (default: in care) with predictions |
-| POST | `/api/v1/animals` | Intake registration |
-| GET | `/api/v1/animals/{animal_id}` | Detail |
-| PATCH | `/api/v1/animals/{animal_id}` | Update info / status |
-| POST | `/api/v1/animals/{animal_id}/photos` | Upload photo → breed |
-| DELETE | `/api/v1/animals/{animal_id}/photos/{photo_id}` | Remove photo |
-| POST | `/api/v1/animals/{animal_id}/rescore` | Manually recompute predictions |
-| GET | `/api/v1/models` | Model metadata for the "About the models" page |
+Paths follow the prototype (`src/services/intakeAi.ts`, `src/lib/modelFeedback.ts`). The description template stays in the frontend: no endpoint.
 
-### 7.1 `GET /api/v1/health`
+```text
+POST /intakes ─> POST /intakes/{id}/photos ─> POST /intakes/{id}/photos/rate ─> POST /intakes/{id}/estimate ─> POST /intakes/{id}/publish
+   (draft)        (upload, multipart)            (Pawpularity per photo)          (breed on cover photo)          (Austin models; creates the animal)
+```
 
-The BFF does **not** probe Cloud Run on each health call (that would wake an instance). `dependencies` reports the outcome of the last real call.
+### 4.1 `POST /api/v1/intakes`
+
+Creates an empty server-side intake draft. Request body: `{}`.
+
+`201`:
+
+```json
+{"intakeId": "in_0001", "createdAt": "2026-11-28T20:00:00Z", "status": "draft"}
+```
+
+### 4.2 `POST /api/v1/intakes/{intakeId}/photos`
+
+`multipart/form-data`, field `files` (one or more). Each file must be JPEG/PNG, ≤ 8 MiB and ≤ 20 MP (the module-API limits). The BFF validates every file before storing any of them.
+
+`201`:
+
+```json
+{"photos": [{"photoId": "ph_01", "fileName": "luna1.jpg", "url": "/api/v1/photos/ph_01", "contentType": "image/jpeg", "uploadedAt": "2026-11-28T20:01:00Z"}]}
+```
+
+`DELETE /api/v1/intakes/{intakeId}/photos/{photoId}` → `204` (the prototype lets staff remove a photo).
+
+### 4.3 `POST /api/v1/intakes/{intakeId}/photos/rate`
+
+Runs Pawpularity on each photo, one at a time. **Timeout: 150 s per photo**; the frontend shows progress ("Analyzing photos… up to about 2 minutes").
+
+Request: `{"photoIds": ["ph_01", "ph_02"]}`. If omitted, all unrated photos are rated.
+
+`200`:
 
 ```json
 {
-  "status": "ok",
-  "time": "2026-11-28T20:05:00Z",
-  "dependencies": {
-    "austin": {"last_status": "ok", "last_checked_at": "2026-11-28T19:58:12Z"},
-    "module_api": {"last_status": "unknown", "last_checked_at": null}
-  }
+  "ratings": {
+    "ph_01": {
+      "status": "ok",
+      "displayScore": 41.17948804694,
+      "rawScore": 41.17948804694,
+      "meaning": "Estimated photo/profile engagement; not adoption probability.",
+      "reason": null,
+      "sourceInfo": {"source": "model", "model": "pawpularity_baseline_v1", "modelVersion": "baseline_v1", "population": "petfinder_my", "computedAt": "2026-11-28T20:02:10Z", "ruleId": null}
+    },
+    "ph_02": {
+      "status": "model_error", "displayScore": null, "rawScore": null, "meaning": null, "reason": "timeout",
+      "sourceInfo": {"source": "model", "model": "pawpularity_baseline_v1", "modelVersion": "baseline_v1", "population": "petfinder_my", "computedAt": null, "ruleId": null}
+    }
+  },
+  "suggestedCoverId": "ph_01",
+  "suggestedCoverSource": {"source": "rule", "ruleId": "cover_highest_photo_score_v1", "basedOn": "ratings.*.displayScore"}
 }
 ```
 
-`last_status`: `ok` | `error` | `unknown`.
+- Field mapping: `displayScore` ← module `display_score_1_100`, `rawScore` ← `pawpularity_prediction_raw`, `meaning` ← `meaning` (copied as is). The `ph_01` values are the real MS2 CLI output (`docs/evidence/ms2/pawpularity-20261022/logs/prediction-success.log`).
+- `suggestedCoverId` is the photo with the highest `displayScore` among `ok` ratings. It is `null` if none are ok. Ties go to the earliest upload.
+- **No issue tags** (too dark, blurry, etc.) are returned (decision D1).
+- Photo tips are generic text kept in the frontend config (Appendix E). They are never presented as a judgment about a specific photo.
 
-### 7.2 `GET /api/v1/animals`
+### 4.4 `POST /api/v1/intakes/{intakeId}/estimate`
 
-Query parameters:
+Runs the breed model on the cover photo. **Timeout: 150 s.**
+
+Request: `{"coverPhotoId": "ph_01"}`
+
+`200`:
+
+```json
+{
+  "breedModel": {
+    "status": "ok",
+    "reason": null,
+    "photoId": "ph_01",
+    "predictions": [
+      {"breed": "Maine_Coon", "probability": 0.790773332118988},
+      {"breed": "Bengal", "probability": 0.10156187415122986},
+      {"breed": "Ragdoll", "probability": 0.015961628407239914}
+    ],
+    "assessment": {
+      "status": "candidate", "isUncertain": false, "requiresHumanReview": false, "displayLabel": null,
+      "reasonCodes": [], "top1Probability": 0.790773332118988, "top1Margin": 0.6892114579677582,
+      "policy": {"version": "breed-uncertainty-v1", "minTop1Probability": 0.65, "minTop1Margin": 0.2}
+    },
+    "datasetVersion": "oxford_clean_split_v1",
+    "sourceInfo": {"source": "model", "model": "efficientnet_b3", "modelVersion": "oxford_b3_v1", "population": "oxford_iiit_pet", "computedAt": "2026-11-28T20:03:00Z", "ruleId": null}
+  },
+  "speciesFromBreed": {"value": "Cat", "sourceInfo": {"source": "rule", "ruleId": "oxford_species_v1", "basedOn": "breedModel.predictions[0].breed"}},
+  "austinBreedSuggestion": null
+}
+```
+
+- The `predictions` above are a **real** model output: image 1 of the external evaluation set, `docs/reports/breed_identification/external_commons_v1/predictions.json`. The `assessment` values are computed from them using the code's own rule.
+- `assessment` is the module API's `assessment`, unchanged apart from camelCase keys.
+- `speciesFromBreed` comes from Appendix A, using the top-1 class. No confidence is returned or displayed.
+- `austinBreedSuggestion` comes from the Appendix B map, e.g. `{"value": "American Pit Bull Terrier", "prefill": true, "sourceInfo": {"source": "rule", "ruleId": "oxford_to_austin_breed_v1", …}}`. It is `null` when the top-1 class has no mapping (e.g. `Maine_Coon` above).
+- `prefill` is true **only when `assessment.status == "candidate"`**. When the status is `uncertain`, the frontend shows the mapped value as a hint and does not fill in `breedAtIntake`.
+- If `breedModel.status` is `model_error`, then `speciesFromBreed.value` and `austinBreedSuggestion` are both `null`.
+
+### 4.5 `POST /api/v1/intakes/{intakeId}/publish`
+
+The body is the prototype's `buildIntakeSubmission()`, updated:
+
+```json
+{
+  "intakeId": "in_0001",
+  "submittedAt": "2026-11-28T20:10:00Z",
+  "ai": {
+    "suggestedCoverId": "ph_01",
+    "breedModelPhotoId": "ph_01",
+    "speciesFromBreed": "Dog",
+    "austinBreedSuggestion": "American Pit Bull Terrier",
+    "austinBreedPrefilled": true,
+    "isUncertain": false
+  },
+  "final": {
+    "coverPhotoId": "ph_01",
+    "intakeDate": "2026-11-14",
+    "predictionInput": {
+      "species": "Dog", "intakeType": "Stray", "intakeCondition": null, "sexAtIntake": "Male",
+      "breedAtIntake": "American Pit Bull Terrier", "colorAtIntake": "White", "ageDaysApprox": 730
+    },
+    "isMixed": false,
+    "profile": {
+      "name": "Rex", "spayedNeutered": true, "vaccination": "fully",
+      "goodWithKids": "yes", "goodWithDogs": "unknown", "goodWithCats": "unknown",
+      "specialNeeds": "", "behaviorNotes": "Playful, walks well on a leash."
+    },
+    "description": "Meet Rex! He is a friendly adult American Pit Bull Terrier.",
+    "descriptionSource": "template"
+  },
+  "edits": [
+    {"field": "breed", "model": "breed_identification", "aiValue": "American Pit Bull Terrier", "finalValue": "American Staffordshire Terrier"}
+  ]
+}
+```
+
+- `final.predictionInput` maps 1:1 to Austin `PredictionInput` (§6.1).
+- `spayedNeutered` is stored but **not** sent to the model.
+- `edits` covers only `coverPhoto`, `species`, `breed` and `isMixed`.
+- A `breed` edit is logged when `austinBreedSuggestion` exists (prefilled or only shown as a hint) and the final `breedAtIntake` differs from it.
+- Each edit is also stored as a feedback event (§5.5).
+- `descriptionSource` is `template` if the text equals the last template output, otherwise `staff`.
+
+Validation (422):
+- `profile.name` is non-empty.
+- `intakeDate` is a valid date and not after today in Chicago.
+- `species` ∈ {Dog, Cat}.
+- `sexAtIntake` ∈ {Female, Male, Unknown} or null.
+- `ageDaysApprox` is finite and ≥ 0, or null.
+- Text fields are ≤ 100 characters. Unknown fields are rejected.
+
+Behaviour:
+1. Create the animal.
+2. If 0 ≤ *d* ≤ 60, call Austin once, synchronously (§6).
+3. Generate rule suggestions (Appendix C).
+4. Log "Profile published".
+5. Mark the intake `published`. Publishing it again returns `409`.
+
+`201` → `Animal` (§5.2), including `predictions`.
+
+---
+
+## 5. Dashboard
+
+### 5.1 `GET /api/v1/dashboard/summary`
+
+```json
+{
+  "date": "2026-11-28",
+  "availableForAdoption": 64,
+  "suggestionsActedThisWeek": 9,
+  "models": [
+    {"key": "adoption30d", "model": "lgbm", "modelVersion": "dgc7360k"},
+    {"key": "remainingStay", "model": "cox_cs", "modelVersion": "jdimt3hz"},
+    {"key": "photoScore", "model": "pawpularity_baseline_v1", "modelVersion": "baseline_v1"},
+    {"key": "breed", "model": "efficientnet_b3", "modelVersion": "oxford_b3_v1"}
+  ],
+  "latestPredictionAt": "2026-11-28T06:00:12Z"
+}
+```
+
+- Counts cover **all** animals at the shelter and ignore table filters (v0.1).
+- `availableForAdoption` is the number of animals with status `in_care`.
+- `suggestionsActedThisWeek` counts suggestions set to `done` or `dismissed` since Monday 00:00 America/Chicago.
+- Removed from the prototype: `attentionNeeded`, `prioritiesToday`, `modelVersion` (replaced by `models`), `suggestionsUpdatedAt` (replaced by `latestPredictionAt`).
+
+### 5.2 Resources
+
+**`PredictionStatus`** (unchanged from v0.2): `ok | not_available | outside_model_window | no_photo | model_error`.
+
+| Status | When | Value fields |
+|---|---|---|
+| `ok` | Current result | filled |
+| `not_available` | Not scored (e.g. animal exited); `reason` says why | last values, or null |
+| `outside_model_window` | Austin only: `daysInShelter > 60`; Cloud Run is not called | null |
+| `no_photo` | Photo score / breed when there is no photo | null |
+| `model_error` | Latest attempt failed | last successful values (with their `computedAt`), or null |
+
+**`Predictions`**
+
+```text
+predictions: {
+  computedForDate, daysInShelter,
+  adoption30d:   { status, reason, pAdoptNext30, horizonDays, daysInShelter, sourceInfo }
+  remainingStay: { status, reason, statistic:"median", endpoint:"any_exit", estimatedDays,
+                   exceedsPredictionWindow, lowerBoundDays, daysInShelter, sourceInfo }
+  photoScore:    { status, reason, photoId, displayScore, rawScore, meaning, sourceInfo }   # cover photo
+  breed:         { status, reason, photoId, predictions, assessment, datasetVersion, sourceInfo }  # from intake /estimate
+}
+```
+
+`daysInShelter` inside a sub-object is the day *d* those values were computed for. When the median is beyond the 90-day grid, `exceedsPredictionWindow` is true, `estimatedDays` is null and `lowerBoundDays` = 90 − *d*; the UI shows "≥ N days".
+
+**`Animal`** (`GET /animals/{id}`)
+
+| Field | Type | `source` | Notes |
+|---|---|---|---|
+| `id` | string | — | Prototype name kept |
+| `episodeId` | string | — | Sent to Austin as `episode_id` |
+| `name` | string | staff | |
+| `status` | `in_care` \| `exited` | staff | |
+| `intakeDate`, `exitDate` | date, date \| null | staff | |
+| `daysInShelter` | int ≥ 0 | rule | Chicago calendar days since intake (to `exitDate` if exited); not capped |
+| `intakeMonth` | 1–12 | rule | Month of `intakeDate` |
+| `predictionInput` | object | staff | §6.1 |
+| `species` | `Dog` \| `Cat` | staff | Same as `predictionInput.species`; prototype name kept |
+| `breed` | string \| null | staff | Same as `predictionInput.breedAtIntake` |
+| `isMixed` | bool | staff | |
+| `ageGroup` | `Puppy`\|`Kitten`\|`Young`\|`Adult`\|`Senior`\|null | rule | From `ageDaysApprox` + elapsed days (Appendix D). Display only; never a model input. |
+| `profile` | object | staff | `spayedNeutered`, `vaccination`, `goodWithKids/Dogs/Cats`, `specialNeeds`, `behaviorNotes` |
+| `description` | `{text, sourceInfo}` | template \| staff | |
+| `photos` | `[{photoId, url, uploadedAt, photoScore}]` | | `photoScore` as in `Predictions` |
+| `coverPhotoId`, `photoUrl` | string \| null | staff | `photoUrl` = cover URL (prototype name kept) |
+| `isFeaturedOnHomepage` | bool | staff | |
+| `predictions` | `Predictions` | model | |
+| `suggestions` | `Suggestion[]` | rule \| staff | |
+| `actionHistory` | `[{id, description, staff, date}]` | staff | Sorted oldest first, at most the 20 most recent entries (v0.1). `date` is an ISO date, as in v0.1. |
+| `createdAt`, `updatedAt` | timestamp | | |
+
+Removed from the prototype: `priorityTier`, `estimatedRemainingDays`, `photoScore` (now `predictions.photoScore`) and `photoFeedback`.
+
+**`Suggestion`**
+
+```json
+{"id": "s-1", "message": "Another photo scored higher than the current cover.", "actionLabel": "Change cover", "status": "open",
+ "resolvedBy": null, "sourceInfo": {"source": "rule", "ruleId": "cover_not_highest_v1"}, "createdAt": "2026-11-28T20:10:00Z"}
+```
+
+- `status`: `open | done | dismissed`. All statuses are returned; the frontend decides what to show (v0.1).
+- Rule-generated suggestions come from Appendix C. The BFF re-evaluates the rules when data or predictions change:
+  - If a condition holds and there is no open suggestion for that rule, it adds one.
+  - If an `open` rule suggestion's condition no longer holds, it sets `status: "done"` and `resolvedBy: "system"`, and writes no action log.
+- When staff change a suggestion, `resolvedBy` becomes `"staff"`. The monitoring feedback (§7.3) counts only staff-resolved changes.
+
+### 5.3 `GET /api/v1/animals`
 
 | Param | Values | Default |
 |---|---|---|
 | `status` | `in_care` \| `exited` \| `all` | `in_care` |
-| `species` | `Dog` \| `Cat` | (all) |
-| `q` | text; matches name, `animal_id`, `breed_at_intake` (case-insensitive) | — |
-| `sort` | `name` \| `days_in_shelter` \| `p_adopt_next30` \| `remaining_stay` \| `photo_score` \| `breed` \| `intake_date` | `days_in_shelter` |
-| `order` | `asc` \| `desc` | `desc` |
+| `search` | Fuzzy match on name, id or breed, case-insensitive | — |
+| `species` | Comma-separated, e.g. `Dog,Cat` (v0.1) | all |
+| `ageGroup` | Comma-separated Appendix D groups, e.g. `Adult,Senior` | all |
+| `sort` | `name` \| `daysInShelter` \| `pAdoptNext30` \| `remainingStay` \| `photoScore` | omitted → `daysInShelter` descending |
+| `order` | `asc` \| `desc` | `asc` (v0.1); applies only when `sort` is given |
 | `page` | int ≥ 1 | 1 |
-| `page_size` | int 1–100 | 25 |
+| `pageSize` | int 1–100 | 6 (v0.1, the prototype's page size) |
 
 Sorting rules:
+- Rows with a null value go last in both directions.
+- `remainingStay` sorts by `estimatedDays`, or by `lowerBoundDays` when the median exceeds the window. A lower bound ranks after an equal exact estimate.
+- Invalid values return `400 INVALID_PARAMETER`.
+- If `page` is past the last page, the BFF returns the last page and sets `page` to it (v0.1).
 
-- Rows whose sort value is null (any non-`ok` status without retained values) go last in both directions.
-- `remaining_stay` sorts by `estimated_days`, or by `lower_bound_days` when the median exceeds the window. Among equal numbers, a lower bound ranks after an exact estimate.
-- `photo_score` sorts by the cover photo's `display_score_1_100`.
-- `breed` sorts by the top-1 `predictions[0].breed` of the cover photo.
+There is no `tier` parameter.
 
-There are **no** tiers or colour thresholds.
-
-Response `200`:
+`200`:
 
 ```json
-{"items": [Animal, ...], "page": 1, "page_size": 25, "total": 1, "as_of_date": "2026-11-28"}
+{"items": [AnimalSummary], "total": 5, "page": 1, "pageSize": 6, "pageCount": 1, "openSuggestionCount": 9, "asOfDate": "2026-11-28"}
 ```
 
-### 7.3 `POST /api/v1/animals`
+- `total` is the count after filtering.
+- `openSuggestionCount` is the number of `open` suggestions across all animals matching the current filters, not just the current page (v0.1; used in the info banner).
+- `AnimalSummary` = `id, name, species, breed, ageGroup, daysInShelter, photoUrl, isFeaturedOnHomepage, predictions{adoption30d, remainingStay, photoScore}`.
 
-Request:
+### 5.4 Other animal endpoints
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/api/v1/animals/{id}` | — | `200 Animal` |
+| PATCH | `/api/v1/animals/{id}` | Any of `isFeaturedOnHomepage`, `coverPhotoId`, `status:"exited"`+`exitDate`, `predictionInput` (partial), `profile` (partial), `description.text` | `200 Animal`. Changing `predictionInput` or `intakeDate` triggers an Austin recompute. Each change adds an `actionHistory` entry. |
+| POST | `/api/v1/animals/{id}/photo` | multipart `file` | `200 {"photoId", "photoUrl", "photoScore"}`: the v0.1 shape, minus `photoFeedback` (decision D1). Adds the photo, runs Pawpularity (≤ 150 s) and re-evaluates the rule suggestions. The cover is unchanged unless the animal has none; the frontend re-fetches `GET /animals/{id}` for suggestion changes. If the call is made async (T5): return `202` with `photoScore.status` `not_available` and reason `pending` (v0.1). |
+| POST | `/api/v1/animals/{id}/suggestions` | `{"message", "actionLabel"?}` | `201 {"suggestion", "actionLog"}` with `source: "staff"` |
+| PATCH | `/api/v1/animals/{id}/suggestions/{sid}` | `{"status", "reason"?, "expectedStatus"?}` | `200 {"suggestion", "actionLog"}` (v0.1). `actionLog` is `null` when re-opening (unchecking). `409` cases are in §5.5. |
+
+`photoUrl` in the photo response is the new photo's URL.
+
+`GET /api/v1/photos/{photoId}` serves photo bytes; storage is TBD (T1).
+
+### 5.5 Suggestion state changes, conflicts and feedback events (from v0.1)
+
+**PATCH request** (v0.1, plus `expectedStatus`):
+
+| Field | Required | Notes |
+|---|---|---|
+| `status` | yes | `open` (uncheck) \| `done` (mark complete) \| `dismissed` |
+| `reason` | no | Free-text dismiss reason; the prototype doesn't collect it yet. Whether it becomes a required dropdown is open (v0.1 question 4). |
+| `expectedStatus` | no | The status the client last saw. If it doesn't match the stored status, the BFF returns `409` without changing anything. |
+
+**Allowed transitions** (match the prototype UI):
+- `open → done`
+- `done → open`
+- `open → dismissed`
+
+Anything else returns `409 SUGGESTION_CONFLICT`. That includes changing a suggestion already dismissed (by anyone) and changing one the BFF closed itself (`resolvedBy: "system"`). The 409 body includes the current suggestion, so the UI can refresh it:
+
+```json
+{"error": {"code": "SUGGESTION_CONFLICT", "message": "This suggestion was already dismissed."},
+ "suggestion": {"id": "s-1", "message": "Another photo scored higher than the current cover.", "actionLabel": "Change cover",
+                "status": "dismissed", "resolvedBy": "staff", "sourceInfo": {"source": "rule", "ruleId": "cover_not_highest_v1"},
+                "createdAt": "2026-11-28T20:10:00Z"}}
+```
+
+Other `409` cases:
+- `INTAKE_ALREADY_PUBLISHED`: changing or publishing an intake that is already published.
+- `ANIMAL_ALREADY_EXITED`: `PATCH status: "exited"` on an animal that has already exited.
+
+**Side effects of a successful PATCH** (v0.1):
+1. Update the suggestion's `status` and set `resolvedBy: "staff"`.
+2. For `done` or `dismissed`, add an `actionHistory` entry (e.g. `Suggestion dismissed: "already in progress"`) and return it as `actionLog`.
+3. Write a **feedback event**.
+
+**Feedback events.** The BFF stores these internally; there is no public endpoint for them. They feed `/monitoring/feedback` and future retraining.
+
+| Field | Notes |
+|---|---|
+| `eventType` | `suggestion_status` (PATCH), `intake_edit` (each `edits[]` item at publish), `breed_confirmed` |
+| `animalId`, `suggestionId` | `suggestionId` only for `suggestion_status` |
+| `status`, `reason` | For `suggestion_status` |
+| `field`, `aiValue`, `finalValue` | For `intake_edit` |
+| `staffId` | From `BFF_DEFAULT_STAFF` in MS4; from the token once auth exists |
+| `suggestionSource`, `ruleId` | Whether the suggestion was rule- or staff-made |
+| `modelVersion` | Versions of the models whose outputs the rule or edit used (e.g. `oxford_b3_v1` for breed); `null` for staff suggestions |
+| `timestamp` | ISO 8601 |
+
+---
+
+## 6. Calling the model services
+
+### 6.1 `predictionInput` → Austin `PredictionInput`
+
+| `predictionInput` (camelCase) | → Austin field | BFF transformation |
+|---|---|---|
+| — | `episode_id` | `animal.episodeId` |
+| `species` (`Dog`\|`Cat`) | `species` | as is |
+| `intakeType` | `intake_type` | null → `"__MISSING__"` |
+| `intakeCondition` | `intake_condition` | null → `"__MISSING__"` |
+| `sexAtIntake` (`Female`\|`Male`\|`Unknown`\|null) | `sex_at_intake` | null → `"__MISSING__"` |
+| `breedAtIntake` | `breed_at_intake` | null → `"__MISSING__"` |
+| `colorAtIntake` | `color_at_intake` | null → `"__MISSING__"` |
+| `ageDaysApprox` (≥ 0 \| null) | `age_days_approx` | as is (null stays null) |
+| (`intakeDate`) | `intake_month` | month in Chicago, int |
+| (`intakeDate`) | `days_in_shelter` | Chicago calendar days; only called when 0 ≤ d ≤ 60 |
+
+**Why `"__MISSING__"` (decided).** The data processor writes missing categoricals as `"__MISSING__"`. The served Cox preprocessor imputes `NaN` with the most frequent value instead. A local check on 2026-11-28 showed `null` would silently become species `Cat`, breed `Domestic Shorthair`, color `Black`, etc. The `lgbm` preprocessor is not available locally (T8).
+
+Dropdown values come from `results/austin_los/austin_current_competing/feature_names.json`:
+- `intakeType` (10): ACO - Impound, ACO - Owner Surrender, Abandoned, Agency, Ambulance, Community Animal - Program, Owner Surrender, Returns, Shelter Offspring, Stray.
+- `intakeCondition` (4): Injured, Neonate, Normal, Sick.
+- `sexAtIntake` (3): Female, Male, Unknown.
+- `breedAtIntake` (28) and `colorAtIntake` (31): searchable dropdowns that also allow free text.
+
+**lgbm vocabulary** (`gs://ac215-furcast/models/austin_los/lgbm/dgc7360k/schema.json`, read-only, 2026-11-28; 90 feature names, combined current + legacy data). It contains every Cox category above, plus:
+- `intake_type`: `Other`
+- `intake_condition`: `Unknown`; it also has `__MISSING__`, as Cox does
+- `breed_at_intake`: `Unknown`
+- `color_at_intake`: `Unknown`
+
+Cox has no `Unknown` for condition, breed or color, so it encodes them as infrequent. Whether the dropdowns offer these values is T14. Whether "unknown" should be sent as `"__MISSING__"` or `"Unknown"` for lgbm is T8.
+
+### 6.2 Austin rules (unchanged from v0.2)
+
+- Use `POST /predict` (both outputs in one call). Send `Content-Type: application/json` and `Content-Length`.
+- Do not call when `status = exited` or `daysInShelter > 60` (return `outside_model_window`).
+- **At most one in-flight Austin request** (process-wide semaphore of 1). No load tests.
+- Cache per animal by `(episodeId, d, hash of inputs)`. Recompute only when:
+  - the Chicago day changes,
+  - `predictionInput` or `intakeDate` changes, or
+  - an intake is published.
+- `GET` endpoints never block on model calls. They return the cached values and queue a background refresh (alternative: a nightly job; T4).
+- 429/503/timeout: retry once after ≥ 5 s, then `model_error`, keeping the last values.
+
+### 6.3 Module API
+
+- Multipart field `file`, one image per request.
+- At most one in-flight module-API request in total.
+- Per-request timeout `MODULE_API_TIMEOUT_SECONDS` = 150.
+- `GET /health` on the module API means "process alive" only.
+- Convert the response keys to camelCase. Drop `model_sha256` from responses (it may be stored).
+
+---
+
+## 7. Health and monitoring
+
+### 7.0 `GET /api/v1/health` — BFF liveness
+
+The BFF's own liveness check, used by the compose `healthcheck`. It does **not** call any dependency (so it never wakes Cloud Run) and is separate from `/monitoring/services`.
+
+`200`:
+
+```json
+{"status": "ok", "time": "2026-11-28T21:05:00Z", "version": "0.3.0"}
+```
+
+### 7.1 `GET /api/v1/monitoring/services` (Model Monitoring page)
+
+The BFF checks each dependency's `/health` one after another and caches the result for 5 minutes (Appendix F). Each check of Cloud Run can wake an instance (cold start 30.6 s).
 
 ```json
 {
-  "name": "Rex",
-  "intake_date": "2026-11-14",
-  "intake": {
-    "species": "Dog",
-    "intake_type": "Stray",
-    "intake_condition": null,
-    "sex_at_intake": "Male",
-    "breed_at_intake": "American Pit Bull Terrier",
-    "color_at_intake": "White",
-    "age_days_approx": 730
-  },
-  "profile": null
+  "checkedAt": "2026-11-28T21:02:56Z",
+  "services": [
+    {"key": "austin", "name": "Austin model API (Cloud Run)", "status": "up", "httpStatus": 200, "latencyMs": 30618,
+     "healthMeaning": "models_loaded", "detail": "Reports ready only after the startup sample prediction"},
+    {"key": "moduleApi", "name": "Module API (breed, pawpularity)", "status": "up", "httpStatus": 200, "latencyMs": 12,
+     "healthMeaning": "process_alive", "detail": "Liveness only; models load per request"},
+    {"key": "bff", "name": "FurCast BFF", "status": "up", "httpStatus": 200, "latencyMs": 0, "healthMeaning": "process_alive", "detail": null}
+  ]
 }
 ```
 
-Validation (422 with `fields`):
+- `status`: `up | down | unknown`.
+- `healthMeaning`: `models_loaded` (Austin `/health` reports ready only after a sample prediction succeeds) or `process_alive`.
+- The Austin values above (200, 30,618 ms) come from the 2026-11-28 smoke test.
 
-- `name` is non-empty.
-- `intake_date` is a valid date ≤ today (Chicago).
-- `species` is in {Dog, Cat}.
-- `sex_at_intake` is in {Female, Male, Unknown} or null.
-- `age_days_approx` is finite and ≥ 0, or null.
-- No unknown fields (`extra='forbid'`).
+### 7.2 `GET /api/v1/monitoring/predictions`
 
-Behaviour:
-
-1. Create the animal and its `episode_id`.
-2. If 0 ≤ d ≤ 60, call Austin **once**, synchronously, under the semaphore, with the §5.1 timeout and retry.
-3. Return `201` with the full `Animal`. If Austin failed, the response is still `201`, with `status: model_error`.
-4. `breed` is `no_photo` until a photo is uploaded.
-
-Austin request produced for the example above (with today = 2026-11-28, d = 14, intake month 11):
-
-```json
-{"episode_id": "ep_01JDXK…", "species": "Dog", "intake_type": "Stray", "intake_condition": "__MISSING__",
- "sex_at_intake": "Male", "breed_at_intake": "American Pit Bull Terrier", "color_at_intake": "White",
- "age_days_approx": 730, "intake_month": 11, "days_in_shelter": 14}
-```
-
-### 7.4 `GET /api/v1/animals/{animal_id}`
-
-`200 Animal` or `404`. Example: a day-14 animal with the **real** Cloud Run response from MS3 README §5.1 / §2.4. That sample used `intake_month: 3` and `intake_condition: null`. The model values are copied from there (captured 2026-11-11) and are not recomputed; dates and IDs in this example are illustrative.
+The prediction distribution for animals currently in care. It returns binned counts only, never per-animal data. It is **not** drift: nothing is compared with training data.
 
 ```json
 {
-  "animal_id": "an_0001",
-  "episode_id": "furcast-cloud-run-smoke",
-  "name": "Rex",
-  "status": "in_care",
-  "exit_date": null,
-  "intake_date": "2026-03-01",
-  "intake": {"species": "Dog", "intake_type": "Stray", "intake_condition": null, "sex_at_intake": "Male",
-             "breed_at_intake": "American Pit Bull Terrier", "color_at_intake": "White", "age_days_approx": 730},
-  "intake_month": 3,
-  "days_in_shelter": 14,
-  "photos": [],
-  "cover_photo_id": null,
-  "profile": null,
-  "predictions": {
-    "computed_for_date": "2026-03-15",
-    "days_in_shelter": 14,
-    "adoption_30d": {"status": "ok", "reason": null, "model": "lgbm", "computed_at": "2026-03-15T06:00:02Z",
-                     "p_adopt_next30": 0.25959706954006706, "horizon_days": 30, "days_in_shelter": 14},
-    "remaining_stay": {"status": "ok", "reason": null, "model": "cox_cs", "computed_at": "2026-03-15T06:00:02Z",
-                       "statistic": "median", "endpoint": "any_exit", "estimated_days": 47,
-                       "exceeds_prediction_window": false, "lower_bound_days": null, "days_in_shelter": 14},
-    "breed": {"status": "no_photo", "reason": null, "model": "efficientnet_b3", "computed_at": null,
-              "photo_id": null, "model_version": null, "dataset_version": null, "predictions": null, "assessment": null},
-    "photo_score": {"status": "no_photo", "reason": null, "model": "pawpularity_baseline_v1", "computed_at": null,
-                    "photo_id": null, "display_score_1_100": null, "pawpularity_prediction_raw": null, "meaning": null,
-                    "population": "petfinder_my"}
+  "asOf": "2026-11-28",
+  "inCare": 3,
+  "statusCounts": {
+    "adoption30d":   {"ok": 2, "not_available": 0, "outside_model_window": 1, "no_photo": 0, "model_error": 0},
+    "remainingStay": {"ok": 2, "not_available": 0, "outside_model_window": 1, "no_photo": 0, "model_error": 0},
+    "photoScore":    {"ok": 1, "not_available": 0, "outside_model_window": 0, "no_photo": 2, "model_error": 0}
   },
-  "created_at": "2026-03-01T15:00:00Z",
-  "updated_at": "2026-03-15T06:00:00Z"
-}
-```
-
-Other real Austin values for the same intake record (README §2.4), for fixtures and tests:
-
-| d | `p_adopt_next30` | `remaining_stay` |
-|---:|---:|---|
-| 0 | 0.218804 | `estimated_days: 28` |
-| 14 | 0.259597 | `estimated_days: 47` |
-| 30 | 0.243357 | `estimated_days: 46` |
-| 60 | 0.229983 | `exceeds_prediction_window: true, lower_bound_days: 30, estimated_days: null` (README: "At least 30 days") |
-
-Status examples:
-
-```json
-// d = 75 → not called
-"adoption_30d":   {"status": "outside_model_window", "reason": "days_in_shelter_gt_60", "model": "lgbm", "computed_at": null,
-                   "p_adopt_next30": null, "horizon_days": null, "days_in_shelter": null}
-// Austin timed out today; yesterday's (d = 13) values retained
-"remaining_stay": {"status": "model_error", "reason": "timeout", "model": "cox_cs", "computed_at": "2026-11-27T12:00:03Z",
-                   "statistic": "median", "endpoint": "any_exit", "estimated_days": 47,
-                   "exceeds_prediction_window": false, "lower_bound_days": null, "days_in_shelter": 13}
-```
-
-(The `model_error` values above only illustrate the shape, i.e. retaining the last result. They are not a real d = 13 output.)
-
-### 7.5 `PATCH /api/v1/animals/{animal_id}`
-
-The body is any subset of `name`, `intake_date`, `intake` (partial merge), `cover_photo_id`, `profile` (partial merge), `status`, `exit_date`.
-
-- Setting `status: "exited"` requires `exit_date` ≥ `intake_date` and ≤ today. Predictions then become `not_available` / `animal_exited`, and their last values are kept for history.
-- Changing `intake` or `intake_date` invalidates the Austin cache and triggers a synchronous recompute, as in POST.
-- Changing `cover_photo_id` switches `predictions.breed` to that photo's stored result. No new model call is made.
-- `exited` → `in_care` returns `409` (re-intake = new animal; **TBD**).
-
-Returns `200 Animal`.
-
-### 7.6 `POST /api/v1/animals/{animal_id}/photos`
-
-The body is `multipart/form-data` with field `file` (JPEG/PNG, ≤ 8 MiB, ≤ 20 MP).
-
-Behaviour:
-
-1. Validate the file.
-2. Store it.
-3. Call the module API breed route, then the pawpularity route, synchronously and one after the other (each ≤ `MODULE_API_TIMEOUT_SECONDS`).
-4. Store both results on the photo.
-5. If the animal had no cover, set this photo as the cover.
-
-Returns `201 Photo`.
-
-The upload can take up to about 4 minutes in the worst case (two model loads, each with a 120 s worker timeout). **TBD:** switch to `202` plus polling if that is too slow.
-
-The breed example shows the **shape only**. Its values are illustrative, not a captured model output. **TBD:** replace with a real response once the module API runs in compose. The `photo_score` values are the **real** MS2 CLI output (`docs/evidence/ms2/pawpularity-20261022/logs/prediction-success.log`).
-
-```json
-{
-  "photo_id": "ph_0001",
-  "url": "/api/v1/photos/ph_0001",
-  "content_type": "image/jpeg",
-  "uploaded_at": "2026-11-28T20:10:00Z",
-  "breed": {
-    "status": "ok", "reason": null, "model": "efficientnet_b3", "computed_at": "2026-11-28T20:10:41Z",
-    "photo_id": "ph_0001", "model_version": "<from checkpoint>", "dataset_version": "oxford_clean_split_v1",
-    "predictions": [
-      {"breed": "american_pit_bull_terrier", "probability": 0.0},
-      {"breed": "staffordshire_bull_terrier", "probability": 0.0},
-      {"breed": "american_bulldog", "probability": 0.0}
-    ],
-    "assessment": {
-      "status": "uncertain", "is_uncertain": true, "requires_human_review": true,
-      "display_label": "Possibly mixed breed / uncertain",
-      "reason_codes": ["low_top1_confidence"], "top1_probability": 0.0, "top1_margin": 0.0,
-      "policy": {"version": "breed-uncertainty-v1", "min_top1_probability": 0.65, "min_top1_margin": 0.2}
-    }
-  },
-  "photo_score": {
-    "status": "ok", "reason": null, "model": "pawpularity_baseline_v1", "computed_at": "2026-11-28T20:11:20Z",
-    "photo_id": "ph_0001", "display_score_1_100": 41.17948804694, "pawpularity_prediction_raw": 41.17948804694,
-    "meaning": "Estimated photo/profile engagement; not adoption probability.", "population": "petfinder_my"
+  "histograms": {
+    "pAdoptNext30":      {"binEdges": [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0], "counts": [0, 0, 2, 0, 0, 0, 0, 0, 0, 0]},
+    "remainingStayDays": {"binEdges": [0, 10, 20, 30, 40, 50, 60, 70, 80, 90], "counts": [0, 0, 1, 0, 1, 0, 0, 0, 0], "lowerBoundOnly": 0},
+    "photoScore":        {"binEdges": [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], "counts": [0, 0, 0, 0, 1, 0, 0, 0, 0, 0]}
   }
 }
 ```
 
-### 7.7 `DELETE /api/v1/animals/{animal_id}/photos/{photo_id}`
+- Shape only. The counts above correspond to three hypothetical animals: the README §2.4 results at d = 0 and d = 14, plus one animal at d > 60.
+- Bins are left-closed; the last bin is closed.
+- `lowerBoundOnly` counts medians beyond the window, which have no exact value.
+- Bin edges follow Appendix F.
 
-Returns `204`. If the deleted photo was the cover, the cover becomes the earliest remaining photo, or null.
+### 7.3 `GET /api/v1/monitoring/feedback`
 
-### 7.8 `POST /api/v1/animals/{animal_id}/rescore`
+Computed from publish `edits` and suggestion history, for all time and for the last 30 days (Appendix F).
 
-Optional body: `{"targets": ["austin", "breed", "photo_score"]}` (default: all three). `breed` and `photo_score` re-score the cover photo only.
+```json
+{
+  "window": "all_time",
+  "publishedIntakes": 0,
+  "edits": {
+    "breed":      {"edited": 0, "total": 0, "rate": null},
+    "species":    {"edited": 0, "total": 0, "rate": null},
+    "isMixed":    {"edited": 0, "total": 0, "rate": null},
+    "coverPhoto": {"edited": 0, "total": 0, "rate": null}
+  },
+  "suggestions": {
+    "rule":  {"done": 0, "dismissed": 0, "open": 0},
+    "staff": {"done": 0, "dismissed": 0, "open": 0}
+  }
+}
+```
 
-The call is synchronous and serialized. If a rescore for the same animal is already running, return `409`. Returns `200 Animal`. It must not be called in a loop by the frontend (UI: one button, disabled while pending).
+- Computed from feedback events (§5.5).
+- `total` counts intakes where the AI value existed (e.g. the breed model returned `ok`).
+- `rate` is null when `total` is 0.
+- Suggestion counts include staff-resolved changes only (not `resolvedBy: "system"`).
+- Query `?window=all_time|recent`.
 
-### 7.9 `GET /api/v1/models`
+---
 
-Static metadata maintained in the BFF. The numbers are copied verbatim from the cited sources; do not recompute them.
+## 8. Models and shelter
+
+### 8.1 `GET /api/v1/models`
+
+The BFF serves a committed JSON file (`MODELS_CATALOG_PATH`) and never calls W&B at runtime. All values are copied from the sources named in `source`.
 
 ```json
 {
   "disclaimer": "FurCast is a research prototype. Its scores support inspection and experimentation, not automated shelter decisions or guarantees of adoption.",
   "models": [
     {
-      "key": "adoption_30d",
-      "model": "lgbm",
+      "key": "adoption30d", "model": "lgbm",
       "question": "Probability of adoption in the next 30 days, given the animal is still in care on day d",
-      "serving": "Austin Cloud Run POST /predict (p_adopt_next30)",
-      "wandb_run": "dgc7360k",
-      "training_data": "Austin Animal Center, combined_competing/v1 (current + legacy records from 2020 on)",
-      "population": "Austin Animal Center (Austin, Texas, US), cats and dogs",
+      "wandbRun": "dgc7360k", "wandbUrl": "https://forge.coreweave.com/wandb/furcast215/furcast215/runs/dgc7360k",
+      "image": "us-central1-docker.pkg.dev/ac215-508611/furcast215/furcast-austin-los@sha256:f1a0b7afda7a827d82d69c4aa7551bd9d33ec212ab0f3fdfbd603b7fedfd18db",
+      "trainingData": "Austin Animal Center, combined_competing/v1 (current + legacy records from 2020 on)",
+      "population": "austin_animal_center",
       "validation": {"split": "frozen validation, 5,755 episodes",
-        "metrics": {"d0/brier_adopt_30d": 0.162, "d0/bss_adopt_30d": 0.256, "d0/auc_adopt_30d": 0.814,
-                    "d0/citl_adopt_30d": -0.039, "d30/citl_adopt_30d": 0.016}},
-      "limitations": [
-        "At intake it predicts on average about 4 percentage points too low (d0/citl_adopt_30d = -0.039).",
-        "Not the probability of eventual adoption; only the next 30 days.",
-        "Validation metrics are somewhat optimistic (early stopping on validation)."
-      ],
-      "source": "README.md §1.5"
+        "metrics": {"d0/auc_adopt_30d": 0.814, "d0/brier_adopt_30d": 0.162, "d0/bss_adopt_30d": 0.256, "d0/citl_adopt_30d": -0.039, "d30/citl_adopt_30d": 0.016}},
+      "limitations": ["At intake it predicts on average about 4 percentage points too low (d0/citl_adopt_30d = -0.039).", "Not the probability of eventual adoption.", "Validation metrics are somewhat optimistic (early stopping on validation)."],
+      "source": "README.md §1.5, §2.1; src/deploy/cloud-run/austin/deployment-verification.md"
     },
     {
-      "key": "remaining_stay",
-      "model": "cox_cs",
-      "question": "Median remaining days until any exit (adoption or any other exit), given still in care on day d",
-      "serving": "Austin Cloud Run POST /predict (remaining_stay); MS2 file M1.joblib, numerically identical to run jdimt3hz",
-      "wandb_run": "jdimt3hz",
-      "training_data": "Austin Animal Center, current_competing/v1",
-      "population": "Austin Animal Center (Austin, Texas, US), cats and dogs",
+      "key": "remainingStay", "model": "cox_cs",
+      "question": "Median remaining days until any exit, given still in care on day d",
+      "wandbRun": "jdimt3hz", "wandbUrl": "https://forge.coreweave.com/wandb/furcast215/furcast215/runs/jdimt3hz",
+      "image": "us-central1-docker.pkg.dev/ac215-508611/furcast215/furcast-austin-los@sha256:f1a0b7afda7a827d82d69c4aa7551bd9d33ec212ab0f3fdfbd603b7fedfd18db",
+      "trainingData": "Austin Animal Center, current_competing/v1 (served file M1.joblib, numerically identical to jdimt3hz)",
+      "population": "austin_animal_center",
       "validation": {"split": "frozen validation, 5,755 episodes",
-        "metrics": {"median_exceed_rate@d0": 0.364, "median_exceed_rate@d30": 0.569, "median_exceed_rate_target": 0.5,
-                    "c_index@d0": 0.585, "c_index@d30": 0.558, "rmst_calib_bias_180_days": 5.6, "d30/rmst_calib_bias_180_days": -8.8}},
-      "limitations": [
-        "Measures time until any exit, not until adoption.",
-        "The prediction grid ends at day 90: beyond it only a lower bound (90 - d days) is returned.",
-        "At intake the median tends to be too long (median_exceed_rate 0.364 vs target 0.5); for animals still in care at day 30 it tends to be too short (0.569).",
-        "Not called for animals in care more than 60 days."
-      ],
+        "metrics": {"median_exceed_rate@d0": 0.364, "median_exceed_rate@d30": 0.569, "median_exceed_rate_target": 0.5, "c_index@d0": 0.585, "c_index@d30": 0.558, "rmst_calib_bias_180_days": 5.6, "d30/rmst_calib_bias_180_days": -8.8}},
+      "limitations": ["Time until any exit, not until adoption.", "Beyond the day-90 grid only a lower bound (90 - d) is returned.", "Median too long at intake (0.364 vs target 0.5) and too short at day 30 (0.569).", "Not called after 60 days in shelter."],
       "source": "README.md §1.1, §1.5"
     },
     {
-      "key": "breed",
-      "model": "efficientnet_b3",
-      "question": "Top-3 breed candidates from one photo, with an uncertainty review flag",
-      "serving": "Module API POST /predict/breed (local compose service)",
-      "wandb_run": null,
-      "artifact_version": "oxford_b3_v1",
-      "training_data": "Oxford-IIIT Pet, oxford_clean_split_v1 (2,922 train / 730 validation / 3,669 test images)",
-      "population": "Oxford-IIIT Pet: 37 cat and dog breeds, photos of (mostly purebred) pets; not Austin shelter animals",
-      "validation": {"split": "Oxford held-out test, 3,669 images",
-        "metrics": {"test_top1_accuracy": 0.9384, "test_top3_accuracy": 0.9932, "test_macro_f1": 0.9380,
-                    "external_86_images_top1_accuracy": 0.8837, "external_86_images_top3_accuracy": 0.9767}},
-      "limitations": [
-        "Closed-set classifier: cannot reliably identify mixed-breed pets or breeds outside its 37 classes.",
-        "Softmax scores are uncalibrated and are not proof of ancestry; staff must confirm or edit.",
-        "Class names differ from the Austin breed vocabulary and are not used as model input."
-      ],
-      "source": "docs/breed_identification_model_report.md; results/breed_identification/experiments/product_v1/provenance.json; docs/evidence/breed_identification/verification.json"
+      "key": "photoScore", "model": "pawpularity_baseline_v1",
+      "question": "Estimated photo/profile engagement (1-100); not adoption probability",
+      "wandbRun": null, "wandbUrl": null, "image": null,
+      "trainingData": "PetFinder.my Pawpularity photos, data version pawpularity-v1-2026-10-16 (4,689 train / 1,562 validation)",
+      "population": "petfinder_my",
+      "validation": {"split": "VALIDATION split, 1,562 photos (metrics.json selected_validation; Ridge alpha was chosen on this split, so slightly optimistic). The test split (1,560 photos) was never scored: test_labels_opened = false.",
+        "metrics": {"validation/rmse": 19.148, "validation/mae": 14.067, "validation/r2": 0.193, "validation/spearman": 0.395, "validation/constant_baseline_rmse": 21.315, "validation/constant_baseline_mae": 15.928}},
+      "limitations": ["Photo/profile engagement proxy on PetFinder.my; not adoption probability or aesthetic truth.", "Different population (Malaysia); performance at US shelters not established.", "MAE about 14 score points."],
+      "source": "docs/reports/pawpularity/2026-10-19/metrics.json; docs/pawpularity_handoff.md"
     },
     {
-      "key": "photo_score",
-      "model": "pawpularity_baseline_v1",
-      "question": "Estimated photo/profile engagement (Pawpularity, 1-100) from one photo; not adoption probability",
-      "serving": "Module API POST /predict/pawpularity (local compose service)",
-      "wandb_run": null,
-      "artifact_version": "baseline_v1",
-      "training_data": "PetFinder.my Pawpularity photos (frozen ImageNet EfficientNet-B0 encoder + StandardScaler + Ridge, alpha 10,000)",
-      "population": "PetFinder.my (Malaysia) pet listing photos; not Austin shelter animals",
-      "validation": {"split": "validation split (after model selection; test set not used)",
-        "metrics": {"validation_rmse": 19.1481, "validation_mae": 14.0669, "validation_spearman": 0.3951, "validation_r2": 0.1928,
-                    "training_mean_baseline_rmse": 21.3150, "training_mean_baseline_mae": 15.9283}},
-      "limitations": [
-        "Measures photo/profile engagement on PetFinder.my, not adoption probability, adoption speed or length of stay.",
-        "Trained on a different population (Malaysia); performance at US shelters is not established.",
-        "Validation MAE is about 14 score points.",
-        "Not objective beauty and not causal evidence for photo-editing advice."
-      ],
-      "source": "docs/pawpularity_handoff.md"
+      "key": "breed", "model": "efficientnet_b3",
+      "question": "Top-3 breed candidates from the cover photo, with an uncertainty review flag",
+      "wandbRun": null, "wandbUrl": null, "image": null,
+      "trainingData": "Oxford-IIIT Pet, oxford_clean_split_v1 (2,922 train / 730 validation / 3,669 test images)",
+      "population": "oxford_iiit_pet",
+      "validation": {"split": "TEST split (Oxford held-out test, 3,669 images; test_metrics.json)",
+        "metrics": {"test/accuracy": 0.9384, "test/top3_accuracy": 0.9932, "test/macro_f1": 0.938}},
+      "limitations": ["Closed set of 37 breeds; cannot reliably identify mixed breeds or other breeds.", "Scores are uncalibrated and not proof of ancestry; staff confirm.", "Class names differ from the Austin breed vocabulary (Appendix B)."],
+      "source": "results/breed_identification/experiments/product_v1/test_metrics.json; docs/breed_identification_model_report.md"
     }
   ]
 }
 ```
 
+- Neither Pawpularity nor breed was tracked in W&B, so `wandbRun` is null for both. Their `image` is null until the module API is containerised (T9).
+- Metric keys are prefixed with their split (`validation/`, `test/`, `d0/`, `d30/`), and `validation.split` names the split explicitly. The UI must show the split next to each metric.
+- The Austin metrics are on the frozen **validation** split.
+
+### 8.2 `GET /api/v1/shelter`, `PUT /api/v1/shelter`
+
+```json
+{"name": null, "address": null, "phone": null, "email": null, "openingHours": null, "website": null, "description": null, "updatedAt": null}
+```
+
+- `GET` returns all fields; they are null until set (the UI shows an empty state).
+- `PUT` sends all fields except `updatedAt` and returns the saved object.
+- Validation: `name` 1–100 characters; `email` must be a valid email; `website` must be an http(s) URL; other text ≤ 1,000 characters.
+- There is one shelter only: no accounts or permissions.
+
 ---
 
-## 8. Frontend responsibilities (for reference)
+## 9. Endpoint list
 
-- Call only the BFF.
-- Switch with `VITE_API_MODE=mock|real`. Mock fixtures must validate against `openapi.yaml`.
-- Show `p_adopt_next30` as a percentage (e.g. 26%), remaining stay as "≈ 47 days" or "≥ 30 days", and every `status` explicitly.
-- No tiers, colour thresholds or invented cut-offs.
-- Show model name, target, population and limitations on each card (from `GET /models`).
-
-## 9. Change log
-
-| Version | Date | Change |
+| Method | Path | § |
 |---|---|---|
-| 0.1 | 2026-11-28 | First draft (Austin + breed only; Adoption Speed and Pawpularity removed) |
-| 0.2 | 2026-11-28 | Pawpularity restored as `photo_score` (per photo and for the cover photo); Adoption Speed stays out |
+| POST | `/api/v1/intakes` | 4.1 |
+| POST / DELETE | `/api/v1/intakes/{id}/photos[/{photoId}]` | 4.2 |
+| POST | `/api/v1/intakes/{id}/photos/rate` | 4.3 |
+| POST | `/api/v1/intakes/{id}/estimate` | 4.4 |
+| POST | `/api/v1/intakes/{id}/publish` | 4.5 |
+| GET | `/api/v1/dashboard/summary` | 5.1 |
+| GET | `/api/v1/animals` | 5.3 |
+| GET / PATCH | `/api/v1/animals/{id}` | 5.4 |
+| POST | `/api/v1/animals/{id}/photo` | 5.4 |
+| POST / PATCH | `/api/v1/animals/{id}/suggestions[/{sid}]` | 5.4 |
+| GET | `/api/v1/photos/{photoId}` | 5.4 |
+| GET | `/api/v1/health` (BFF liveness, compose healthcheck) | 7.0 |
+| GET | `/api/v1/monitoring/services`, `/predictions`, `/feedback` | 7.1–7.3 |
+| GET | `/api/v1/models` | 8.1 |
+| GET / PUT | `/api/v1/shelter` | 8.2 |
 
-## 10. Open questions (TBD)
+## 10. Frontend notes
+
+- The frontend calls only the BFF. `VITE_USE_MOCK=true` uses MSW handlers that follow this contract.
+- Mock data sources:
+  - Austin numbers: only the README §2.4 results.
+  - Pawpularity: the real MS2 output (`docs/evidence/ms2/pawpularity-20261022/logs/prediction-success.log`).
+  - Breed: real model outputs from `docs/reports/breed_identification/external_commons_v1/predictions.json`, each fixture naming that path and the image `id`.
+  - All fixtures are labelled as fixtures.
+- These must be **shown directly**, not hidden in the source badge:
+  - "≥ N days"
+  - "Outside model range (> 60 days)"
+  - the short headers "remaining stay = until any exit" and "photo score ≠ adoption probability".
+- No tiers, colour scales or thresholds on model outputs.
+
+## 11. Open questions (TBD)
 
 | # | Question | Owner |
 |---|---|---|
-| T1 | Storage: Firestore or SQLite; where photo bytes live and how `Photo.url` is served | API owner |
-| T2 | Version prefix `/api/v1` OK? | API owner |
-| T3 | Authentication for the BFF (none in this draft) | Team |
-| T4 | Refresh strategy when *d* advances: background refresh on read (proposed) vs nightly job | API owner |
-| T5 | Photo upload sync (≤ ~2 min) vs `202` + polling; add `pending` status if async | API owner |
-| T6 | Which `Profile` fields, suggestions, action history and AI description the backend keeps | Team |
-| T7 | Exit reason field; whether re-intake of an exited animal creates a new animal | Team |
-| T8 | `lgbm` preprocessor (GCS `dgc7360k`) categorical values and `"__MISSING__"` handling — confirm same as Cox | Model owner |
-| T9 | Module API container: Dockerfile, bind `0.0.0.0`, breed + pawpularity model environments and artifact mounts | API owner |
-| T10 | Replace the illustrative breed example (§7.6) with a captured real response | API owner |
-| T11 | Animals outside the training cohort (intake type containing "Euthanasia Request", condition dead/DOA — excluded in `furcast_data.py`): score anyway, or return `not_available`? | Team |
+| T1 | Storage (Firestore or SQLite); where photo bytes live | API owner |
+| T4 | Prediction refresh: background on read vs nightly job | API owner |
+| T5 | Slow model calls: synchronous (150 s timeout) vs `202` + polling; if async, only §4.3, §4.4 and §5.4 change | API owner |
+| T6 | Exit reason field | Team |
+| T8 | `lgbm` missing-value handling. Its `schema.json` (read 2026-11-28) shows categories Cox does not have (§6.1). Which value should the BFF send for an unknown `intakeCondition`, `breedAtIntake` or `colorAtIntake`? `"__MISSING__"` is a learned category only for `intake_condition`, while lgbm also learned `"Unknown"` for condition, breed and color. | Model owner |
+| T9 | Module API container (Dockerfile, bind `0.0.0.0`, model environments); image reference for `/models` | API owner |
+| T11 | Animals outside the training cohort (Euthanasia Request, DOA) | Team |
+| T12 | Ports in compose: frontend (rubric example `3000`) and BFF (`8000`?) | Team |
+| T13 | ~~Reconcile with v0.1~~ — done in v0.3 (see changelog). Open from v0.1: whether a dismiss `reason` should be a required dropdown (v0.1 Q4), and whether staff identity will come from the shelter's own account system (v0.1 Q3, after MS4). | Owner |
+| T14 | Should the dropdowns offer the lgbm-only values `intake_type = "Other"` and `"Unknown"` for condition, breed and color? Cox encodes them as infrequent. See T8. | Model owner / owner |
+
+---
+
+## Appendix — rule tables (shared by frontend and BFF)
+
+Status after owner review (2026-11-28):
+- A, B, D and F: **approved**.
+- C: approved with the changes below.
+- E: shown to the owner, awaiting a reply.
+
+Each table has a `ruleId` that appears in `sourceInfo`. The frontend copy lives in `src/config/rules.ts`; the BFF keeps an identical copy.
+
+### A. `oxford_species_v1` — species from the breed model's top-1 class
+
+Source: the official Oxford-IIIT Pet annotations (`annotations/list.txt`, SPECIES column: 1 = Cat, 2 = Dog; Parkhi et al., 2012), which list 12 cat breeds and 25 dog breeds. The repository has no species metadata for these classes (checked: `class_names.json`, `config.json`, `provenance.json`, data-processor code), so the table is written out explicitly rather than inferred from capitalisation.
+
+| Species | Oxford classes (exact `class_names.json` strings) |
+|---|---|
+| Cat (12) | `Abyssinian`, `Bengal`, `Birman`, `Bombay`, `British_Shorthair`, `Egyptian_Mau`, `Maine_Coon`, `Persian`, `Ragdoll`, `Russian_Blue`, `Siamese`, `Sphynx` |
+| Dog (25) | `american_bulldog`, `american_pit_bull_terrier`, `basset_hound`, `beagle`, `boxer`, `chihuahua`, `english_cocker_spaniel`, `english_setter`, `german_shorthaired`, `great_pyrenees`, `havanese`, `japanese_chin`, `keeshond`, `leonberger`, `miniature_pinscher`, `newfoundland`, `pomeranian`, `pug`, `saint_bernard`, `samoyed`, `scottish_terrier`, `shiba_inu`, `staffordshire_bull_terrier`, `wheaten_terrier`, `yorkshire_terrier` |
+
+12 + 25 = 37, which equals `class_names.json`.
+
+### B. `oxford_to_austin_breed_v1` — preselect `breedAtIntake` (D2)
+
+Only **exact** name matches between the Oxford class (underscores → spaces, case-insensitive) and the 28 Austin values in `feature_names.json` are included. Computed on 2026-11-28.
+
+| Oxford class | → Austin `breedAtIntake` |
+|---|---|
+| `american_bulldog` | American Bulldog |
+| `american_pit_bull_terrier` | American Pit Bull Terrier |
+| `beagle` | Beagle |
+| `boxer` | Boxer |
+| `great_pyrenees` | Great Pyrenees |
+| `Siamese` | Siamese |
+| `yorkshire_terrier` | Yorkshire Terrier |
+
+Near-misses, **excluded** (not the same name; staff choose):
+
+| Oxford class | Closest Austin value(s) | Why excluded |
+|---|---|---|
+| `chihuahua` | Chihuahua - Smooth, Chihuahua - Long-hair | Austin splits by coat; a photo model would have to guess the coat |
+| `staffordshire_bull_terrier` | American Staffordshire Terrier | Different breed |
+| `german_shorthaired` | German Shepherd | Different breed |
+| `miniature_pinscher` | Poodle - Miniature, Schnauzer - Miniature | Different breeds |
+
+The other 26 Oxford classes have no Austin counterpart among the 28 known values.
+
+**When it applies:**
+- If the breed model's `assessment.status == "candidate"`, the mapped value pre-fills `breedAtIntake` (`prefill: true`).
+- If the status is `uncertain`, the mapped value is only shown as a hint (e.g. "Model's top candidate maps to: American Pit Bull Terrier"), and the field stays empty for staff to choose.
+- Either way, staff can change the value. A change is logged in `edits` (`field: "breed"`), and the value becomes `source: "staff"`.
+
+**lgbm check** (`schema.json` of run `dgc7360k`, read-only, 2026-11-28): all 7 mapped values exist as `cat__breed_at_intake_<value>` in lgbm as well as in Cox, so both models encode them as known categories.
+
+### C. Rule-generated suggestions (D3)
+
+Only conditions that need **no numeric threshold**:
+
+| `ruleId` | Condition | `message` | `actionLabel` | Closed when |
+|---|---|---|---|---|
+| `no_photo_v1` | Animal has no photo | "Add a photo so adopters can see {name}." | Add photo | A photo exists |
+| `cover_not_highest_v1` | ≥ 2 photos with `ok` photo scores, and the cover is not the highest-scoring one | "Another photo scored higher than the current cover." | Change cover | Cover = highest, or < 2 scored photos |
+| `no_description_v1` | `description.text` is empty | "Add a description to {name}'s profile." | Add description | Description not empty |
+| `confirm_breed_v1` | `breed.assessment.requiresHumanReview` is true and staff have not confirmed the breed (no `breed` edit and no "Breed confirmed" action) | "The breed model flagged this breed as uncertain. Please confirm {name}'s breed." | Confirm breed | Staff confirm or edit the breed |
+
+Added after review:
+
+| `ruleId` | Condition | `message` | `actionLabel` | Closed when |
+|---|---|---|---|---|
+| `missing_model_inputs_v1` | Any of `ageDaysApprox`, `intakeType`, `intakeCondition`, `sexAtIntake`, `breedAtIntake`, `colorAtIntake` is `null` or `"__MISSING__"`. Real values are **not** missing — including `sexAtIntake = "Unknown"`, which is a valid category in both models' training data. | "Some intake details are unknown ({fields}); adding them can make predictions more specific." | Complete intake details | No field is missing |
+
+Decided not to include:
+- `not_featured_v1`.
+- Any rule with a numeric threshold (e.g. "in shelter ≥ N days", "photo score < N", "p(adoption in 30 days) < N").
+
+Open: is a value of `"Unknown"` for `intakeCondition`, `breedAtIntake` or `colorAtIntake` (an lgbm category, T14) "missing" for this rule? As drafted it is **not**, because only null and `"__MISSING__"` trigger the rule.
+
+### D. Age (staff-entered)
+
+| Item | Rule | Status |
+|---|---|---|
+| `ageDaysApprox` (`age_days_v1`) | `years × 365 + months × 30`; both blank → null | Given in plan v2.1 |
+| Age group for display (`age_group_v1`) | Current age = `ageDaysApprox + daysInShelter`. Puppy/Kitten < 180 days (dog → Puppy, cat → Kitten); Young 180–364; Adult 365–2,554; Senior ≥ 2,555. These are the prototype's labels "under 6 mo / 6 mo–1 yr / 1–7 yrs / 7+ yrs" (`src/lib/intake.ts` `AGE_HINTS`) converted with the rule above. | **Approved.** Used for display and the `ageGroup` filter only, never as a model input. `source: "rule"`. Badge text: "Simplified grouping for display only; the age at which an animal is considered senior differs by species and size." |
+
+### E. Photo tips (template text, always shown, not about a specific photo)
+
+Draft (`photo_tips_v1`):
+1. Use natural light or a bright room; avoid flash glare.
+2. Hold the camera at the animal's eye level.
+3. Use a plain, uncluttered background.
+4. Keep the animal's face in focus and fill most of the frame.
+5. Take several photos; FurCast suggests the highest-scoring one as the cover.
+
+### F. Display and monitoring numbers
+
+| Item | Proposed | Status |
+|---|---|---|
+| `/monitoring/services` cache | 5 minutes | Approved |
+| `pAdoptNext30` histogram bins | 10 bins of 0.1 | Approved |
+| Remaining-stay histogram bins | 0–90 days in 10-day bins, plus a separate count of lower-bound-only medians | Approved |
+| Photo-score histogram bins | 1–100 in 10-point bins | Approved |
+| Feedback recent window | Last 30 days, plus all time | Approved |
+| "This week" for `suggestionsActedThisWeek` | Monday 00:00 America/Chicago to now | Approved |

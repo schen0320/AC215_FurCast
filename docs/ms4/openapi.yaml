@@ -1,0 +1,564 @@
+openapi: 3.1.0
+info:
+  title: FurCast BFF API
+  version: 0.1.0-draft
+  description: >
+    Backend-for-frontend for the FurCast shelter dashboard. Draft contract; prose,
+    rationale and open questions are in backend_api_contract.md (keep both identical).
+    Model outputs come from the Austin Cloud Run service (lgbm, cox_cs) and the local
+    module API (breed). Adoption Speed and Pawpularity are out of scope.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local compose (port TBD)
+tags:
+  - name: system
+  - name: animals
+  - name: photos
+  - name: models
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: BFF liveness plus the last observed dependency state (no live probe of Cloud Run)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  /animals:
+    get:
+      tags: [animals]
+      operationId: listAnimals
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [in_care, exited, all], default: in_care }
+        - name: species
+          in: query
+          schema: { $ref: "#/components/schemas/Species" }
+        - name: q
+          in: query
+          description: Case-insensitive match on name, animal_id, intake.breed_at_intake
+          schema: { type: string, maxLength: 100 }
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [name, days_in_shelter, p_adopt_next30, remaining_stay, breed, intake_date]
+            default: days_in_shelter
+        - name: order
+          in: query
+          schema: { type: string, enum: [asc, desc], default: desc }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        "200":
+          description: Page of animals. Null sort values are placed last in both directions.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnimalList" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    post:
+      tags: [animals]
+      operationId: createAnimal
+      summary: Intake registration; calls Austin once (if 0 <= d <= 60)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnimalCreate" }
+      responses:
+        "201":
+          description: Created. A model failure is reported inside predictions, not as an HTTP error.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Animal" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /animals/{animal_id}:
+    parameters:
+      - $ref: "#/components/parameters/AnimalId"
+    get:
+      tags: [animals]
+      operationId: getAnimal
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Animal" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [animals]
+      operationId: updateAnimal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnimalUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Animal" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /animals/{animal_id}/photos:
+    parameters:
+      - $ref: "#/components/parameters/AnimalId"
+    post:
+      tags: [photos]
+      operationId: uploadPhoto
+      summary: Upload a JPEG/PNG (<= 8 MiB, <= 20 MP) and run breed identification (synchronous, up to ~130 s)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, contentMediaType: application/octet-stream }
+      responses:
+        "201":
+          description: Stored. Breed failure is reported in breed.status, the photo is kept.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Photo" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+
+  /animals/{animal_id}/photos/{photo_id}:
+    parameters:
+      - $ref: "#/components/parameters/AnimalId"
+      - name: photo_id
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [photos]
+      operationId: deletePhoto
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /animals/{animal_id}/rescore:
+    parameters:
+      - $ref: "#/components/parameters/AnimalId"
+    post:
+      tags: [animals]
+      operationId: rescoreAnimal
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                targets:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items: { type: string, enum: [austin, breed] }
+      responses:
+        "200":
+          description: Recomputed (statuses reflect the outcome)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Animal" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /models:
+    get:
+      tags: [models]
+      operationId: listModels
+      responses:
+        "200":
+          description: Static model metadata (values copied from README / provenance files)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModelCatalog" }
+
+components:
+  parameters:
+    AnimalId:
+      name: animal_id
+      in: path
+      required: true
+      schema: { type: string }
+
+  responses:
+    BadRequest:
+      description: Malformed JSON or unreadable image
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: Unknown ID
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Conflict:
+      description: Conflicting state
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    PayloadTooLarge:
+      description: Image > 8 MiB or > 20,000,000 pixels
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    UnsupportedMediaType:
+      description: Not JPEG/PNG
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    ValidationError:
+      description: Field validation failed
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error, code]
+      properties:
+        error: { type: string, description: Human-readable summary; never echoes submitted values }
+        code:
+          type: string
+          enum: [bad_request, not_found, conflict, payload_too_large, unsupported_media_type, validation_error, internal_error]
+        fields:
+          type: array
+          items: { type: string }
+          description: Dotted paths of invalid fields (422 only)
+
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, time, dependencies]
+      properties:
+        status: { const: ok }
+        time: { type: string, format: date-time }
+        dependencies:
+          type: object
+          additionalProperties: false
+          required: [austin, module_api]
+          properties:
+            austin: { $ref: "#/components/schemas/DependencyState" }
+            module_api: { $ref: "#/components/schemas/DependencyState" }
+    DependencyState:
+      type: object
+      additionalProperties: false
+      required: [last_status, last_checked_at]
+      properties:
+        last_status: { type: string, enum: [ok, error, unknown] }
+        last_checked_at: { type: [string, "null"], format: date-time }
+
+    Species:
+      type: string
+      enum: [Dog, Cat]
+
+    IntakeRecord:
+      description: >
+        Maps 1:1 to Austin PredictionInput (episode_id, intake_month and days_in_shelter are
+        derived by the BFF). null = unknown; the BFF sends "__MISSING__" to Austin for unknown
+        categoricals and null for unknown age (see contract §5.2).
+      type: object
+      additionalProperties: false
+      required: [species, intake_type, intake_condition, sex_at_intake, breed_at_intake, color_at_intake, age_days_approx]
+      properties:
+        species: { $ref: "#/components/schemas/Species" }
+        intake_type:
+          type: [string, "null"]
+          maxLength: 100
+          examples: [Stray, Owner Surrender, ACO - Impound]
+        intake_condition:
+          type: [string, "null"]
+          maxLength: 100
+          examples: [Normal, Injured, Sick, Neonate]
+        sex_at_intake:
+          type: [string, "null"]
+          enum: [Female, Male, Unknown, null]
+        breed_at_intake:
+          type: [string, "null"]
+          maxLength: 100
+          description: Austin vocabulary, entered by staff. Never filled from the breed model.
+        color_at_intake:
+          type: [string, "null"]
+          maxLength: 100
+        age_days_approx:
+          type: [number, "null"]
+          minimum: 0
+          description: Approximate age at intake, in days
+
+    IntakeRecordPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        species: { $ref: "#/components/schemas/Species" }
+        intake_type: { type: [string, "null"], maxLength: 100 }
+        intake_condition: { type: [string, "null"], maxLength: 100 }
+        sex_at_intake: { type: [string, "null"], enum: [Female, Male, Unknown, null] }
+        breed_at_intake: { type: [string, "null"], maxLength: 100 }
+        color_at_intake: { type: [string, "null"], maxLength: 100 }
+        age_days_approx: { type: [number, "null"], minimum: 0 }
+
+    Profile:
+      description: Non-model prototype fields; which ones the backend keeps is TBD.
+      type: object
+      additionalProperties: false
+      properties:
+        spayed_neutered: { type: [boolean, "null"] }
+        vaccination: { type: [string, "null"], enum: [fully, partial, none, unknown, null] }
+        good_with_kids: { $ref: "#/components/schemas/YesNoUnknown" }
+        good_with_dogs: { $ref: "#/components/schemas/YesNoUnknown" }
+        good_with_cats: { $ref: "#/components/schemas/YesNoUnknown" }
+        special_needs: { type: [string, "null"], maxLength: 2000 }
+        behavior_notes: { type: [string, "null"], maxLength: 2000 }
+        description: { type: [string, "null"], maxLength: 5000 }
+        is_featured_on_homepage: { type: [boolean, "null"] }
+    YesNoUnknown:
+      type: [string, "null"]
+      enum: [yes, no, unknown, null]
+
+    AnimalCreate:
+      type: object
+      additionalProperties: false
+      required: [name, intake_date, intake]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        intake_date: { type: string, format: date, description: America/Chicago calendar date, not in the future }
+        intake: { $ref: "#/components/schemas/IntakeRecord" }
+        profile:
+          oneOf:
+            - { $ref: "#/components/schemas/Profile" }
+            - { type: "null" }
+
+    AnimalUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        intake_date: { type: string, format: date }
+        intake: { $ref: "#/components/schemas/IntakeRecordPatch" }
+        cover_photo_id: { type: [string, "null"] }
+        profile: { $ref: "#/components/schemas/Profile" }
+        status: { type: string, enum: [exited], description: "Only in_care -> exited is allowed (exited -> in_care returns 409)" }
+        exit_date: { type: string, format: date }
+
+    Animal:
+      type: object
+      additionalProperties: false
+      required:
+        [animal_id, episode_id, name, status, exit_date, intake_date, intake, intake_month,
+         days_in_shelter, photos, cover_photo_id, profile, predictions, created_at, updated_at]
+      properties:
+        animal_id: { type: string }
+        episode_id: { type: string, minLength: 1 }
+        name: { type: string }
+        status: { type: string, enum: [in_care, exited] }
+        exit_date: { type: [string, "null"], format: date }
+        intake_date: { type: string, format: date }
+        intake: { $ref: "#/components/schemas/IntakeRecord" }
+        intake_month: { type: integer, minimum: 1, maximum: 12 }
+        days_in_shelter:
+          type: integer
+          minimum: 0
+          description: Days since intake_date in America/Chicago (to exit_date if exited). Not capped at 60.
+        photos:
+          type: array
+          items: { $ref: "#/components/schemas/Photo" }
+        cover_photo_id: { type: [string, "null"] }
+        profile:
+          oneOf:
+            - { $ref: "#/components/schemas/Profile" }
+            - { type: "null" }
+        predictions: { $ref: "#/components/schemas/Predictions" }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    AnimalList:
+      type: object
+      additionalProperties: false
+      required: [items, page, page_size, total, as_of_date]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Animal" }
+        page: { type: integer, minimum: 1 }
+        page_size: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+        as_of_date: { type: string, format: date, description: Today in America/Chicago }
+
+    Photo:
+      type: object
+      additionalProperties: false
+      required: [photo_id, url, content_type, uploaded_at, breed]
+      properties:
+        photo_id: { type: string }
+        url: { type: string, description: Usable as <img src>; storage/serving TBD }
+        content_type: { type: string, enum: [image/jpeg, image/png] }
+        uploaded_at: { type: string, format: date-time }
+        breed: { $ref: "#/components/schemas/BreedPrediction" }
+
+    PredictionStatus:
+      type: string
+      enum: [ok, not_available, outside_model_window, no_photo, model_error]
+      description: >
+        ok = current result; not_available = not scored (reason says why); outside_model_window =
+        Austin only, days_in_shelter > 60, not called; no_photo = breed only; model_error = latest
+        attempt failed, value fields hold the last successful result or null.
+
+    PredictionCommon:
+      type: object
+      required: [status, reason, model, computed_at]
+      properties:
+        status: { $ref: "#/components/schemas/PredictionStatus" }
+        reason:
+          type: [string, "null"]
+          examples: [animal_exited, days_in_shelter_gt_60, timeout, upstream_503, not_configured]
+        model: { type: string }
+        computed_at: { type: [string, "null"], format: date-time, description: When the value fields were obtained }
+
+    Predictions:
+      type: object
+      additionalProperties: false
+      required: [computed_for_date, days_in_shelter, adoption_30d, remaining_stay, breed]
+      properties:
+        computed_for_date: { type: string, format: date }
+        days_in_shelter: { type: integer, minimum: 0 }
+        adoption_30d: { $ref: "#/components/schemas/AdoptionPrediction" }
+        remaining_stay: { $ref: "#/components/schemas/RemainingStayPrediction" }
+        breed: { $ref: "#/components/schemas/BreedPrediction" }
+
+    AdoptionPrediction:
+      description: From Austin POST /predict (lgbm). P(adopted in (d, d+30] | in care on day d).
+      allOf:
+        - { $ref: "#/components/schemas/PredictionCommon" }
+        - type: object
+          required: [p_adopt_next30, horizon_days, days_in_shelter]
+          properties:
+            model: { const: lgbm }
+            p_adopt_next30: { type: [number, "null"], minimum: 0, maximum: 1 }
+            horizon_days: { type: [integer, "null"], enum: [30, null] }
+            days_in_shelter: { type: [integer, "null"], minimum: 0, maximum: 60, description: The d these values were computed for }
+      unevaluatedProperties: false
+
+    RemainingStayPrediction:
+      description: >
+        From Austin POST /predict (cox_cs). Median remaining days until ANY exit. When
+        exceeds_prediction_window is true, estimated_days is null and lower_bound_days = 90 - d
+        (display as ">= N days").
+      allOf:
+        - { $ref: "#/components/schemas/PredictionCommon" }
+        - type: object
+          required: [statistic, endpoint, estimated_days, exceeds_prediction_window, lower_bound_days, days_in_shelter]
+          properties:
+            model: { const: cox_cs }
+            statistic: { const: median }
+            endpoint: { const: any_exit }
+            estimated_days: { type: [integer, "null"], minimum: 0 }
+            exceeds_prediction_window: { type: [boolean, "null"] }
+            lower_bound_days: { type: [integer, "null"], minimum: 0 }
+            days_in_shelter: { type: [integer, "null"], minimum: 0, maximum: 60 }
+      unevaluatedProperties: false
+
+    BreedCandidate:
+      type: object
+      additionalProperties: false
+      required: [breed, probability]
+      properties:
+        breed: { type: string, description: "Oxford-IIIT Pet class name, e.g. american_pit_bull_terrier" }
+        probability: { type: number, minimum: 0, maximum: 1 }
+
+    BreedAssessment:
+      description: Passed through unchanged from module API (breed_identification/predict.py assess_uncertainty)
+      type: object
+      additionalProperties: false
+      required: [status, is_uncertain, requires_human_review, display_label, reason_codes, top1_probability, top1_margin, policy]
+      properties:
+        status: { type: string, enum: [candidate, uncertain] }
+        is_uncertain: { type: boolean }
+        requires_human_review: { type: boolean }
+        display_label: { type: [string, "null"], examples: ["Possibly mixed breed / uncertain"] }
+        reason_codes:
+          type: array
+          items: { type: string, enum: [low_top1_confidence, small_top2_margin] }
+        top1_probability: { type: number, minimum: 0, maximum: 1 }
+        top1_margin: { type: number, minimum: 0, maximum: 1 }
+        policy:
+          type: object
+          additionalProperties: false
+          required: [version, min_top1_probability, min_top1_margin]
+          properties:
+            version: { type: string, examples: [breed-uncertainty-v1] }
+            min_top1_probability: { type: number }
+            min_top1_margin: { type: number }
+
+    BreedPrediction:
+      description: From module API POST /predict/breed (efficientnet_b3, Oxford-IIIT Pet). Top-3 candidates.
+      allOf:
+        - { $ref: "#/components/schemas/PredictionCommon" }
+        - type: object
+          required: [photo_id, model_version, dataset_version, predictions, assessment]
+          properties:
+            model: { const: efficientnet_b3 }
+            photo_id: { type: [string, "null"] }
+            model_version: { type: [string, "null"] }
+            dataset_version: { type: [string, "null"] }
+            predictions:
+              oneOf:
+                - type: array
+                  minItems: 1
+                  maxItems: 3
+                  items: { $ref: "#/components/schemas/BreedCandidate" }
+                - { type: "null" }
+            assessment:
+              oneOf:
+                - { $ref: "#/components/schemas/BreedAssessment" }
+                - { type: "null" }
+      unevaluatedProperties: false
+
+    ModelCatalog:
+      type: object
+      additionalProperties: false
+      required: [disclaimer, models]
+      properties:
+        disclaimer: { type: string }
+        models:
+          type: array
+          items: { $ref: "#/components/schemas/ModelInfo" }
+    ModelInfo:
+      type: object
+      additionalProperties: false
+      required: [key, model, question, serving, wandb_run, training_data, population, validation, limitations, source]
+      properties:
+        key: { type: string, enum: [adoption_30d, remaining_stay, breed] }
+        model: { type: string }
+        question: { type: string }
+        serving: { type: string }
+        wandb_run: { type: [string, "null"] }
+        artifact_version: { type: string }
+        training_data: { type: string }
+        population: { type: string }
+        validation:
+          type: object
+          additionalProperties: false
+          required: [split, metrics]
+          properties:
+            split: { type: string }
+            metrics:
+              type: object
+              additionalProperties: { type: number }
+        limitations:
+          type: array
+          items: { type: string }
+        source: { type: string }

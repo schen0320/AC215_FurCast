@@ -64,4 +64,4 @@ jobs:
         env:
           IMAGE: furcast-ci:${{ matrix.target }}
           SMOKE: ${{ matrix.smoke }}
-        run: docker run --rm --entrypoint python "$IMAGE" -c "import os; assert os.getuid() != 0; $SMOKE"
+        run: docker run --rm --entrypoint python "$IMAGE" -c "import os, pwd; assert os.getuid() == 65532; assert pwd.getpwuid(os.getuid()).pw_name == 'furcast'; $SMOKE"

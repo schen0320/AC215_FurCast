@@ -7,6 +7,8 @@ ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_NO_CACHE=1 \
     HOME=/tmp MPLCONFIGDIR=/tmp/matplotlib OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
     PATH="/opt/web/bin:$PATH" \
     PYTHONPATH="/app/src/distributed-inference:/app/src/module-api:/app/src/model-deploy/austin_los"
+RUN groupadd --gid 65532 furcast \
+    && useradd --uid 65532 --gid 65532 --home-dir /tmp --no-create-home --shell /usr/sbin/nologin furcast
 COPY src/module-api/pyproject.toml src/module-api/uv.lock /app/src/module-api/
 RUN uv sync --locked --project /app/src/module-api
 COPY src/module-api/app.py src/module-api/backends.py /app/src/module-api/
@@ -16,7 +18,7 @@ EXPOSE 8080
 
 FROM base AS gateway
 COPY src/frontend-app/breed-identification.html /app/src/frontend-app/
-USER 65532:65532
+USER furcast:furcast
 HEALTHCHECK --interval=15s --timeout=3s CMD ["python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/api/health', timeout=2)"]
 CMD ["uvicorn", "furcast_serving.gateway:app", "--host", "0.0.0.0", "--port", "8080", "--limit-concurrency", "64", "--no-access-log"]
 
@@ -37,21 +39,21 @@ COPY src/model-training/breed_identification/ /app/src/model-training/breed_iden
 COPY src/data-processor/breed_identification/ /app/src/data-processor/breed_identification/
 COPY src/model-deploy/breed_identification/ /app/src/model-deploy/breed_identification/
 ENV PYTHONPATH="/app/src/model-training:$PYTHONPATH" FURCAST_MODEL=breed
-USER 65532:65532
+USER furcast:furcast
 
 FROM model-base AS pawpularity
 COPY src/model-training/pawpularity/pyproject.toml src/model-training/pawpularity/uv.lock /build/pawpularity/
 RUN uv sync --locked --no-dev --project /build/pawpularity
 COPY src/model-training/pawpularity/pawpularity_baseline.py /app/src/model-training/pawpularity/
 ENV PYTHONPATH="/app/src/model-training/pawpularity:$PYTHONPATH" FURCAST_MODEL=pawpularity
-USER 65532:65532
+USER furcast:furcast
 
 FROM model-base AS adoption-speed
 COPY src/model-training/adoption_prediction/pyproject.toml src/model-training/adoption_prediction/uv.lock /build/adoption/
 RUN uv sync --locked --no-dev --project /build/adoption
 COPY src/model-deploy/adoption_prediction/predict.py /app/src/model-deploy/adoption_prediction/
 ENV PYTHONPATH="/app/src/model-deploy:$PYTHONPATH" FURCAST_MODEL=adoption-speed
-USER 65532:65532
+USER furcast:furcast
 
 FROM model-base AS austin
 COPY src/data-processor/austin_los/ /app/src/data-processor/austin_los/
@@ -62,4 +64,4 @@ COPY src/deploy/cloud-run/austin/server.py src/deploy/cloud-run/austin/artifacts
 RUN uv sync --locked --no-dev --project /app/src/model-training/austin_los \
     && ln -s /app/src/model-deploy/austin_los /app/los_cox_deploy
 ENV PYTHONPATH="/app:/app/src/deploy/cloud-run/austin:$PYTHONPATH" FURCAST_ROOT=/app FURCAST_MODEL=austin
-USER 65532:65532
+USER furcast:furcast

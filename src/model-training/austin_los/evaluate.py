@@ -15,7 +15,6 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from los_cox import eval_metrics as em
-from los_cox.landmark import landmark_labels
 from los_cox.product_outputs import product_outputs
 from los_cox.scripts.run_landmark_eval import landmark_subset
 
@@ -82,13 +81,37 @@ def _landmark_metrics(p_all, null_adopt, null_other, split, train, d, h):
 
 
 def landmark_calibration(p_all, split, d, h, n_bins=10):
-    """Quantile bins of predicted probability vs observed adoption share, on rows labeled by los_cox.landmark."""
-    _, label = landmark_labels(split.labels.time, split.labels.event_type, d, h)
-    ok = ~np.isnan(label) & np.isfinite(p_all)
-    frame = pd.DataFrame({'p': p_all[ok], 'y': label[ok]})
+    """Compare predictions with each bin's AJ adoption CIF among all animals at risk at d.
+
+    Window-censored animals stay in the risk sets. Dropping them would estimate a complete-case
+    proportion, inconsistent with the censoring-aware CITL and Brier metrics in this report.
+    Small bins and bins whose follow-up does not support the horizon are flagged, not hidden.
+    """
+    if h <= 0 or d < 0 or n_bins < 1:
+        raise ValueError('require d >= 0, h > 0, and n_bins >= 1')
+    p_all = np.asarray(p_all, dtype=float)
+    if p_all.shape != (len(split),):
+        raise ValueError('predictions must have one value per split row')
+    keep, lm = landmark_subset(split.labels, d)
+    p = p_all[keep]
+    if not np.isfinite(p).all() or np.any((p < 0) | (p > 1)):
+        raise ValueError('at-risk predictions must be finite probabilities in [0, 1]')
+    columns = ['mean_pred', 'observed', 'n', 'n_window_censored', 'horizon_supported', 'unreliable']
+    if not len(lm):
+        return pd.DataFrame(columns=columns)
+    frame = pd.DataFrame({'p': p, 'time': lm.time.to_numpy(float),
+                          'event': lm.event_type.to_numpy(int)})
     frame['bin'] = pd.qcut(frame.p, n_bins, duplicates='drop') if frame.p.nunique() > 1 else 'all'
-    return frame.groupby('bin', observed=True).agg(mean_pred=('p', 'mean'), observed=('y', 'mean'),
-                                                     n=('y', 'size')).reset_index(drop=True)
+    rows = []
+    for _, group in frame.groupby('bin', observed=True):
+        adopt, _, survival = em.aalen_johansen_cif(group.time, group.event, [h])
+        supported = bool((group.time >= h).any() or survival[0] == 0)
+        rows.append({'mean_pred': float(group.p.mean()), 'observed': float(adopt[0]),
+                     'n': len(group),
+                     'n_window_censored': int(((group.event == 0) & (group.time <= h)).sum()),
+                     'horizon_supported': supported,
+                     'unreliable': len(group) < em.MIN_BIN_N or not supported})
+    return pd.DataFrame(rows, columns=columns)
 
 
 def km_rmst(time, event, tau):
@@ -199,10 +222,16 @@ def calibration_figure(extras, title):
 def landmark_calibration_figure(table, d, h, title):
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.plot([0, 1], [0, 1], 'k--', lw=.8)
-    ax.plot(table.mean_pred, table.observed, 'o-', ms=4)
+    if not table.empty:
+        ok = ~table.unreliable.astype(bool)
+        ax.scatter(table.loc[ok, 'mean_pred'], table.loc[ok, 'observed'], label='AJ estimate')
+        ax.scatter(table.loc[~ok, 'mean_pred'], table.loc[~ok, 'observed'],
+                   facecolors='none', edgecolors='r', label='small bin / limited follow-up')
+        ax.legend(fontsize=8)
     ax.set_xlim(0, 1); ax.set_ylim(0, 1)
-    ax.set_xlabel(f'mean predicted P(adopt in (d, d+{h}] | in care at d)'); ax.set_ylabel('observed adoption share')
-    ax.set_title(f'{title}, d={d} (10 bins, window-censored excluded)', fontsize=9); fig.tight_layout()
+    ax.set_xlabel(f'mean predicted P(adopt in (d, d+{h}] | in care at d)')
+    ax.set_ylabel('observed adoption probability (Aalen–Johansen)')
+    ax.set_title(f'{title}, d={d} (all at-risk animals; censoring-aware)', fontsize=9); fig.tight_layout()
     return fig
 
 

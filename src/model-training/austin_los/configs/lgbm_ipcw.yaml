@@ -1,0 +1,24 @@
+# Experimental MS4 candidate. Compare with lgbm.yaml on frozen validation before selecting a model.
+# No production alias or deployment is changed by this config.
+model: lgbm
+seed: 42
+legacy_min_year: 2020
+params:
+  censoring_weighting: ipcw
+  lgbm:
+    objective: binary
+    learning_rate: 0.05
+    num_leaves: 31
+    min_child_samples: 50
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.8
+    n_estimators: 2000
+    verbose: -1
+  early_stopping_rounds: 100
+  landmarks: [0, 14, 30, 60]
+  horizon_days: 30
+eval:
+  horizon_days: 30
+  landmarks: [0, 30]
+  rmst_tau: 180

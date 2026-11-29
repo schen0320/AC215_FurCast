@@ -6,10 +6,14 @@ multipart requests and error handling.
 
 The browser smoke suite uses the React build with Mock Service Worker enabled.
 It checks dashboard and animal details, navigation from monitoring to filtered
-results, and the dashboard error and retry state.
+results, dashboard error and retry, and the staff intake workflow from photo
+upload to a displayed photo score and breed estimate. The intake test uploads
+an existing repository fixture and uses mocked API responses.
 
 ```sh
 npm ci
+npm run lint
+npm test
 VITE_USE_MOCK=true VITE_API_BASE_URL=/api/v1 npm run build
 python -m pip install playwright==1.62.0
 python -m playwright install chromium
@@ -20,7 +24,7 @@ In another terminal, from the same directory, run
 `python -m unittest discover -s tests/browser -p test_mock_browser.py -v`. Set
 `FURCAST_FRONTEND_URL` to target a different local preview address.
 
-The `MS4 frontend tests` workflow runs these checks on MS4 branches. It also
+The `MS4 frontend tests` workflow runs these checks on pushes and pull requests. It also
 tests the integrated application on the submission branch and pull requests
 targeting it. The integrated check blocks service workers in the browser and
 compares the animal detail UI with the model outputs returned by the local BFF.

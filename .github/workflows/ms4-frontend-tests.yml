@@ -1,10 +1,6 @@
 name: MS4 frontend tests
 
-on:
-  push:
-    branches: [milestone4, "ms4-*"]
-  pull_request:
-    branches: [milestone4, "ms4-*"]
+on: [push, pull_request]
 
 permissions:
   contents: read

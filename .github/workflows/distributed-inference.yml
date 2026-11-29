@@ -1,8 +1,5 @@
 name: Distributed inference
-on:
-  pull_request:
-  push:
-    branches: [main, milestone3, milestone4, "ms4-*", feature/distributed-gcp-inference]
+on: [push, pull_request]
 permissions:
   contents: read
 jobs:

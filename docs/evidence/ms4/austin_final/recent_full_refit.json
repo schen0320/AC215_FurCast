@@ -1,0 +1,556 @@
+{
+  "status": "completed_validation_selection_only",
+  "code_commit": "f0a18b0f7c665f5eb536bf11305e93a2456882cf",
+  "started_at": "2026-11-29T14:58:54.885704+00:00",
+  "elapsed_seconds": 13.279275701999723,
+  "protocol_sha256": "4eac94429fc7ce06a9dc96710f12354f697842ad6d0c0e8c82e0d40f37056a37",
+  "data_dvc_md5": "56c23527573b6ccb47d1503dbf5ebf6e.dir",
+  "inputs": {
+    "X_train.npz": {
+      "size": 82798,
+      "md5": "a63bf089a083ae979c15744c906453ca",
+      "sha256": "df12a1c48ed318449248c25a7e29b239e5bdf6247993bb4d11aae50f7828132a"
+    },
+    "labels_train.csv": {
+      "size": 1148919,
+      "md5": "96630351b60c0e978d98b14c18de05ef",
+      "sha256": "7ef3232c25574a5e06e8929ed488c2b8a8b6eed6e83a9d23bc56dd891f874e2e"
+    },
+    "X_validation.npz": {
+      "size": 64235,
+      "md5": "824cc9c2a2978842cce869b5ea330485",
+      "sha256": "5579c7438c14e652f638bc5d011d1056bf87eeec8efea3d7feb17b44ce318005"
+    },
+    "labels_validation.csv": {
+      "size": 891360,
+      "md5": "95a8a5416b6ba2ff99d36b9abad072ac",
+      "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246"
+    },
+    "intake_features.csv": {
+      "size": 2362394,
+      "md5": "ff2ca617dc66bfd64e4a17a68b174ea8",
+      "sha256": "8ff384fd0b92282a362923b13f2ef88c61261972593d334f9c5a1fe9991e1821"
+    },
+    "feature_names.json": {
+      "size": 3236,
+      "md5": "9e0df92ef6d7409824710ee643278c10",
+      "sha256": "4cde785a348a7a1242c5895ef156875041bbd689b2d10ce64fc40bbd0a13319a"
+    },
+    "train_fitted_preprocessor.joblib": {
+      "size": 14360,
+      "md5": "0e455b7ca2b2ef4c01320504ffe2c806",
+      "sha256": "fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10"
+    }
+  },
+  "cohorts": {
+    "counts": {
+      "main": {
+        "rows": 5014,
+        "animals": 4874,
+        "event_counts": {
+          "0": 528,
+          "1": 2499,
+          "2": 1987
+        },
+        "max_followup_days": 183.44861111111112,
+        "intake_start": "2025-07-01 07:48:00-05:00",
+        "intake_end": "2025-12-31 23:36:00-06:00"
+      },
+      "inner_fit": {
+        "rows": 2841,
+        "animals": 2793,
+        "event_counts": {
+          "0": 779,
+          "1": 1121,
+          "2": 941
+        },
+        "max_followup_days": 91.52847222222222,
+        "intake_start": "2025-07-01 07:48:00-05:00",
+        "intake_end": "2025-09-30 16:30:00-05:00"
+      },
+      "inner_holdout": {
+        "rows": 2116,
+        "animals": 2081,
+        "event_counts": {
+          "0": 390,
+          "1": 813,
+          "2": 913
+        },
+        "max_followup_days": 91.56736111111111,
+        "intake_start": "2025-10-01 09:05:00-05:00",
+        "intake_end": "2025-12-31 23:36:00-06:00"
+      }
+    },
+    "recensoring": {
+      "main": {
+        "status": "event_time_asof_recensoring_complete",
+        "requested_cutoff": "2026-01-01T00:00:00-06:00",
+        "effective_cutoffs": [
+          "2026-01-01T00:00:00-06:00"
+        ],
+        "input_rows": 5014,
+        "retained_rows": 5014,
+        "excluded_intake_at_or_after_requested_cutoff": 0,
+        "original_observed_retained": 4486,
+        "original_censored_retained": 528,
+        "observed_events_known_by_cutoff": 4486,
+        "observed_events_recensored_after_cutoff": 0,
+        "original_censored_remaining_censored": 528,
+        "original_censored_time_shortened": 46,
+        "rows_source_cutoff_earlier_than_requested": 0,
+        "known_event_floor_capped_by_followup": 0,
+        "known_events_actual_duration_below_half_day": 324,
+        "output_times_below_half_day": 8,
+        "original_censored_snapshot_duration_and_cause_used": false,
+        "snapshot_columns_preserved_as_original_trace_only": true,
+        "index_preserved_for_feature_alignment": true,
+        "historical_ingestion_availability_established": false
+      },
+      "inner": {
+        "status": "event_time_asof_recensoring_complete",
+        "requested_cutoff": "2025-10-01T00:00:00-05:00",
+        "effective_cutoffs": [
+          "2025-10-01T00:00:00-05:00"
+        ],
+        "input_rows": 2841,
+        "retained_rows": 2841,
+        "excluded_intake_at_or_after_requested_cutoff": 0,
+        "original_observed_retained": 2718,
+        "original_censored_retained": 123,
+        "observed_events_known_by_cutoff": 2062,
+        "observed_events_recensored_after_cutoff": 656,
+        "original_censored_remaining_censored": 123,
+        "original_censored_time_shortened": 123,
+        "rows_source_cutoff_earlier_than_requested": 0,
+        "known_event_floor_capped_by_followup": 1,
+        "known_events_actual_duration_below_half_day": 194,
+        "output_times_below_half_day": 21,
+        "original_censored_snapshot_duration_and_cause_used": false,
+        "snapshot_columns_preserved_as_original_trace_only": true,
+        "index_preserved_for_feature_alignment": true,
+        "historical_ingestion_availability_established": false
+      },
+      "holdout": {
+        "status": "event_time_asof_recensoring_complete",
+        "requested_cutoff": "2026-01-01T00:00:00-06:00",
+        "effective_cutoffs": [
+          "2026-01-01T00:00:00-06:00"
+        ],
+        "input_rows": 2173,
+        "retained_rows": 2173,
+        "excluded_intake_at_or_after_requested_cutoff": 0,
+        "original_observed_retained": 1768,
+        "original_censored_retained": 405,
+        "observed_events_known_by_cutoff": 1768,
+        "observed_events_recensored_after_cutoff": 0,
+        "original_censored_remaining_censored": 405,
+        "original_censored_time_shortened": 34,
+        "rows_source_cutoff_earlier_than_requested": 0,
+        "known_event_floor_capped_by_followup": 0,
+        "known_events_actual_duration_below_half_day": 130,
+        "output_times_below_half_day": 8,
+        "original_censored_snapshot_duration_and_cause_used": false,
+        "snapshot_columns_preserved_as_original_trace_only": true,
+        "index_preserved_for_feature_alignment": true,
+        "historical_ingestion_availability_established": false
+      }
+    },
+    "inner_animal_exclusions": {
+      "input_calibration_rows": 2173,
+      "retained_calibration_rows": 2116,
+      "excluded_calibration_rows_seen_in_fit": 57,
+      "excluded_calibration_animals_seen_in_fit": 52,
+      "retained_calibration_animals": 2081,
+      "fit_rows_unchanged": true,
+      "fit_animals": 2793,
+      "repeat_intakes_not_deduplicated_by_animal": true,
+      "identity_rule": "Exact opaque source animal_id; no new cross-system identity proof."
+    }
+  },
+  "alphas": {
+    "adopt": 0.17953165486039918,
+    "other": 0.14025890259602738
+  },
+  "recent_model_sha256": "8498644869af39ebe31836736be36cfff28ce43d638374d5bc8c36f81f571497",
+  "reference_model_sha256": "05b7c724d69bc524270c86a25d997266fd869f282cdad3a022b525fb03761450",
+  "both_cause_coefficients_changed": [
+    true,
+    true
+  ],
+  "recent_coefficient_offset_alpha_sha256": "0518d6fe983a5c4fd075696f9781b59f1669af4f49fb048a2904a65b70c69b84",
+  "reload_exact": true,
+  "support_30_60_90": {
+    "30": 1373,
+    "60": 584,
+    "90": 231
+  },
+  "served_validation": {
+    "status": "evaluated",
+    "split_name": "validation",
+    "landmarks": [
+      0,
+      30
+    ],
+    "grid_max": 90,
+    "g_floor": 0.05,
+    "n": 5755,
+    "reference_train_n": 7398,
+    "episode_order_sha256": "6ed983b499bb22f30bd6d9997f222302c6828e239adeb791573547bf27cfaed3",
+    "feature_names_sha256": "fe5b9d297e5cab7e3d88fbf11bc1382f4928ec286330ea1c6e21fb91115ba3ac",
+    "alignment": {
+      "episode_order_exact": true,
+      "matrix_row_order_exact": true,
+      "raw_feature_order_exact": true,
+      "encoded_feature_order_exact": true,
+      "raw_transform_saved_X_allclose": true,
+      "rtol": 1e-10,
+      "atol": 1e-12,
+      "max_absolute_error": 1.1102230246251565e-15
+    },
+    "metrics": {
+      "d0": {
+        "landmark_day": 0,
+        "tau": 90,
+        "n_at_risk": 5755,
+        "reference_train_n_at_risk": 7398,
+        "n_finite_median": 5755,
+        "n_lower_bound": 0,
+        "n_invalid": 0,
+        "all_served_outputs_valid": true,
+        "all_ranked_predictions_finite": true,
+        "finite_median": {
+          "n": 5755,
+          "exceed_rate": 0.3635714868385962,
+          "absolute_error_from_half": 0.1364285131614038
+        },
+        "lower_bound": {
+          "n": 0,
+          "exceed_rate": null,
+          "note": "Lower bounds are not point medians; tiny subgroup IPCW estimates can exceed1."
+        },
+        "median_of_predicted_medians": 15.0,
+        "c_index_any_exit_ranked_median": {
+          "status": "estimated",
+          "c_index": 0.5851159783288251,
+          "n_used": 5755,
+          "n_events": 4768,
+          "n_concordant": 8260967.0,
+          "n_discordant": 5734235.0,
+          "n_tied_risk": 739618.0,
+          "tied_risk_share": 0.050195251791335084
+        },
+        "brier_conditional_still_to_day90": {
+          "status": "estimated",
+          "n": 5755,
+          "tau": 90,
+          "score": 0.05858241487274553
+        },
+        "horizon_effective_support": {
+          "n_at_risk": 5755,
+          "n_positive_ipcw_weight": 4898,
+          "n_censored_before_horizon": 857,
+          "n_observed_exit_by_horizon": 4768,
+          "n_observed_past_horizon": 130,
+          "weight_sum": 5755.000000000002,
+          "weight_max": 2.82351724742756,
+          "effective_weighted_rows": 4492.4001326352445,
+          "note": "Kish diagnostic of Brier weights; weighted rows are not independent animals."
+        },
+        "censoring_G_tau": 0.35416819249504367,
+        "api_matrix_product_parity": true,
+        "warnings": []
+      },
+      "d30": {
+        "landmark_day": 30,
+        "tau": 60,
+        "n_at_risk": 881,
+        "reference_train_n_at_risk": 2270,
+        "n_finite_median": 863,
+        "n_lower_bound": 18,
+        "n_invalid": 0,
+        "all_served_outputs_valid": true,
+        "all_ranked_predictions_finite": true,
+        "finite_median": {
+          "n": 863,
+          "exceed_rate": 0.5688578145014962,
+          "absolute_error_from_half": 0.0688578145014962
+        },
+        "lower_bound": {
+          "n": 18,
+          "exceed_rate": 0.2325710720952604,
+          "note": "Lower bounds are not point medians; tiny subgroup IPCW estimates can exceed1."
+        },
+        "median_of_predicted_medians": 27.0,
+        "c_index_any_exit_ranked_median": {
+          "status": "estimated",
+          "c_index": 0.5575512826639717,
+          "n_used": 881,
+          "n_events": 484,
+          "n_concordant": 136125.0,
+          "n_discordant": 107716.0,
+          "n_tied_risk": 10635.0,
+          "tied_risk_share": 0.041791760323173895
+        },
+        "brier_conditional_still_to_day90": {
+          "status": "estimated",
+          "n": 881,
+          "tau": 60,
+          "score": 0.2099027312562498
+        },
+        "horizon_effective_support": {
+          "n_at_risk": 881,
+          "n_positive_ipcw_weight": 614,
+          "n_censored_before_horizon": 267,
+          "n_observed_exit_by_horizon": 484,
+          "n_observed_past_horizon": 130,
+          "weight_sum": 881.0000000000003,
+          "weight_max": 2.0931396488573437,
+          "effective_weighted_rows": 569.7311650403641,
+          "note": "Kish diagnostic of Brier weights; weighted rows are not independent animals."
+        },
+        "censoring_G_tau": 0.47775121002839227,
+        "api_matrix_product_parity": true,
+        "warnings": []
+      }
+    },
+    "individual_predictions_written": false,
+    "scope": "One supplied Cox checkpoint only; no loaders, network, fitting or model selection.",
+    "reference_policy": "C-index uses supplied original-full-train landmark; exceedance/Brier G uses scored landmark, unchanged from validation.",
+    "aggregate_hashes": {
+      "deciles_d0.csv": "e43d3ea41b282a803c9dc4677330bd10669c323e9697d21ea4d67929e74c2bcf",
+      "deciles_d30.csv": "c1345bd1310ed5f0dba9805c26669d46335d31080159145fb04f659d52177434"
+    }
+  },
+  "recent_validation": {
+    "status": "evaluated",
+    "split_name": "validation",
+    "landmarks": [
+      0,
+      30
+    ],
+    "grid_max": 90,
+    "g_floor": 0.05,
+    "n": 5755,
+    "reference_train_n": 7398,
+    "episode_order_sha256": "6ed983b499bb22f30bd6d9997f222302c6828e239adeb791573547bf27cfaed3",
+    "feature_names_sha256": "fe5b9d297e5cab7e3d88fbf11bc1382f4928ec286330ea1c6e21fb91115ba3ac",
+    "alignment": {
+      "episode_order_exact": true,
+      "matrix_row_order_exact": true,
+      "raw_feature_order_exact": true,
+      "encoded_feature_order_exact": true,
+      "raw_transform_saved_X_allclose": true,
+      "rtol": 1e-10,
+      "atol": 1e-12,
+      "max_absolute_error": 1.1102230246251565e-15
+    },
+    "metrics": {
+      "d0": {
+        "landmark_day": 0,
+        "tau": 90,
+        "n_at_risk": 5755,
+        "reference_train_n_at_risk": 7398,
+        "n_finite_median": 5755,
+        "n_lower_bound": 0,
+        "n_invalid": 0,
+        "all_served_outputs_valid": true,
+        "all_ranked_predictions_finite": true,
+        "finite_median": {
+          "n": 5755,
+          "exceed_rate": 0.3860927373403503,
+          "absolute_error_from_half": 0.11390726265964968
+        },
+        "lower_bound": {
+          "n": 0,
+          "exceed_rate": null,
+          "note": "Lower bounds are not point medians; tiny subgroup IPCW estimates can exceed1."
+        },
+        "median_of_predicted_medians": 12.0,
+        "c_index_any_exit_ranked_median": {
+          "status": "estimated",
+          "c_index": 0.5412385272351328,
+          "n_used": 5755,
+          "n_events": 4768,
+          "n_concordant": 6666297.0,
+          "n_discordant": 5446696.0,
+          "n_tied_risk": 2621827.0,
+          "tied_risk_share": 0.17793410438675192
+        },
+        "brier_conditional_still_to_day90": {
+          "status": "estimated",
+          "n": 5755,
+          "tau": 90,
+          "score": 0.05883600622818137
+        },
+        "horizon_effective_support": {
+          "n_at_risk": 5755,
+          "n_positive_ipcw_weight": 4898,
+          "n_censored_before_horizon": 857,
+          "n_observed_exit_by_horizon": 4768,
+          "n_observed_past_horizon": 130,
+          "weight_sum": 5755.000000000002,
+          "weight_max": 2.82351724742756,
+          "effective_weighted_rows": 4492.4001326352445,
+          "note": "Kish diagnostic of Brier weights; weighted rows are not independent animals."
+        },
+        "censoring_G_tau": 0.35416819249504367,
+        "api_matrix_product_parity": true,
+        "warnings": []
+      },
+      "d30": {
+        "landmark_day": 30,
+        "tau": 60,
+        "n_at_risk": 881,
+        "reference_train_n_at_risk": 2270,
+        "n_finite_median": 881,
+        "n_lower_bound": 0,
+        "n_invalid": 0,
+        "all_served_outputs_valid": true,
+        "all_ranked_predictions_finite": true,
+        "finite_median": {
+          "n": 881,
+          "exceed_rate": 0.5414862997025571,
+          "absolute_error_from_half": 0.04148629970255713
+        },
+        "lower_bound": {
+          "n": 0,
+          "exceed_rate": null,
+          "note": "Lower bounds are not point medians; tiny subgroup IPCW estimates can exceed1."
+        },
+        "median_of_predicted_medians": 29.0,
+        "c_index_any_exit_ranked_median": {
+          "status": "estimated",
+          "c_index": 0.5638630299028735,
+          "n_used": 881,
+          "n_events": 484,
+          "n_concordant": 118221.0,
+          "n_discordant": 87025.0,
+          "n_tied_risk": 49230.0,
+          "tied_risk_share": 0.19345635737751302
+        },
+        "brier_conditional_still_to_day90": {
+          "status": "estimated",
+          "n": 881,
+          "tau": 60,
+          "score": 0.21162495217765864
+        },
+        "horizon_effective_support": {
+          "n_at_risk": 881,
+          "n_positive_ipcw_weight": 614,
+          "n_censored_before_horizon": 267,
+          "n_observed_exit_by_horizon": 484,
+          "n_observed_past_horizon": 130,
+          "weight_sum": 881.0000000000003,
+          "weight_max": 2.0931396488573437,
+          "effective_weighted_rows": 569.7311650403641,
+          "note": "Kish diagnostic of Brier weights; weighted rows are not independent animals."
+        },
+        "censoring_G_tau": 0.47775121002839227,
+        "api_matrix_product_parity": true,
+        "warnings": []
+      }
+    },
+    "individual_predictions_written": false,
+    "scope": "One supplied Cox checkpoint only; no loaders, network, fitting or model selection.",
+    "reference_policy": "C-index uses supplied original-full-train landmark; exceedance/Brier G uses scored landmark, unchanged from validation.",
+    "aggregate_hashes": {
+      "deciles_d0.csv": "4324bf9a908e4d9db8a976d5abfcf1feffc991263592fd6e8dea6ae9397de677",
+      "deciles_d30.csv": "53c53021c34dc6c0272907f873d966b66e0ad6be97002e865869cf0bec060e90"
+    }
+  },
+  "common_finite": {
+    "d0": {
+      "n": 5755,
+      "served": 0.3635714868385962,
+      "recent": 0.3860927373403503
+    },
+    "d30": {
+      "n": 863,
+      "served": 0.5688578145014962,
+      "recent": 0.5413361067758264
+    }
+  },
+  "decision": {
+    "selected": "served_jdimt3hz",
+    "failed_gates": [
+      "d0: C-index declined"
+    ],
+    "absolute_error_reductions": [
+      0.02252125050175413,
+      0.027371514798939067
+    ],
+    "decision_uses_test": false,
+    "statistical_significance_claim": false
+  },
+  "test_read_or_scored": false,
+  "protocol": {
+    "status": "frozen_before_new_validation_predictions",
+    "design": "Recent-current full Cox retraining: both cause-specific coefficient vectors and baselines are re-estimated, not baseline-only recalibration.",
+    "selection_inputs": "Only frozen original current-v1 labels_train.csv calendar/event/followup support; no validation/test selection.",
+    "source_data_uri": "gs://ac215-furcast/processed/austin_los/current_competing/v1",
+    "source_data_dvc_md5": "56c23527573b6ccb47d1503dbf5ebf6e.dir",
+    "timezone": "America/Chicago",
+    "window_start": "2025-07-01T00:00:00-05:00",
+    "window_end_exclusive": "2026-01-01T00:00:00-06:00",
+    "inner_fit_asof": "2025-10-01T00:00:00-05:00",
+    "inner_holdout_start": "2025-10-01T00:00:00-05:00",
+    "inner_holdout_end_exclusive": "2026-01-01T00:00:00-06:00",
+    "inner_holdout_asof": "2026-01-01T00:00:00-06:00",
+    "main_fit_asof": "2026-01-01T00:00:00-06:00",
+    "alpha_selection_tau_days": 60,
+    "alpha_selection_rule": "Per-cause train-internal Uno C-index at tau60; strongest alpha within fixed0.002 of best. Same rule for adoption and other exit; no frozen-validation alpha selection.",
+    "alpha_tau_reason": "The Oct-Dec holdout90-day risk set is very thin; use the predeclared train-only60-day support. Final API median evaluation remains0..90 and d0/d30.",
+    "inner_animal_rule": "Exclude inner-holdout animals already seen in the inner fitting cohort; do not alter early fit membership using later outcomes.",
+    "main_refit_rule": "After internal alpha selection, refit each cause on ALL selected recent-window admissions at that fixed alpha with Jan1 as-of labels, including previously held-out train rows.",
+    "preprocessor_policy": "Keep the trusted current-v1 86-column preprocessor and exact feature order in both reference and candidate; fixed representation is retrospective, not a fully prospective preprocessing backtest.",
+    "asof_rule": "Original event0 stays censored; only original observed events can use actual duration snapshot to locate events; cap time by source/requested observation, including0.5-day-floor boundary.",
+    "fit_label_columns": [
+      "episode_id",
+      "animal_id",
+      "prediction_time",
+      "censor_cutoff",
+      "event_type",
+      "time"
+    ],
+    "l1_ratio": 0.1,
+    "max_iter": 100000,
+    "seed": 42,
+    "comparator": "Unchanged online jdimt3hz/M1 served reference, already reproduced; its coefficients used all original train and alpha on validation, a limitation of that comparator.",
+    "evaluation_scope": "Frozen validation only after protocol is fixed; no test, deployment, alias change, publishing, or baseline-window search on validation.",
+    "validation_output_contract": "Real API 0..90-day median remaining any-exit stay at d0/d30; median/lower-bound coverage, common finite subset, all-risk survival Brier, any-exit Uno C-index, no clamping of unbounded tiny-subgroup IPCW estimates.",
+    "diagnostic_min_at_risk": 30,
+    "diagnostic_threshold_changes_predictions": false,
+    "selected_train_counts": {
+      "main": 5014,
+      "inner_fit": 2841,
+      "inner_holdout": 2116
+    },
+    "limitations": [
+      "Fixed preprocessing and original frozen cohort eligibility are retrospective.",
+      "Event-time censoring cannot establish historical database ingestion/record availability.",
+      "Internal alpha selection uses60-day supported followup, not a claim of mature90-day tuning labels.",
+      "Validation was used in earlier historical model choices; no held-out-test or statistical-significance claim is made."
+    ],
+    "predeclared_conservative_adoption_rule_from_parent_before_new_validation": {
+      "finite_median_absolute_error_from_half_improves_at_both_landmarks": true,
+      "minimum_absolute_error_reduction_at_at_least_one_landmark": 0.02,
+      "any_exit_C_index_nondecreasing_at_both_landmarks": true,
+      "lower_bound_fraction_nondecreasing_prohibited_at_both_landmarks": true,
+      "main_refit_at_risk_at_day90_minimum": 30,
+      "all_served_predictions_must_be_valid": true,
+      "otherwise": "Keep the unchanged online jdimt3hz/M1 model; do not force adoption.",
+      "interpretation": "Pre-specified conservative practical decision rule; not a significance test or statistical noninferiority guarantee.",
+      "common_finite_subgroup_calibration_must_not_worsen": true
+    },
+    "independent_review_recommendations_before_freeze": [
+      "Recompute both arms in one evaluator with the same censoring/reference training labels; do not compare a historical C-index using another reference to the newly computed C-index.",
+      "Treat undefined or nonfinite required metrics as a failed adoption gate, rather than silently omitting them.",
+      "Judge unrounded metrics; any tiny numerical tolerance must be for floating-point equality only, not an unstated performance margin.",
+      "Inspect common-finite median calibration to reveal changes in the finite-output subset; do not attribute a subset-composition effect to calibration.",
+      "Both coefficients and baselines change in this full retraining task; the earlier fixed-coefficient causal attribution does not apply."
+    ],
+    "alpha_tie_tolerance": 0.002,
+    "C_index_numerical_tolerance": 1e-12
+  },
+  "phase": "validation_before_final_test; both coefficients and baselines refitted"
+}

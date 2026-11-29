@@ -7,6 +7,7 @@ predeclared validation rule; its test was not scored.
 
 Branch: `codex/ms3-austin-merged-competing-v1`. Training, validation selection, freeze and
 test evaluation used code `f0a18b0f7c665f5eb536bf11305e93a2456882cf` on 2026-11-29.
+[TA follow-up: service alerts and the separate MS2 PetFinder check](ms4_ta_followup.md) ·
 [Final evidence](evidence/ms4/austin_final/README.md) ·
 [Commands and once-only protocol](evidence/ms4/austin_final/reproduce.md).
 

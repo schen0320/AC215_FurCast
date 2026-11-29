@@ -63,7 +63,7 @@ npm run preview    # 本地预览 dist/
 
 ## 4.1 测试（给负责测试的同学）
 
-目前没有任何测试，也没装测试框架。**TBD（测试负责人）：** 选用的框架和配置，例如 Vitest + Testing Library + `msw/node`；是否加端到端测试工具（例如 Playwright）。不管选什么，请加一个 `npm run test` 脚本，方便 CI 调用（§4.2）。
+`npm test` 使用 Node 内置测试运行器检查日期计算和 API 客户端。Playwright 使用 Chromium 检查 dashboard、动物详情、筛选导航和错误重试。接通本地 BFF 后，同一套 CI 会运行真实应用的浏览器测试。运行命令见[前端测试说明](frontend_testing.md)。
 
 ### 在测试里复用 mock 后端
 
@@ -171,7 +171,7 @@ Austin 预测值是一条样例记录的 Cloud Run **真实**输出（README §2
 npm ci
 npm run lint
 npm run typecheck
-npm run test     # TBD：由负责测试的同学添加（§4.1）
+npm test
 npm run build
 ```
 
@@ -257,11 +257,10 @@ FRONTEND_USE_MOCK=false docker compose up --build frontend
 
 ---
 
-## 5. 全部 TBD
+## 5. 待确认事项
 
 | # | 事项 | 负责人 |
 |---|---|---|
-| H1 | 测试框架和 `npm run test` 脚本；端到端测试工具 | 测试 |
 | H2 | CI workflow、镜像构建 / 推送目标、CI 里是否校验契约 | CI |
 | H3 | BFF 在 compose 里的服务名和端口（占位 `bff:8000`） | BFF |
 | H4 | 前端 ↔ BFF 的连接方式：nginx 代理还是 CORS（§4.3） | BFF + 团队 |

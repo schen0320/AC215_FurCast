@@ -1,4 +1,5 @@
 import io
+import os
 from pathlib import Path
 import subprocess
 import unittest
@@ -20,16 +21,17 @@ class BackendUnitTests(unittest.TestCase):
     def test_adoption_passes_prepared_row_and_model_arguments(self):
         self.assertEqual(self.backend.adoption('validation', 7), {'result': 1})
         command = self.runner.call_args.args[0]
-        self.assertTrue(command[1].endswith('adoption_prediction/predict.py'))
+        self.assertEqual(Path(command[1]).parts[-2:], ('adoption_prediction', 'predict.py'))
         self.assertEqual(command[-4:], ['--split', 'validation', '--row', '7'])
         self.assertIn('--data-dir', command)
         self.assertIn('--model', command)
 
     def test_pawpularity_passes_image_and_artifacts(self):
-        self.assertEqual(self.backend.pawpularity(Path('/tmp/pet.png')), {'result': 1})
+        image = Path('fixtures/pet.png')
+        self.assertEqual(self.backend.pawpularity(image), {'result': 1})
         command = self.runner.call_args.args[0]
-        self.assertTrue(command[1].endswith('pawpularity/predict.py'))
-        self.assertEqual(command[-4:], ['--image', '/tmp/pet.png', '--threads', '2'])
+        self.assertEqual(Path(command[1]).parts[-2:], ('pawpularity', 'predict.py'))
+        self.assertEqual(command[-4:], ['--image', str(image), '--threads', '2'])
         self.assertIn('--artifacts', command)
 
     def test_breed_uses_shared_namespace_and_removes_temporary_path(self):
@@ -38,7 +40,8 @@ class BackendUnitTests(unittest.TestCase):
         command = self.runner.call_args.args[0]
         self.assertEqual(command[1:3], ['-m', 'breed_identification.predict'])
         self.assertEqual(command[-3:], ['--top-k', '3', '--json'])
-        self.assertIn('src/model-training', self.runner.call_args.kwargs['env']['PYTHONPATH'])
+        python_paths = self.runner.call_args.kwargs['env']['PYTHONPATH'].split(os.pathsep)
+        self.assertIn(('src', 'model-training'), [Path(path).parts[-2:] for path in python_paths])
 
     def test_worker_failures_and_invalid_json_are_unavailable(self):
         for error in (FileNotFoundError('private path'), subprocess.CalledProcessError(1, ['worker'])):

@@ -1,0 +1,63 @@
+{
+  "status": "pre_specified_before_new_validation_predictions",
+  "source_commit": "ed9264b36219f02640ce608e928dc737e506f064",
+  "data_uri": "gs://ac215-furcast/processed/austin_los/current_competing/v1/",
+  "encoded_feature_count": 86,
+  "preprocessor_policy": "Keep the trusted current-v1 86-column preprocessor for representation compatibility in both arms; it used all original train covariates, so this is not a fully prospective preprocessing backtest.",
+  "reference": {
+    "cox_run": "jdimt3hz",
+    "served_M1_md5": "5c71ef5040d0dd1df40ffc5512ba2822",
+    "expected_exceed_d0": 0.3635714868385962,
+    "expected_exceed_d30": 0.5688578145014962,
+    "original_script": "los_cox.scripts.eval_served_median",
+    "purpose": "Version and served-prediction reproduction only; the served coefficients used all train and alpha selection used frozen validation."
+  },
+  "timezone": "America/Chicago",
+  "inner_fit_asof": "2025-08-01T00:00:00-05:00",
+  "main_fit_asof": "2025-10-01T00:00:00-05:00",
+  "calibration_asof": "2026-01-01T00:00:00-06:00",
+  "inner_alpha_selection": "Fit the alpha paths on train admissions before Aug 1 with outcomes recensored as of Aug 1; select alpha on train admissions Aug 1 to Oct 1 with outcomes recensored as of Oct 1; exclude inner-validation animals already in the inner-fit cohort.",
+  "main_coefficients": "Refit once on train admissions before Oct 1, outcomes recensored as of Oct 1, at the internally selected fixed alpha per cause. No frozen validation or calibration-period outcomes enter this fit.",
+  "calibration_cohort": "Train admissions from Oct 1 to Jan 1; observed only to Jan 1; exclude animals already in the main fit cohort; never select only completed exits.",
+  "asof_rule": "Original event_type=0 never becomes an observed event using snapshot fields. For already observed original events only, use duration_days_snapshot to determine the true event date before the earlier cutoff. Events after the cutoff become administratively censored; label times are capped by available follow-up, including boundary cases affected by the 0.5-day floor.",
+  "arms": [
+    "main-fit original Breslow baseline",
+    "recent-cohort Breslow baseline"
+  ],
+  "fixed_between_arms": [
+    "86-column preprocessor",
+    "feature order",
+    "cause-specific coefficients",
+    "alpha",
+    "Coxnet offset",
+    "API median conversion",
+    "frozen validation labels and order"
+  ],
+  "primary_checks": [
+    "IPCW median_exceed_rate distance to 0.5 at d=0 and d=30",
+    "Uno any-exit median C-index",
+    "number and fraction of lower-bound-only predictions"
+  ],
+  "secondary_checks": [
+    "common within-window subgroup median exceed rates",
+    "all-at-risk conditional-survival Brier at window end",
+    "daily calibration risk-set support through day 90",
+    "native Coxnet versus fixed-coefficient Breslow reconstruction parity",
+    "saved/reloaded predictions and coefficient/offset hashes"
+  ],
+  "validation_landmarks": [
+    0,
+    30
+  ],
+  "API_grid": "integer days 0..90; lower bound is 90 minus landmark day",
+  "no_window_search_on_validation": true,
+  "test_matrices_labels_and_master_table_prohibited": true,
+  "no_publishing_deployment_online_model_replacement": true,
+  "limitations": [
+    "Fixed 86-column representation and frozen cohort exclusions are retrospective.",
+    "No historical ingestion timestamps exist; event-date censoring cannot prove a backfilled event was recorded at that historical time.",
+    "Recent-cohort 90-day tail may have very few animals at risk; constant baseline continuation is not evidence of mature follow-up."
+  ],
+  "diagnostic_min_at_risk": 30,
+  "diagnostic_min_at_risk_policy": "Risk-set size 30 is a reporting flag only; it does not change predictions, labels, cohorts, or select a window."
+}

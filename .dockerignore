@@ -21,3 +21,6 @@ recovered*
 **/.pytest_cache
 **/*.pyc
 **/*.egg-info
+
+# Distributed serving model files (local staging).
+.furcast-serving

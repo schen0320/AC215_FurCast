@@ -1,4 +1,4 @@
-// src/mocks/fixtures.ts
+// src/mocks/fixtures/animals.ts
 // Seed data for mock mode (VITE_USE_MOCK=true). Every number has a stated source:
 //
 // - Austin (lgbm / cox_cs): ONLY the four real Cloud Run results in MS3 README §2.4, all for the
@@ -63,7 +63,6 @@ export interface SeedAnimal {
   breedConfirmed?: boolean;
   isMixed: boolean;
   description: string;
-  featured: boolean;
   profile: Record<string, unknown>;
   staffSuggestion?: string;
 }
@@ -74,7 +73,7 @@ export const SEED_ANIMALS: SeedAnimal[] = [
     austin: { kind: "real", d: 14 },
     // two photos: the second scores higher than the cover → cover_not_highest_v1
     photos: [{ url: "/animals/4810.jpg", score: "real" }, { url: "/animals/4902.jpg", score: FIXTURE_PHOTO_SCORES[1] }],
-    breedFixture: 0, isMixed: true, description: "", featured: false,
+    breedFixture: 0, isMixed: true, description: "",
     profile: { goodWithKids: "yes", behaviorNotes: "Playful, walks well on a leash." },
     staffSuggestion: "Ask the foster team for a short video.",
   },
@@ -83,28 +82,28 @@ export const SEED_ANIMALS: SeedAnimal[] = [
     austin: { kind: "real", d: 60 },
     photos: [{ url: "/animals/3987.jpg", score: FIXTURE_PHOTO_SCORES[0] }],
     breedFixture: 3, isMixed: false, // uncertain breed, not confirmed → confirm_breed_v1
-    description: "Bruno is a calm, gentle dog who loves long walks.", featured: true, profile: { spayedNeutered: true },
+    description: "Bruno is a calm, gentle dog who loves long walks.", profile: { spayedNeutered: true },
   },
   {
     id: "4122", name: "Biscuit", d: 30, intake: { ...SAMPLE_RECORD },
     austin: { kind: "real", d: 30 },
     photos: [{ url: "/animals/4122.jpg", score: FIXTURE_PHOTO_SCORES[3] }],
     breedFixture: 1, isMixed: false,
-    description: "Biscuit is a friendly senior who is house-trained.", featured: false, profile: {},
+    description: "Biscuit is a friendly senior who is house-trained.", profile: {},
   },
   {
     id: "4944", name: "Sunny", d: 0, intake: { ...SAMPLE_RECORD },
     austin: { kind: "real", d: 0 },
     photos: [{ url: "/animals/4944.jpg", score: FIXTURE_PHOTO_SCORES[5] }],
     breedFixture: 2, isMixed: false,
-    description: "Sunny just arrived and is full of energy.", featured: false, profile: {},
+    description: "Sunny just arrived and is full of energy.", profile: {},
   },
   {
     id: "4902", name: "Pepper", d: 15, intake: { ...SAMPLE_RECORD },
     austin: { kind: "retained_error", d: 14, reason: "timeout" },
     photos: [{ url: "/animals/4733.jpg", score: null, scoreReason: "upstream_503" }],
     breedFixture: 0, isMixed: false,
-    description: "Pepper loves fetch.", featured: false, profile: {},
+    description: "Pepper loves fetch.", profile: {},
   },
   {
     id: "4309", name: "Shadow", d: 75,
@@ -112,21 +111,21 @@ export const SEED_ANIMALS: SeedAnimal[] = [
     austin: { kind: "error", reason: "days_in_shelter_gt_60" }, // becomes outside_model_window
     photos: [{ url: "/animals/4309.jpg", score: FIXTURE_PHOTO_SCORES[2] }],
     breedFixture: 6, isMixed: true,
-    description: "Shadow is a quiet cat who likes sunny windows.", featured: false, profile: {},
+    description: "Shadow is a quiet cat who likes sunny windows.", profile: {},
   },
   {
     id: "4911", name: "Mochi", d: 3,
     intake: { species: "Cat", intakeType: "Stray", intakeCondition: null, sexAtIntake: "Unknown", breedAtIntake: null, colorAtIntake: null, ageDaysApprox: null },
     austin: { kind: "error", reason: "timeout" }, // first call failed, no previous value
     photos: [{ url: "/animals/4911.jpg", score: FIXTURE_PHOTO_SCORES[4] }],
-    breedFixture: 7, isMixed: false, description: "", featured: false, profile: {},
+    breedFixture: 7, isMixed: false, description: "", profile: {},
   },
   {
     id: "4056", name: "Oliver", d: 70,
     intake: { species: "Cat", intakeType: "Stray", intakeCondition: "Normal", sexAtIntake: "Male", breedAtIntake: "Domestic Shorthair", colorAtIntake: "Orange Tabby", ageDaysApprox: 400 },
     austin: { kind: "error", reason: "days_in_shelter_gt_60" },
     photos: [], breedFixture: null, isMixed: false,
-    description: "Oliver is a curious young cat.", featured: false, profile: {},
+    description: "Oliver is a curious young cat.", profile: {},
   },
 ];
 

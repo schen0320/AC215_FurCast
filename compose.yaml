@@ -850,11 +850,31 @@
         "restore"
       ],
       "pull_policy": "build"
+    },
+    "frontend": {
+      "build": {
+        "context": "src/frontend-app/my-app",
+        "args": {
+          "VITE_USE_MOCK": "${FRONTEND_USE_MOCK:-true}",
+          "VITE_API_BASE_URL": "${FRONTEND_API_BASE_URL:-/api/v1}"
+        }
+      },
+      "image": "furcast-frontend:local",
+      "ports": [
+        "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+      ],
+      "restart": "unless-stopped"
     }
   },
   "volumes": {
     "data": {},
     "cache": {},
     "runs": {}
+  },
+  "x-furcast-bff": {
+    "status": "TBD - to be confirmed by the BFF owner",
+    "service": "bff (placeholder)",
+    "port": "8000 (placeholder)",
+    "frontend-connection": "either CORS (VITE_API_BASE_URL=http://localhost:8000/api/v1) or nginx proxy of /api (see src/frontend-app/my-app/nginx.conf)"
   }
 }

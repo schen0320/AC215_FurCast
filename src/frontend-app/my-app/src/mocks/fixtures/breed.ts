@@ -1,4 +1,4 @@
-// src/mocks/breedFixtures.ts
+// src/mocks/fixtures/breed.ts
 // GENERATED — real breed-model outputs (top 3), copied verbatim from
 //   docs/reports/breed_identification/external_commons_v1/predictions.json
 // (`sourceId` = the `id` field there). These are outputs for Wikimedia Commons evaluation images,

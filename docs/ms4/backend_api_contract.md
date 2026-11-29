@@ -14,6 +14,9 @@
 | **0.3** | 2026-11-28 | Follows plan v2.1 — the prototype's pages and flows are kept and the API is shaped around them. **(1) Naming:** all JSON keys are now camelCase; enum *values* stay snake_case (e.g. `outside_model_window`). **(2) Errors:** unified as `{"error":{"code","message","fields"}}`; the BFF converts Austin `{"error",...}` and module-API `{"detail",...}` into this. **(3) Intake flow** uses the prototype's endpoints: `POST /intakes`, `/intakes/{id}/photos`, `/photos/rate`, `/estimate`, `/publish`. **(4) Dashboard:** `GET /dashboard/summary`, `GET /animals` (no tiers), `GET/PATCH /animals/{id}`, `POST /animals/{id}/photo`, suggestion endpoints. **(5) New:** `GET /models`, `GET /monitoring/{services,predictions,feedback}`, `GET/PUT /shelter`. **(6) Provenance:** every returned value carries `source` (`model` \| `rule` \| `staff` \| `template`). **(7) Rule tables** moved to the appendix. **(8) Removed:** v0.2's `POST /animals` (replaced by `/intakes/{id}/publish`), `DELETE …/photos/{id}` on animals, `POST /animals/{id}/rescore`, `GET /health` (replaced by `/monitoring/services`). Prediction statuses, Austin call rules and the `"__MISSING__"` convention are unchanged. |
 | **0.3 (rev. 2)** | 2026-11-28 | After owner review and reconciliation with v0.1. **Restored** `GET /health` as BFF liveness (§7.0). **Auth:** none for MS4 local runs; Bearer per v0.1 later (§3). **Errors:** v0.1's UPPER_SNAKE codes (§3.1). **List** (v0.1): comma-separated filters, `pageSize` 6, `order` default `asc`, `pageCount`, list-level `openSuggestionCount`, out-of-range page → last page (§5.3). **Suggestions** (v0.1): PATCH returns `{suggestion, actionLog}`, optional `reason`, new `expectedStatus`, allowed transitions, 409 cases, feedback events (§5.5); `resolvedBy` distinguishes system auto-close. **Photo upload** (v0.1): returns `{photoId, photoUrl, photoScore}` (§5.4). **D2:** prefill only when `assessment.status == "candidate"` (§4.4); all 7 mapped breeds exist in the lgbm schema (Appendix B). **D3:** `missing_model_inputs_v1` added, `not_featured_v1` dropped (Appendix C). **Appendix A, D, F** approved. Metric keys carry their split (§8.1). |
 | **0.3 (rev. 4)** | 2026-11-28 | Age group is a staff dropdown: `Animal.ageGroupSource`, `ageGroup` in publish `final` and in `PATCH` (§4.5, §5.2, §5.4). Age entered as one number + unit (Appendix D `age_days_v2`). Coat-color dropdown list (Appendix G). |
+| **0.3 (rev. 7)** | 2026-11-29 | Checked against the frontend's real traffic (every call the UI makes, validated against openapi.yaml). Clarifications only, no field changes: `500 INTERNAL_ERROR` declared on every operation (§3.1); `/monitoring/feedback` rejects an unknown `window` with `400` (§7.3); the description's template id is `description_template_v1` (§3.2, §4.5); the Model Monitoring page no longer shows service health, so `/monitoring/services` is for operators (§7.1). openapi.yaml 0.3.5-draft. |
+| **0.3 (rev. 6)** | 2026-11-28 | **Removed** `isFeaturedOnHomepage` from `Animal`, `AnimalSummary` and `PATCH /animals/{id}` (§5.2–§5.4). The prototype's "Feature on homepage" checkbox had no adopter-facing page behind it; adopter homepage recommendations are listed as future work (README next steps; optional feature 5 of the original project outline). openapi.yaml 0.3.4-draft. |
+| **0.3 (rev. 5)** | 2026-11-28 | For the Model Monitoring status cards: `GET /animals` gains `predictionStatus` (filters on `predictions.adoption30d.status`) and `hasPhoto` (§5.3). Each `GET /monitoring/services` entry gains `latencyIncludesColdStart` (§7.1). openapi.yaml 0.3.3-draft. |
 | **0.3 (rev. 3)** | 2026-11-28 | `PATCH /animals/{id}` also accepts `name` (and lists `intakeDate` / `isMixed`, already in openapi.yaml) for the frontend's Edit profile page (§5.4). |
 
 ---
@@ -91,7 +94,7 @@ All non-2xx responses use v0.1's format, with an optional `fields`:
 | 413 | `PAYLOAD_TOO_LARGE` | Image > 8 MiB or > 20,000,000 pixels |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Image not JPEG/PNG |
 | 422 | `VALIDATION_ERROR` | Body validation failed; `fields` lists dotted camelCase paths; values are not echoed |
-| 500 | `INTERNAL_ERROR` | Unexpected BFF failure; no internal details |
+| 500 | `INTERNAL_ERROR` | Unexpected BFF failure; no internal details. Any endpoint can return it (declared on every operation in openapi.yaml). |
 
 Upstream mapping: Austin 422 `{"error","fields"}` and module-API 4xx `{"detail"}` indicate a BFF bug and become a `model_error` status on the affected value (§5), not an HTTP error. Module API 503/504, timeouts and connection errors also become `model_error`. FastAPI's default `{"detail": ...}` must be overridden with exception handlers.
 
@@ -108,7 +111,7 @@ Every value the UI displays comes with a `SourceInfo` object, which the frontend
 | `model` | Output of a real model | `model`, `modelVersion`, `population`, `computedAt` |
 | `rule` | Deterministic rule or calculation (Appendix A–F); may be based on a model output | `ruleId` (e.g. `oxford_species_v1`); `basedOn` optional |
 | `staff` | Entered or changed by staff | `updatedAt` optional |
-| `template` | Text filled from a template | `ruleId` = template id |
+| `template` | Text filled from a template | `ruleId` = template id (`description_template_v1` for the profile description; `photo_tips_v1` for photo tips) |
 
 `population` values: `austin_animal_center`, `petfinder_my`, `oxford_iiit_pet`.
 
@@ -263,7 +266,7 @@ The body is the prototype's `buildIntakeSubmission()`, updated:
 - `edits` covers only `coverPhoto`, `species`, `breed` and `isMixed`.
 - A `breed` edit is logged when `austinBreedSuggestion` exists (prefilled or only shown as a hint) and the final `breedAtIntake` differs from it.
 - Each edit is also stored as a feedback event (§5.5).
-- `descriptionSource` is `template` if the text equals the last template output, otherwise `staff`.
+- `descriptionSource` is `template` if the text equals the last template output, otherwise `staff`. The BFF stores it as `description.sourceInfo` = `{"source": "template", "ruleId": "description_template_v1"}` or `{"source": "staff"}`.
 
 Validation (422):
 - `profile.name` is non-empty.
@@ -356,7 +359,6 @@ predictions: {
 | `description` | `{text, sourceInfo}` | template \| staff | |
 | `photos` | `[{photoId, url, uploadedAt, photoScore}]` | | `photoScore` as in `Predictions` |
 | `coverPhotoId`, `photoUrl` | string \| null | staff | `photoUrl` = cover URL (prototype name kept) |
-| `isFeaturedOnHomepage` | bool | staff | |
 | `predictions` | `Predictions` | model | |
 | `suggestions` | `Suggestion[]` | rule \| staff | |
 | `actionHistory` | `[{id, description, staff, date}]` | staff | Sorted oldest first, at most the 20 most recent entries (v0.1). `date` is an ISO date, as in v0.1. |
@@ -385,6 +387,8 @@ Removed from the prototype: `priorityTier`, `estimatedRemainingDays`, `photoScor
 | `search` | Fuzzy match on name, id or breed, case-insensitive | — |
 | `species` | Comma-separated, e.g. `Dog,Cat` (v0.1) | all |
 | `ageGroup` | Comma-separated Appendix D groups, e.g. `Adult,Senior` | all |
+| `predictionStatus` | Comma-separated statuses of `predictions.adoption30d`, e.g. `outside_model_window,model_error` (rev. 5; used by the Monitoring status cards) | all |
+| `hasPhoto` | `true` (at least one photo) \| `false` (no photo) (rev. 5) | all |
 | `sort` | `name` \| `daysInShelter` \| `pAdoptNext30` \| `remainingStay` \| `photoScore` | omitted → `daysInShelter` descending |
 | `order` | `asc` \| `desc` | `asc` (v0.1); applies only when `sort` is given |
 | `page` | int ≥ 1 | 1 |
@@ -406,14 +410,14 @@ There is no `tier` parameter.
 
 - `total` is the count after filtering.
 - `openSuggestionCount` is the number of `open` suggestions across all animals matching the current filters, not just the current page (v0.1; used in the info banner).
-- `AnimalSummary` = `id, name, species, breed, ageGroup, daysInShelter, photoUrl, isFeaturedOnHomepage, predictions{adoption30d, remainingStay, photoScore}`.
+- `AnimalSummary` = `id, name, species, breed, ageGroup, daysInShelter, photoUrl, predictions{adoption30d, remainingStay, photoScore}`.
 
 ### 5.4 Other animal endpoints
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/v1/animals/{id}` | — | `200 Animal` |
-| PATCH | `/api/v1/animals/{id}` | Any of `name`, `intakeDate`, `isFeaturedOnHomepage`, `coverPhotoId`, `status:"exited"`+`exitDate`, `predictionInput` (partial), `isMixed`, `ageGroup` (staff choice; null = derive again), `profile` (partial), `description.text` (used by the frontend's Edit profile page) | `200 Animal`. Changing `predictionInput` or `intakeDate` triggers an Austin recompute. Each change adds an `actionHistory` entry. |
+| PATCH | `/api/v1/animals/{id}` | Any of `name`, `intakeDate`, `coverPhotoId`, `status:"exited"`+`exitDate`, `predictionInput` (partial), `isMixed`, `ageGroup` (staff choice; null = derive again), `profile` (partial), `description.text` (used by the frontend's Edit profile page) | `200 Animal`. Changing `predictionInput` or `intakeDate` triggers an Austin recompute. Each change adds an `actionHistory` entry. |
 | POST | `/api/v1/animals/{id}/photo` | multipart `file` | `200 {"photoId", "photoUrl", "photoScore"}`: the v0.1 shape, minus `photoFeedback` (decision D1). Adds the photo, runs Pawpularity (≤ 150 s) and re-evaluates the rule suggestions. The cover is unchanged unless the animal has none; the frontend re-fetches `GET /animals/{id}` for suggestion changes. If the call is made async (T5): return `202` with `photoScore.status` `not_available` and reason `pending` (v0.1). |
 | POST | `/api/v1/animals/{id}/suggestions` | `{"message", "actionLabel"?}` | `201 {"suggestion", "actionLog"}` with `source: "staff"` |
 | PATCH | `/api/v1/animals/{id}/suggestions/{sid}` | `{"status", "reason"?, "expectedStatus"?}` | `200 {"suggestion", "actionLog"}` (v0.1). `actionLog` is `null` when re-opening (unchecking). `409` cases are in §5.5. |
@@ -537,7 +541,7 @@ The BFF's own liveness check, used by the compose `healthcheck`. It does **not**
 {"status": "ok", "time": "2026-11-28T21:05:00Z", "version": "0.3.0"}
 ```
 
-### 7.1 `GET /api/v1/monitoring/services` (Model Monitoring page)
+### 7.1 `GET /api/v1/monitoring/services` (operators; not shown in the frontend since rev. 7)
 
 The BFF checks each dependency's `/health` one after another and caches the result for 5 minutes (Appendix F). Each check of Cloud Run can wake an instance (cold start 30.6 s).
 
@@ -545,16 +549,17 @@ The BFF checks each dependency's `/health` one after another and caches the resu
 {
   "checkedAt": "2026-11-28T21:02:56Z",
   "services": [
-    {"key": "austin", "name": "Austin model API (Cloud Run)", "status": "up", "httpStatus": 200, "latencyMs": 30618,
+    {"key": "austin", "name": "Austin model API (Cloud Run)", "status": "up", "httpStatus": 200, "latencyMs": 30618, "latencyIncludesColdStart": true,
      "healthMeaning": "models_loaded", "detail": "Reports ready only after the startup sample prediction"},
-    {"key": "moduleApi", "name": "Module API (breed, pawpularity)", "status": "up", "httpStatus": 200, "latencyMs": 12,
+    {"key": "moduleApi", "name": "Module API (breed, pawpularity)", "status": "up", "httpStatus": 200, "latencyMs": 12, "latencyIncludesColdStart": false,
      "healthMeaning": "process_alive", "detail": "Liveness only; models load per request"},
-    {"key": "bff", "name": "FurCast BFF", "status": "up", "httpStatus": 200, "latencyMs": 0, "healthMeaning": "process_alive", "detail": null}
+    {"key": "bff", "name": "FurCast BFF", "status": "up", "httpStatus": 200, "latencyMs": 0, "latencyIncludesColdStart": false, "healthMeaning": "process_alive", "detail": null}
   ]
 }
 ```
 
 - `status`: `up | down | unknown`.
+- `latencyIncludesColdStart` (rev. 5): `true` when `latencyMs` may include a Cloud Run cold start (Austin); the frontend shows "includes cold start" next to it.
 - `healthMeaning`: `models_loaded` (Austin `/health` reports ready only after a sample prediction succeeds) or `process_alive`.
 - The Austin values above (200, 30,618 ms) come from the 2026-11-28 smoke test.
 
@@ -585,6 +590,8 @@ The prediction distribution for animals currently in care. It returns binned cou
 - Bin edges follow Appendix F.
 
 ### 7.3 `GET /api/v1/monitoring/feedback`
+
+Query `window` = `all_time` (default) | `recent`; any other value → `400 INVALID_PARAMETER`.
 
 Computed from publish `edits` and suggestion history, for all time and for the last 30 days (Appendix F).
 
@@ -811,7 +818,7 @@ Added after review:
 | `missing_model_inputs_v1` | Any of `ageDaysApprox`, `intakeType`, `intakeCondition`, `sexAtIntake`, `breedAtIntake`, `colorAtIntake` is `null` or `"__MISSING__"`. Real values are **not** missing — including `sexAtIntake = "Unknown"`, which is a valid category in both models' training data. | "Some intake details are unknown ({fields}); adding them can make predictions more specific." | Complete intake details | No field is missing |
 
 Decided not to include:
-- `not_featured_v1`.
+- `not_featured_v1` (the homepage feature was removed in rev. 6).
 - Any rule with a numeric threshold (e.g. "in shelter ≥ N days", "photo score < N", "p(adoption in 30 days) < N").
 
 Open: is a value of `"Unknown"` for `intakeCondition`, `breedAtIntake` or `colorAtIntake` (an lgbm category, T14) "missing" for this rule? As drafted it is **not**, because only null and `"__MISSING__"` trigger the rule.

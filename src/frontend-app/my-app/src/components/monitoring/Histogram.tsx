@@ -12,6 +12,7 @@ interface HistogramProps {
   formatEdge: (v: number) => string;
   unit: string; // "animals"
   footnote?: string;
+  defaultView?: "chart" | "table";
 }
 
 const W = 520;
@@ -20,9 +21,9 @@ const PAD = { top: 12, right: 8, bottom: 28, left: 28 };
 const BAR_MAX = 24;
 const RADIUS = 4;
 
-export default function Histogram({ title, data, formatEdge, unit, footnote }: HistogramProps) {
+export default function Histogram({ title, data, formatEdge, unit, footnote, defaultView = "chart" }: HistogramProps) {
   const [active, setActive] = useState<number | null>(null);
-  const [showTable, setShowTable] = useState(false);
+  const [showTable, setShowTable] = useState(defaultView === "table");
   const n = data.counts.length;
   const max = Math.max(1, ...data.counts);
   const plotW = W - PAD.left - PAD.right;

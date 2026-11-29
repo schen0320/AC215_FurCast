@@ -270,7 +270,6 @@ export interface Animal {
   photos: AnimalPhoto[];
   coverPhotoId: string | null;
   photoUrl: string | null;
-  isFeaturedOnHomepage: boolean;
   predictions: Predictions;
   suggestions: Suggestion[];
   actionHistory: ActionLog[];
@@ -286,7 +285,6 @@ export interface AnimalSummary {
   ageGroup: AgeGroup | null;
   daysInShelter: number;
   photoUrl: string | null;
-  isFeaturedOnHomepage: boolean;
   predictions: Pick<Predictions, "adoption30d" | "remainingStay" | "photoScore">;
 }
 
@@ -297,6 +295,8 @@ export interface ListAnimalsParams {
   search?: string;
   species?: Species[];
   ageGroup?: AgeGroup[];
+  predictionStatus?: PredictionStatus[]; // status of the Austin predictions (adoption30d)
+  hasPhoto?: boolean;
   sort?: AnimalSortKey;
   order?: "asc" | "desc";
   page?: number;
@@ -325,7 +325,6 @@ export interface DashboardSummary {
 
 export interface AnimalUpdate {
   name?: string;
-  isFeaturedOnHomepage?: boolean;
   coverPhotoId?: string;
   status?: "exited";
   exitDate?: IsoDate;
@@ -360,6 +359,7 @@ export interface ServiceHealth {
     httpStatus: number | null;
     latencyMs: number | null;
     healthMeaning: "models_loaded" | "process_alive";
+    latencyIncludesColdStart: boolean; // the measured latency includes starting a new instance
     detail: string | null;
   }[];
 }

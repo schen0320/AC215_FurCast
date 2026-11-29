@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.3.2-draft
+  version: 0.3.5-draft
   description: >
     Backend-for-frontend for the FurCast shelter dashboard. Draft v0.3 (rev. 2, reconciled with v0.1
     src/frontend-app/docs/api-contract.md). No authentication for MS4 local runs (Bearer later, 401 reserved). prose, changelog,
@@ -32,6 +32,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/BffHealth" }
+        "500": { $ref: "#/components/responses/Error" }
 
   # ---------------- Intake ----------------
   /intakes:
@@ -49,6 +50,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/IntakeCreated" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /intakes/{intakeId}/photos:
     parameters: [{ $ref: "#/components/parameters/IntakeId" }]
@@ -84,6 +86,7 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "415": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /intakes/{intakeId}/photos/{photoId}:
     parameters:
@@ -96,6 +99,7 @@ paths:
         "204": { description: Deleted }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /intakes/{intakeId}/photos/rate:
     parameters: [{ $ref: "#/components/parameters/IntakeId" }]
@@ -121,6 +125,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /intakes/{intakeId}/estimate:
     parameters: [{ $ref: "#/components/parameters/IntakeId" }]
@@ -147,6 +152,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /intakes/{intakeId}/publish:
     parameters: [{ $ref: "#/components/parameters/IntakeId" }]
@@ -168,6 +174,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   # ---------------- Dashboard / animals ----------------
   /dashboard/summary:
@@ -180,6 +187,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DashboardSummary" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /animals:
     get:
@@ -200,6 +208,13 @@ paths:
           style: form
           explode: false
           schema: { type: array, items: { $ref: "#/components/schemas/AgeGroup" } }
+        - name: predictionStatus
+          in: query
+          description: Comma-separated statuses of predictions.adoption30d (rev. 5), e.g. outside_model_window,model_error
+          style: form
+          explode: false
+          schema: { type: array, items: { $ref: "#/components/schemas/PredictionStatus" } }
+        - { name: hasPhoto, in: query, description: true = at least one photo; false = no photo (rev. 5), schema: { type: boolean } }
         - name: sort
           in: query
           description: Omitted → daysInShelter descending
@@ -214,6 +229,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AnimalList" }
         "400": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /animals/{animalId}:
     parameters: [{ $ref: "#/components/parameters/AnimalId" }]
@@ -227,6 +243,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Animal" }
         "404": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
     patch:
       tags: [animals]
       operationId: updateAnimal
@@ -244,6 +261,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /animals/{animalId}/photo:
     parameters: [{ $ref: "#/components/parameters/AnimalId" }]
@@ -275,6 +293,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "415": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /animals/{animalId}/suggestions:
     parameters: [{ $ref: "#/components/parameters/AnimalId" }]
@@ -301,6 +320,7 @@ paths:
               schema: { $ref: "#/components/schemas/SuggestionChangeResponse" }
         "404": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /animals/{animalId}/suggestions/{suggestionId}:
     parameters:
@@ -334,6 +354,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SuggestionConflict" }
         "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /photos/{photoId}:
     parameters: [{ $ref: "#/components/parameters/PhotoId" }]
@@ -347,6 +368,7 @@ paths:
             image/jpeg: {}
             image/png: {}
         "404": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   # ---------------- Monitoring ----------------
   /monitoring/services:
@@ -359,6 +381,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ServiceHealth" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /monitoring/predictions:
     get:
@@ -371,6 +394,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PredictionDistribution" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /monitoring/feedback:
     get:
@@ -384,6 +408,8 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/StaffFeedback" }
+        "400": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
   # ---------------- Models / shelter ----------------
   /models:
@@ -396,6 +422,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ModelCatalog" }
+        "500": { $ref: "#/components/responses/Error" }
 
   /shelter:
     get:
@@ -407,6 +434,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Shelter" }
+        "500": { $ref: "#/components/responses/Error" }
     put:
       tags: [shelter]
       operationId: updateShelter
@@ -422,6 +450,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Shelter" }
         "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
 
 components:
   parameters:
@@ -812,7 +841,7 @@ components:
       additionalProperties: false
       required:
         [id, episodeId, name, status, intakeDate, exitDate, daysInShelter, intakeMonth, predictionInput, species, breed,
-         isMixed, ageGroup, ageGroupSource, profile, description, photos, coverPhotoId, photoUrl, isFeaturedOnHomepage, predictions,
+         isMixed, ageGroup, ageGroupSource, profile, description, photos, coverPhotoId, photoUrl, predictions,
          suggestions, actionHistory, createdAt, updatedAt]
       properties:
         id: { type: string }
@@ -843,7 +872,6 @@ components:
         photos: { type: array, items: { $ref: "#/components/schemas/AnimalPhoto" } }
         coverPhotoId: { type: [string, "null"] }
         photoUrl: { type: [string, "null"] }
-        isFeaturedOnHomepage: { type: boolean }
         predictions: { $ref: "#/components/schemas/Predictions" }
         suggestions: { type: array, items: { $ref: "#/components/schemas/Suggestion" } }
         actionHistory: { type: array, items: { $ref: "#/components/schemas/ActionLog" } }
@@ -853,7 +881,7 @@ components:
     AnimalSummary:
       type: object
       additionalProperties: false
-      required: [id, name, species, breed, ageGroup, daysInShelter, photoUrl, isFeaturedOnHomepage, predictions]
+      required: [id, name, species, breed, ageGroup, daysInShelter, photoUrl, predictions]
       properties:
         id: { type: string }
         name: { type: string }
@@ -865,7 +893,6 @@ components:
             - { type: "null" }
         daysInShelter: { type: integer, minimum: 0 }
         photoUrl: { type: [string, "null"] }
-        isFeaturedOnHomepage: { type: boolean }
         predictions:
           type: object
           additionalProperties: false
@@ -894,7 +921,6 @@ components:
       minProperties: 1
       properties:
         name: { type: string, minLength: 1, maxLength: 100 }
-        isFeaturedOnHomepage: { type: boolean }
         coverPhotoId: { type: string }
         status: { const: exited }
         exitDate: { type: string, format: date }
@@ -968,13 +994,14 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [key, name, status, httpStatus, latencyMs, healthMeaning, detail]
+            required: [key, name, status, httpStatus, latencyMs, latencyIncludesColdStart, healthMeaning, detail]
             properties:
               key: { type: string, enum: [austin, moduleApi, bff] }
               name: { type: string }
               status: { type: string, enum: [up, down, unknown] }
               httpStatus: { type: [integer, "null"] }
               latencyMs: { type: [integer, "null"], minimum: 0 }
+              latencyIncludesColdStart: { type: boolean, description: "true when latencyMs may include a Cloud Run cold start (rev. 5)" }
               healthMeaning: { type: string, enum: [models_loaded, process_alive] }
               detail: { type: [string, "null"] }
 

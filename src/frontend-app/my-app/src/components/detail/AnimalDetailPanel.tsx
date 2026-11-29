@@ -1,6 +1,6 @@
 // src/components/detail/AnimalDetailPanel.tsx
-// Right-hand detail panel: GET /animals/{id}. Suggestions (check / dismiss / add) and
-// "Feature on homepage" call the BFF; editing and photo changes happen on the Edit profile page.
+// Right-hand detail panel: GET /animals/{id}. Suggestions (check / dismiss / add) and the cover
+// photo call the BFF; editing and photo changes happen on the Edit profile page.
 
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -152,6 +152,7 @@ function PanelBody({
                 })
               }
               title={ph.photoId === animal.coverPhotoId ? "Cover photo" : "Set as cover"}
+              aria-label={ph.photoId === animal.coverPhotoId ? "Current cover photo" : "Set this photo as cover"}
               className={"overflow-hidden rounded-md border-2 " + (ph.photoId === animal.coverPhotoId ? "border-teal-500" : "border-transparent hover:border-slate-300")}
             >
               <AnimalPhoto src={ph.url} name={animal.name} className="size-12" />
@@ -296,22 +297,6 @@ function PanelBody({
         <p className="mt-6 text-xs text-slate-400">Staff actions and dismissals are logged to help improve future model suggestions.</p>
       </div>
 
-      {/* ---------- Feature on homepage ---------- */}
-      <label className="mt-6 flex cursor-pointer items-center gap-2 text-sm font-semibold text-teal-700">
-        <input
-          type="checkbox"
-          checked={animal.isFeaturedOnHomepage}
-          disabled={busy}
-          onChange={(e) =>
-            run(async () => {
-              setAnimal(await updateAnimal(animal.id, { isFeaturedOnHomepage: e.target.checked }));
-              onChanged();
-            })
-          }
-          className="size-4 accent-teal-600"
-        />
-        Feature on homepage
-      </label>
     </div>
   );
 }

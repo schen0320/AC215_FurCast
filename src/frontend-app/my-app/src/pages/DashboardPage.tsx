@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { CircleCheck, PawPrint } from "lucide-react";
-import type { AnimalSortKey, ListAnimalsParams } from "@/types/api";
+import { CircleCheck, PawPrint, X } from "lucide-react";
+import type { AnimalSortKey, ListAnimalsParams, PredictionStatus } from "@/types/api";
 import { getDashboardSummary, listAnimals } from "@/services/api";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -15,9 +15,32 @@ import { todayInChicago } from "@/lib/chicagoDate";
 
 const PAGE_SIZE = 6;
 
+const STATUS_LABELS: Record<PredictionStatus, string> = {
+  ok: "Predictions OK",
+  model_error: "Model error",
+  outside_model_window: "Outside model range (> 60 days)",
+  no_photo: "No photo",
+  not_available: "Not available",
+};
+const PREDICTION_STATUSES = Object.keys(STATUS_LABELS) as PredictionStatus[];
+
 export default function DashboardPage() {
   // ?animal=<id> reopens the detail panel (e.g. when coming back from the Edit profile page)
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Filters set from Model Monitoring links: ?predictionStatus=ok | outside_model_window,model_error  and  ?hasPhoto=false
+  const predictionStatus = (searchParams.get("predictionStatus") ?? "")
+    .split(",")
+    .filter((x): x is PredictionStatus => (PREDICTION_STATUSES as string[]).includes(x));
+  const hasPhotoParam = searchParams.get("hasPhoto");
+  const hasPhoto = hasPhotoParam === null ? undefined : hasPhotoParam === "true";
+  const statusFilterLabel = [
+    predictionStatus.length === 2 && predictionStatus.includes("outside_model_window") && predictionStatus.includes("model_error")
+      ? "Needs review (outside model range or model error)"
+      : predictionStatus.map((x) => STATUS_LABELS[x]).join(" or "),
+    hasPhoto === false ? "No photo" : hasPhoto === true ? "Has a photo" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get("animal"));
   const [search, setSearch] = useState("");
   const [breedAge, setBreedAge] = useState<BreedAgeFilter>({ species: [], ageGroups: [] });
@@ -31,6 +54,8 @@ export default function DashboardPage() {
     search: search.trim() || undefined,
     species: breedAge.species,
     ageGroup: breedAge.ageGroups,
+    predictionStatus: predictionStatus.length ? predictionStatus : undefined,
+    hasPhoto,
     sort: sort?.key,
     order: sort?.dir,
     page,
@@ -44,6 +69,14 @@ export default function DashboardPage() {
 
   function handleSearch(value: string) {
     setSearch(value);
+    setPage(1);
+  }
+
+  function clearStatusFilter() {
+    const next = new URLSearchParams(searchParams);
+    next.delete("predictionStatus");
+    next.delete("hasPhoto");
+    setSearchParams(next);
     setPage(1);
   }
 
@@ -87,6 +120,18 @@ export default function DashboardPage() {
                 Retry
               </button>
             </p>
+          )}
+
+          {statusFilterLabel && (
+            <div className="-mb-2 flex items-center gap-2 text-sm">
+              <span className="text-slate-500">Filtered by:</span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-teal-300 bg-teal-50 py-0.5 pl-3 pr-1 font-medium text-teal-800">
+                {statusFilterLabel}
+                <button type="button" onClick={clearStatusFilter} aria-label="Clear status filter" className="rounded-full p-0.5 hover:bg-teal-100">
+                  <X className="size-3.5" />
+                </button>
+              </span>
+            </div>
           )}
 
           <AnimalTable

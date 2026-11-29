@@ -27,6 +27,7 @@ export default function PageHeader({ title, date, search, onSearchChange }: Page
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search animals..."
+          aria-label="Search animals"
           className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-9 text-sm outline-none placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
         />
         {/* Clear button only when there is text */}

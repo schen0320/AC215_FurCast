@@ -218,7 +218,18 @@ function AnimalRow({ animal, selected, onClick }: { animal: AnimalSummary; selec
         <div className="flex items-center gap-3">
           <AnimalPhoto src={animal.photoUrl} name={animal.name} className="size-11 shrink-0 rounded-lg" />
           <div>
-            <div className="font-semibold text-slate-900">{animal.name}</div>
+            {/* A real button so the row is reachable by keyboard and findable by role */}
+            <button
+              type="button"
+              aria-label={`Open details for ${animal.name}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onClick();
+              }}
+              className="text-left font-semibold text-slate-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+            >
+              {animal.name}
+            </button>
             <div className="text-xs text-slate-400">ID: #{animal.id}</div>
           </div>
         </div>

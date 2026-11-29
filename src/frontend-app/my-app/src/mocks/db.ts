@@ -45,7 +45,7 @@ import {
   speciesFromOxfordClass,
 } from "@/lib/rules";
 import { addDays, daysBetween, mondayOf, monthOf, todayInChicago } from "@/lib/chicagoDate";
-import { BREED_FIXTURES } from "@/mocks/breedFixtures";
+import { BREED_FIXTURES } from "@/mocks/fixtures/breed";
 import {
   FIXTURE_PHOTO_SCORES,
   PAWPULARITY_MEANING,
@@ -55,7 +55,7 @@ import {
   SEED_ANIMALS,
   SEED_SHELTER,
   type AustinResult,
-} from "@/mocks/fixtures";
+} from "@/mocks/fixtures/animals";
 
 export const STAFF_NAME = "Shelter staff"; // BFF_DEFAULT_STAFF (no auth in MS4)
 
@@ -199,7 +199,7 @@ function seed(): State {
       daysInShelter: a.d, intakeMonth: monthOf(intakeDate), predictionInput: { ...a.intake },
       species: a.intake.species, breed: a.intake.breedAtIntake, isMixed: a.isMixed, ageGroup: null, ageGroupSource: null,
       profile: a.profile, description: { text: a.description, sourceInfo: { source: "staff" } },
-      photos, coverPhotoId: coverId, photoUrl: photos[0]?.url ?? null, isFeaturedOnHomepage: a.featured,
+      photos, coverPhotoId: coverId, photoUrl: photos[0]?.url ?? null,
       predictions: {
         computedForDate: today, daysInShelter: a.d, adoption30d: ad, remainingStay: rs,
         photoScore: photos[0]?.photoScore ?? photoScore(null, null, "no_photo", null, null),
@@ -354,6 +354,8 @@ export function listAnimals(params: ListAnimalsParams): AnimalList {
   let rows = status === "all" ? all : all.filter((a) => a.status === status);
   if (params.species?.length) rows = rows.filter((a) => params.species!.includes(a.species));
   if (params.ageGroup?.length) rows = rows.filter((a) => a.ageGroup && params.ageGroup!.includes(a.ageGroup));
+  if (params.predictionStatus?.length) rows = rows.filter((a) => params.predictionStatus!.includes(a.predictions.adoption30d.status));
+  if (params.hasPhoto !== undefined) rows = rows.filter((a) => (a.photos.length > 0) === params.hasPhoto);
   const q = params.search?.trim().toLowerCase();
   if (q) rows = rows.filter((a) => a.name.toLowerCase().includes(q) || a.id.includes(q) || (a.breed ?? "").toLowerCase().includes(q));
 
@@ -382,7 +384,7 @@ export function listAnimals(params: ListAnimalsParams): AnimalList {
   const page = Math.min(Math.max(1, params.page ?? 1), pageCount);
   const items: AnimalSummary[] = rows.slice((page - 1) * pageSize, page * pageSize).map((a) => ({
     id: a.id, name: a.name, species: a.species, breed: a.breed, ageGroup: a.ageGroup, daysInShelter: a.daysInShelter,
-    photoUrl: a.photoUrl, isFeaturedOnHomepage: a.isFeaturedOnHomepage,
+    photoUrl: a.photoUrl,
     predictions: structuredClone({ adoption30d: a.predictions.adoption30d, remainingStay: a.predictions.remainingStay, photoScore: a.predictions.photoScore }),
   }));
   const openSuggestionCount = rows.flatMap((a) => a.suggestions).filter((s) => s.status === "open").length;
@@ -407,8 +409,13 @@ function recomputeAustin(a: Animal & { breedConfirmed: boolean }) {
 
 const TEXT_INPUTS = ["intakeType", "intakeCondition", "breedAtIntake", "colorAtIntake"] as const;
 
+const UPDATE_KEYS = ["name", "intakeDate", "coverPhotoId", "status", "exitDate", "predictionInput", "isMixed", "ageGroup", "profile", "description"];
+
 function validateUpdate(body: Record<string, unknown>): string[] {
   const out: string[] = [];
+  // openapi AnimalUpdate: minProperties 1, additionalProperties false
+  if (Object.keys(body).length === 0) out.push("body");
+  for (const k of Object.keys(body)) if (!UPDATE_KEYS.includes(k)) out.push(k);
   if ("name" in body && (typeof body.name !== "string" || !body.name.trim() || body.name.length > 100)) out.push("name");
   if ("intakeDate" in body && (typeof body.intakeDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.intakeDate) || body.intakeDate > todayInChicago())) {
     out.push("intakeDate");
@@ -466,10 +473,6 @@ export function updateAnimal(id: string, body: Record<string, unknown>): Animal 
   if (body.profile && typeof body.profile === "object" && Object.keys(body.profile).length) {
     a.profile = { ...a.profile, ...(body.profile as Animal["profile"]) };
     log(a, "Profile details updated");
-  }
-  if (body.isFeaturedOnHomepage !== undefined) {
-    a.isFeaturedOnHomepage = !!body.isFeaturedOnHomepage;
-    log(a, a.isFeaturedOnHomepage ? "Featured on homepage" : "Removed from homepage");
   }
   if (typeof body.coverPhotoId === "string") {
     if (!a.photos.some((p) => p.photoId === body.coverPhotoId)) throw new MockHttpError(422, "VALIDATION_ERROR", "Invalid request.", ["coverPhotoId"]);
@@ -664,7 +667,7 @@ export function publish(id: string, sub: IntakeSubmission): Animal {
       behaviorNotes: f.profile.behaviorNotes,
     },
     description: { text: f.description, sourceInfo: f.descriptionSource === "template" ? { source: "template", ruleId: DESCRIPTION_TEMPLATE_ID } : { source: "staff" } },
-    photos, coverPhotoId: f.coverPhotoId ?? photos[0]?.photoId ?? null, photoUrl: null, isFeaturedOnHomepage: false,
+    photos, coverPhotoId: f.coverPhotoId ?? photos[0]?.photoId ?? null, photoUrl: null,
     predictions: {
       computedForDate: today, daysInShelter: d,
       adoption30d: real ? adoption("ok", null, d, real, now) : adoption("not_available", "mock_no_model", null, null, null),

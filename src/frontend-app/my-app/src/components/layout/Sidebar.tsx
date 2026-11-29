@@ -117,7 +117,7 @@ function UserCard({ name, role }: UserCardProps) {
         <div className="truncate text-sm font-medium text-white">{name}</div>
         <div className="truncate text-xs text-slate-400">{role}</div>
       </div>
-      <button className="rounded p-1 text-slate-400 hover:bg-white/10 hover:text-white">
+      <button type="button" aria-label="Account options" className="rounded p-1 text-slate-400 hover:bg-white/10 hover:text-white">
         <Ellipsis className="size-4" />
       </button>
     </div>

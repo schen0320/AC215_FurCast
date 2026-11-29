@@ -711,6 +711,11 @@ See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup 
 
 **[MS4 change]** The frontend is being updated; see the `ms4-FE` branch. The BFF API contract draft is in [`docs/ms4/backend_api_contract.md`](docs/ms4/backend_api_contract.md) ([OpenAPI](docs/ms4/openapi.yaml)).
 
+Handoff for testing, CI and the BFF: [`docs/ms4/frontend_handoff.md`](docs/ms4/frontend_handoff.md).
+
+![Dashboard in mock mode](docs/evidence/ms4/frontend/dashboard.png)
+![Animal profile panel (Luna, day 14)](docs/evidence/ms4/frontend/animal_profile.png)
+
 ---
 
 ## Next steps
@@ -724,3 +729,6 @@ See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup 
 ### Part 3 — Production monitoring
 - **Alerting.** A log-based alert on the 5xx rate and a Cloud Monitoring uptime check on `/health`.
 - **Drift.** Input-drift monitoring that compares incoming request features with the training snapshot. Concept drift in adoption can only be measured with a 30-day label delay.
+
+### Part 4 — Product
+- **Adopter homepage recommendations** (optional feature 5 in the original project outline). The prototype had a staff-side "Feature on homepage" checkbox but no adopter-facing page; it was removed in BFF contract v0.3 rev. 6 until that page exists.

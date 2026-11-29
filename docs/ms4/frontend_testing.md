@@ -24,11 +24,13 @@ In another terminal, from the same directory, run
 `python -m unittest discover -s tests/browser -p test_mock_browser.py -v`. Set
 `FURCAST_FRONTEND_URL` to target a different local preview address.
 
-The `MS4 frontend tests` workflow runs these checks on pushes and pull requests. It also
-tests the integrated application on the submission branch and pull requests
-targeting it. The integrated check blocks service workers in the browser and
-compares the animal detail UI with the model outputs returned by the local BFF.
-It uploads the screenshot and Compose logs.
+The `M4 CI` workflow runs the mock browser suite when frontend inputs change,
+and on all final-branch runs. The separate `MS4 live application acceptance
+(BFF required)` workflow is manual and fails explicitly until a real `bff`
+Compose service, proxy, seed records and model artifacts are available.
+The current ms4-test/ms4-FE history contains the contract and placeholder only.
+A passing mock browser suite is not proof of a real model-backed UI flow.
+See [CI guide](../M4_CI_GUIDE_ZH.md) for commands and the remaining integration work.
 
 From the repository root, prepare the application's model artifacts using the
 integrated application's setup, then use the same local startup path:

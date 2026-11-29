@@ -1,0 +1,221 @@
+name: M4 CI
+on:
+  push:
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: m4-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/milestone4' && github.ref != 'refs/heads/main' }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  changes:
+    name: Select affected checks
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.plan.outputs.frontend }}
+      backend: ${{ steps.plan.outputs.backend }}
+      infrastructure: ${{ steps.plan.outputs.infrastructure }}
+      austin-model: ${{ steps.plan.outputs.austin-model }}
+      images: ${{ steps.plan.outputs.images }}
+      training: ${{ steps.plan.outputs.training }}
+      image-matrix: ${{ steps.plan.outputs.image-matrix }}
+      training-matrix: ${{ steps.plan.outputs.training-matrix }}
+      expected: ${{ steps.plan.outputs.expected }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: plan
+        run: python3 scripts/ci/impact.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-selection-plan
+          path: reports/ci/plan.json
+          if-no-files-found: error
+  policy:
+    name: CI selection and gate tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: PYTHONPATH=scripts/ci python3 -m unittest discover -s scripts/ci/tests -v
+  frontend:
+    name: React lint, unit, browser and image
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: src/frontend-app/my-app/.nvmrc
+          cache: npm
+          cache-dependency-path: src/frontend-app/my-app/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.9'
+      - name: Install locked dependencies
+        run: |
+          mkdir -p reports/ci/frontend
+          npm ci --prefix src/frontend-app/my-app 2>&1 | tee reports/ci/frontend/npm-install.log
+          uv sync --locked --project src/module-api --python 3.12 --group browser
+          uv run --locked --project src/module-api --group browser playwright install --with-deps chromium
+      - name: React tests from ms4-test (MSW mode)
+        run: bash scripts/ci/frontend.sh
+      - name: Build production frontend without mock responses
+        run: |
+          docker build --build-arg VITE_USE_MOCK=false --build-arg VITE_API_BASE_URL=/api/v1 \
+            -t furcast-frontend:ci src/frontend-app/my-app 2>&1 | tee reports/ci/frontend/image.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: react-reports
+          path: reports/ci/frontend/
+          retention-days: 14
+  backend:
+    name: Backend unit, integration, TCP and coverage
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.9'
+          enable-cache: true
+      - name: Install locked backend environments
+        run: |
+          mkdir -p reports/ci/backend
+          uv sync --locked --project src/module-api --python 3.12
+          uv sync --locked --project src/model-training/austin_los --python 3.12
+      - name: Lint serving code and CI scripts
+        run: |
+          uv run --locked --project src/module-api ruff check --config src/module-api/pyproject.toml \
+            src/module-api src/distributed-inference scripts/ci 2>&1 | tee reports/ci/backend/lint.log
+          for script in scripts/ci/*.sh; do bash -n "$script"; done
+      - run: bash scripts/run_ms4_backend_tests.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-reports
+          path: |
+            reports/ci/backend/
+            reports/ci/module-api/http-server.log
+          retention-days: 14
+  infrastructure:
+    name: Offline infrastructure and Compose
+    needs: changes
+    if: needs.changes.outputs.infrastructure == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.9'
+      - run: uv sync --locked --project infrastructure/gcp --python 3.12
+      - name: Test topology without deploying
+        run: |
+          mkdir -p reports/ci/infrastructure
+          infrastructure/gcp/.venv/bin/python -m unittest discover -s infrastructure/gcp/tests -v \
+            2>&1 | tee reports/ci/infrastructure/tests.log
+          for script in infrastructure/gcp/*.sh; do bash -n "$script"; done
+          docker compose -f compose.inference.yaml config -q
+          docker compose -f compose.yaml config -q
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: infrastructure-reports
+          path: reports/ci/infrastructure/
+  austin-model:
+    name: Austin MS4 model regressions
+    needs: changes
+    if: needs.changes.outputs.austin-model == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.9'
+          enable-cache: true
+      - run: uv sync --locked --project src/model-training/austin_los --python 3.12
+      - run: bash scripts/ci/austin-model.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: austin-model-reports
+          path: reports/ci/austin-model/
+  images:
+    name: Runtime image (${{ matrix.target }})
+    needs: changes
+    if: needs.changes.outputs.images == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.image-matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/distributed-inference/Dockerfile
+          target: ${{ matrix.target }}
+          platforms: linux/amd64
+          load: true
+          tags: furcast-ci:${{ matrix.target }}
+          cache-from: type=gha,scope=ms4-${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=ms4-${{ matrix.target }}
+      - name: Check imports and non-root identity (no weights)
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          mkdir -p reports/ci/images
+          bash scripts/ci/runtime-import.sh "$TARGET" 2>&1 | tee reports/ci/images/import.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-${{ matrix.target }}-reports
+          path: reports/ci/images/
+          if-no-files-found: warn
+  training:
+    name: Component tests (${{ matrix.component }})
+    needs: changes
+    if: needs.changes.outputs.training == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.changes.outputs.training-matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test selected component
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: bash scripts/ci/training.sh "$COMPONENT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: training-${{ matrix.component }}-reports
+          path: reports/ci/training-*/
+  gate:
+    name: M4 CI Gate
+    if: always()
+    needs: [changes, policy, frontend, backend, infrastructure, austin-model, images, training]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Accept only planned skips
+        env:
+          EXPECTED_JSON: ${{ needs.changes.outputs.expected || '{}' }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 scripts/ci/gate.py

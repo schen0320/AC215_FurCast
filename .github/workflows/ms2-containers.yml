@@ -1,44 +1,8 @@
-name: MS2 container builds
+name: MS2 container checks (use M4 CI)
 on:
-  push:
-    branches: [milestone2, sam/ms2-final-integration]
-    paths: ["src/**", "compose.yaml", ".dockerignore", ".github/workflows/ms2-containers.yml"]
-  pull_request:
-    branches: [milestone2]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        component: [preprocessing, photo-training, adoption, api]
-        include:
-          - component: preprocessing
-            context: .
-            dockerfile: src/data-processor/pawpularity/Dockerfile
-            check: python -m unittest discover -s /app -p 'test_*.py'
-          - component: photo-training
-            context: .
-            dockerfile: src/model-training/pawpularity/Dockerfile
-            check: python -m unittest discover -s /app -p 'test_*.py'
-          - component: adoption
-            context: src/model-training/adoption_prediction
-            dockerfile: src/model-training/adoption_prediction/Dockerfile
-            check: python -m unittest discover -s /app/tests -v
-          - component: api
-            context: .
-            dockerfile: src/api-service/Dockerfile
-            check: python -m py_compile /app/src/api-service/server.py
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate Compose
-        run: docker compose config --quiet
-      - name: Build locked component
-        run: docker build -f '${{ matrix.dockerfile }}' -t furcast-check:${{ matrix.component }} '${{ matrix.context }}'
-      - name: Run component checks
-        run: docker run --rm --network none --entrypoint /bin/sh furcast-check:${{ matrix.component }} -c "${{ matrix.check }}"
-      - name: Explain scope
-        run: echo 'Build and code checks only. Real-data Compose/GCS verification is recorded separately.' >> "$GITHUB_STEP_SUMMARY"
+  current-checks:
+    uses: ./.github/workflows/m4-ci.yml

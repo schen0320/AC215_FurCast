@@ -26,6 +26,17 @@ class MockBrowserTest(unittest.TestCase):
         context = self.browser.new_context(viewport={"width": 1440, "height": 1000})
         self.addCleanup(context.close)
         self.page = context.new_page()
+        # Save the source tests' actual browser activity for CI diagnosis.
+        if report_dir := os.environ.get("FURCAST_BROWSER_REPORT_DIR"):
+            report = Path(report_dir)
+            report.mkdir(parents=True, exist_ok=True)
+            context.tracing.start(screenshots=True, snapshots=True, sources=True)
+            def save_evidence():
+                try:
+                    self.page.screenshot(path=str(report / f"{self._testMethodName}.png"), full_page=True)
+                finally:
+                    context.tracing.stop(path=str(report / f"{self._testMethodName}.zip"))
+            self.addCleanup(save_evidence)
 
     def open_page(self, path):
         self.page.goto(urljoin(BASE_URL, path), wait_until="domcontentloaded")

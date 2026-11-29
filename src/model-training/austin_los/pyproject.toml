@@ -25,6 +25,7 @@ los-cox-train = "los_cox.scripts.train:main"
 
 [dependency-groups]
 dev = [
+    "coverage==7.10.6",
     "pytest",
     "dvc[gs]>=3.67.1",
     "furcast-los-cox-deploy",

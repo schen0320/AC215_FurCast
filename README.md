@@ -732,3 +732,12 @@ Run the Milestone 4 checks using the [frontend testing guide](docs/ms4/frontend_
 
 ### Part 4 — Product
 - **Adopter homepage recommendations** (optional feature 5 in the original project outline). The prototype had a staff-side "Feature on homepage" checkbox but no adopter-facing page; it was removed in BFF contract v0.3 rev. 6 until that page exists.
+
+### M4 continuous integration
+
+- [CI 实现、命令、影响范围与验证记录](docs/M4_CI_GUIDE_ZH.md)
+- [M4 跨模块协调清单](docs/M4_CI_COORDINATION_ZH.md)
+
+`M4 CI` runs affected checks on daily changes and all implemented checks for
+`main` / `milestone4` integration. Real BFF/model browser acceptance remains a
+separate, explicitly blocked check until the BFF service is implemented.

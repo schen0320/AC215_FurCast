@@ -286,3 +286,4 @@ wandb/
 
 # Distributed serving model files (local staging).
 /.furcast-serving/
+/reports/ci/

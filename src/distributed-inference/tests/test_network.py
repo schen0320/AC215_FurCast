@@ -31,7 +31,10 @@ class LiveNetwork(unittest.TestCase):
     @classmethod
     def start(cls, role, *, port=None, **environment):
         port = open_port() if port is None else port
-        output = tempfile.NamedTemporaryFile(mode="w+")
+        log_dir = os.environ.get("FURCAST_CI_NETWORK_LOG_DIR")
+        if log_dir:
+            Path(log_dir).mkdir(parents=True, exist_ok=True)
+        output = tempfile.NamedTemporaryFile(mode="w+", dir=log_dir, prefix=f"{role}-", suffix=".log", delete=not bool(log_dir))
         cls.addClassCleanup(output.close)
         target = "furcast_serving.gateway:app" if role == "gateway" else "fixture_apps:app"
         process = subprocess.Popen(

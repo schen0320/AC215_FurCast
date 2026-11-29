@@ -66,15 +66,15 @@ def load_model_pair(project_root):
 
 
 def read_adoption_model(directory):
-    from los_cox.artifacts import load_artifact
-    from los_cox.landmark import EXTRA_FEATURES
-
     schema = json.loads((directory / "schema.json").read_text(encoding="utf-8"))
     preprocessor_path = directory / "preprocessor.joblib"
     with preprocessor_path.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     if digest != schema["preprocessor"]["sha256"]:
         raise ValueError("LightGBM preprocessor checksum mismatch")
+
+    from los_cox.artifacts import load_artifact
+    from los_cox.landmark import EXTRA_FEATURES
 
     preprocessor = load_artifact(preprocessor_path)
     model = load_artifact(directory / "model.joblib")

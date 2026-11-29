@@ -1,0 +1,250 @@
+// src/components/intake/IntakeEditor.tsx
+// The 5-step intake flow, used for both:
+//   mode "new"  — New Intake: draft saved in localStorage, Publish → POST /intakes/{id}/publish
+//   mode "edit" — Edit profile of an existing animal: prefilled from GET /animals/{id},
+//                 "Save changes" → PATCH /animals/{id} with only the changed fields
+// Layout: header | 5 step cards on the left + Profile Summary on the right | fixed footer (new mode)
+
+import { useEffect, useReducer, useState } from "react";
+import { Link, useBlocker, useNavigate } from "react-router";
+import { ArrowLeft } from "lucide-react";
+import StepSection from "@/components/intake/StepSection";
+import IntakeFooter from "@/components/intake/IntakeFooter";
+import ProfileSummary from "@/components/intake/ProfileSummary";
+import UnsavedChangesDialog from "@/components/intake/UnsavedChangesDialog";
+import UploadPhotosStep from "@/components/intake/steps/UploadPhotosStep";
+import AttributeEstimatesStep from "@/components/intake/steps/AttributeEstimatesStep";
+import ProfileDetailsStep from "@/components/intake/steps/ProfileDetailsStep";
+import DescriptionDraftStep from "@/components/intake/steps/DescriptionDraftStep";
+import ReviewPublishStep from "@/components/intake/steps/ReviewPublishStep";
+import { INTAKE_STEPS, getStepStatus } from "@/lib/intake";
+import { intakeReducer, type IntakeState } from "@/lib/intakeReducer";
+import { clearDraft, saveDraft } from "@/lib/draftStorage";
+import { draftToAnimalUpdate } from "@/lib/editAnimal";
+import { publish } from "@/services/intakeAi";
+import { ApiError, updateAnimal } from "@/services/api";
+import type { Animal } from "@/types/api";
+import type { IntakeDraft } from "@/types/intake";
+
+type IntakeEditorProps =
+  | { mode: "new"; initialState: IntakeState }
+  | { mode: "edit"; initialState: IntakeState; animal: Animal };
+
+// An untouched draft does not count as unsaved changes
+const isBlank = (d: IntakeDraft) => d.photos.length === 0 && d.completedStep === 0;
+
+function errorText(err: unknown, fallback: string): string {
+  if (err instanceof ApiError && err.fields.length) return `${err.message} (${err.fields.join(", ")})`;
+  return err instanceof Error ? err.message : fallback;
+}
+
+export default function IntakeEditor(props: IntakeEditorProps) {
+  const isEdit = props.mode === "edit";
+  const animal = isEdit ? props.animal : null;
+  const [state, dispatch] = useReducer(intakeReducer, props.initialState);
+  const [initialDraft] = useState(props.initialState.draft);
+  const { draft, expandedSteps } = state;
+  const navigate = useNavigate();
+
+  // ================= Save state (new mode: local draft) =================
+  // Instead of an "unsaved" flag, remember the draft's updatedAt at the last save:
+  // if the current updatedAt differs, the draft changed after saving → unsaved changes
+  const [savedVersion, setSavedVersion] = useState<string | null>(() => (isBlank(draft) ? null : draft.updatedAt));
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(savedVersion);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [savedEdit, setSavedEdit] = useState(false);
+
+  // Edit mode: unsaved = the PATCH body would not be empty
+  const pendingUpdate = animal ? draftToAnimalUpdate(animal, initialDraft, draft) : null;
+  const isPublished = draft.completedStep === 5;
+  const hasUnsavedChanges = isEdit
+    ? !savedEdit && Object.keys(pendingUpdate ?? {}).length > 0
+    : !isPublished && !isBlank(draft) && draft.updatedAt !== savedVersion;
+
+  // Returns whether saving succeeded
+  function handleSaveDraft(): boolean {
+    const error = saveDraft(draft);
+    setSaveError(error);
+    if (error) return false;
+    setSavedVersion(draft.updatedAt);
+    setLastSavedAt(new Date().toISOString());
+    return true;
+  }
+
+  function handleDiscard() {
+    if (!window.confirm("Discard this draft? Photos and details will be removed.")) return;
+    clearDraft();
+    dispatch({ type: "draft/reset" });
+    setSavedVersion(null);
+    setLastSavedAt(null);
+    setSaveError(null);
+  }
+
+  // ================= Publish (new) / Save changes (edit) =================
+  const [publishedAnimal, setPublishedAnimal] = useState<Animal | null>(null);
+  const backToDashboard = () => navigate(animal ? `/?animal=${encodeURIComponent(animal.id)}` : "/");
+
+  async function saveEdit(): Promise<string | null> {
+    if (!animal || !pendingUpdate) return null;
+    if (Object.keys(pendingUpdate).length === 0) {
+      backToDashboard();
+      return null;
+    }
+    try {
+      await updateAnimal(animal.id, pendingUpdate); // the BFF recomputes predictions if model inputs changed
+      setSavedEdit(true);
+      return null;
+    } catch (err) {
+      return errorText(err, "Could not save the changes.");
+    }
+  }
+
+  async function handlePublish(): Promise<string | null> {
+    if (isEdit) return saveEdit();
+    try {
+      // POST /intakes/{id}/publish: the BFF creates the animal, calls the Austin models and returns it with predictions
+      const created = await publish(draft);
+      setPublishedAnimal(created);
+      // The draft is now a real profile: delete the saved draft and mark step 5 as done
+      clearDraft();
+      dispatch({ type: "published", animalId: created.id });
+      setSaveError(null);
+      return null;
+    } catch (err) {
+      return errorText(err, "Could not publish.");
+    }
+  }
+
+  function handleStartNew() {
+    setPublishedAnimal(null);
+    dispatch({ type: "draft/reset" });
+    setSavedVersion(null);
+    setLastSavedAt(null);
+    setSaveError(null);
+  }
+
+  // ================= Leave-page protection =================
+
+  // 1. Refresh / close tab: the browser's own prompt (its text cannot be customised)
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = ""; // some older browsers need this to show the prompt
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [hasUnsavedChanges]);
+
+  // 2. In-app navigation (sidebar etc.): useBlocker stops it and our dialog decides
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => hasUnsavedChanges && currentLocation.pathname !== nextLocation.pathname);
+
+  // Edit mode: after a successful save, leave the page. Declared after useBlocker so the blocker
+  // has already seen "no unsaved changes" when this navigation happens.
+  useEffect(() => {
+    if (savedEdit) backToDashboard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedEdit]);
+
+  // ================= Edit buttons in Review =================
+  function handleEditStep(step: number) {
+    dispatch({ type: "step/open", step });
+    // Wait until React has rendered the expanded card, then scroll to it
+    requestAnimationFrame(() => {
+      document.getElementById(`intake-step-${step}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  function renderStepContent(step: number) {
+    switch (step) {
+      case 1:
+        return <UploadPhotosStep draft={draft} dispatch={dispatch} />;
+      case 2:
+        return <AttributeEstimatesStep draft={draft} dispatch={dispatch} />;
+      case 3:
+        return <ProfileDetailsStep draft={draft} dispatch={dispatch} />;
+      case 4:
+        return <DescriptionDraftStep draft={draft} dispatch={dispatch} />;
+      case 5:
+        return (
+          <ReviewPublishStep
+            draft={draft}
+            published={publishedAnimal}
+            hasChanges={isEdit ? Object.keys(pendingUpdate ?? {}).length > 0 : true}
+            onEditStep={handleEditStep}
+            onPublish={handlePublish}
+            onViewDashboard={() => navigate("/")}
+            onStartNew={handleStartNew}
+          />
+        );
+    }
+  }
+
+  return (
+    <main className="flex flex-1 flex-col overflow-hidden bg-slate-50">
+      <header className="shrink-0 border-b border-slate-200 bg-white px-10 py-5">
+        {animal && (
+          <Link to={`/?animal=${encodeURIComponent(animal.id)}`} className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
+            <ArrowLeft className="size-4" /> Back to dashboard
+          </Link>
+        )}
+        <h1 className="text-2xl font-bold text-slate-900">{animal ? `Edit ${animal.name}` : "New Friend Profile"}</h1>
+      </header>
+
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-6xl items-start gap-6 px-10 py-8">
+          <div className="flex min-w-0 flex-1 flex-col gap-5">
+            {INTAKE_STEPS.map(({ step, title }) => (
+              <StepSection
+                key={step}
+                step={step}
+                title={isEdit && step === 5 ? "Review & Save" : title}
+                status={getStepStatus(step, draft.completedStep)}
+                expanded={expandedSteps.includes(step)}
+                onToggle={() => dispatch({ type: "step/toggle", step })}
+              >
+                {renderStepContent(step)}
+              </StepSection>
+            ))}
+          </div>
+
+          <aside className="sticky top-8 w-72 shrink-0">
+            <ProfileSummary draft={draft} />
+          </aside>
+        </div>
+      </div>
+
+      {!isEdit && (
+        <IntakeFooter
+          hasUnsavedChanges={hasUnsavedChanges}
+          lastSavedAt={lastSavedAt}
+          saveError={saveError}
+          onSaveDraft={handleSaveDraft}
+          onDiscard={handleDiscard}
+        />
+      )}
+
+      {/* blocker.state === "blocked": a navigation was stopped; wait for the user's choice */}
+      {blocker.state === "blocked" && (
+        <UnsavedChangesDialog
+          saveLabel={isEdit ? "Save changes and leave" : "Save draft and leave"}
+          message={isEdit ? "You have changes to this profile that haven't been saved." : undefined}
+          onSaveAndLeave={async () => {
+            if (isEdit) {
+              const err = await saveEdit();
+              if (err) {
+                window.alert(err);
+                blocker.reset();
+              } else blocker.proceed();
+              return;
+            }
+            if (handleSaveDraft()) blocker.proceed();
+            else blocker.reset(); // saving failed: stay; the footer shows the error
+          }}
+          onLeave={() => blocker.proceed()}
+          onStay={() => blocker.reset()}
+        />
+      )}
+    </main>
+  );
+}

@@ -1,6 +1,6 @@
 # FurCast — Milestone 3
 
-> **Change highlighting:** Additions or modifications relative to Milestone 2 are marked **[MS3 change]** throughout this README.
+> **Change highlighting:** Additions or modifications relative to Milestone 2 are marked **[MS3 change]** throughout this README. Milestone 4 work in progress is marked **[MS4 change]** ([Part 6](#part-6--frontend-dashboard-ms4-change)).
 
 ### Summary of MS3 changes
 
@@ -11,6 +11,7 @@
 | ML pipeline | Austin v2 **Vertex AI pipeline**: Data Collector → Data Processor → Model Training, compiled to KFP YAML | [Part 3](#part-3--run-the-ml-pipeline) |
 | Monitoring | **Cloud Logging** (request status/latency, startup and prediction-failure logs) and Cloud Run metrics for the deployed API, with access instructions | [Part 4](#part-4--production-monitoring) |
 | API | Austin adoption probability and remaining-stay endpoints; Adoption Speed, Pawpularity, and Breed APIs | [Part 5](#part-5--access-the-api) |
+| **[MS4 change]** Frontend | In progress on the `ms4-FE` branch; BFF API contract draft | [Part 6](#part-6--frontend-dashboard-ms4-change) |
 
 ---
 
@@ -706,6 +707,17 @@ See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup 
 
 ---
 
+## Part 6 — Frontend dashboard [MS4 change]
+
+**[MS4 change]** The frontend is being updated; see the `ms4-FE` branch. The BFF API contract draft is in [`docs/ms4/backend_api_contract.md`](docs/ms4/backend_api_contract.md) ([OpenAPI](docs/ms4/openapi.yaml)).
+
+Run the Milestone 4 checks using the [frontend testing guide](docs/ms4/frontend_testing.md) and the [backend testing and coverage guide](docs/ms4_backend_testing.md). The [frontend handoff](docs/ms4/frontend_handoff.md) describes the dashboard, API contract, and BFF integration.
+
+![Dashboard in mock mode](docs/evidence/ms4/frontend/dashboard.png)
+![Animal profile panel (Luna, day 14)](docs/evidence/ms4/frontend/animal_profile.png)
+
+---
+
 ## Next steps
 
 ### Part 1 — Training
@@ -717,3 +729,6 @@ See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup 
 ### Part 3 — Production monitoring
 - **Alerting.** A log-based alert on the 5xx rate and a Cloud Monitoring uptime check on `/health`.
 - **Drift.** Input-drift monitoring that compares incoming request features with the training snapshot. Concept drift in adoption can only be measured with a 30-day label delay.
+
+### Part 4 — Product
+- **Adopter homepage recommendations** (optional feature 5 in the original project outline). The prototype had a staff-side "Feature on homepage" checkbox but no adopter-facing page; it was removed in BFF contract v0.3 rev. 6 until that page exists.

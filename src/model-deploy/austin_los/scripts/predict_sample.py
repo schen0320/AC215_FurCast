@@ -7,7 +7,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import sparse
-from los_cox.artifacts import load_artifact
 
 
 
@@ -119,6 +118,8 @@ def main(argv=None):
     if horizon != 30 or grid_max != 90:
         raise ValueError('sample prediction currently requires a 30-day horizon on the 0..90 day grid')
     validation = load_validation_features(args.input_dir)
+    from los_cox.artifacts import load_artifact
+
     preprocessor = load_artifact(args.input_dir / 'train_fitted_preprocessor.joblib')
     model = load_artifact(args.models_dir / 'M1.joblib')
     predictions = predict_validation_sample(

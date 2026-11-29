@@ -179,6 +179,7 @@ def run(argv=None):
         ekw = dict(horizon_days=int(eval_cfg['horizon_days']), landmarks=tuple(eval_cfg['landmarks']),
                    rmst_tau=int(eval_cfg['rmst_tau']))
         metrics = {}
+        diagnostic_tables = {}
         for prefix, split in (('val', val), ('test', test)):
             if split is None:
                 continue
@@ -193,6 +194,7 @@ def run(argv=None):
                 tracking.log_figure(run, f'{prefix}/d{d}/rmst_calibration_{ekw["rmst_tau"]}',
                                     rmst_calibration_figure(table, d, ekw['rmst_tau'], f'{args.model} on {prefix}'))
             for d, table in extras['landmark_calibration'].items():
+                diagnostic_tables[f'{prefix}_landmark_calibration_d{d}_{h}d.csv'] = table
                 tracking.log_figure(run, f'{prefix}/d{d}/calibration_{h}d',
                                     landmark_calibration_figure(table, d, h, f'{args.model} on {prefix}'))
             shown = ('brier_30', 'brier_90', 'bss_90', 'c_index', 'ibs_adopt_0_90', 'auc_at_30d', 'rmst_mae_180',
@@ -212,6 +214,8 @@ def run(argv=None):
             joblib.dump(model, tmp / 'model.joblib')
             (tmp / 'metrics.json').write_text(json.dumps(metrics, indent=2) + '\n')
             (tmp / 'config.yaml').write_text(yaml.safe_dump(resolved, sort_keys=False))
+            for name, table in diagnostic_tables.items():
+                table.to_csv(tmp / name, index=False)
             shutil.copyfile(Path(data_dir) / PREPROCESSOR, tmp / 'preprocessor.joblib')
             (tmp / 'schema.json').write_text(json.dumps(serving_schema(model, data_dir, args.data_uri, manifest),
                                                         indent=2) + '\n')

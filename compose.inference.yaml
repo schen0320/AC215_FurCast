@@ -1,0 +1,71 @@
+name: furcast-distributed
+x-runtime: &runtime
+  init: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  restart: unless-stopped
+x-build: &build
+  context: .
+  dockerfile: src/distributed-inference/Dockerfile
+services:
+  gateway:
+    <<: *runtime
+    build:
+      <<: *build
+      target: gateway
+    environment:
+      BREED_BACKEND_URL: http://breed:8080
+      PAWPULARITY_BACKEND_URL: http://pawpularity:8080
+      ADOPTION_SPEED_BACKEND_URL: http://adoption-speed:8080
+      AUSTIN_BACKEND_URL: http://austin:8080
+    ports:
+      - "127.0.0.1:${FURCAST_GATEWAY_PORT:-8080}:8080"
+  breed:
+    <<: *runtime
+    build:
+      <<: *build
+      target: breed
+    volumes:
+      - type: bind
+        source: ${FURCAST_ARTIFACTS:-./.furcast-serving}/breed
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+  pawpularity:
+    <<: *runtime
+    build:
+      <<: *build
+      target: pawpularity
+    volumes:
+      - type: bind
+        source: ${FURCAST_ARTIFACTS:-./.furcast-serving}/pawpularity
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+  adoption-speed:
+    <<: *runtime
+    build:
+      <<: *build
+      target: adoption-speed
+    volumes:
+      - type: bind
+        source: ${FURCAST_ARTIFACTS:-./.furcast-serving}/adoption-speed
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+  austin:
+    <<: *runtime
+    build:
+      <<: *build
+      target: austin
+    volumes:
+      - type: bind
+        source: ${FURCAST_ARTIFACTS:-./.furcast-serving}/austin
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false

@@ -1,0 +1,8 @@
+config:
+  gcp:project: ac215-508611
+  gcp:region: us-central1
+  gcp:zone: us-central1-a
+  furcast-inference:artifactRepository: furcast215
+  furcast-inference:artifactBucket: ac215-furcast
+  furcast-inference:subnetCidr: 10.85.10.0/24
+  furcast-inference:enableNat: "false"

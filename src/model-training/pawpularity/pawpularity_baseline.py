@@ -251,33 +251,48 @@ def prepare_new_photo(im):
         return prepared.copy()
 
 
-def predict(args):
-    torch.set_num_threads(args.threads)
-    artifacts = Path(args.artifacts)
-    report = json.loads((artifacts/'metrics.json').read_text())
-    for name in ('encoder.pt', 'head.npz'):
-        if sha(artifacts/name) != report['artifact_sha256'][name]:
-            raise ValueError('Model artifact hash mismatch')
-    model = make_encoder(pretrained=False)
-    model.load_state_dict(torch.load(artifacts/'encoder.pt', map_location='cpu', weights_only=True))
-    with Image.open(args.image) as im:
-        if args.prepared:
-            if im.mode != 'RGB' or im.size != (300, 300):
+class PhotoPredictor:
+    """Verify and load the published encoder and Ridge head once."""
+
+    def __init__(self, artifacts, threads):
+        torch.set_num_threads(threads)
+        artifacts = Path(artifacts)
+        report = json.loads((artifacts/'metrics.json').read_text())
+        for name in ('encoder.pt', 'head.npz'):
+            if sha(artifacts/name) != report['artifact_sha256'][name]:
+                raise ValueError('Model artifact hash mismatch')
+        self.model = make_encoder(pretrained=False)
+        self.model.load_state_dict(torch.load(artifacts/'encoder.pt', map_location='cpu', weights_only=True))
+        self.transform = tensor_transform()
+        with np.load(artifacts/'head.npz', allow_pickle=False) as head:
+            self.mean = head['mean']
+            self.scale = head['scale']
+            self.coef = head['coef']
+            self.intercept = head['intercept']
+
+    def predict_image(self, image, prepared=False):
+        if prepared:
+            if image.mode != 'RGB' or image.size != (300, 300):
                 raise ValueError('--prepared expects an existing 300x300 RGB bundle image')
-            im = im.copy()
         else:
-            im = prepare_new_photo(im)
-        x = tensor_transform()(im).unsqueeze(0)
-    with torch.inference_mode():
-        feature = model(x).numpy()[0]
-    with np.load(artifacts/'head.npz', allow_pickle=False) as head:
+            image = prepare_new_photo(image)
+        x = self.transform(image).unsqueeze(0)
+        with torch.inference_mode():
+            feature = self.model(x).numpy()[0]
         # sklearn 1.8 casts mean/scale to the feature dtype before in-place math.
         z = feature.copy()
-        z -= head['mean'].astype(z.dtype)
-        z /= head['scale'].astype(z.dtype)
-        score = float(z.astype(np.float64) @ head['coef'] + head['intercept'])
-    print(json.dumps({'pawpularity_prediction_raw': score, 'display_score_1_100': float(np.clip(score, 1, 100)),
-                      'meaning': 'Estimated photo/profile engagement; not adoption probability.'}))
+        z -= self.mean.astype(z.dtype)
+        z /= self.scale.astype(z.dtype)
+        score = float(z.astype(np.float64) @ self.coef + self.intercept)
+        return {'pawpularity_prediction_raw': score, 'display_score_1_100': float(np.clip(score, 1, 100)),
+                'meaning': 'Estimated photo/profile engagement; not adoption probability.'}
+
+
+def predict(args):
+    predictor = PhotoPredictor(args.artifacts, args.threads)
+    with Image.open(args.image) as image:
+        result = predictor.predict_image(image, prepared=args.prepared)
+    print(json.dumps(result))
 
 
 def main():

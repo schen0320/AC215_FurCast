@@ -387,3 +387,9 @@ uv run pytest tests/test_train_smoke.py tests/test_data_splits.py
 
 - `test_train_smoke.py` trains on synthetic data offline. It blocks sockets and asserts that no test file is opened.
 - `test_data_splits.py` checks that the new loader reproduces the historical split exactly.
+
+## MS4 training experiment
+
+See [Austin MS4 training and testing](../../../docs/austin_ms4_training.md) for the optional IPCW
+LightGBM candidate, matched baseline/validation comparison command and preprocessor audit.
+Real-data results are pending; the current served models are unchanged.

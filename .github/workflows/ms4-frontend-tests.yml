@@ -52,6 +52,57 @@ jobs:
           path: src/frontend-app/my-app/frontend-preview.log
           if-no-files-found: ignore
 
+      - name: Package the verified Linux frontend test environment
+        if: github.event_name == 'push' && github.ref == 'refs/heads/ms4-test' && contains(github.event.head_commit.message, '[export frontend runtime]')
+        run: |
+          export_dir="$RUNNER_TEMP/furcast-frontend-runtime"
+          mkdir -p "$export_dir"
+          git -C "$GITHUB_WORKSPACE" archive --format=tar.gz --output="$export_dir/frontend-source.tar.gz" HEAD src/frontend-app/my-app
+          tar -czf "$export_dir/node-modules.tar.gz" node_modules
+          node_home="$(dirname "$(dirname "$(command -v node)")")"
+          tar -C "$node_home" -czf "$export_dir/node-runtime.tar.gz" bin/node bin/npm lib/node_modules/npm
+          browser_home="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}"
+          shell_dir="$(find "$browser_home" -maxdepth 1 -type d -name 'chromium_headless_shell-*' -print -quit)"
+          test -n "$shell_dir"
+          tar -C "$browser_home" -czf "$export_dir/chromium-headless.tar.gz" "$(basename "$shell_dir")"
+          {
+            git -C "$GITHUB_WORKSPACE" rev-parse HEAD
+            node --version
+            npm --version
+            python --version
+            python -m playwright --version
+            basename "$shell_dir"
+          } > "$export_dir/versions.txt"
+          (cd "$export_dir" && sha256sum ./*.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/ms4-test' && contains(github.event.head_commit.message, '[export frontend runtime]')
+        with:
+          name: ms4-frontend-runtime-manifest
+          path: |
+            ${{ runner.temp }}/furcast-frontend-runtime/versions.txt
+            ${{ runner.temp }}/furcast-frontend-runtime/SHA256SUMS
+            ${{ runner.temp }}/furcast-frontend-runtime/frontend-source.tar.gz
+            ${{ runner.temp }}/furcast-frontend-runtime/node-runtime.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/ms4-test' && contains(github.event.head_commit.message, '[export frontend runtime]')
+        with:
+          name: ms4-frontend-runtime-npm
+          path: ${{ runner.temp }}/furcast-frontend-runtime/node-modules.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/ms4-test' && contains(github.event.head_commit.message, '[export frontend runtime]')
+        with:
+          name: ms4-frontend-runtime-browser
+          path: ${{ runner.temp }}/furcast-frontend-runtime/chromium-headless.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
   frontend-local-app:
     if: github.ref == 'refs/heads/milestone4' || github.base_ref == 'milestone4'
     runs-on: ubuntu-latest

@@ -222,7 +222,7 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
               label="Approximate age"
               badge={ageDays !== null && !ageInvalid && <SourceBadge info={{ source: "rule", ruleId: AGE_DAYS_RULE_ID }} label="age in days" note="Entered by staff; converted to days for the model." />}
             >
-              {attrs.ageValue.trim() ? `${attrs.ageValue} ${attrs.ageUnit}${ageDays !== null && !ageInvalid ? ` (${ageDays} days)` : ""}` : <NotSet />}
+              {attrs.ageValue.trim() ? `${attrs.ageValue} ${attrs.ageUnit}${ageDays !== null && !ageInvalid && attrs.ageUnit !== "days" ? ` (${ageDays} days)` : ""}` : <NotSet />}
             </AttrRow>
             <AttrRow label="Coat color">{attrs.colorAtIntake || <NotSet />}</AttrRow>
             <AttrRow label="Mixed breed">{attrs.isMixed ? "Yes" : "No"}</AttrRow>

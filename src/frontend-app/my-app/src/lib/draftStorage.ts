@@ -6,17 +6,56 @@
 //   and shows "unsaved changes"; with auto-save there would never be unsaved changes,
 //   so these are three plain functions the page calls when a button is clicked
 
-import type { IntakeDraft } from "@/types/intake";
+import type { IntakeAttributes, IntakeDraft } from "@/types/intake";
 import { createEmptyDraft } from "@/lib/intake";
+import { ageValueFromDays } from "@/lib/rules";
+import { DAYS_PER_MONTH, DAYS_PER_YEAR } from "@/config/rules";
 
 const STORAGE_KEY = "furcast:intake-draft:v2";
+
+const DEFAULT_ATTRIBUTES: IntakeAttributes = {
+  species: null,
+  speciesSource: "staff",
+  breedAtIntake: "",
+  breedSource: null,
+  isMixed: false,
+  ageValue: "",
+  ageUnit: "years",
+  ageGroup: "",
+  ageGroupSource: null,
+  colorAtIntake: "",
+};
+
+// Bring a draft saved by an older version up to the current shape: fill missing fields
+// (also inside `profile` and `attributes`) and convert the old years + months age fields.
+function normalizeDraft(saved: Partial<IntakeDraft>): IntakeDraft {
+  const empty = createEmptyDraft();
+  let attributes: IntakeAttributes | null = null;
+  if (saved.attributes) {
+    const old = saved.attributes as Partial<IntakeAttributes> & { ageYears?: string; ageMonths?: string };
+    attributes = { ...DEFAULT_ATTRIBUTES, ...old };
+    if (old.ageValue === undefined && (old.ageYears || old.ageMonths)) {
+      const days = Math.round(Number(old.ageYears || 0) * DAYS_PER_YEAR + Number(old.ageMonths || 0) * DAYS_PER_MONTH);
+      const converted = Number.isFinite(days) && days >= 0 ? ageValueFromDays(days) : { value: "", unit: "years" as const };
+      attributes.ageValue = converted.value;
+      attributes.ageUnit = converted.unit;
+    }
+    delete (attributes as { ageYears?: string }).ageYears;
+    delete (attributes as { ageMonths?: string }).ageMonths;
+  }
+  return {
+    ...empty,
+    ...saved,
+    profile: { ...empty.profile, ...(saved.profile ?? {}) },
+    attributes,
+  };
+}
 
 export function loadDraft(): IntakeDraft | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    // Merge with an empty draft so drafts saved by older versions still load after new fields are added
-    return { ...createEmptyDraft(), ...(JSON.parse(raw) as Partial<IntakeDraft>) };
+    return normalizeDraft(JSON.parse(raw) as Partial<IntakeDraft>);
   } catch {
     return null; // corrupted data: treat as no draft
   }

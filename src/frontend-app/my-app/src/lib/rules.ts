@@ -34,12 +34,12 @@ export function austinBreedFor(
 }
 
 // D. one number + unit → approximate age in days (blank → null; invalid → NaN)
-export function ageDaysFromValue(value: string, unit: AgeUnit): number | null {
-  const v = value.trim();
+export function ageDaysFromValue(value: string | null | undefined, unit: AgeUnit): number | null {
+  const v = (value ?? "").trim();
   if (v === "") return null;
   const n = Number(v);
   if (!Number.isFinite(n) || n < 0) return Number.NaN;
-  return Math.round(n * DAYS_PER_AGE_UNIT[unit]);
+  return Math.round(n * (DAYS_PER_AGE_UNIT[unit] ?? DAYS_PER_YEAR));
 }
 
 // Inverse for editing: show stored days in the largest unit that represents them exactly

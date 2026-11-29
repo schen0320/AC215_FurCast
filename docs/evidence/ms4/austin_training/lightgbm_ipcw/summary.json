@@ -1,0 +1,501 @@
+{
+  "status": "completed_validation_comparison_no_promotion",
+  "experiment": "LightGBM complete-case versus IPCW training",
+  "source_commit": "ed9264b36219f02640ce608e928dc737e506f064",
+  "data": {
+    "version": "v1",
+    "logical_dataset": "combined_competing/v1",
+    "release_commit": "4214ba9d380d2a93751609ca879fac4edd0bd6a9",
+    "dvc_md5": "75a4d8919aca63c3c75f711c6fcecafc.dir",
+    "used_files": {
+      "X_train.npz": {
+        "size": 814840,
+        "md5": "3bae8fb12af9852ea028b3d097d6bc84",
+        "sha256": "a555c7ee1afa67c0f312188a10b32de117001d0c52cdb657d11e83f60657dea8"
+      },
+      "labels_train.csv": {
+        "size": 28813583,
+        "md5": "2999d8eb8db4baebc731f7682f87e11a",
+        "sha256": "5e582eeddf6ee86766227a19678928f4622bb85848c0b3065cc8fbb26a4a2944"
+      },
+      "X_validation.npz": {
+        "size": 64140,
+        "md5": "3deeebadd4cc94c5b6b14fdb0e7a7010",
+        "sha256": "6eeb9ca5fbe4ffaaf149edf376c9c4234b3a4c41fe6340e01490f0160b185cf7"
+      },
+      "labels_validation.csv": {
+        "size": 891360,
+        "md5": "95a8a5416b6ba2ff99d36b9abad072ac",
+        "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246"
+      },
+      "intake_features.csv": {
+        "size": 19515283,
+        "md5": "0b0fb33edcf77d0bde00bf6e38ccfff5",
+        "sha256": "da16e8af7849dec22d0acbf7701674e3cbca7912a01b04d5dbf161ae312776bc"
+      },
+      "feature_names.json": {
+        "size": 3368,
+        "md5": "ee0c96bef12449e2f140aa3f51544c4b",
+        "sha256": "b59fcf936108f7317f26c82f475f267897145bd55edda914c83e8a2f06967914"
+      },
+      "train_fitted_preprocessor.joblib": {
+        "size": 14464,
+        "md5": "0fc4e8ada87ae097dbe575c9761e6151",
+        "sha256": "f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e"
+      }
+    },
+    "frozen_validation_order_verified": true,
+    "frozen_validation_file_sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+    "gcs_uri": "gs://ac215-furcast/processed/austin_los/combined_competing/v1/"
+  },
+  "design": {
+    "seed": 42,
+    "legacy_min_year": 2020,
+    "train_before_filter": 166910,
+    "train_after_filter": 63065,
+    "current_train_rows": 7398,
+    "legacy_train_rows_kept": 55667,
+    "validation_rows": 5755,
+    "encoded_intake_columns": 90,
+    "lightgbm_input_columns": 92,
+    "training_landmarks": [
+      0,
+      14,
+      30,
+      60
+    ],
+    "evaluation_landmarks": [
+      0,
+      30
+    ],
+    "horizon_days": 30,
+    "sole_requested_change": {
+      "baseline": "censoring_weighting=none",
+      "ipcw": "censoring_weighting=ipcw"
+    },
+    "shared_resolved_configuration_verified_equal": true,
+    "baseline_config": {
+      "model": "lgbm",
+      "seed": 42,
+      "legacy_min_year": 2020,
+      "params": {
+        "lgbm": {
+          "objective": "binary",
+          "learning_rate": 0.05,
+          "num_leaves": 31,
+          "min_child_samples": 50,
+          "subsample": 0.8,
+          "subsample_freq": 1,
+          "colsample_bytree": 0.8,
+          "n_estimators": 2000,
+          "verbose": -1
+        },
+        "early_stopping_rounds": 100,
+        "landmarks": [
+          0,
+          14,
+          30,
+          60
+        ],
+        "horizon_days": 30,
+        "censoring_weighting": "none"
+      },
+      "eval": {
+        "horizon_days": 30,
+        "landmarks": [
+          0,
+          30
+        ],
+        "rmst_tau": 180
+      }
+    }
+  },
+  "execution": {
+    "run": "comparison-seed42-run02",
+    "status": "completed",
+    "exit_code": 0,
+    "start_utc": "2026-11-29T12:06:33.299012+00:00",
+    "end_utc": "2026-11-29T12:07:56.624361+00:00",
+    "elapsed_seconds": 83.32791913,
+    "source_tracked_diff_empty": true,
+    "supersedes": "run02 supersedes the initial local run01 native-library import failure; failed logs remain local only."
+  },
+  "primary": {
+    "name": "mean IPCW Brier over the pre-specified landmarks",
+    "keys": [
+      "d0/brier_adopt_30d",
+      "d30/brier_adopt_30d"
+    ],
+    "direction": "lower is better",
+    "baseline": 0.18402987334308735,
+    "ipcw": 0.18436735474778365,
+    "delta_ipcw_minus_baseline": 0.00033748140469630483
+  },
+  "per_landmark_metrics": [
+    {
+      "metric": "d0/brier_adopt_30d",
+      "baseline": 0.1619139780020409,
+      "ipcw": 0.16223710142527584,
+      "delta_ipcw_minus_baseline": 0.0003231234232349278,
+      "direction": "lower is better"
+    },
+    {
+      "metric": "d0/bss_adopt_30d",
+      "baseline": 0.25561966961206484,
+      "ipcw": 0.25413414795722244,
+      "delta_ipcw_minus_baseline": -0.0014855216548423922,
+      "direction": "higher is better"
+    },
+    {
+      "metric": "d0/auc_adopt_30d",
+      "baseline": 0.8143360753208365,
+      "ipcw": 0.8132698565919498,
+      "delta_ipcw_minus_baseline": -0.001066218728886681,
+      "direction": "higher is better"
+    },
+    {
+      "metric": "d0/citl_adopt_30d",
+      "baseline": -0.03909231348290293,
+      "ipcw": -0.0367494923381142,
+      "delta_ipcw_minus_baseline": 0.0023428211447887315,
+      "direction": "closer to zero"
+    },
+    {
+      "metric": "d30/brier_adopt_30d",
+      "baseline": 0.20614576868413378,
+      "ipcw": 0.20649760807029144,
+      "delta_ipcw_minus_baseline": 0.0003518393861576541,
+      "direction": "lower is better"
+    },
+    {
+      "metric": "d30/bss_adopt_30d",
+      "baseline": 0.1549573240139508,
+      "ipcw": 0.15351504703541374,
+      "delta_ipcw_minus_baseline": -0.0014422769785370493,
+      "direction": "higher is better"
+    },
+    {
+      "metric": "d30/auc_adopt_30d",
+      "baseline": 0.716547777817906,
+      "ipcw": 0.7151762507377453,
+      "delta_ipcw_minus_baseline": -0.0013715270801607504,
+      "direction": "higher is better"
+    },
+    {
+      "metric": "d30/citl_adopt_30d",
+      "baseline": 0.015666275043402123,
+      "ipcw": 0.009820510774491031,
+      "delta_ipcw_minus_baseline": -0.005845764268911091,
+      "direction": "closer to zero"
+    }
+  ],
+  "calibration": [
+    {
+      "arm": "baseline",
+      "landmark_day": 0,
+      "file": "calibration_baseline_d0.csv",
+      "bins": 10,
+      "n_at_risk": 5755,
+      "n_window_censored": 590,
+      "unreliable_bins": 0,
+      "unsupported_horizon_bins": 0,
+      "n_weighted_absolute_bin_gap_descriptive": 0.04476036208993566,
+      "max_absolute_bin_gap": 0.12876025548436643
+    },
+    {
+      "arm": "baseline",
+      "landmark_day": 30,
+      "file": "calibration_baseline_d30.csv",
+      "bins": 10,
+      "n_at_risk": 881,
+      "n_window_censored": 181,
+      "unreliable_bins": 0,
+      "unsupported_horizon_bins": 0,
+      "n_weighted_absolute_bin_gap_descriptive": 0.03941446244794116,
+      "max_absolute_bin_gap": 0.07742814180585211
+    },
+    {
+      "arm": "ipcw",
+      "landmark_day": 0,
+      "file": "calibration_ipcw_d0.csv",
+      "bins": 10,
+      "n_at_risk": 5755,
+      "n_window_censored": 590,
+      "unreliable_bins": 0,
+      "unsupported_horizon_bins": 0,
+      "n_weighted_absolute_bin_gap_descriptive": 0.047157922296880816,
+      "max_absolute_bin_gap": 0.14950270497580354
+    },
+    {
+      "arm": "ipcw",
+      "landmark_day": 30,
+      "file": "calibration_ipcw_d30.csv",
+      "bins": 10,
+      "n_at_risk": 881,
+      "n_window_censored": 181,
+      "unreliable_bins": 0,
+      "unsupported_horizon_bins": 0,
+      "n_weighted_absolute_bin_gap_descriptive": 0.05097387897493169,
+      "max_absolute_bin_gap": 0.12152843719791212
+    }
+  ],
+  "weights": {
+    "g_floor": 0.05,
+    "floor_triggered": false,
+    "baseline_nonzero_weights_are_one": true,
+    "diagnostics": [
+      {
+        "split": "train",
+        "landmark_day": 0,
+        "n_at_risk": 63065,
+        "observed_binary_rows": 62395,
+        "window_censored_rows": 670,
+        "baseline_weight_sum": 62395.0,
+        "ipcw_weight_sum": 63065.0,
+        "ipcw_weight_max": 1.0240823694778496,
+        "ipcw_effective_weighted_rows": 62389.40549326258
+      },
+      {
+        "split": "train",
+        "landmark_day": 14,
+        "n_at_risk": 25878,
+        "observed_binary_rows": 25448,
+        "window_censored_rows": 430,
+        "baseline_weight_sum": 25448.0,
+        "ipcw_weight_sum": 25877.99999999998,
+        "ipcw_weight_max": 1.0248102606613945,
+        "ipcw_effective_weighted_rows": 25445.98173333812
+      },
+      {
+        "split": "train",
+        "landmark_day": 30,
+        "n_at_risk": 16803,
+        "observed_binary_rows": 16505,
+        "window_censored_rows": 298,
+        "baseline_weight_sum": 16505.0,
+        "ipcw_weight_sum": 16802.999999999993,
+        "ipcw_weight_max": 1.0263008491590218,
+        "ipcw_effective_weighted_rows": 16503.542427399578
+      },
+      {
+        "split": "train",
+        "landmark_day": 60,
+        "n_at_risk": 7819,
+        "observed_binary_rows": 7642,
+        "window_censored_rows": 177,
+        "baseline_weight_sum": 7642.0,
+        "ipcw_weight_sum": 7818.999999999997,
+        "ipcw_weight_max": 1.0318010066249836,
+        "ipcw_effective_weighted_rows": 7641.099797311893
+      },
+      {
+        "split": "validation",
+        "landmark_day": 0,
+        "n_at_risk": 5755,
+        "observed_binary_rows": 5165,
+        "window_censored_rows": 590,
+        "baseline_weight_sum": 5165.0,
+        "ipcw_weight_sum": 5755.000000000003,
+        "ipcw_weight_max": 1.348938781494553,
+        "ipcw_effective_weighted_rows": 5098.044133287594
+      },
+      {
+        "split": "validation",
+        "landmark_day": 14,
+        "n_at_risk": 1745,
+        "observed_binary_rows": 1411,
+        "window_censored_rows": 334,
+        "baseline_weight_sum": 1411.0,
+        "ipcw_weight_sum": 1745.0000000000007,
+        "ipcw_weight_max": 1.4186112558016553,
+        "ipcw_effective_weighted_rows": 1387.2581270659969
+      },
+      {
+        "split": "validation",
+        "landmark_day": 30,
+        "n_at_risk": 881,
+        "observed_binary_rows": 700,
+        "window_censored_rows": 181,
+        "baseline_weight_sum": 700.0,
+        "ipcw_weight_sum": 881.0000000000008,
+        "ipcw_weight_max": 1.3818267308034304,
+        "ipcw_effective_weighted_rows": 691.4036457020112
+      },
+      {
+        "split": "validation",
+        "landmark_day": 60,
+        "n_at_risk": 344,
+        "observed_binary_rows": 258,
+        "window_censored_rows": 86,
+        "baseline_weight_sum": 258.0,
+        "ipcw_weight_sum": 343.99999999999994,
+        "ipcw_weight_max": 1.5147627428225674,
+        "ipcw_effective_weighted_rows": 252.01712672699338
+      }
+    ],
+    "note": "Kish effective size describes weighted rows, not independent animals. Diagnostic rows cover the training/early-stopping landmark inputs, while both final Brier evaluations use IPCW."
+  },
+  "artifacts": {
+    "baseline": {
+      "best_iteration": 118,
+      "model_input_features": 92,
+      "encoded_intake_features": 90,
+      "extra_landmark_features": 2,
+      "serialized_prediction_check": "passed",
+      "validation_rows_checked": 5755,
+      "model.joblib": {
+        "size": 435134,
+        "md5": "7aa1df3a3652ac256ed0183a596a96d9",
+        "sha256": "1f5bf03597e01990de4ceec753632bee906ed1150fa8607b653f28063155e3e8"
+      },
+      "preprocessor.joblib": {
+        "size": 14464,
+        "md5": "0fc4e8ada87ae097dbe575c9761e6151",
+        "sha256": "f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e"
+      }
+    },
+    "ipcw": {
+      "best_iteration": 105,
+      "model_input_features": 92,
+      "encoded_intake_features": 90,
+      "extra_landmark_features": 2,
+      "serialized_prediction_check": "passed",
+      "validation_rows_checked": 5755,
+      "model.joblib": {
+        "size": 389758,
+        "md5": "68a87afedf67fa2dfcee13db07c7df5a",
+        "sha256": "b059675b48d928fa2919bd063ab513d2bdc1aeb10a7f0dfadb0a165c473e950e"
+      },
+      "preprocessor.joblib": {
+        "size": 14464,
+        "md5": "0fc4e8ada87ae097dbe575c9761e6151",
+        "sha256": "f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e"
+      }
+    }
+  },
+  "checks": {
+    "artifact_verifier_exit_code": 0,
+    "artifact_verifier_elapsed_seconds": 23.809462190999998,
+    "all_5755_validation_raw_transform_matches_saved_X": true,
+    "maximum_absolute_transform_error": 4.926614671774132e-16,
+    "model_hashes_rechecked_by_byte_hash_only_no_deserialization": true,
+    "test_loaded": false,
+    "test_labels_matrices_or_master_table_opened": false,
+    "python_open_guard_passed": true,
+    "forbidden_test_target_attempts": 0,
+    "shared_intake_feature_table_contains_other_cohorts": true,
+    "scope": "Only train/validation rows were joined, transformed and predicted. Shared raw predictors contain other cohorts; no held-out test scoring is claimed."
+  },
+  "runtime_versions": {
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0"
+  },
+  "interpretation": [
+    "The pre-specified mean Brier increased slightly with IPCW; this run does not show an improvement in the primary metric.",
+    "Absolute CITL moved closer to zero at both landmarks, but the descriptive count-weighted absolute calibration-bin gap increased at both landmarks.",
+    "Validation also determined early stopping. Results are model-selection evidence, not held-out test performance or a statistical-significance claim.",
+    "Calibration-bin Aalen-Johansen estimates are descriptive; their weighted mean need not equal the global Aalen-Johansen estimate used by CITL.",
+    "Pooled IPCW does not establish independent censoring across sources or verify cross-system animal identity.",
+    "No model was automatically selected, promoted or deployed."
+  ],
+  "bundled_files": {
+    "comparison.csv": {
+      "size": 926,
+      "sha256": "d0976d5e79f5fd8f2e63ddb75ffcd8543e053b1c35cea133b4b77d8926a42b01"
+    },
+    "calibration_baseline_d0.csv": {
+      "size": 626,
+      "sha256": "e8981f3a0876a14ecdebb90d7a81a5636e187b023663c93e5833c12033939020"
+    },
+    "calibration_baseline_d30.csv": {
+      "size": 626,
+      "sha256": "189bd770903c9079bf8c2d08477dcd246d76462dcb80acf9b06f58fb119082ed"
+    },
+    "calibration_ipcw_d0.csv": {
+      "size": 620,
+      "sha256": "1f8e4711bbf3058a23d13d9f3c02a0dbee81474e29cf688d1c77a68d5ca583c5"
+    },
+    "calibration_ipcw_d30.csv": {
+      "size": 627,
+      "sha256": "2b44bc7fad7c7a42308950497d172146a6cd001e4b59035ec6cd2567c098904a"
+    }
+  },
+  "sources": {
+    "comparison-seed42-run02/comparison.json": {
+      "size": 3969,
+      "sha256": "e065829eb2d46366080fcc6b10f41792708fe3ca3c78833e968815c28e33c644"
+    },
+    "comparison-seed42-run02/experiment_plan.json": {
+      "size": 1598,
+      "sha256": "8ffaef12fe03f5f4ae526fb3ff137e9bf187f87b0b55e3b25ec0a63776249530"
+    },
+    "comparison-seed42-run02/baseline/lgbm/local/metrics.json": {
+      "size": 655,
+      "sha256": "95cf366b5c52d9db5275a9a4fbe0ec65315cdf10fce538c6744e91614ead984a"
+    },
+    "comparison-seed42-run02/ipcw/lgbm/local/metrics.json": {
+      "size": 656,
+      "sha256": "1b144fee460d1d2fd53f0039b6d87812300a39f1a7e15e4e453d80effeb2c007"
+    },
+    "artifact-verification/verification.json": {
+      "size": 10126,
+      "sha256": "c5b8364483362125d7f327010affae17230012de93028a74dd6d7a22b05dc149"
+    },
+    "artifact-verification/weight-diagnostics.json": {
+      "size": 14931,
+      "sha256": "b3cd01ebf24223df3afdd714057a2930c41246967d7ebfd5f24c50dc0b37a973"
+    },
+    "artifact-verification/calibration-descriptive-summary.json": {
+      "size": 3794,
+      "sha256": "3038e21cb0d8f7c74597c0fa0ab248965a4ea16d3c7e3079297b389c0cb5efde"
+    },
+    "reports/cohort-preflight.json": {
+      "size": 3500,
+      "sha256": "71d45dc3afd70d1daa459bc2017259c42a1f0aa1cd1244eb31703fecaaf01eff"
+    },
+    "reports/calibration-descriptive-review.json": {
+      "size": 610,
+      "sha256": "07be9e5453fc3d856d2bacf29d09746eb1de75d87525b35b2d5caf1efc573bec"
+    },
+    "reports/test-access-summary.json": {
+      "size": 1510,
+      "sha256": "4f52cb1bbf1a01e90eb06af38ba987908f7b1e50da0ca40cd3c3bfb9d9a57544"
+    },
+    "logs/compare-ipcw-seed42-run02.json": {
+      "size": 1880,
+      "sha256": "caa4cf209439d8d7a7f4438d9bf9bcd22e51d45c70f849fa057a0c77a0ba23c5"
+    },
+    "logs/compare-ipcw-seed42-run02.log": {
+      "size": 1240,
+      "sha256": "66cf2d9d54c06b26218d306215bf6c7b82ff3271309201ecc0637414f513338a"
+    },
+    "logs/verify-real-artifacts.json": {
+      "size": 1694,
+      "sha256": "03e939806396b17126ded8548daf72a28b1f417fc6fdd60afb9bfb6fd7d53590"
+    },
+    "environment/import-check-scoped-libomp.json": {
+      "size": 6895,
+      "sha256": "fafe949027360e681d12c518bfec5171aaa5d4df12cd204e4c208e77ab1d447a"
+    },
+    "comparison-seed42-run02/baseline/lgbm/local/val_landmark_calibration_d0_30d.csv": {
+      "size": 626,
+      "sha256": "e8981f3a0876a14ecdebb90d7a81a5636e187b023663c93e5833c12033939020"
+    },
+    "comparison-seed42-run02/baseline/lgbm/local/val_landmark_calibration_d30_30d.csv": {
+      "size": 626,
+      "sha256": "189bd770903c9079bf8c2d08477dcd246d76462dcb80acf9b06f58fb119082ed"
+    },
+    "comparison-seed42-run02/ipcw/lgbm/local/val_landmark_calibration_d0_30d.csv": {
+      "size": 620,
+      "sha256": "1f8e4711bbf3058a23d13d9f3c02a0dbee81474e29cf688d1c77a68d5ca583c5"
+    },
+    "comparison-seed42-run02/ipcw/lgbm/local/val_landmark_calibration_d30_30d.csv": {
+      "size": 627,
+      "sha256": "2b44bc7fad7c7a42308950497d172146a6cd001e4b59035ec6cd2567c098904a"
+    }
+  },
+  "sanitization": "Whitelist summary and aggregate CSVs only. No model binaries, row-level records, raw data, full logs, credentials, personal IDs or absolute local paths are included. Source references are relative to the external task directory."
+}

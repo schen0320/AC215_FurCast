@@ -1,120 +1,86 @@
-# Austin MS4 training and testing
+# Austin MS4 training and validation results
 
-This change adds an experimental LightGBM training option and corrects a calibration plot.
-It does not replace a served model. Real Austin training and validation results are **pending**.
+**Decision: retain the LightGBM baseline; retain recent-baseline Cox recalibration as an
+offline candidate only.** Both real-data experiments finished on 2026-11-29. Final test
+matrices/labels were not read or scored; no served model, production pointer or data version
+was changed. These are validation findings, not evidence of a significant generalization gain.
 
-## What changed
+Branch: `codex/ms3-austin-merged-competing-v1`. LightGBM ran at
+`ed9264b36219f02640ce608e928dc737e506f064`; temporal Cox ran at
+`9084779016ed25416ad85f85bb75a634703e6ce6`.
+[Evidence index and run records](evidence/ms4/austin_training/README.md) ·
+[Portable reproduction commands](evidence/ms4/austin_training/reproduce.md).
 
-- The existing LightGBM baseline drops animals censored before the prediction window closes. Its
-  unweighted complete-case loss can differ from the population targeted by the IPCW evaluation.
-  `params.censoring_weighting: ipcw` now weights the observed training labels and validation
-  early-stopping loss. The default remains `none` so existing runs can be reproduced.
-- Each landmark uses its own at-risk set and shifted clock. Adoption and other exits use
-  `1 / G(T-)`; animals observed beyond the horizon use `1 / G(h)`. Window-censored labels receive
-  zero weight. Train and validation estimate their censoring distributions separately; validation
-  outcomes do not enter training-weight estimation.
-- We reuse the evaluation convention for tied exits/censoring and `G >= 0.05`. Per-landmark
-  diagnostics record floor activation, maximum/total weight and Kish effective sample size.
-  These weights assume the pooled censoring model is adequate within each landmark/split. They
-  cannot resolve source-dependent censoring, cross-system identity uncertainty or migration errors.
-- Landmark calibration plots now retain all at-risk animals and use Aalen–Johansen adoption
-  incidence per bin. The previous complete-case fraction could disagree with the reported CITL.
-  Small bins and unsupported horizons are marked. Calibration tables are saved with model outputs,
-  including when W&B is disabled.
-- A read-only preprocessor audit distinguishes `null`, `__MISSING__`, literal `Unknown` and
-  unseen categories. It checks actual local artifacts, optional schema hashes/feature order and
-  validation matrix parity. It does not change the serving policy.
+## LightGBM: baseline versus IPCW
 
-## Validation completed here
+The **combined v1** bundle has 90 encoded columns. With `legacy_min_year=2020`, the
+actual training cohort was **63,065 episodes** (7,398 current + 55,667 legacy), with
+**5,755 frozen validation episodes**. Seed 42, hyperparameters, data and preprocessor
+were shared. IPCW changed both training-loss weights and validation early-stopping weights;
+this was not a training-weight-only ablation. The pre-specified primary measure was the
+equal-weight mean IPCW adoption Brier at d=0 and d=30, horizon=30 (lower is better).
 
-2026-11-29, source based on `milestone3` commit `a85b27fc2c1cdcc5460e7e2a1e4a33e73cedab94`.
-Runtime dependencies were installed using the existing locked environment (Python 3.12,
-LightGBM 4.7.0, scikit-learn 1.9.1). Training test suite: **154 passed, 5 skipped**.
-The five real-data tests require matrices not present in this environment. The observed Cox
-degenerate-cause warnings arise from its synthetic smoke data and are not real model findings.
+| Validation measure | Baseline | IPCW |
+|---|---:|---:|
+| **Mean IPCW Brier** | **0.184030** | **0.184367** |
+| d0 Brier / AUC | 0.161914 / 0.814336 | 0.162237 / 0.813270 |
+| d30 Brier / AUC | 0.206146 / 0.716548 | 0.206498 / 0.715176 |
+| d0 CITL (target 0) | -0.039092 | -0.036749 |
+| d30 CITL (target 0) | 0.015666 | 0.009821 |
 
-New checks cover manually computed IPCW weights, censoring/time boundaries, no-censoring
-equivalence to the baseline, train/validation separation, real LightGBM fitting and serialization,
-AJ calibration, preprocessor behavior, and a complete two-model offline comparison. The comparison
-test verifies that test labels, test matrices and the master labels file are never opened.
-These are software/fixture checks, **not measured gains on Austin data**.
+IPCW modestly improved calibration-in-the-large (CITL), but mean Brier worsened by
+0.000337; both AUC and BSS also declined slightly. Descriptive binned calibration gaps
+did not improve. **Keep baseline.** Validation also selected early stopping (118 versus
+105 trees), so the small differences do not establish significance. The paired 90-column
+preprocessor plus two landmark features gives the LightGBM model 92 inputs.
+[Checked metrics, weights, calibration CSVs and artifact hashes](evidence/ms4/austin_training/lightgbm_ipcw/README.md).
 
-The published bundle and served binary preprocessors were not available here. Anonymous GCS
-access to the bundle returned HTTP 403; this environment has no Google Application Default
-Credentials. GitHub access does not grant GCS access. Existing data and deployed models are intact.
+## Cox: served-reference reproduction and a separate temporal experiment
 
-## Run the real comparison
+**Served reference, not an experimental arm:** current-only v1 with its paired **86-column**
+preprocessor reproduced `eval_served_median.py`: d0 median exceed rate **0.363571**, d30
+**0.568858**. Remaining-stay medians/bounds matched served MS2 M1 for every validation
+episode at both landmarks. This reference used all original train and selected alpha on
+validation; it is not the earlier-period model below.
 
-Use the existing authenticated project environment. From the repository root:
+**Controlled temporal experiment:** fit coefficients on 5,225 train admissions before
+2025-10-01, with outcomes observed only through that date (America/Chicago). Recensor
+728 later events. Select alpha only inside train using an earlier calendar holdout.
+Re-estimate the two cause-specific Breslow baselines on 2,105 October–December train
+episodes observed through 2026-01-01, after excluding 68 episodes of animals already
+seen in coefficient fitting. Include censored episodes; never unblind original event=0
+using future snapshot outcomes. Both arms have identical coefficients, alpha, offsets,
+86-column preprocessor, feature order and API median conversion.
 
-```bash
-PYTHONPATH="$PWD/src" uv run --locked --project src/model-training/austin_los \
-  python -m los_cox.scripts.compare_ipcw \
-  --data-uri gs://ac215-furcast/processed/austin_los/combined_competing/v1/ \
-  --output-dir results/austin_los/ms4_ipcw_comparison_01
-```
+| Frozen validation landmark | Median exceed: original → recent baseline (target 50%) | Median C-index: original → recent | Lower-bound-only: original → recent |
+|---|---:|---:|---:|
+| d0, n=5,755 | 34.90% → 38.20% | 0.5756 → 0.5727 | 0 → 0 |
+| d30, n=881 | 58.45% → 52.31% | 0.5387 → 0.5374 | 1 → 5 |
 
-If the versioned bundle is already restored locally, replace `--data-uri` with
-`results/austin_los/combined_competing/v1`. Use a new output directory for each experiment;
-the runner refuses to overwrite an existing directory. Add `--wandb` only when the existing
-W&B environment is configured. The default writes local results without W&B calls.
+These are **same-coefficient, different-baseline arms**, not a direct comparison with the
+served reference. Both median calibration points moved toward 50%; d0 still predicts too
+long. On the common 876 finite-median d30 episodes, exceedance also improved
+(58.71% → 52.31%). Ranking declined slightly. All-at-risk survival Brier worsened slightly
+at d0 and improved at d30. At d30 a lower bound means at least 60 remaining days, not an
+exact 60-day estimate. Recent-cohort risk sets had only **3 episodes at day90**.
+**Retain as a candidate; do not replace served Cox.**
+[Full checked metrics, risk-set support, reference receipt and hashes](evidence/ms4/austin_training/cox_recalibration/README.md).
 
-Both runs use the same data download, `legacy_min_year: 2020`, seed 42, hyperparameters and
-frozen validation. The sole difference is `censoring_weighting`. No test option is exposed by
-this runner. It checks data fingerprints before/after and reloads each saved model for validation
-prediction checks. It preserves the model/preprocessor pairing and encoded feature order.
+## Verification, limits and next step
 
-Outputs include:
+Both experiments passed saved-model reload, real prediction-entry, feature-order and
+preprocessor/matrix checks. Frozen validation labels and input hashes were unchanged.
+Earlier software tests recorded 154 passed / 5 skipped; Cox helpers added 37 passing tests.
+These checks are reused here; the GitHub handoff did not rerun training or score test.
 
-- `experiment_plan.json`, written before fitting with the data fingerprints and comparison rule.
-- `baseline/lgbm/<run_id>/` and `ipcw/lgbm/<run_id>/`, each containing model, preprocessor,
-  metrics, config, schema and calibration tables (`run_id` is `local` without W&B).
-- `comparison.json` and `comparison.md`, with side-by-side validation metrics.
+The fixed 86-column Cox representation saw all original train covariates; frozen-cohort
+selection is retrospective and historical ingestion timestamps are unavailable. Event-date
+recensoring is not a fully prospective backtest. Legacy cross-system identity uncertainty
+and administrative-censoring assumptions remain; IPCW does not resolve them. Shared raw
+intake-feature tables contain other cohorts, but only train/validation rows were joined and
+predicted. Test matrices, test labels and the master label table were excluded.
 
-The pre-specified primary measure is the mean IPCW Brier score at d=0 and d=30, horizon=30
-(lower is better). Also inspect AUC, BSS, signed CITL, calibration tables and weight diagnostics.
-Validation is used for early stopping, so these are selection results. Small changes do not
-establish significance. No candidate is automatically selected, uploaded or deployed. Keep the
-baseline if the candidate is unsupported or worse; never choose using held-out test results.
-
-After selecting and freezing a configuration, assess held-out test separately once under the
-team's evaluation plan. Do not tune further using that test score. Cox LOS remains a separate
-baseline; improving adoption probability does not establish improved length-of-stay accuracy.
-
-## Check the preprocessing contract
-
-On a restored combined bundle:
-
-```bash
-PYTHONPATH="$PWD/src" uv run --locked --project src/model-training/austin_los \
-  python -m los_cox.scripts.audit_preprocessor \
-  --preprocessor results/austin_los/combined_competing/v1/train_fitted_preprocessor.joblib \
-  --data-dir results/austin_los/combined_competing/v1 \
-  --feature-names results/austin_los/combined_competing/v1/feature_names.json \
-  --output /tmp/austin-combined-preprocessor-audit.json
-```
-
-Repeat with the paired current-only bundle for Cox. To inspect a *served* preprocessor, use its
-own `preprocessor.joblib` and `schema.json` with `--schema`, plus a raw intake JSON object via
-`--input-json`. This object must contain the eight raw fields directly, not an API request envelope.
-Use trusted project joblib files only.
-
-The source configuration uses modal imputation and `OneHotEncoder(handle_unknown='ignore')`.
-The tests confirm that null and a learned missing marker can encode differently; an unseen
-category encodes as all zeros, while a rare category observed in training can have an infrequent
-bucket. Actual deployed settings still need the artifact audit. Do not infer them from 86/90-column
-dimensions, and do not replace all missing current values with `Unknown`: legacy breed/color
-were deliberately mapped to that literal. This audit supplies evidence for frontend contract T8/T14.
-
-## Reproduce the tests
-
-From the repository root, using the development dependencies:
-
-```bash
-PYTHONPATH="$PWD/src" uv run --locked --project src/model-training/austin_los \
-  python -m pytest src/model-training/austin_los/tests -q
-```
-
-Existing legacy identity ambiguity and administrative-censoring assumptions remain documented
-limitations. This change neither proves the absence of cross-system animal overlap nor changes
-the frozen validation/test membership, order or labels.
+Before adopting Cox recalibration, obtain more mature follow-up and independent confirmation
+under pre-specified ranking/coverage criteria. Freeze code, data, configuration and artifact
+pairing before one final test evaluation; never use test to tune windows or parameters.
+LightGBM adoption-probability findings do not establish improved Cox/LOS predictions.

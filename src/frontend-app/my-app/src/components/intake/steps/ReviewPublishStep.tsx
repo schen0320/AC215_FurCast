@@ -1,69 +1,61 @@
 // src/components/intake/steps/ReviewPublishStep.tsx
-// 步骤 5：只读汇总所有信息，每一块都能点 Edit 跳回对应步骤修改
-// 这里不存任何数据，全部从 draft 读取，所以前面改了什么，这里立刻同步
+// Step 5: read-only summary; each block has Edit to jump back to its step. Publish calls the BFF
+// and then shows the predictions it returns (30-day adoption probability, remaining stay)
 
 import { useState, type ReactNode } from "react";
 import { CircleCheck, LoaderCircle, Pencil, Send } from "lucide-react";
-import type { IntakeDraft, YesNoUnknown } from "@/types/intake";
-import {
-  AGE_HINTS,
-  PHOTO_ISSUE_LABELS,
-  SEX_LABELS,
-  VACCINATION_LABELS,
-  formatBreedLabel,
-  getEditedAttributeFields,
-} from "@/lib/intake";
-import { formatShortDate } from "@/lib/format";
-import { getPublishBlockers } from "@/lib/publishAnimal";
+import type { Animal } from "@/types/api";
+import type { IntakeDraft } from "@/types/intake";
+import { SEX_LABELS, VACCINATION_LABELS, YES_NO_UNKNOWN_LABELS, draftAgeDays, draftAgeGroup, getPublishBlockers } from "@/lib/intake";
+import { buildEditLog } from "@/lib/modelFeedback";
+import { formatAgeDays, formatShortDate } from "@/lib/format";
+import { displayAdoption, displayRemaining, formatPhotoScore } from "@/lib/predictionDisplay";
+import PredictionValue from "@/components/common/PredictionValue";
 
 interface ReviewPublishStepProps {
   draft: IntakeDraft;
+  published: Animal | null;
+  hasChanges: boolean; // edit mode: whether there is anything to save
   onEditStep: (step: number) => void;
-  onPublish: () => Promise<string | null>; // 返回错误信息，成功返回 null
+  onPublish: () => Promise<string | null>; // error message or null
   onViewDashboard: () => void;
   onStartNew: () => void;
 }
 
-const YES_NO_UNKNOWN_LABELS: Record<YesNoUnknown, string> = {
-  yes: "Yes",
-  no: "No",
-  unknown: "Unknown",
-};
-
-export default function ReviewPublishStep({
-  draft,
-  onEditStep,
-  onPublish,
-  onViewDashboard,
-  onStartNew,
-}: ReviewPublishStepProps) {
+export default function ReviewPublishStep({ draft, published, hasChanges, onEditStep, onPublish, onViewDashboard, onStartNew }: ReviewPublishStepProps) {
+  const isEdit = !!draft.editingAnimalId;
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
 
-  // 已发布：只显示成功提示
   if (draft.completedStep === 5) {
+    const a = published;
     return (
-      <div className="flex flex-col items-center rounded-xl bg-teal-50 px-6 py-10 text-center">
+      <div className="flex flex-col items-center rounded-xl bg-teal-50 px-6 py-8 text-center">
         <CircleCheck className="size-10 text-teal-600" />
-        <h3 className="mt-3 text-lg font-semibold text-slate-900">
-          {draft.profile.name} has been published
-        </h3>
-        <p className="mt-1 text-sm text-slate-600">
-          The profile is now on the dashboard.
-        </p>
+        <h3 className="mt-3 text-lg font-semibold text-slate-900">{draft.profile.name} has been published</h3>
+        <p className="mt-1 text-sm text-slate-600">The profile is now on the dashboard.</p>
+        {a && (
+          <div className="mt-5 grid w-full max-w-lg gap-3 text-left sm:grid-cols-2">
+            <div className="rounded-lg bg-white p-4">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Adoption in next 30 days</div>
+              <div className="mt-1">
+                <PredictionValue display={displayAdoption(a.predictions.adoption30d, a.daysInShelter)} sourceInfo={a.predictions.adoption30d.sourceInfo} label="adoption probability" />
+              </div>
+            </div>
+            <div className="rounded-lg bg-white p-4">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Est. remaining stay</div>
+              <div className="text-[11px] text-slate-400">until any exit, not only adoption</div>
+              <div className="mt-1">
+                <PredictionValue display={displayRemaining(a.predictions.remainingStay, a.daysInShelter)} sourceInfo={a.predictions.remainingStay.sourceInfo} label="remaining stay" align="right" />
+              </div>
+            </div>
+          </div>
+        )}
         <div className="mt-5 flex gap-3">
-          <button
-            type="button"
-            onClick={onViewDashboard}
-            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
-          >
+          <button type="button" onClick={onViewDashboard} className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">
             View on Dashboard
           </button>
-          <button
-            type="button"
-            onClick={onStartNew}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
+          <button type="button" onClick={onStartNew} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
             Start new intake
           </button>
         </div>
@@ -76,42 +68,33 @@ export default function ReviewPublishStep({
   async function handlePublish() {
     setPublishing(true);
     setPublishError(null);
-    const error = await onPublish();
-    setPublishError(error);
+    setPublishError(await onPublish());
     setPublishing(false);
   }
 
   const { profile: p, attributes: attrs } = draft;
   const cover = draft.photos.find((ph) => ph.id === draft.coverPhotoId);
   const others = draft.photos.filter((ph) => ph.id !== draft.coverPhotoId);
-  const edited = getEditedAttributeFields(draft.aiEstimates, attrs);
-  const descriptionEdited =
-    draft.aiDescription !== null && draft.description.trim() !== draft.aiDescription.trim();
+  // "Edited" = staff changed a model/rule suggestion during intake; not shown when editing an existing animal
+  const edited = new Set(isEdit ? [] : buildEditLog(draft).map((e) => e.field));
+  const ageDays = draftAgeDays(draft);
+  const ageGroup = draftAgeGroup(draft);
+  const descriptionEdited = draft.templateDescription !== null && draft.description.trim() !== draft.templateDescription.trim();
 
   return (
     <div className="space-y-4">
-      {/* ---------- 照片 ---------- */}
-      <ReviewBlock title="Photos" onEdit={() => onEditStep(1)}>
+      <ReviewBlock title="Photos" onEdit={() => onEditStep(1)} edited={edited.has("coverPhoto")}>
         <div className="flex items-start gap-4">
-          {cover && (
-            <img src={cover.previewUrl} alt="Cover" className="h-24 w-32 shrink-0 rounded-lg object-cover" />
-          )}
+          {cover && <img src={cover.previewUrl} alt="Cover" className="h-24 w-32 shrink-0 rounded-lg object-cover" />}
           <div className="text-sm text-slate-600">
             <div>
               {draft.photos.length} photo{draft.photos.length === 1 ? "" : "s"}
-              {cover?.rating && <> • cover score {cover.rating.score}/100</>}
+              {cover?.rating?.displayScore != null && <> • cover score {formatPhotoScore(cover.rating.displayScore)} (PetFinder.my)</>}
             </div>
-            {/* 其他照片的小缩略图 */}
             {others.length > 0 && (
               <div className="mt-2 flex gap-1.5">
                 {others.map((ph) => (
-                  <img
-                    key={ph.id}
-                    src={ph.previewUrl}
-                    alt={ph.fileName}
-                    title={ph.rating?.issue ? PHOTO_ISSUE_LABELS[ph.rating.issue] : ph.fileName}
-                    className="size-10 rounded object-cover opacity-80"
-                  />
+                  <img key={ph.id} src={ph.previewUrl} alt={ph.fileName} title={ph.fileName} className="size-10 rounded object-cover opacity-80" />
                 ))}
               </div>
             )}
@@ -119,31 +102,31 @@ export default function ReviewPublishStep({
         </div>
       </ReviewBlock>
 
-      {/* ---------- AI 属性 ---------- */}
       <ReviewBlock title="Attributes" onEdit={() => onEditStep(2)}>
         {attrs ? (
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
-            <Item label="Species" edited={edited.has("species")}>{attrs.species}</Item>
-            <Item label="Breed" edited={edited.has("breed")}>{formatBreedLabel(attrs)}</Item>
-            <Item label="Age" edited={edited.has("ageGroup")}>
-              {attrs.ageGroup} ({AGE_HINTS[attrs.ageGroup]})
+            <Item label="Species" edited={edited.has("species")}>{attrs.species ?? <Missing />}</Item>
+            <Item label="Breed" edited={edited.has("breed")}>
+              {attrs.breedAtIntake || <Missing />}
+              {attrs.isMixed && " (mixed)"}
             </Item>
-            <Item label="Coat color" edited={edited.has("coatColor")}>{attrs.coatColor}</Item>
+            <Item label="Age">{ageDays === null || Number.isNaN(ageDays) ? <Missing /> : `${formatAgeDays(ageDays)}${ageGroup ? ` · ${ageGroup}` : ""}`}</Item>
+            <Item label="Coat color">{attrs.colorAtIntake || <Missing />}</Item>
+            <Item label="Mixed breed" edited={edited.has("isMixed")}>{attrs.isMixed ? "Yes" : "No"}</Item>
           </dl>
         ) : (
           <Missing />
         )}
       </ReviewBlock>
 
-      {/* ---------- 档案 ---------- */}
       <ReviewBlock title="Profile details" onEdit={() => onEditStep(3)}>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
           <Item label="Name">{p.name || <Missing />}</Item>
-          <Item label="Sex">{SEX_LABELS[p.sex]}</Item>
+          <Item label="Sex at intake">{p.sexAtIntake ? SEX_LABELS[p.sexAtIntake] : <Missing />}</Item>
           <Item label="Intake date">{p.intakeDate ? formatShortDate(p.intakeDate) : <Missing />}</Item>
-          <Item label="Spayed / Neutered">
-            {p.spayedNeutered === null ? <Missing /> : p.spayedNeutered ? "Yes" : "No"}
-          </Item>
+          <Item label="Intake type">{p.intakeType || <Missing />}</Item>
+          <Item label="Intake condition">{p.intakeCondition || <Missing />}</Item>
+          <Item label="Spayed / Neutered">{p.spayedNeutered === null ? <Missing /> : p.spayedNeutered ? "Yes" : "No"}</Item>
           <Item label="Vaccination">{VACCINATION_LABELS[p.vaccination]}</Item>
           <Item label="Good with kids">{YES_NO_UNKNOWN_LABELS[p.goodWithKids]}</Item>
           <Item label="Good with dogs">{YES_NO_UNKNOWN_LABELS[p.goodWithDogs]}</Item>
@@ -153,48 +136,35 @@ export default function ReviewPublishStep({
         </dl>
       </ReviewBlock>
 
-      {/* ---------- 描述 ---------- */}
       <ReviewBlock title="Description" onEdit={() => onEditStep(4)} edited={descriptionEdited}>
-        {draft.description ? (
-          <p className="text-sm leading-relaxed text-slate-700">{draft.description}</p>
-        ) : (
-          <Missing />
-        )}
+        {draft.description ? <p className="text-sm leading-relaxed text-slate-700">{draft.description}</p> : <Missing />}
       </ReviewBlock>
 
-      {/* ---------- 发布 ---------- */}
       <div className="flex items-center gap-4 border-t border-slate-200 pt-4">
         <button
           type="button"
           onClick={handlePublish}
-          disabled={publishing || blockers.length > 0}
-          className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+          disabled={publishing || blockers.length > 0 || (isEdit && !hasChanges)}
+          className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-teal-600 px-5 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           {publishing ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />}
-          {publishing ? "Publishing..." : "Publish"}
+          {isEdit ? (publishing ? "Saving..." : "Save changes") : publishing ? "Publishing and scoring..." : "Publish"}
         </button>
-        {blockers.length > 0 && (
-          <span className="text-sm text-slate-500">Add {blockers.join(", ")} before publishing.</span>
+        {blockers.length > 0 && <span className="text-sm text-slate-500">Add {blockers.join(", ")} before {isEdit ? "saving" : "publishing"}.</span>}
+        {isEdit && !hasChanges && blockers.length === 0 && (
+          <span className="text-sm text-slate-500">No changes yet. Changing intake details makes the server recompute the predictions.</span>
         )}
       </div>
-      {publishError && <p className="text-sm text-red-600">{publishError}</p>}
+      {publishError && (
+        <p role="alert" className="text-sm text-red-600">
+          {publishError}
+        </p>
+      )}
     </div>
   );
 }
 
-// ---------- 子组件 ----------
-
-function ReviewBlock({
-  title,
-  onEdit,
-  edited = false,
-  children,
-}: {
-  title: string;
-  onEdit: () => void;
-  edited?: boolean;
-  children: ReactNode;
-}) {
+function ReviewBlock({ title, onEdit, edited = false, children }: { title: string; onEdit: () => void; edited?: boolean; children: ReactNode }) {
   return (
     <div className="rounded-xl border border-slate-200 p-4">
       <div className="mb-3 flex items-center justify-between">
@@ -202,11 +172,7 @@ function ReviewBlock({
           <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-700">{title}</h3>
           {edited && <EditedTag />}
         </div>
-        <button
-          type="button"
-          onClick={onEdit}
-          className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-900"
-        >
+        <button type="button" onClick={onEdit} className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-900">
           <Pencil className="size-3" />
           Edit
         </button>
@@ -216,18 +182,7 @@ function ReviewBlock({
   );
 }
 
-// 一个字段：标签 + 值；wide = 占满两列；edited = 员工改过 AI 的结果
-function Item({
-  label,
-  edited = false,
-  wide = false,
-  children,
-}: {
-  label: string;
-  edited?: boolean;
-  wide?: boolean;
-  children: ReactNode;
-}) {
+function Item({ label, edited = false, wide = false, children }: { label: string; edited?: boolean; wide?: boolean; children: ReactNode }) {
   return (
     <div className={wide ? "col-span-2" : ""}>
       <dt className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">
@@ -241,10 +196,7 @@ function Item({
 
 function EditedTag() {
   return (
-    <span
-      title="Changed from the AI suggestion"
-      className="rounded bg-amber-100 px-1 py-px text-[10px] font-semibold uppercase tracking-normal text-amber-800"
-    >
+    <span title="Changed from the model or rule suggestion" className="rounded bg-amber-100 px-1 py-px text-[10px] font-semibold uppercase tracking-normal text-amber-800">
       Edited
     </span>
   );

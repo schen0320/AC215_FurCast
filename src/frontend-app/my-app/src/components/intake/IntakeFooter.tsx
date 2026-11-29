@@ -1,9 +1,9 @@
 // src/components/intake/IntakeFooter.tsx
-// 页面底部固定栏：日志说明 + 保存状态 + Discard / Save Draft
+// Fixed footer: logging note, save status, Discard / Save Draft
 
 interface IntakeFooterProps {
   hasUnsavedChanges: boolean;
-  lastSavedAt: string | null; // ISO 时间；null = 从没保存过
+  lastSavedAt: string | null; // ISO time; null = never saved
   saveError: string | null;
   onSaveDraft: () => void;
   onDiscard: () => void;
@@ -23,7 +23,7 @@ export default function IntakeFooter({
       </p>
 
       <div className="flex items-center gap-4">
-        {/* 保存状态：出错 > 有未保存修改 > 已保存 */}
+        {/* Save status priority: error > unsaved changes > saved */}
         <span className={"text-xs " + (saveError ? "text-red-600" : "text-slate-500")}>
           {saveError
             ? saveError

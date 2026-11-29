@@ -1,98 +1,95 @@
 // src/lib/intakeReducer.ts
-// New Intake 页面的“状态机”：所有修改草稿的操作都集中在这里
-//
-// useReducer 的思路：
-//   组件不直接改数据，而是“派发一个动作”（dispatch({ type: "photos/add", ... })）
-//   reducer 收到 (当前状态, 动作)，返回一个新状态
-// 好处：页面有十几种操作，规则全在这一个文件里，一眼能看清“每个操作改了什么”
-// reducer 必须是纯函数：不调接口、不改原对象，只根据输入算出新状态
+// State machine of the New Intake page: every change to the draft goes through here
+// The reducer is pure: no API calls, no mutation; it computes the next state from its inputs
 
-import type {
-  AttributeEstimates,
-  CompletedStep,
-  IntakeDraft,
-  IntakePhoto,
-  PhotoRating,
-  ProfileDetails,
-} from "@/types/intake";
+import type { EstimateResponse, PhotoScore } from "@/types/api";
+import type { CompletedStep, IntakeAttributes, IntakeDraft, IntakePhoto, ProfileDetails } from "@/types/intake";
 import { createEmptyDraft } from "@/lib/intake";
-
-// ---------- 状态 ----------
+import { ageDaysFromValue, ageGroupFromDays } from "@/lib/rules";
 
 export interface IntakeState {
-  draft: IntakeDraft; // 要保存 / 提交的数据
-  expandedSteps: number[]; // 界面状态：哪些步骤卡片是展开的（不保存）
+  draft: IntakeDraft;
+  expandedSteps: number[];
 }
 
 export function createInitialState(): IntakeState {
   return { draft: createEmptyDraft(), expandedSteps: [1] };
 }
 
-// 从保存的草稿恢复：只展开当前进行中的那一步
 export function createStateFromDraft(draft: IntakeDraft): IntakeState {
   return { draft, expandedSteps: [Math.min(draft.completedStep + 1, 5)] };
 }
 
-// ---------- 动作 ----------
-// 每种操作一个 type，后面跟它需要的数据
-// TypeScript 会检查：派发动作时字段写错、少写，都会报错
-
 export type IntakeAction =
+  | { type: "intake/set"; intakeId: string | null }
   | { type: "photos/add"; photos: IntakePhoto[] }
   | { type: "photos/remove"; id: string }
+  | { type: "photos/clear" }
   | { type: "photos/setCover"; id: string }
-  | {
-      type: "photos/applyRatings";
-      ratings: Record<string, PhotoRating>;
-      suggestedCoverId: string | null;
-    }
-  | { type: "attributes/setFromAi"; estimates: AttributeEstimates }
-  | { type: "attributes/update"; patch: Partial<AttributeEstimates> }
+  | { type: "photos/applyRatings"; ratings: Record<string, PhotoScore>; suggestedCoverId: string | null }
+  | { type: "estimate/set"; estimate: EstimateResponse }
+  | { type: "attributes/update"; patch: Partial<IntakeAttributes> }
   | { type: "profile/update"; patch: Partial<ProfileDetails> }
-  | { type: "description/set"; text: string; fromAi: boolean }
-  // collapse：完成后要不要折叠这一步（默认折叠；步骤 1 评分后要看结果，所以不折叠）
+  | { type: "description/set"; text: string; fromTemplate: boolean }
   | { type: "step/complete"; step: number; collapse?: boolean }
+  | { type: "published"; animalId: string }
   | { type: "draft/reset" }
   | { type: "step/toggle"; step: number }
   | { type: "step/open"; step: number };
 
-// ---------- reducer ----------
+// Attributes pre-filled from the estimate (rules), all editable by staff
+function attributesFromEstimate(e: EstimateResponse, previous: IntakeAttributes | null): IntakeAttributes {
+  const prefill = e.austinBreedSuggestion?.prefill ? e.austinBreedSuggestion.value : null;
+  return {
+    species: e.speciesFromBreed.value === "Dog" || e.speciesFromBreed.value === "Cat" ? e.speciesFromBreed.value : previous?.species ?? null,
+    speciesSource: "rule",
+    breedAtIntake: prefill ?? previous?.breedAtIntake ?? "",
+    breedSource: prefill ? "rule" : previous?.breedSource ?? null,
+    isMixed: previous?.isMixed ?? false,
+    ageValue: previous?.ageValue ?? "",
+    ageUnit: previous?.ageUnit ?? "years",
+    ageGroup: previous?.ageGroup ?? "",
+    ageGroupSource: previous?.ageGroupSource ?? null,
+    colorAtIntake: previous?.colorAtIntake ?? "",
+  };
+}
 
 export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeState {
-  // 小工具：修改草稿，并顺便更新 updatedAt
   const withDraft = (patch: Partial<IntakeDraft>): IntakeState => ({
     ...state,
     draft: { ...state.draft, ...patch, updatedAt: new Date().toISOString() },
   });
-
   const { draft } = state;
 
   switch (action.type) {
-    // ===== 照片 =====
+    case "intake/set":
+      return withDraft({ intakeId: action.intakeId });
 
+    // ===== Photos =====
     case "photos/add":
       return withDraft({
         photos: [...draft.photos, ...action.photos],
-        // 还没有封面时，第一张新照片自动当封面
         coverPhotoId: draft.coverPhotoId ?? action.photos[0]?.id ?? null,
       });
 
     case "photos/remove": {
       const photos = draft.photos.filter((p) => p.id !== action.id);
-      // 删的正好是封面：换成剩下的第一张
-      const coverPhotoId =
-        draft.coverPhotoId === action.id ? (photos[0]?.id ?? null) : draft.coverPhotoId;
+      const coverPhotoId = draft.coverPhotoId === action.id ? (photos[0]?.id ?? null) : draft.coverPhotoId;
       return withDraft({ photos, coverPhotoId });
     }
+
+    case "photos/clear":
+      // the BFF no longer has this draft's photos (e.g. mock data reset)
+      return withDraft({ intakeId: null, photos: [], coverPhotoId: null, aiSuggestedCoverId: null });
 
     case "photos/setCover":
       return withDraft({ coverPhotoId: action.id });
 
     case "photos/applyRatings": {
-      // 把分数填进每张照片，再按分数从高到低排序（没评分的排最后）
+      // Fill in scores and sort by score, highest first (unrated last)
       const photos = draft.photos
         .map((p) => ({ ...p, rating: action.ratings[p.id] ?? p.rating }))
-        .sort((a, b) => (b.rating?.score ?? -1) - (a.rating?.score ?? -1));
+        .sort((a, b) => (b.rating?.displayScore ?? -1) - (a.rating?.displayScore ?? -1));
       return withDraft({
         photos,
         coverPhotoId: action.suggestedCoverId ?? draft.coverPhotoId,
@@ -100,62 +97,67 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
       });
     }
 
-    // ===== AI 属性 =====
+    // ===== Breed model + rules =====
+    case "estimate/set":
+      return withDraft({ estimate: action.estimate, attributes: attributesFromEstimate(action.estimate, draft.attributes) });
 
-    case "attributes/setFromAi":
-      // aiEstimates 存原始结果，以后不再改；attributes 是员工可编辑的副本
-      return withDraft({ aiEstimates: action.estimates, attributes: action.estimates });
+    case "attributes/update": {
+      const base: IntakeAttributes = draft.attributes ?? {
+        species: null, speciesSource: "staff", breedAtIntake: "", breedSource: null,
+        isMixed: false, ageValue: "", ageUnit: "years", ageGroup: "", ageGroupSource: null, colorAtIntake: "",
+      };
+      const patch = { ...action.patch };
+      if ("species" in patch) patch.speciesSource = "staff";
+      if ("breedAtIntake" in patch) patch.breedSource = "staff";
+      if ("ageGroup" in patch) patch.ageGroupSource = patch.ageGroup ? "staff" : null;
+      const next: IntakeAttributes = { ...base, ...patch };
+      // Until staff pick an age group themselves, keep it in sync with the entered age (rule age_group_v1)
+      if (!("ageGroup" in patch) && next.ageGroupSource !== "staff" && ("ageValue" in patch || "ageUnit" in patch || "species" in patch)) {
+        const days = ageDaysFromValue(next.ageValue, next.ageUnit);
+        const group = days === null || Number.isNaN(days) ? null : ageGroupFromDays(days, next.species);
+        next.ageGroup = group ?? "";
+        next.ageGroupSource = group ? "rule" : null;
+      }
+      return withDraft({ attributes: next });
+    }
 
-    case "attributes/update":
-      if (!draft.attributes) return state;
-      return withDraft({ attributes: { ...draft.attributes, ...action.patch } });
-
-    // ===== 档案 / 描述 =====
-
+    // ===== Profile / description =====
     case "profile/update":
       return withDraft({ profile: { ...draft.profile, ...action.patch } });
 
     case "description/set":
       return withDraft({
         description: action.text,
-        // AI 生成的版本另存一份，用于和员工修改后的版本对比
-        aiDescription: action.fromAi ? action.text : draft.aiDescription,
+        templateDescription: action.fromTemplate ? action.text : draft.templateDescription,
       });
 
-    // ===== 步骤流转 =====
-
+    // ===== Step flow =====
     case "step/complete": {
-      // 进度只会前进不会后退：回去改第 2 步再点 Looks good，不影响已完成的第 4 步
       const completedStep = Math.max(draft.completedStep, action.step) as CompletedStep;
       const next = action.step + 1;
-      // 完成的这步折叠（除非 collapse: false），下一步展开
       const expandedSteps =
-        action.collapse === false
-          ? [...state.expandedSteps]
-          : state.expandedSteps.filter((s) => s !== action.step);
+        action.collapse === false ? [...state.expandedSteps] : state.expandedSteps.filter((s) => s !== action.step);
       if (next <= 5 && !expandedSteps.includes(next)) expandedSteps.push(next);
       return { ...withDraft({ completedStep }), expandedSteps };
     }
 
+    case "published":
+      return { ...withDraft({ completedStep: 5, publishedAnimalId: action.animalId }), expandedSteps: [5] };
+
     case "draft/reset":
-      // 丢弃草稿，回到全新的空白状态
       return createInitialState();
 
     case "step/open":
-      // 和 toggle 不同：已经展开就保持展开（Review 里点 Edit 用）
       if (action.step > draft.completedStep + 1) return state;
       if (state.expandedSteps.includes(action.step)) return state;
       return { ...state, expandedSteps: [...state.expandedSteps, action.step] };
 
     case "step/toggle": {
-      // 锁定的步骤不能展开
       if (action.step > draft.completedStep + 1) return state;
       const isOpen = state.expandedSteps.includes(action.step);
       return {
         ...state,
-        expandedSteps: isOpen
-          ? state.expandedSteps.filter((s) => s !== action.step)
-          : [...state.expandedSteps, action.step],
+        expandedSteps: isOpen ? state.expandedSteps.filter((s) => s !== action.step) : [...state.expandedSteps, action.step],
       };
     }
   }

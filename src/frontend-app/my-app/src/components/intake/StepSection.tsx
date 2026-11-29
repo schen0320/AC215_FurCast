@@ -1,6 +1,6 @@
 // src/components/intake/StepSection.tsx
-// 5 个步骤共用的卡片外壳：圆圈编号 + 标题 + 状态标签 + 折叠箭头 + 内容
-// 和 Dashboard 的 StatCard 一样：一个组件，传不同参数复用 5 次
+// Card shell shared by the 5 steps: numbered circle, title, status badge, collapse arrow, content
+// Like the dashboard StatCard: one component reused 5 times with different props
 
 import type { ReactNode } from "react";
 import { Check, ChevronDown, ChevronUp, Lock } from "lucide-react";
@@ -27,15 +27,15 @@ export default function StepSection({
 
   return (
     <section
-      // id 让 Review 里的 Edit 按钮能滚动到这一步
+      // id lets the Edit buttons in Review scroll to this step
       id={`intake-step-${step}`}
       className={
         "rounded-xl border px-6 py-5 " +
         (locked ? "border-slate-200 bg-slate-100/70" : "border-slate-200 bg-white shadow-sm")
       }
     >
-      {/* ---------- 标题行 ---------- */}
-      {/* 锁定的步骤不能展开，所以按钮禁用 */}
+      {/* ---------- Title row ---------- */}
+      {/* Locked steps cannot be expanded, so the button is disabled */}
       <button
         onClick={onToggle}
         disabled={locked}
@@ -54,7 +54,7 @@ export default function StepSection({
         )}
       </button>
 
-      {/* ---------- 内容 ---------- */}
+      {/* ---------- Content ---------- */}
       {locked ? (
         <p className="mt-3 flex items-center gap-2 text-sm text-slate-500">
           <Lock className="size-4" />
@@ -67,7 +67,7 @@ export default function StepSection({
   );
 }
 
-// 左边的圆圈：完成显示 ✓，进行中实心数字，锁定灰色数字
+// Left circle: ✓ when completed, filled number when active, grey number when locked
 function StepCircle({ step, status }: { step: number; status: StepStatus }) {
   if (status === "completed") {
     return (
@@ -88,7 +88,7 @@ function StepCircle({ step, status }: { step: number; status: StepStatus }) {
   );
 }
 
-// 标题旁的小标签：进行中不显示
+// Small badge next to the title (hidden for the active step)
 function StatusBadge({ status }: { status: StepStatus }) {
   if (status === "active") return null;
   return (

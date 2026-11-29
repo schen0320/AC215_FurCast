@@ -13,6 +13,8 @@
 | 0.2 | 2026-11-28 | First BFF draft: snake_case, `{"error","code","fields"}`, `/animals` CRUD, `predictions` object with five statuses, Austin call rules. |
 | **0.3** | 2026-11-28 | Follows plan v2.1 — the prototype's pages and flows are kept and the API is shaped around them. **(1) Naming:** all JSON keys are now camelCase; enum *values* stay snake_case (e.g. `outside_model_window`). **(2) Errors:** unified as `{"error":{"code","message","fields"}}`; the BFF converts Austin `{"error",...}` and module-API `{"detail",...}` into this. **(3) Intake flow** uses the prototype's endpoints: `POST /intakes`, `/intakes/{id}/photos`, `/photos/rate`, `/estimate`, `/publish`. **(4) Dashboard:** `GET /dashboard/summary`, `GET /animals` (no tiers), `GET/PATCH /animals/{id}`, `POST /animals/{id}/photo`, suggestion endpoints. **(5) New:** `GET /models`, `GET /monitoring/{services,predictions,feedback}`, `GET/PUT /shelter`. **(6) Provenance:** every returned value carries `source` (`model` \| `rule` \| `staff` \| `template`). **(7) Rule tables** moved to the appendix. **(8) Removed:** v0.2's `POST /animals` (replaced by `/intakes/{id}/publish`), `DELETE …/photos/{id}` on animals, `POST /animals/{id}/rescore`, `GET /health` (replaced by `/monitoring/services`). Prediction statuses, Austin call rules and the `"__MISSING__"` convention are unchanged. |
 | **0.3 (rev. 2)** | 2026-11-28 | After owner review and reconciliation with v0.1. **Restored** `GET /health` as BFF liveness (§7.0). **Auth:** none for MS4 local runs; Bearer per v0.1 later (§3). **Errors:** v0.1's UPPER_SNAKE codes (§3.1). **List** (v0.1): comma-separated filters, `pageSize` 6, `order` default `asc`, `pageCount`, list-level `openSuggestionCount`, out-of-range page → last page (§5.3). **Suggestions** (v0.1): PATCH returns `{suggestion, actionLog}`, optional `reason`, new `expectedStatus`, allowed transitions, 409 cases, feedback events (§5.5); `resolvedBy` distinguishes system auto-close. **Photo upload** (v0.1): returns `{photoId, photoUrl, photoScore}` (§5.4). **D2:** prefill only when `assessment.status == "candidate"` (§4.4); all 7 mapped breeds exist in the lgbm schema (Appendix B). **D3:** `missing_model_inputs_v1` added, `not_featured_v1` dropped (Appendix C). **Appendix A, D, F** approved. Metric keys carry their split (§8.1). |
+| **0.3 (rev. 4)** | 2026-11-28 | Age group is a staff dropdown: `Animal.ageGroupSource`, `ageGroup` in publish `final` and in `PATCH` (§4.5, §5.2, §5.4). Age entered as one number + unit (Appendix D `age_days_v2`). Coat-color dropdown list (Appendix G). |
+| **0.3 (rev. 3)** | 2026-11-28 | `PATCH /animals/{id}` also accepts `name` (and lists `intakeDate` / `isMixed`, already in openapi.yaml) for the frontend's Edit profile page (§5.4). |
 
 ---
 
@@ -240,6 +242,7 @@ The body is the prototype's `buildIntakeSubmission()`, updated:
       "breedAtIntake": "American Pit Bull Terrier", "colorAtIntake": "White", "ageDaysApprox": 730
     },
     "isMixed": false,
+    "ageGroup": null,
     "profile": {
       "name": "Rex", "spayedNeutered": true, "vaccination": "fully",
       "goodWithKids": "yes", "goodWithDogs": "unknown", "goodWithCats": "unknown",
@@ -256,6 +259,7 @@ The body is the prototype's `buildIntakeSubmission()`, updated:
 
 - `final.predictionInput` maps 1:1 to Austin `PredictionInput` (§6.1).
 - `spayedNeutered` is stored but **not** sent to the model.
+- `final.ageGroup` is the staff-chosen age group, or null to derive it from `ageDaysApprox` (Appendix D).
 - `edits` covers only `coverPhoto`, `species`, `breed` and `isMixed`.
 - A `breed` edit is logged when `austinBreedSuggestion` exists (prefilled or only shown as a hint) and the final `breedAtIntake` differs from it.
 - Each edit is also stored as a feedback event (§5.5).
@@ -346,7 +350,8 @@ predictions: {
 | `species` | `Dog` \| `Cat` | staff | Same as `predictionInput.species`; prototype name kept |
 | `breed` | string \| null | staff | Same as `predictionInput.breedAtIntake` |
 | `isMixed` | bool | staff | |
-| `ageGroup` | `Puppy`\|`Kitten`\|`Young`\|`Adult`\|`Senior`\|null | rule | From `ageDaysApprox` + elapsed days (Appendix D). Display only; never a model input. |
+| `ageGroup` | `Puppy`\|`Kitten`\|`Young`\|`Adult`\|`Senior`\|null | staff \| rule | Chosen by staff (dropdown); if not chosen, derived from `ageDaysApprox` + elapsed days (Appendix D). Display and filtering only; never a model input. |
+| `ageGroupSource` | `staff` \| `rule` \| null | — | Where `ageGroup` came from |
 | `profile` | object | staff | `spayedNeutered`, `vaccination`, `goodWithKids/Dogs/Cats`, `specialNeeds`, `behaviorNotes` |
 | `description` | `{text, sourceInfo}` | template \| staff | |
 | `photos` | `[{photoId, url, uploadedAt, photoScore}]` | | `photoScore` as in `Predictions` |
@@ -408,7 +413,7 @@ There is no `tier` parameter.
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/v1/animals/{id}` | — | `200 Animal` |
-| PATCH | `/api/v1/animals/{id}` | Any of `isFeaturedOnHomepage`, `coverPhotoId`, `status:"exited"`+`exitDate`, `predictionInput` (partial), `profile` (partial), `description.text` | `200 Animal`. Changing `predictionInput` or `intakeDate` triggers an Austin recompute. Each change adds an `actionHistory` entry. |
+| PATCH | `/api/v1/animals/{id}` | Any of `name`, `intakeDate`, `isFeaturedOnHomepage`, `coverPhotoId`, `status:"exited"`+`exitDate`, `predictionInput` (partial), `isMixed`, `ageGroup` (staff choice; null = derive again), `profile` (partial), `description.text` (used by the frontend's Edit profile page) | `200 Animal`. Changing `predictionInput` or `intakeDate` triggers an Austin recompute. Each change adds an `actionHistory` entry. |
 | POST | `/api/v1/animals/{id}/photo` | multipart `file` | `200 {"photoId", "photoUrl", "photoScore"}`: the v0.1 shape, minus `photoFeedback` (decision D1). Adds the photo, runs Pawpularity (≤ 150 s) and re-evaluates the rule suggestions. The cover is unchanged unless the animal has none; the frontend re-fetches `GET /animals/{id}` for suggestion changes. If the call is made async (T5): return `202` with `photoScore.status` `not_available` and reason `pending` (v0.1). |
 | POST | `/api/v1/animals/{id}/suggestions` | `{"message", "actionLabel"?}` | `201 {"suggestion", "actionLog"}` with `source: "staff"` |
 | PATCH | `/api/v1/animals/{id}/suggestions/{sid}` | `{"status", "reason"?, "expectedStatus"?}` | `200 {"suggestion", "actionLog"}` (v0.1). `actionLog` is `null` when re-opening (unchecking). `409` cases are in §5.5. |
@@ -815,8 +820,12 @@ Open: is a value of `"Unknown"` for `intakeCondition`, `breedAtIntake` or `color
 
 | Item | Rule | Status |
 |---|---|---|
-| `ageDaysApprox` (`age_days_v1`) | `years × 365 + months × 30`; both blank → null | Given in plan v2.1 |
-| Age group for display (`age_group_v1`) | Current age = `ageDaysApprox + daysInShelter`. Puppy/Kitten < 180 days (dog → Puppy, cat → Kitten); Young 180–364; Adult 365–2,554; Senior ≥ 2,555. These are the prototype's labels "under 6 mo / 6 mo–1 yr / 1–7 yrs / 7+ yrs" (`src/lib/intake.ts` `AGE_HINTS`) converted with the rule above. | **Approved.** Used for display and the `ageGroup` filter only, never as a model input. `source: "rule"`. Badge text: "Simplified grouping for display only; the age at which an animal is considered senior differs by species and size." |
+| `ageDaysApprox` (`age_days_v2`) | Staff enter **one number with a unit**: years × 365, months × 30, or days × 1 (rounded to whole days); blank → null. Replaces v1 (years + months). | Updated 2026-11-28 (owner request) |
+| Age group (`age_group_v1`) — **staff dropdown**; this rule only pre-fills it until staff choose | Current age = `ageDaysApprox + daysInShelter`. Puppy/Kitten < 180 days (dog → Puppy, cat → Kitten); Young 180–364; Adult 365–2,554; Senior ≥ 2,555. These are the prototype's labels "under 6 mo / 6 mo–1 yr / 1–7 yrs / 7+ yrs" (`src/lib/intake.ts` `AGE_HINTS`) converted with the rule above. | **Approved.** Used for display and the `ageGroup` filter only, never as a model input. `source: "rule"`. Badge text: "Simplified grouping for display only; the age at which an animal is considered senior differs by species and size." |
+
+### G. Common coat colors (frontend dropdown)
+
+The coat-color dropdown offers the **10 most frequent** `color_at_intake` values in the Austin training split (7,398 intakes, `results/austin_los/austin_current_competing/intake_features.csv` + `labels_and_splits.csv`), together 80.8% of intakes: Black (22.0%), Brown Tabby (16.6%), White (12.2%), Orange Tabby (7.7%), Blue (6.3%), Brown (5.1%), Tan (4.4%), Calico (2.4%), Torbie (2.1%), Tortoiseshell (2.1%). It also offers "Unknown" (null) and "Other…" (free text, ≤ 100 characters), so `colorAtIntake` stays free text in the API. **PENDING** owner confirmation of the cut at 10.
 
 ### E. Photo tips (template text, always shown, not about a specific photo)
 

@@ -1,5 +1,5 @@
 // src/components/layout/Sidebar.tsx
-// 左侧导航栏：品牌区 + 菜单 + 底部用户卡片
+// Left navigation: brand, menu, user card at the bottom
 
 import {
   LayoutGrid,
@@ -12,27 +12,26 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router";
 
-// ---------- 菜单数据 ----------
-// 菜单项写成数组，再用 map 渲染，以后增删菜单只改这里
+// ---------- Menu data ----------
+// Menu items live in one array rendered with map; add or remove items here only
 interface NavItemData {
   label: string;
   icon: LucideIcon;
-  to: string; // 点击后跳转的网址
+  to: string; // route to navigate to
 }
 
 const navItems: NavItemData[] = [
   { label: "Dashboard", icon: LayoutGrid, to: "/" },
-  { label: "Animals", icon: PawPrint, to: "/animals" },
   { label: "New Intake", icon: Plus, to: "/intake/new" },
   { label: "Model Monitoring", icon: ChartColumn, to: "/monitoring" },
   { label: "Shelter Profile", icon: House, to: "/shelter" },
 ];
 
-// ---------- 主组件 ----------
+// ---------- Main component ----------
 export default function Sidebar() {
   return (
-    // flex-col：子元素竖向排列
-    // w-64 = 256px 宽；shrink-0 = 不被中间区域挤窄
+    // flex-col: children stack vertically
+    // w-64 = 256px wide; shrink-0 = never squeezed by the main area
     <aside className="flex w-64 shrink-0 flex-col bg-[#0F1A2B] px-4 py-6 text-slate-300">
       <ShelterBrand />
 
@@ -42,7 +41,7 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      {/* mt-auto：把用户卡片推到最底部 */}
+      {/* mt-auto: pushes the user card to the bottom */}
       <div className="mt-auto">
         <UserCard name="Jessica Martinez" role="Staff Intake Lead" />
       </div>
@@ -50,8 +49,8 @@ export default function Sidebar() {
   );
 }
 
-// ---------- 子组件 ----------
-// 只在 Sidebar 里用，所以先放在同一个文件；以后变大了再拆出去
+// ---------- Sub-components ----------
+// Only used by Sidebar, so they live in this file for now
 
 function ShelterBrand() {
   return (
@@ -75,9 +74,9 @@ interface NavItemProps {
 
 function NavItem({ label, icon: Icon, to }: NavItemProps) {
   return (
-    // NavLink = 会自己判断“是不是当前页面”的链接
-    // className 和 children 都可以写成函数，参数里的 isActive 告诉你是否选中
-    // end：只有网址完全等于 "/" 才算选中，否则所有页面都会让 Dashboard 亮起来
+    // NavLink knows whether it points to the current page
+    // className and children can be functions; isActive tells whether the link is active
+    // end: only an exact "/" match is active, otherwise Dashboard would light up on every page
     <NavLink
       to={to}
       end={to === "/"}

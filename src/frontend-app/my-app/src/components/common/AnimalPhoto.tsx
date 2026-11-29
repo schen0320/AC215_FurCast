@@ -1,19 +1,19 @@
 // src/components/common/AnimalPhoto.tsx
-// 动物照片：图片加载失败（比如还没下载）时，显示名字首字母作为占位
+// Animal photo; shows the name's initial as a placeholder when there is no photo or it fails to load
 
 import { useState } from "react";
 
 interface AnimalPhotoProps {
-  src: string;
+  src: string | null; // null = no photo → initials placeholder
   name: string;
-  className?: string; // 由使用方决定尺寸和圆角
+  className?: string; // size and corner radius are set by the caller
 }
 
 export default function AnimalPhoto({ src, name, className = "" }: AnimalPhotoProps) {
-  // 你的第一个 useState：记住“图片是否加载失败”
+  // Remember whether the image failed to load
   const [failed, setFailed] = useState(false);
 
-  if (failed) {
+  if (failed || !src) {
     return (
       <div
         className={

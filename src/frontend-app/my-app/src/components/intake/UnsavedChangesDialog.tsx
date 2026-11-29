@@ -1,15 +1,23 @@
 // src/components/intake/UnsavedChangesDialog.tsx
-// 站内跳转（点侧边栏）时，如果有未保存的修改，弹出这个确认框
+// Confirmation dialog shown when navigating inside the app (e.g. sidebar) with unsaved changes
 
 interface UnsavedChangesDialogProps {
   onSaveAndLeave: () => void;
   onLeave: () => void;
   onStay: () => void;
+  saveLabel?: string;
+  message?: string;
 }
 
-export default function UnsavedChangesDialog({ onSaveAndLeave, onLeave, onStay }: UnsavedChangesDialogProps) {
+export default function UnsavedChangesDialog({
+  onSaveAndLeave,
+  onLeave,
+  onStay,
+  saveLabel = "Save draft and leave",
+  message = "You have changes to this intake that haven't been saved.",
+}: UnsavedChangesDialogProps) {
   return (
-    // fixed inset-0：铺满整个屏幕的半透明遮罩
+    // fixed inset-0: semi-transparent overlay covering the whole screen
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
       <div
         role="alertdialog"
@@ -21,7 +29,7 @@ export default function UnsavedChangesDialog({ onSaveAndLeave, onLeave, onStay }
           Unsaved changes
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          You have changes to this intake that haven't been saved. What would you like to do?
+          {message} What would you like to do?
         </p>
 
         <div className="mt-6 flex flex-col gap-2">
@@ -31,7 +39,7 @@ export default function UnsavedChangesDialog({ onSaveAndLeave, onLeave, onStay }
             autoFocus
             className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
           >
-            Save draft and leave
+            {saveLabel}
           </button>
           <button
             type="button"

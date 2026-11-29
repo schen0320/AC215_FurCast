@@ -1,85 +1,78 @@
 // src/lib/modelFeedback.ts
 // “All edits are logged to help evaluate and improve the models”
-//
-// 草稿里同时存着 AI 原始输出和员工最终值，这里把两者对比，整理成：
-//   1. edits：员工改了哪些 AI 结果（给界面展示，也给后端）
-//   2. buildIntakeSubmission：将来 Publish 时发给后端的完整数据
-// 后端把这些存下来，就能统计“模型哪类预测最常被员工纠正”，用于评估和再训练
+// AI/rule original values vs the staff's final values, for: cover photo, species, breed, isMixed
+// (ageGroup / coatColor are no longer AI estimates). Sent with publish; the BFF stores each edit
+// as a feedback event (contract §4.5, §5.5).
 
-import type { AttributeEstimates, IntakeDraft } from "@/types/intake";
+import type { FieldEdit, IntakeSubmission } from "@/types/api";
+import type { IntakeDraft } from "@/types/intake";
+import { draftToPredictionInput } from "@/lib/intake";
 
-export type FeedbackModel = "photo_rating" | "attribute_estimation" | "description_generation";
-
-export interface FieldEdit {
-  model: FeedbackModel; // 哪个模型的输出被改了
-  field: string; // 改了哪个字段
-  aiValue: string; // AI 给的值
-  finalValue: string; // 员工最终的值
-}
-
-const breedList = (a: AttributeEstimates) =>
-  a.breeds.map((b) => b.breed.trim()).filter(Boolean).join(", ");
-
-// 对比 AI 输出和最终值，返回所有被改过的字段
 export function buildEditLog(draft: IntakeDraft): FieldEdit[] {
   const edits: FieldEdit[] = [];
+  const name = (id: string | null) => draft.photos.find((p) => p.id === id)?.fileName ?? null;
 
-  // ---- 封面：员工有没有换掉 AI 建议的封面 ----
   if (draft.aiSuggestedCoverId && draft.coverPhotoId !== draft.aiSuggestedCoverId) {
-    const name = (id: string | null) =>
-      draft.photos.find((p) => p.id === id)?.fileName ?? "(removed)";
-    edits.push({
-      model: "photo_rating",
-      field: "coverPhoto",
-      aiValue: name(draft.aiSuggestedCoverId),
-      finalValue: name(draft.coverPhotoId),
-    });
+    edits.push({ field: "coverPhoto", model: "photo_score", aiValue: name(draft.aiSuggestedCoverId), finalValue: name(draft.coverPhotoId) });
   }
 
-  // ---- 属性估计 ----
-  const ai = draft.aiEstimates;
-  const final = draft.attributes;
-  if (ai && final) {
-    const compare = (field: string, a: string, b: string) => {
-      if (a !== b) edits.push({ model: "attribute_estimation", field, aiValue: a, finalValue: b });
-    };
-    compare("species", ai.species, final.species);
-    compare("breeds", breedList(ai), breedList(final));
-    compare("isMixed", String(ai.isMixed), String(final.isMixed));
-    compare("ageGroup", ai.ageGroup, final.ageGroup);
-    compare("coatColor", ai.coatColor, final.coatColor);
+  const e = draft.estimate;
+  const a = draft.attributes;
+  if (e && a) {
+    const aiSpecies = e.speciesFromBreed.value;
+    if (aiSpecies && aiSpecies !== a.species) {
+      edits.push({ field: "species", model: "breed_identification", aiValue: aiSpecies, finalValue: a.species });
+    }
+    // breed: compared with the mapped Austin value (prefilled or shown as a hint)
+    const aiBreed = e.austinBreedSuggestion?.value ?? null;
+    const finalBreed = a.breedAtIntake.trim() || null;
+    if (aiBreed && aiBreed !== finalBreed) {
+      edits.push({ field: "breed", model: "breed_identification", aiValue: aiBreed, finalValue: finalBreed });
+    }
+    const aiMixed = e.breedModel.assessment?.isUncertain;
+    if (aiMixed !== undefined && aiMixed !== a.isMixed) {
+      edits.push({ field: "isMixed", model: "breed_identification", aiValue: String(aiMixed), finalValue: String(a.isMixed) });
+    }
   }
-
-  // ---- 描述 ----
-  if (draft.aiDescription !== null && draft.aiDescription.trim() !== draft.description.trim()) {
-    edits.push({
-      model: "description_generation",
-      field: "description",
-      aiValue: draft.aiDescription,
-      finalValue: draft.description,
-    });
-  }
-
   return edits;
 }
 
-// 将来 POST /api/v1/intakes/{id}/publish 的请求体
-// 照片只发 ID 和评分（照片文件本身在上传步骤已经发给后端了）
-export function buildIntakeSubmission(draft: IntakeDraft) {
+// Request body for POST /api/v1/intakes/{id}/publish
+export function buildIntakeSubmission(draft: IntakeDraft): IntakeSubmission {
+  if (!draft.intakeId) throw new Error("This draft has no server intake yet.");
+  const e = draft.estimate;
+  const p = draft.profile;
+  const descriptionSource =
+    draft.templateDescription !== null && draft.description.trim() === draft.templateDescription.trim() ? "template" : "staff";
   return {
-    intakeId: draft.id,
+    intakeId: draft.intakeId,
     submittedAt: new Date().toISOString(),
     ai: {
-      photoRatings: draft.photos.map((p) => ({ photoId: p.id, rating: p.rating })),
       suggestedCoverId: draft.aiSuggestedCoverId,
-      attributes: draft.aiEstimates,
-      description: draft.aiDescription,
+      breedModelPhotoId: e?.breedModel.photoId ?? null,
+      speciesFromBreed: e?.speciesFromBreed.value === "Dog" || e?.speciesFromBreed.value === "Cat" ? e.speciesFromBreed.value : null,
+      austinBreedSuggestion: e?.austinBreedSuggestion?.value ?? null,
+      austinBreedPrefilled: e?.austinBreedSuggestion?.prefill ?? false,
+      isUncertain: e?.breedModel.assessment?.isUncertain ?? null,
     },
     final: {
       coverPhotoId: draft.coverPhotoId,
-      attributes: draft.attributes,
-      profile: draft.profile,
+      intakeDate: p.intakeDate,
+      predictionInput: draftToPredictionInput(draft),
+      isMixed: draft.attributes?.isMixed ?? false,
+      ageGroup: draft.attributes?.ageGroupSource === "staff" && draft.attributes.ageGroup ? draft.attributes.ageGroup : null,
+      profile: {
+        name: p.name.trim(),
+        spayedNeutered: p.spayedNeutered,
+        vaccination: p.vaccination,
+        goodWithKids: p.goodWithKids,
+        goodWithDogs: p.goodWithDogs,
+        goodWithCats: p.goodWithCats,
+        specialNeeds: p.specialNeeds,
+        behaviorNotes: p.behaviorNotes,
+      },
       description: draft.description,
+      descriptionSource,
     },
     edits: buildEditLog(draft),
   };

@@ -129,7 +129,7 @@
     }
 }
 
-/* 加到 src/index.css 的最后 */
+/* Custom animations (appended at the end of src/index.css) */
 @theme {
   --animate-slide-in-right: slide-in-right 150ms ease-out;
 

@@ -1,7 +1,5 @@
 // src/lib/format.ts
-// 日期和文字格式化的小工具
-
-import type { Animal } from "@/types/animal";
+// Small date and text formatting helpers
 
 // "2026-09-26" → Date
 function parseDate(iso: string): Date {
@@ -26,7 +24,23 @@ export function formatShortDate(iso: string): string {
   });
 }
 
-// → "Dog • Mixed / Adult"
-export function formatBreedAge(animal: Animal): string {
-  return `${animal.species} • ${animal.breed} / ${animal.ageGroup}`;
+// ISO timestamp → "Nov 28, 2026, 2:05 PM CST" (shelter timezone)
+export function formatTimestamp(iso: string): string {
+  return new Date(iso).toLocaleString("en-US", {
+    timeZone: "America/Chicago",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+}
+
+// 730 → "730 days (≈ 2.0 yrs)"
+export function formatAgeDays(days: number | null): string {
+  if (days === null) return "Unknown";
+  const years = days / 365;
+  const approx = years >= 1 ? `${years.toFixed(1)} yrs` : `${(days / 30).toFixed(0)} mo`;
+  return `${Math.round(days)} days (≈ ${approx})`;
 }

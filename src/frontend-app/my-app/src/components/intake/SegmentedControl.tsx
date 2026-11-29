@@ -1,11 +1,11 @@
 // src/components/intake/SegmentedControl.tsx
-// 一组互斥按钮（Yes / No / Unknown），原型里用了 4 次
+// A group of mutually exclusive buttons (Yes / No / Unknown)
 //
-// <T extends string> 是“泛型”：这个组件不关心选项具体是什么类型，
-// 用的时候传进来什么，value 和 onChange 就自动是什么类型
-//   亲和度：T = "yes" | "no" | "unknown"
-//   绝育：  T = "yes" | "no"
-// 传错值（比如 "maybe"）TypeScript 会直接报错
+// <T extends string> is a generic: the component doesn't care about the option type;
+// value and onChange take whatever type the caller passes in, e.g.
+//   good with kids: T = "yes" | "no" | "unknown"
+//   spayed/neutered: T = "yes" | "no"
+// Passing a wrong value (e.g. "maybe") is a TypeScript error
 
 interface Option<T extends string> {
   value: T;
@@ -14,7 +14,7 @@ interface Option<T extends string> {
 
 interface SegmentedControlProps<T extends string> {
   options: Option<T>[];
-  value: T | null; // null = 还没选
+  value: T | null; // null = nothing selected yet
   onChange: (value: T) => void;
   ariaLabel: string;
 }
@@ -26,7 +26,7 @@ export default function SegmentedControl<T extends string>({
   ariaLabel,
 }: SegmentedControlProps<T>) {
   return (
-    // role="radiogroup"：告诉屏幕阅读器这是一组单选
+    // role="radiogroup" tells screen readers this is a single-choice group
     <div role="radiogroup" aria-label={ariaLabel} className="flex rounded-lg border border-slate-200 bg-white p-1">
       {options.map((opt) => {
         const selected = opt.value === value;

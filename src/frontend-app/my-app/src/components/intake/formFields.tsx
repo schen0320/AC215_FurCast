@@ -1,20 +1,20 @@
 // src/components/intake/formFields.tsx
-// 表单里重复用到的小零件：字段标签、统一的输入框样式
+// Small reusable form parts: field label and the shared input style
 
 import type { ReactNode } from "react";
 
-// 所有输入框、下拉框、文本框共用的样式
+// Style shared by all inputs, selects and textareas
 export const inputClass =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none " +
   "placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20";
 
 interface FieldProps {
   label: string;
-  error?: string; // 有错误时显示在下面
+  error?: string; // shown below the input when present
   children: ReactNode;
 }
 
-// 标签 + 输入框 + 错误提示 的组合
+// Label + input + error message
 export function Field({ label, error, children }: FieldProps) {
   return (
     <label className="block">
@@ -25,8 +25,8 @@ export function Field({ label, error, children }: FieldProps) {
   );
 }
 
-// 用 div 而不是 label 的版本：给 SegmentedControl 这类“一组按钮”用
-// （label 里放多个按钮，点哪里都会触发第一个按钮，所以不能用 label）
+// Variant using a div instead of a label, for groups of buttons such as SegmentedControl
+// (inside a label, clicking anywhere would trigger the first button)
 export function FieldGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>

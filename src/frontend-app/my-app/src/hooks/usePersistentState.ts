@@ -13,6 +13,7 @@ export function usePersistentState<T>(storageKey: string, initialValue: T) {
     try {
       localStorage.setItem(storageKey, JSON.stringify(value));
     } catch {
+      // storage full or unavailable (private mode): keep the in-memory state only
     }
   }, [storageKey, value]);
 

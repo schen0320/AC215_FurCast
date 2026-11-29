@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.3.0-draft
+  version: 0.3.2-draft
   description: >
     Backend-for-frontend for the FurCast shelter dashboard. Draft v0.3 (rev. 2, reconciled with v0.1
     src/frontend-app/docs/api-contract.md). No authentication for MS4 local runs (Bearer later, 401 reserved). prose, changelog,
@@ -678,12 +678,17 @@ components:
         final:
           type: object
           additionalProperties: false
-          required: [coverPhotoId, intakeDate, predictionInput, isMixed, profile, description, descriptionSource]
+          required: [coverPhotoId, intakeDate, predictionInput, isMixed, ageGroup, profile, description, descriptionSource]
           properties:
             coverPhotoId: { type: [string, "null"] }
             intakeDate: { type: string, format: date }
             predictionInput: { $ref: "#/components/schemas/PredictionInput" }
             isMixed: { type: boolean }
+            ageGroup:
+              description: Staff-chosen age group; null = derive from ageDaysApprox
+              oneOf:
+                - { $ref: "#/components/schemas/AgeGroup" }
+                - { type: "null" }
             profile: { $ref: "#/components/schemas/PublishProfile" }
             description: { type: string, maxLength: 5000 }
             descriptionSource: { type: string, enum: [template, staff] }
@@ -807,7 +812,7 @@ components:
       additionalProperties: false
       required:
         [id, episodeId, name, status, intakeDate, exitDate, daysInShelter, intakeMonth, predictionInput, species, breed,
-         isMixed, ageGroup, profile, description, photos, coverPhotoId, photoUrl, isFeaturedOnHomepage, predictions,
+         isMixed, ageGroup, ageGroupSource, profile, description, photos, coverPhotoId, photoUrl, isFeaturedOnHomepage, predictions,
          suggestions, actionHistory, createdAt, updatedAt]
       properties:
         id: { type: string }
@@ -826,6 +831,7 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/AgeGroup" }
             - { type: "null" }
+        ageGroupSource: { type: [string, "null"], enum: [staff, rule, null] }
         profile: { $ref: "#/components/schemas/Profile" }
         description:
           type: object
@@ -887,6 +893,7 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
         isFeaturedOnHomepage: { type: boolean }
         coverPhotoId: { type: string }
         status: { const: exited }
@@ -905,6 +912,11 @@ components:
             colorAtIntake: { type: [string, "null"], maxLength: 100 }
             ageDaysApprox: { type: [number, "null"], minimum: 0 }
         isMixed: { type: boolean }
+        ageGroup:
+          description: Staff-chosen age group; null = derive from ageDaysApprox again
+          oneOf:
+            - { $ref: "#/components/schemas/AgeGroup" }
+            - { type: "null" }
         profile: { $ref: "#/components/schemas/Profile" }
         description:
           type: object

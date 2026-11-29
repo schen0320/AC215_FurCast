@@ -1,6 +1,6 @@
 // src/components/dashboard/PageHeader.tsx
-// 标题 + 日期 + 搜索框
-// 搜索框是“受控组件”：显示的值来自父组件（value），输入时通知父组件（onChange）
+// Title + date + search box
+// The search box is a controlled input: its value comes from the parent (value) and changes are reported via onChange
 
 import { Search, X } from "lucide-react";
 import { formatLongDate } from "@/lib/format";
@@ -29,7 +29,7 @@ export default function PageHeader({ title, date, search, onSearchChange }: Page
           placeholder="Search animals..."
           className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-9 text-sm outline-none placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
         />
-        {/* 有输入时才显示清空按钮 */}
+        {/* Clear button only when there is text */}
         {search && (
           <button
             onClick={() => onSearchChange("")}

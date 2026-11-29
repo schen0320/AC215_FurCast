@@ -1,60 +1,49 @@
 import { useState } from "react";
-import { CircleCheck, CircleDot, Lightbulb, PawPrint } from "lucide-react";
-import type { Animal, PriorityTier, SuggestionStatus } from "@/types/animal";
-import { mockAnimals, mockSummary } from "@/data/mockAnimals";
-import {
-  queryAnimals,
-  type BreedAgeFilter,
-  type SortKey,
-  type SortState,
-} from "@/lib/animalQuery";
+import { useSearchParams } from "react-router";
+import { CircleCheck, PawPrint } from "lucide-react";
+import type { AnimalSortKey, ListAnimalsParams } from "@/types/api";
+import { getDashboardSummary, listAnimals } from "@/services/api";
+import { useApiQuery } from "@/hooks/useApiQuery";
 import PageHeader from "@/components/dashboard/PageHeader";
 import InfoBanner from "@/components/dashboard/InfoBanner";
 import StatCard from "@/components/dashboard/StatCard";
-import TierFilter from "@/components/dashboard/TierFilter";
-import AnimalTable from "@/components/dashboard/AnimalTable";
+import AnimalTable, { type BreedAgeFilter, type SortState } from "@/components/dashboard/AnimalTable";
 import AnimalDetailPanel from "@/components/detail/AnimalDetailPanel";
-import { usePersistentState } from "@/hooks/usePersistentState";
+import AboutPredictionsDialog from "@/components/dashboard/AboutPredictionsDialog";
+import { formatTimestamp } from "@/lib/format";
+import { todayInChicago } from "@/lib/chicagoDate";
 
 const PAGE_SIZE = 6;
-const CURRENT_STAFF = "Jessica Martinez"; // 以后从登录信息拿
-const TODAY = mockSummary.date;
 
 export default function DashboardPage() {
-  const [animals, setAnimals] = usePersistentState<Animal[]>("furcast:animals:v1", mockAnimals);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // ?animal=<id> reopens the detail panel (e.g. when coming back from the Edit profile page)
+  const [searchParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get("animal"));
   const [search, setSearch] = useState("");
-  const [tier, setTier] = useState<PriorityTier | null>(null);
   const [breedAge, setBreedAge] = useState<BreedAgeFilter>({ species: [], ageGroups: [] });
   const [sort, setSort] = useState<SortState | null>(null);
   const [page, setPage] = useState(1);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0); // bump after changes in the detail panel
 
-  const result = queryAnimals(animals, {
-    tier,
-    breedAge,
-    search,
-    sort,
+  const params: ListAnimalsParams = {
+    status: "in_care",
+    search: search.trim() || undefined,
+    species: breedAge.species,
+    ageGroup: breedAge.ageGroups,
+    sort: sort?.key,
+    order: sort?.dir,
     page,
     pageSize: PAGE_SIZE,
-  });
+  };
+  const list = useApiQuery(() => listAnimals(params), JSON.stringify(params) + refreshKey);
+  const summary = useApiQuery(getDashboardSummary, `summary-${refreshKey}`);
 
-  const selectedAnimal = animals.find((a) => a.id === selectedId) ?? null;
-
-  const openSuggestionCount = result.filtered
-    .flatMap((a) => a.suggestions)
-    .filter((s) => s.status === "open").length;
-
-  // ================= 事件处理 =================
-  // 改变筛选 / 搜索 / 排序时回到第 1 页，否则可能停在一个空页
+  // ================= Event handlers =================
+  // Changing filters / search / sort returns to page 1, otherwise we could land on an empty page
 
   function handleSearch(value: string) {
     setSearch(value);
-    setPage(1);
-  }
-
-  function handleTier(next: PriorityTier) {
-    // 再点一次同一个按钮 = 取消筛选
-    setTier((current) => (current === next ? null : next));
     setPage(1);
   }
 
@@ -63,8 +52,8 @@ export default function DashboardPage() {
     setPage(1);
   }
 
-  // 点同一列循环：升序 → 降序 → 取消排序
-  function handleSort(key: SortKey) {
+  // Clicking the same column cycles asc → desc → off (off = the server's default: days in shelter, descending)
+  function handleSort(key: AnimalSortKey) {
     setSort((current) => {
       if (!current || current.key !== key) return { key, dir: "asc" };
       if (current.dir === "asc") return { key, dir: "desc" };
@@ -73,110 +62,69 @@ export default function DashboardPage() {
     setPage(1);
   }
 
-  // 第 8 步：勾选 / 取消勾选 / Dismiss 一条建议
-  function handleSuggestionChange(
-    animalId: string,
-    suggestionId: string,
-    status: SuggestionStatus
-  ) {
-    // 不可变更新：不改原数组，而是生成一个新数组（类似 df.copy() 后再改）
-    // React 靠“是不是新对象”来判断要不要重新渲染
-    setAnimals((prev) =>
-      prev.map((animal) => {
-        if (animal.id !== animalId) return animal;
-
-        const suggestion = animal.suggestions.find((s) => s.id === suggestionId);
-        if (!suggestion) return animal;
-
-        // 完成或 Dismiss 时记一条操作历史；取消勾选不记
-        const newLogs =
-          status === "open"
-            ? []
-            : [
-                {
-                  id: `log-${Date.now()}`,
-                  description:
-                    status === "done"
-                      ? `Completed: ${suggestion.actionLabel}`
-                      : `Suggestion dismissed: "${suggestion.actionLabel}"`,
-                  staff: CURRENT_STAFF,
-                  date: TODAY,
-                },
-              ];
-
-        return {
-          ...animal,
-          suggestions: animal.suggestions.map((s) =>
-            s.id === suggestionId ? { ...s, status } : s
-          ),
-          actionHistory: [...animal.actionHistory, ...newLogs],
-        };
-      })
-    );
-  }
+  const s = summary.data;
 
   return (
     <>
       <main className="flex-1 overflow-y-auto px-10 py-10">
         <div className="mx-auto flex max-w-5xl flex-col gap-6">
-          <PageHeader
-            title="Today's Priorities"
-            date={mockSummary.date}
-            search={search}
-            onSearchChange={handleSearch}
+          <PageHeader title="Today's Priorities" date={s?.date ?? todayInChicago()} search={search} onSearchChange={handleSearch} />
+
+          <InfoBanner
+            animalCount={list.data?.total ?? null}
+            suggestionCount={list.data?.openSuggestionCount ?? null}
+            onAboutClick={() => setAboutOpen(true)}
           />
 
-          <InfoBanner animalCount={result.total} suggestionCount={openSuggestionCount} />
-
-          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-            <StatCard
-              icon={PawPrint}
-              label="Animals available for adoption"
-              value={mockSummary.availableForAdoption}
-            />
-            <StatCard icon={CircleDot} label="Attention Needed" value={mockSummary.attentionNeeded} />
-            <StatCard icon={Lightbulb} label="Priorities today" value={mockSummary.prioritiesToday} />
-            <StatCard
-              icon={CircleCheck}
-              label="Suggestions acted on this week"
-              value={mockSummary.suggestionsActedThisWeek}
-            />
+          <div className="grid grid-cols-2 gap-4">
+            <StatCard icon={PawPrint} label="Animals available for adoption" value={s?.availableForAdoption ?? null} />
+            <StatCard icon={CircleCheck} label="Suggestions acted on this week" value={s?.suggestionsActedThisWeek ?? null} />
           </div>
-
-          <TierFilter active={tier} onSelect={handleTier} />
+          {summary.error && (
+            <p role="alert" className="-mt-3 text-sm text-red-600">
+              Could not load the summary: {summary.error.message}{" "}
+              <button onClick={summary.reload} className="underline">
+                Retry
+              </button>
+            </p>
+          )}
 
           <AnimalTable
-            animals={result.rows}
-            totalCount={result.total}
-            page={result.page}
-            pageCount={result.pageCount}
+            animals={list.data?.items ?? []}
+            totalCount={list.data?.total ?? 0}
+            page={list.data?.page ?? page}
+            pageCount={list.data?.pageCount ?? 1}
             pageSize={PAGE_SIZE}
             selectedId={selectedId}
             sort={sort}
             breedAge={breedAge}
+            loading={list.loading}
+            error={list.error?.message ?? null}
+            onRetry={list.reload}
             onRowClick={setSelectedId}
             onSort={handleSort}
             onBreedAgeChange={handleBreedAge}
             onPageChange={setPage}
           />
 
-          <p className="text-sm text-slate-400">
-            Suggestions updated daily at {mockSummary.suggestionsUpdatedAt}. Model version{" "}
-            {mockSummary.modelVersion}.
-          </p>
+          {s && (
+            <p className="text-sm text-slate-400">
+              Models: {s.models.map((m) => `${m.model} (${m.modelVersion})`).join(" · ")}.{" "}
+              {s.latestPredictionAt ? `Latest prediction computed ${formatTimestamp(s.latestPredictionAt)}.` : "No predictions computed yet."}
+            </p>
+          )}
         </div>
       </main>
 
-      {selectedAnimal && (
-        // 注意这里不加 key：切换动物时面板不重建，只换内容，所以不会重复播放滑入动画
+      {selectedId && (
         <AnimalDetailPanel
-          animal={selectedAnimal}
+          animalId={selectedId}
           onClose={() => setSelectedId(null)}
-          onSuggestionChange={(suggestionId, status) =>
-            handleSuggestionChange(selectedAnimal.id, suggestionId, status)
-          }
+          onChanged={() => setRefreshKey((k) => k + 1)}
         />
       )}
+
+      {aboutOpen && <AboutPredictionsDialog onClose={() => setAboutOpen(false)} />}
     </>
   );
 }

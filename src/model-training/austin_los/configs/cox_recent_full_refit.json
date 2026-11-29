@@ -1,0 +1,69 @@
+{
+  "status": "frozen_before_new_validation_predictions",
+  "design": "Recent-current full Cox retraining: both cause-specific coefficient vectors and baselines are re-estimated, not baseline-only recalibration.",
+  "selection_inputs": "Only frozen original current-v1 labels_train.csv calendar/event/followup support; no validation/test selection.",
+  "source_data_uri": "gs://ac215-furcast/processed/austin_los/current_competing/v1",
+  "source_data_dvc_md5": "56c23527573b6ccb47d1503dbf5ebf6e.dir",
+  "timezone": "America/Chicago",
+  "window_start": "2025-07-01T00:00:00-05:00",
+  "window_end_exclusive": "2026-01-01T00:00:00-06:00",
+  "inner_fit_asof": "2025-10-01T00:00:00-05:00",
+  "inner_holdout_start": "2025-10-01T00:00:00-05:00",
+  "inner_holdout_end_exclusive": "2026-01-01T00:00:00-06:00",
+  "inner_holdout_asof": "2026-01-01T00:00:00-06:00",
+  "main_fit_asof": "2026-01-01T00:00:00-06:00",
+  "alpha_selection_tau_days": 60,
+  "alpha_selection_rule": "Per-cause train-internal Uno C-index at tau60; strongest alpha within fixed0.002 of best. Same rule for adoption and other exit; no frozen-validation alpha selection.",
+  "alpha_tau_reason": "The Oct-Dec holdout90-day risk set is very thin; use the predeclared train-only60-day support. Final API median evaluation remains0..90 and d0/d30.",
+  "inner_animal_rule": "Exclude inner-holdout animals already seen in the inner fitting cohort; do not alter early fit membership using later outcomes.",
+  "main_refit_rule": "After internal alpha selection, refit each cause on ALL selected recent-window admissions at that fixed alpha with Jan1 as-of labels, including previously held-out train rows.",
+  "preprocessor_policy": "Keep the trusted current-v1 86-column preprocessor and exact feature order in both reference and candidate; fixed representation is retrospective, not a fully prospective preprocessing backtest.",
+  "asof_rule": "Original event0 stays censored; only original observed events can use actual duration snapshot to locate events; cap time by source/requested observation, including0.5-day-floor boundary.",
+  "fit_label_columns": [
+    "episode_id",
+    "animal_id",
+    "prediction_time",
+    "censor_cutoff",
+    "event_type",
+    "time"
+  ],
+  "l1_ratio": 0.1,
+  "max_iter": 100000,
+  "seed": 42,
+  "comparator": "Unchanged online jdimt3hz/M1 served reference, already reproduced; its coefficients used all original train and alpha on validation, a limitation of that comparator.",
+  "evaluation_scope": "Frozen validation only after protocol is fixed; no test, deployment, alias change, publishing, or baseline-window search on validation.",
+  "validation_output_contract": "Real API 0..90-day median remaining any-exit stay at d0/d30; median/lower-bound coverage, common finite subset, all-risk survival Brier, any-exit Uno C-index, no clamping of unbounded tiny-subgroup IPCW estimates.",
+  "diagnostic_min_at_risk": 30,
+  "diagnostic_threshold_changes_predictions": false,
+  "selected_train_counts": {
+    "main": 5014,
+    "inner_fit": 2841,
+    "inner_holdout": 2116
+  },
+  "limitations": [
+    "Fixed preprocessing and original frozen cohort eligibility are retrospective.",
+    "Event-time censoring cannot establish historical database ingestion/record availability.",
+    "Internal alpha selection uses60-day supported followup, not a claim of mature90-day tuning labels.",
+    "Validation was used in earlier historical model choices; no held-out-test or statistical-significance claim is made."
+  ],
+  "predeclared_conservative_adoption_rule_from_parent_before_new_validation": {
+    "finite_median_absolute_error_from_half_improves_at_both_landmarks": true,
+    "minimum_absolute_error_reduction_at_at_least_one_landmark": 0.02,
+    "any_exit_C_index_nondecreasing_at_both_landmarks": true,
+    "lower_bound_fraction_nondecreasing_prohibited_at_both_landmarks": true,
+    "main_refit_at_risk_at_day90_minimum": 30,
+    "all_served_predictions_must_be_valid": true,
+    "otherwise": "Keep the unchanged online jdimt3hz/M1 model; do not force adoption.",
+    "interpretation": "Pre-specified conservative practical decision rule; not a significance test or statistical noninferiority guarantee.",
+    "common_finite_subgroup_calibration_must_not_worsen": true
+  },
+  "independent_review_recommendations_before_freeze": [
+    "Recompute both arms in one evaluator with the same censoring/reference training labels; do not compare a historical C-index using another reference to the newly computed C-index.",
+    "Treat undefined or nonfinite required metrics as a failed adoption gate, rather than silently omitting them.",
+    "Judge unrounded metrics; any tiny numerical tolerance must be for floating-point equality only, not an unstated performance margin.",
+    "Inspect common-finite median calibration to reveal changes in the finite-output subset; do not attribute a subset-composition effect to calibration.",
+    "Both coefficients and baselines change in this full retraining task; the earlier fixed-coefficient causal attribution does not apply."
+  ],
+  "alpha_tie_tolerance": 0.002,
+  "C_index_numerical_tolerance": 1e-12
+}

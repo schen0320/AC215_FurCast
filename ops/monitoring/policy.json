@@ -1,0 +1,26 @@
+{
+  "displayName": "FurCast Austin | service failure",
+  "userLabels": {"managed_by": "furcast_ms4", "service": "furcast-austin-los"},
+  "enabled": true, "combiner": "OR",
+  "notificationChannels": ["__CHANNEL__"],
+  "alertStrategy": {"autoClose": "1800s"},
+  "documentation": {"mimeType": "text/markdown", "content": "Check Cloud Run > furcast-austin-los > Revisions and Logs in ac215-508611/us-central1. For 5xx, filter request logs by httpRequest.status >= 500. For readiness, compare failing locations under Monitoring > Uptime checks and inspect /health, traffic and recent revisions. Contact the service owner before changing traffic."},
+  "conditions": [
+    {
+      "displayName": "Server error within 5 minutes",
+      "conditionThreshold": {
+        "filter": "resource.type = \"cloud_run_revision\" AND resource.labels.project_id = \"ac215-508611\" AND resource.labels.location = \"us-central1\" AND resource.labels.service_name = \"furcast-austin-los\" AND metric.type = \"run.googleapis.com/request_count\" AND metric.labels.response_code_class = \"5xx\"",
+        "aggregations": [{"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM"}],
+        "comparison": "COMPARISON_GT", "thresholdValue": 0.5, "duration": "0s", "trigger": {"count": 1}
+      }
+    },
+    {
+      "displayName": "Health check fails in at least two locations",
+      "conditionThreshold": {
+        "filter": "resource.type = \"uptime_url\" AND resource.labels.project_id = \"ac215-508611\" AND metric.type = \"monitoring.googleapis.com/uptime_check/check_passed\" AND metric.labels.check_id = \"__CHECK_ID__\"",
+        "aggregations": [{"alignmentPeriod": "600s", "perSeriesAligner": "ALIGN_NEXT_OLDER", "crossSeriesReducer": "REDUCE_COUNT_FALSE"}],
+        "comparison": "COMPARISON_GT", "thresholdValue": 1, "duration": "300s", "trigger": {"count": 1}
+      }
+    }
+  ]
+}

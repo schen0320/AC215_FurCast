@@ -51,7 +51,7 @@ export default function ProfileSummary({ draft }: { draft: IntakeDraft }) {
                 </span>
               )}
               <span className={status === "active" ? "font-semibold text-teal-800" : status === "completed" ? "text-slate-600" : "text-slate-400"}>
-                {draft.editingAnimalId && step === 5 ? "Review & save" : draft.editingAnimalId && step === 2 ? "Basic info" : summaryLabel}
+                {draft.editingAnimalId && step === 5 ? "Review & save" : summaryLabel}
               </span>
             </li>
           );

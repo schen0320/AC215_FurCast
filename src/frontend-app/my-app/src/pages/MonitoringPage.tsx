@@ -300,7 +300,7 @@ function DistributionSection({ q }: { q: QueryLike<PredictionDistribution> }) {
           {visible.length === 0 ? (
             <p className="text-sm text-slate-500">All charts are hidden.</p>
           ) : (
-            <div ref={gridRef} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-6">
+            <div ref={gridRef} className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-6">
               {visible.map((k) => {
                 const props = chartProps(k)!;
                 const dragging = dragKey === k;

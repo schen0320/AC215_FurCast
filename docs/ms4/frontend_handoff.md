@@ -130,8 +130,8 @@ Austin 预测值是一条样例记录的 Cloud Run **真实**输出（README §2
 | C6 | 详情面板的预测状态 | Bruno：“At least 30 days”；Pepper：显示第 14 天的值 + “latest update failed”；Shadow：“Outside model range”；Oliver：“No photo” |
 | C7 | 建议 | 标记完成 / 忽略 → 列表更新；用过期的 `expectedStatus` 发 PATCH → 409，界面显示提示 |
 | C8 | 在详情面板设封面 | PATCH `coverPhotoId`；缩略图的 aria-label 变成 “Current cover photo” |
-| C9 | New Intake（`src/pages/NewIntakePage.tsx`、`src/components/intake/IntakeEditor.tsx`） | 上传 → 评分 → 估计；物种 / 品种按附录 A/B 预填并带 `model`/`rule` 角标；第 2–4 步在点 **Edit** 前只读；只有 “Looks good” 能进入下一步 |
-| C10 | 草稿保存 | 入所中途刷新 → 草稿恢复；发布后 → 草稿清除 |
+| C9 | New Intake（`src/pages/NewIntakePage.tsx`、`src/components/intake/IntakeEditor.tsx`） | 上传后自动评分（只评新上传的照片），第一次上传后自动用得分最高的照片估计品种；之后换了封面会出现 “Re-estimate breed from this cover”（不会自动重估，以免覆盖员工改过的物种 / 品种）；失败时显示 “Try again”；封面标签显示在照片上；物种 / 品种按附录 A/B 预填并带 `model`/`rule` 角标；第 2–4 步在点 **Edit** 前只读；只有 “Looks good” 能进入下一步 |
+| C10 | 草稿保存 | 点 Save Draft 后刷新 → 草稿恢复；发布后 → 草稿清除。mock 模式下 mock 数据随刷新清空，所以恢复的草稿会去掉照片并显示提示，其余内容保留，重新上传照片后可以发布（`src/pages/NewIntakePage.tsx`）。发布时如果服务器返回 `404 INTAKE_NOT_FOUND`，同样清掉照片、跳回第 1 步，不直接报 404（`src/components/intake/IntakeEditor.tsx`） |
 | C11 | 未保存提醒 | 在 New Intake / 编辑页有改动时离开 → 弹出确认框（`useBlocker`、`beforeunload`） |
 | C12 | 编辑档案（`src/pages/EditIntakePage.tsx`） | `/animals/4810/edit` 打开 Luna；保存时只发送改过的字段；保存后回到 dashboard 并打开该动物的详情面板 |
 | C13 | 年龄输入 | 一个数值 + 单位；年龄段下拉框由规则预填，员工选择优先（`ageGroupSource: "staff"`） |

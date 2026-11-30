@@ -47,7 +47,7 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
 
   // New intake: needs the step-1 estimate. Editing an existing animal: attributes exist even without a breed result.
   if (!attrs || (!e && !draft.editingAnimalId)) {
-    return <p className="text-sm text-slate-500">Run photo rating &amp; breed estimate in step 1 to see results.</p>;
+    return <p className="text-sm text-slate-500">Add photos in step 1: they are rated and the breed is estimated automatically.</p>;
   }
 
   const update = (patch: Partial<IntakeAttributes>) => dispatch({ type: "attributes/update", patch });
@@ -70,18 +70,8 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
       {/* ---------- Breed model (reference) ---------- */}
       {bm ? (
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-          {draft.editingAnimalId ? (
-            // Edit profile page: plain "Breed" heading, the predicted breeds follow
-            <h3 className="font-semibold text-slate-900">Breed</h3>
-          ) : (
-            <>
-              <div className="flex items-center gap-1">
-                <h3 className="font-semibold text-slate-900">Breed model</h3>
-                <SourceBadge info={bm.sourceInfo} label="breed model" note="Closed set of 37 Oxford-IIIT breeds; scores are not proof of ancestry." />
-              </div>
-              <p className="text-xs text-slate-500">Reference: Oxford-IIIT Pet, 37 classes · from the cover photo</p>
-            </>
-          )}
+          {/* Plain "Breed" heading; the predicted breeds follow */}
+          <h3 className="font-semibold text-slate-900">Breed</h3>
           {bm.predictions ? (
             <>
               {bm.assessment?.isUncertain && (

@@ -753,7 +753,7 @@ The BFF serves a committed JSON file (`MODELS_CATALOG_PATH`) and never calls W&B
   - "At least N days" for a lower bound (a median is shown as a plain "N days", without "≈");
   - "Outside model range" with "Over 60 days in shelter";
   - that remaining stay runs until any exit, not only adoption: in the New Intake review, the Model Monitoring chart title and the "About these predictions" dialog. The dashboard table header no longer carries it.
-  - "not an adoption probability" next to the photo score where it is listed: the New Intake photo step and the Model Monitoring histogram. The dashboard table does not show the photo score.
+  - "not an adoption probability" next to the photo score in the Model Monitoring histogram title. On the photo step of New Intake and Edit profile it is in the source badge next to "Upload Photos" (owner decision, 2026-11-30). The dashboard table does not show the photo score.
 - No tiers, colour scales or thresholds on model outputs.
 
 ## 11. Open questions (TBD)

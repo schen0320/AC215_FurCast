@@ -46,8 +46,9 @@ export default function Histogram({ title, data, formatEdge, unit, footnote, hei
   const yTicks = max <= 4 ? Array.from({ length: max + 1 }, (_, i) => i) : [0, Math.round(max / 2), max];
 
   return (
-    <figure ref={figRef} className="h-full rounded-xl border border-slate-200 bg-white p-4">
-      <figcaption className="flex items-start justify-between gap-3">
+    <figure ref={figRef} className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4">
+      {/* min-h: room for a two-line title, so plots in the same row start at the same height */}
+      <figcaption className="flex min-h-10 items-start justify-between gap-3">
         <span className="text-sm font-semibold text-slate-800">{title}</span>
         {actions}
       </figcaption>
@@ -115,7 +116,7 @@ export default function Histogram({ title, data, formatEdge, unit, footnote, hei
           )}
         </div>
       )}
-      {footnote && <p className="mt-2 text-xs text-slate-500">{footnote}</p>}
+      {footnote && <p className="mt-auto pt-2 text-xs text-slate-500">{footnote}</p>}
     </figure>
   );
 }

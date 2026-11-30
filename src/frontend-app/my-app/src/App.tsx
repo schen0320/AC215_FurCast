@@ -14,11 +14,15 @@ import MonitoringPage from "@/pages/MonitoringPage";
 import ShelterPage from "@/pages/ShelterPage";
 import EditIntakePage from "@/pages/EditIntakePage";
 import PlaceholderPage from "@/pages/PlaceholderPage";
+import LoginPage from "@/pages/LoginPage";
 
 // Created outside the component so the router is built only once
 const router = createBrowserRouter([
+  // Sign-in page: full screen, outside the app shell
+  { path: "/login", element: <LoginPage /> },
   {
-    // Layout route (no path): renders the shell (sidebar); child pages render in <Outlet />
+    // Layout route (no path): renders the shell (sidebar); child pages render in <Outlet />.
+    // It sends signed-out users to /login first.
     element: <AppLayout />,
     children: [
       { path: "/", element: <DashboardPage /> },

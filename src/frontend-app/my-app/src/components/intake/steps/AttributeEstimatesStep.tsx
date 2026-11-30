@@ -70,11 +70,18 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
       {/* ---------- Breed model (reference) ---------- */}
       {bm ? (
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-          <div className="flex items-center gap-1">
-            <h3 className="font-semibold text-slate-900">Breed model</h3>
-            <SourceBadge info={bm.sourceInfo} label="breed model" note="Closed set of 37 Oxford-IIIT breeds; scores are not proof of ancestry." />
-          </div>
-          <p className="text-xs text-slate-500">Reference: Oxford-IIIT Pet, 37 classes · from the cover photo</p>
+          {draft.editingAnimalId ? (
+            // Edit profile page: plain "Breed" heading, the predicted breeds follow
+            <h3 className="font-semibold text-slate-900">Breed</h3>
+          ) : (
+            <>
+              <div className="flex items-center gap-1">
+                <h3 className="font-semibold text-slate-900">Breed model</h3>
+                <SourceBadge info={bm.sourceInfo} label="breed model" note="Closed set of 37 Oxford-IIIT breeds; scores are not proof of ancestry." />
+              </div>
+              <p className="text-xs text-slate-500">Reference: Oxford-IIIT Pet, 37 classes · from the cover photo</p>
+            </>
+          )}
           {bm.predictions ? (
             <>
               {bm.assessment?.isUncertain && (

@@ -34,8 +34,8 @@ docker build -f src/model-training/breed_identification/Dockerfile -t furcast-br
 docker run --rm -p 127.0.0.1:8080:8080 furcast-breed
 ```
 
-Open `http://127.0.0.1:8080/` for the English upload UI. `GET /health`
-provides a health check. This is the Breed component; the team's one-command
+`POST /predict-breed` returns the Top-3 breeds (the old upload page at `/` was
+removed on 2026-11-30). `GET /health` provides a health check. This is the Breed component; the team's one-command
 orchestration is separate. The DVC remote `breed-gcs` points to
 `gs://ac215-furcast/breed-identification` without storing credentials in Git.
 See `docs/breed_identification_data_versioning.md` for the versioned asset map.

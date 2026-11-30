@@ -32,12 +32,16 @@ export default function AnimalDetailPanel({ animalId, onClose, onChanged }: Anim
   const q = useApiQuery(() => getAnimal(animalId), animalId);
 
   return (
-    <aside className="w-[400px] shrink-0 animate-slide-in-right overflow-y-auto border-l border-slate-200 bg-white px-6 py-8 motion-reduce:animate-none">
-      <div className="flex justify-end">
-        <button onClick={onClose} aria-label="Close panel" className="rounded-full p-2 text-slate-500 hover:bg-slate-100">
-          <X className="size-5" />
-        </button>
-      </div>
+    <aside className="relative w-[400px] shrink-0 animate-slide-in-right overflow-y-auto border-l border-slate-200 bg-white px-6 py-8 motion-reduce:animate-none">
+      {/* Close button sits on the same line as the animal's name (name row: 32px tall, starts at 32px) */}
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close panel"
+        className="absolute right-4 top-[30px] rounded-full p-2 text-slate-500 hover:bg-slate-100"
+      >
+        <X className="size-5" />
+      </button>
       {q.error ? (
         <p role="alert" className="text-sm text-red-600">
           Could not load this animal: {q.error.message}{" "}
@@ -110,22 +114,23 @@ function PanelBody({
   return (
     <div>
       {/* ---------- Header ---------- */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center gap-1.5 pr-10">
         <h2 className="text-2xl font-bold text-slate-900">{animal.name}</h2>
         <Link
           to={`/animals/${encodeURIComponent(animal.id)}/edit`}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          aria-label={`Edit ${animal.name}`}
+          title="Edit profile"
+          className="shrink-0 rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
         >
-          <Pencil className="size-3.5" />
-          Edit
+          <Pencil className="size-4" />
         </Link>
       </div>
       <p className="mt-0.5 text-sm text-slate-500">
         ID: #{animal.id} • {d} days in shelter
       </p>
       <p className="mt-1 flex items-center gap-1 text-sm text-slate-500">
-        {animal.species} • {animal.breed ?? "Breed unknown"}
-        {animal.isMixed && " (mixed)"} / {animal.ageGroup ?? "Age unknown"}
+        {/* Staff marked the animal as mixed: show only "Mixed" instead of the breed name */}
+        {animal.species} • {animal.isMixed ? "Mixed" : animal.breed ?? "Breed unknown"} / {animal.ageGroup ?? "Age unknown"}
         {animal.ageGroup && (
           <SourceBadge
             info={animal.ageGroupSource === "staff" ? { source: "staff" } : { source: "rule", ruleId: AGE_GROUP_RULE_ID }}
@@ -308,7 +313,6 @@ function SectionTitle({ children }: { children: ReactNode }) {
 function SuggestionCard({ suggestion, onToggle, onDismiss }: { suggestion: Suggestion; onToggle: () => void; onDismiss: () => void }) {
   const done = suggestion.status === "done";
   const [leaving, setLeaving] = useState(false);
-  const source = suggestion.sourceInfo.source === "rule" ? "Rule" : "Staff";
 
   function handleDismissClick() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -329,10 +333,6 @@ function SuggestionCard({ suggestion, onToggle, onDismiss }: { suggestion: Sugge
         <div className={"rounded-xl border p-4 transition-colors " + (done ? "border-teal-200 bg-teal-50/50" : "border-slate-200")}>
           <div className="flex items-start justify-between gap-2">
             <p className={"text-sm " + (done ? "text-slate-400 line-through" : "text-slate-900")}>{suggestion.message}</p>
-            <span className="flex shrink-0 items-center gap-0.5 text-[10px] uppercase tracking-wide text-slate-400">
-              {source}
-              <SourceBadge info={suggestion.sourceInfo} label="suggestion" align="right" />
-            </span>
           </div>
           <div className="mt-3 flex items-center justify-between">
             <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-teal-700">

@@ -8,7 +8,6 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 from PIL import Image, UnidentifiedImageError
 
@@ -29,11 +28,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="FurCast Breed Identification", lifespan=lifespan)
-
-
-@app.get("/", include_in_schema=False)
-def demo():
-    return FileResponse(REPOSITORY_ROOT / "src" / "frontend-app" / "breed-identification.html")
 
 
 @app.get("/health")

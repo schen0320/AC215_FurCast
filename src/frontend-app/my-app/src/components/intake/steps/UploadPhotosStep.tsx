@@ -120,6 +120,7 @@ export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepPr
             disabled={busy}
             onSelect={() => dispatch({ type: "photos/setCover", id: photo.id })}
             onRemove={draft.editingAnimalId ? undefined : () => handleRemove(photo)}
+            showBadge={!draft.editingAnimalId}
           />
         ))}
 
@@ -144,7 +145,7 @@ export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepPr
           <SourceBadge info={{ source: "rule", ruleId: "cover_highest_photo_score_v1", basedOn: "Pawpularity scores of this upload" }} label="cover suggestion" />
         </p>
       )}
-      {hasPhotos && draft.photos.some((p) => p.rating) && (
+      {!draft.editingAnimalId && hasPhotos && draft.photos.some((p) => p.rating) && (
         <p className="mt-1 text-xs text-slate-500">
           Scores estimate photo appeal on PetFinder.my (Malaysia) — not an adoption probability.
         </p>
@@ -173,12 +174,7 @@ export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepPr
         )}
       </div>
 
-      {draft.editingAnimalId ? (
-        <p className="mt-5 text-sm text-slate-500">
-          New photos are added to the profile and scored as soon as they are uploaded. Click a photo to make it the cover; the
-          cover change is saved with “Save changes”.
-        </p>
-      ) : (
+      {draft.editingAnimalId ? null : (
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <button
           type="button"

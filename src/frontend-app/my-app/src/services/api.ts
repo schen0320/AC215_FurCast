@@ -16,6 +16,8 @@ import type {
   IntakeCreated,
   IntakeSubmission,
   ListAnimalsParams,
+  LoginRequest,
+  LoginResponse,
   ModelCatalog,
   PredictionDistribution,
   RatePhotosResponse,
@@ -28,6 +30,7 @@ import type {
   SuggestionStatus,
   UploadedPhoto,
 } from "@/types/api";
+import { clearSession, getSession } from "@/lib/session";
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api/v1").replace(/\/+$/, "");
 
@@ -55,8 +58,12 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = DEFA
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
+  // Draft login (contract §3.3): send the token when signed in. MS4 BFF may ignore it.
+  const token = getSession()?.token;
+  const headers = new Headers(init.headers);
+  if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
   try {
-    res = await fetch(API_BASE_URL + path, { ...init, signal: controller.signal });
+    res = await fetch(API_BASE_URL + path, { ...init, headers, signal: controller.signal });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
       throw new ApiError(0, "TIMEOUT", "The server took too long to respond. Please try again.");
@@ -75,6 +82,8 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = DEFA
   }
   if (!res.ok) {
     const e = (body as Partial<ApiErrorBody> | null) ?? {};
+    // Token missing or expired: sign out so the app shows the login page
+    if (res.status === 401 && e.error?.code === "UNAUTHORIZED") clearSession();
     throw new ApiError(
       res.status,
       e.error?.code ?? "INTERNAL_ERROR",
@@ -91,6 +100,16 @@ const json = (method: string, body?: unknown): RequestInit => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body ?? {}),
 });
+
+// ---------- login (draft, contract §3.3) ----------
+export const login = (body: LoginRequest) => request<LoginResponse>("/auth/login", json("POST", body));
+export async function logout(): Promise<void> {
+  try {
+    await request<void>("/auth/logout", json("POST", {}));
+  } finally {
+    clearSession(); // sign out locally even if the server call fails
+  }
+}
 
 // ---------- health / summary ----------
 export const getHealth = () => request<BffHealth>("/health");

@@ -14,9 +14,10 @@ interface PhotoCardProps {
   disabled?: boolean;
   onSelect: () => void;
   onRemove?: () => void; // omitted when photos cannot be deleted (editing an existing animal)
+  showBadge?: boolean; // false on the Edit profile page: one badge sits next to the step title instead
 }
 
-export default function PhotoCard({ photo, isCover, isSuggested, disabled, onSelect, onRemove }: PhotoCardProps) {
+export default function PhotoCard({ photo, isCover, isSuggested, disabled, onSelect, onRemove, showBadge = true }: PhotoCardProps) {
   const { rating } = photo;
   const ok = rating?.status === "ok" && rating.displayScore !== null;
 
@@ -44,7 +45,7 @@ export default function PhotoCard({ photo, isCover, isSuggested, disabled, onSel
           ) : null}
         </div>
       </button>
-      {rating && (
+      {rating && showBadge && (
         <span className="absolute bottom-2 right-2">
           <SourceBadge info={rating.sourceInfo} label="photo score" note={rating.meaning ?? undefined} align="right" />
         </span>

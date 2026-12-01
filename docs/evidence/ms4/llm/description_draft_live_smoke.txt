@@ -1,9 +1,9 @@
 # Live Vertex AI description draft smoke check
 # Date: 2026-12-01; project ac215-508611; location global; model gemini-3.5-flash-lite
 # Command: python smoke_staff_text.py --live (inside the local furcast-app firebase-bff container)
-# Sends one synthetic request: placeholder names only, no animal record, notes or predictions.
-llm: Meet Buddy! This pet is an adult dog. The shelter lists the breed as Boxer.
-llm: Meet Buddy! This pet is an adult dog. The shelter lists the breed as Boxer.
-llm: Meet Buddy! This pet is an adult dog. The shelter lists the breed as Boxer.
-llm: Meet Buddy! This pet is an adult dog. The shelter lists the breed as Boxer.
-llm: Meet Buddy! This pet is an adult dog. The shelter lists the breed as Boxer.
+# Input: synthetic profile JSON {name: Buddy, species: Dog, ageGroup: Adult, breed: Boxer}; no animal record is read.
+llm: Meet Buddy, an adult Boxer dog looking for a new home. Come meet Buddy today and see if this wonderful dog is the right fit for you.
+llm: Meet Buddy, an adult Boxer dog looking for a new home. Buddy is ready to meet potential adopters and find a wonderful place to live. Come visit Buddy today!
+llm: Meet Buddy, an adult Boxer dog looking for a new home. This wonderful canine is ready to meet potential adopters and find a loving family. Come get to know Buddy today!
+llm: Meet Buddy, an adult Boxer dog looking for a new home. Buddy is ready to meet potential adopters and become a wonderful companion. Come on by to learn more about Buddy today!
+llm: Meet Buddy, an adult Boxer dog looking for a new home. Buddy is ready to meet potential adopters and find a wonderful place to live. Come meet Buddy today!

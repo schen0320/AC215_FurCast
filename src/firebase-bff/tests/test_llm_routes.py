@@ -54,8 +54,8 @@ class LanguageRoutesTests(unittest.TestCase):
     def test_draft_endpoint_auth_schema_and_real_template_fallback(self):
         self.assertEqual(self.client.post(self.route, json=self.facts).status_code, 401)
         with patch("llm_text.draft_description") as writer:
-            resp = self.client.post(self.route, headers=self.a, json={"profile": {"name": "Buddy", "behaviorNotes": "raw"}})
-            self.assertEqual(resp.status_code, 422)
+            resp = self.client.post(self.route, headers=self.a, json={"profile": {"name": "Buddy", "intakeType": "Stray"}})
+            self.assertEqual(resp.status_code, 422)  # only the allowlisted profile fields are accepted
             writer.assert_not_called()
         value = self.client.post(self.route, headers=self.a, json=self.facts)
         self.assertEqual(value.status_code, 200, value.text)

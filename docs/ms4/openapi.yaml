@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.4.1
+  version: 0.4.3
   description: >
     Backend-for-frontend for the FurCast staff app (src/firebase-bff/app.py). v0.4 matches the Firebase BFF:
     the browser signs in with Firebase Authentication and sends the Firebase ID token as a Bearer token on every
@@ -201,7 +201,7 @@ paths:
     post:
       tags: [intake]
       operationId: generateIntakeDescription
-      summary: Prepare an editable adoption bio from staff-reviewed fields
+      summary: Prepare an editable adoption bio from the staff-entered profile
       description: Accepts unsaved fields from intake or edit. Does not publish, update a record, or require an intake ID.
       security: [{ FirebaseIDToken: [] }]
       parameters:
@@ -809,6 +809,10 @@ components:
             goodWithKids: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
             goodWithDogs: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
             goodWithCats: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+            spayedNeutered: { type: [boolean, "null"], default: null }
+            vaccination: { type: string, enum: [fully, partial, none, unknown], default: unknown }
+            specialNeeds: { type: string, maxLength: 2000, default: "" }
+            behaviorNotes: { type: string, maxLength: 2000, default: "" }
         attributes:
           type: [object, "null"]
           additionalProperties: false

@@ -118,12 +118,10 @@ class Text(Body):
     descriptionProof: str | None = Field(None, max_length=128)
 
 
-class BioProfile(Body):
+class BioProfile(Profile):
+    """Staff-entered profile facts the description draft may use (sent to Gemini when enabled)."""
     name: str = Field(min_length=1, max_length=120)
     sexAtIntake: Literal["", "Unknown", "Male", "Female"] = ""
-    goodWithKids: Flag = "unknown"
-    goodWithDogs: Flag = "unknown"
-    goodWithCats: Flag = "unknown"
 
 
 class BioAttributes(Body):

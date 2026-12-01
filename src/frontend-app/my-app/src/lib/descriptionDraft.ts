@@ -40,11 +40,15 @@ export interface BioInput {
   ageGroup: AgeGroup | null;
 }
 
-// Only send staff-reviewed, public-facing fields. In particular, no notes, medical details,
-// shelter information, images, model scores or private identifiers are needed.
+// Staff-entered profile facts for the draft (the BFF passes them to Gemini when enabled).
+// No intake dates or type, shelter information, images, model scores or private identifiers.
 export function bioFacts({ profile: p, attributes: a, ageGroup }: BioInput) {
   return {
-    profile: { name: p.name.trim(), goodWithKids: p.goodWithKids, goodWithDogs: p.goodWithDogs, goodWithCats: p.goodWithCats },
+    profile: {
+      name: p.name.trim(), sexAtIntake: p.sexAtIntake, spayedNeutered: p.spayedNeutered, vaccination: p.vaccination,
+      goodWithKids: p.goodWithKids, goodWithDogs: p.goodWithDogs, goodWithCats: p.goodWithCats,
+      specialNeeds: p.specialNeeds.trim(), behaviorNotes: p.behaviorNotes.trim(),
+    },
     attributes: a ? {
       species: a.species, breedAtIntake: a.breedAtIntake.trim(),
       isMixed: a.isMixed, colorAtIntake: a.colorAtIntake.trim(),

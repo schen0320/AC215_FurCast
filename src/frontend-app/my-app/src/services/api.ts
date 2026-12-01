@@ -77,7 +77,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
@@ -424,7 +424,7 @@ export async function acceptWorkspaceInvitation(workspaceId: string, code: strin
   selectWorkspace(workspaceId);
 }
 
-type SharedDraftFields = Pick<IntakeDraft, "profile" | "attributes" | "description" | "templateDescription" | "completedStep" | "coverPhotoId">;
+type SharedDraftFields = Pick<IntakeDraft, "profile" | "attributes" | "description" | "templateDescription" | "generatedDescriptionSource" | "descriptionProof" | "completedStep" | "coverPhotoId">;
 export type SharedDraft = { version: number; fields: Partial<SharedDraftFields>; photos: UploadedPhoto[] };
 export const listSharedDrafts = () =>
   request<{ intakeId: string; name: string; updatedAt: string; updatedBy: string | null }[]>("/intakes");

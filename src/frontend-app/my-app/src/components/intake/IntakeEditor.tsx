@@ -76,9 +76,9 @@ export default function IntakeEditor(props: IntakeEditorProps) {
       try {
         const intakeId = draft.intakeId ?? (await createIntake()).intakeId;
         if (!draft.intakeId) dispatch({ type: "intake/set", intakeId });
-        const { profile, attributes, description, templateDescription, completedStep, coverPhotoId } = draft;
+        const { profile, attributes, description, templateDescription, generatedDescriptionSource, descriptionProof, completedStep, coverPhotoId } = draft;
         const saved = await saveSharedDraft(intakeId, sharedVersion, {
-          profile, attributes, description, templateDescription, completedStep, coverPhotoId,
+          profile, attributes, description, templateDescription, generatedDescriptionSource, descriptionProof, completedStep, coverPhotoId,
         });
         setSharedVersion(saved.version);
         setSavedVersion(draft.updatedAt);

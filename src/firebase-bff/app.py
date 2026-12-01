@@ -20,9 +20,11 @@ from pydantic import BaseModel, Field
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
+import llm_text
 from domain import (MODEL, STATUSES, austin_input, austin_outputs, breed_score, now, photo_score,
                     shelter_days, today, unavailable_if_stale)
-from models import DraftFields, PhotoSelection, Publish, RatePhotos, ResolveSuggestion, Shelter, Suggestion, Update
+from models import (DescriptionDraft, DraftFields, ExplainRequest, PhotoSelection, Publish, RatePhotos,
+                    ResolveSuggestion, Shelter, Suggestion, Update)
 from store import AUTH_FAILURES, ApiError, FirebaseStore, upstream_auth_error
 
 API = "/api/v1"
@@ -200,6 +202,24 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
     def signature(key, expires):
         return hmac.digest(api.state.media_key, f"{key}:{expires}".encode(), "sha256").hex()
 
+    def description_proof(actor, text):
+        # Bind an exact, server-produced draft to its workspace. Use a distinct
+        # domain from media signatures; never persist or send the signing key.
+        scope = ["workspace", actor["workspaceId"]] if actor.get("workspaceId") else ["legacy-user", actor["uid"]]
+        payload = json.dumps(["furcast.bio.v1", scope, text], ensure_ascii=False, separators=(",", ":")).encode()
+        return hmac.digest(api.state.media_key, payload, "sha256").hex()
+
+    def verified_draft(actor, text, proof):
+        return bool(text and proof and hmac.compare_digest(description_proof(actor, text).encode(), proof.encode()))
+
+    def public_description(actor, text, source, proof):
+        if source == "llm" and not verified_draft(actor, text, proof):
+            source = "staff"
+        info = {"source": source, "updatedAt": now()}
+        if source == "template":
+            info["ruleId"] = "description_template_v1"
+        return {"text": text, "sourceInfo": info}
+
     def url_for(key):
         expires = int(time.time()) + 600
         return f"{API}/media/{key}?expires={expires}&sig={signature(key, expires)}"
@@ -334,6 +354,26 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         revision = animal["revision"]
         return {**render(animal), **({"revision": revision} if actor.get("workspaceId") else {})}
 
+    @api.post(f"{API}/animals/{{key}}/explain-estimates", dependencies=access)
+    def explain_estimates(key: str, body: ExplainRequest | None = None):
+        animal = fetch_record(get_store(), "animals", key)
+        # Match GET detail's current-day and outside-model-window semantics;
+        # this read must never rerun a model or update the animal.
+        unavailable_if_stale(animal)
+        return {**llm_text.explain_predictions(animal), "animalRevision": animal["revision"],
+                "daysInShelter": animal["daysInShelter"]}
+
+    @api.post(f"{API}/intakes/description-draft")
+    def draft_description(body: DescriptionDraft, actor=Depends(staff)):
+        # Works for an unsaved intake AND an existing animal being edited.
+        # This request contains only the allowlisted staff-confirmed values.
+        result = llm_text.draft_description(body.profile.model_dump(),
+                                            body.attributes.model_dump() if body.attributes else None,
+                                            body.ageGroup)
+        if result["source"] == "llm":
+            return {**result, "descriptionProof": description_proof(actor, result["description"])}
+        return result
+
     @api.post(f"{API}/intakes", status_code=201)
     def create_intake(actor=Depends(staff)):
         key, stamp = uuid4().hex, now()
@@ -369,6 +409,13 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         shared_workspace(actor)
         own_intake(key, actor)
         fields = body.fields.model_dump()
+        if fields["generatedDescriptionSource"] == "llm":
+            if not verified_draft(actor, fields.get("templateDescription"), fields.get("descriptionProof")):
+                raise invalid("Generated draft provenance does not match the text.")
+        else:
+            fields.pop("descriptionProof", None)
+            if fields["generatedDescriptionSource"] is None:
+                fields.pop("generatedDescriptionSource")
 
         def save(record):
             ensure_draft(record)
@@ -493,7 +540,7 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             "isMixed": final.isMixed, "ageGroup": final.ageGroup,
             "ageGroupSource": "staff" if final.ageGroup else None,
             "profile": final.profile.model_dump(exclude={"name"}),
-            "description": {"text": final.description, "sourceInfo": {"source": final.descriptionSource, "updatedAt": stamp}},
+            "description": public_description(actor, final.description, final.descriptionSource, final.descriptionProof),
             "photos": photos, "coverPhotoId": cover,
             "predictions": {"photoScore": cover_score, "breed": breed}, "suggestions": [], "actionHistory": [],
             "createdAt": stamp, "updatedAt": stamp, "revision": 0, "updatedBy": actor["name"],
@@ -542,7 +589,9 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         if patch.get("profile") is not None:
             a["profile"].update(patch["profile"])
         if patch.get("description") is not None:
-            a["description"] = {**patch["description"], "sourceInfo": {"source": "staff", "updatedAt": now()}}
+            change = body.description
+            if change.text != a["description"]["text"] or verified_draft(actor, change.text, change.descriptionProof):
+                a["description"] = public_description(actor, change.text, change.source, change.descriptionProof)
         if "coverPhotoId" in patch and patch["coverPhotoId"] != a["coverPhotoId"]:
             cover = patch["coverPhotoId"]
             if cover:

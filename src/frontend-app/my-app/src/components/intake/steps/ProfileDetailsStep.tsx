@@ -1,5 +1,5 @@
 // src/components/intake/steps/ProfileDetailsStep.tsx
-// Step 3: staff fill in the profile; the button drafts a description from a template and moves to step 4
+// Step 3: staff fill in the profile; the button drafts a description and moves to step 4
 // Adds the PredictionInput fields: intake type / intake condition / sex at intake
 // (values from the Cox preprocessor categories; spayed/neutered is stored separately and not sent to the model)
 
@@ -11,6 +11,7 @@ import type { IntakeAction } from "@/lib/intakeReducer";
 import { VACCINATION_LABELS, draftAgeGroup } from "@/lib/intake";
 import { todayInChicago } from "@/lib/chicagoDate";
 import { INTAKE_CONDITIONS, INTAKE_TYPES, SEXES_AT_INTAKE } from "@/config/austinVocabulary";
+import { descriptionSnapshot } from "@/lib/descriptionDraft";
 import { generateDescription } from "@/services/intakeAi";
 import { Field, FieldGroup, Select, inputClass } from "@/components/intake/formFields";
 import SegmentedControl from "@/components/intake/SegmentedControl";
@@ -51,8 +52,8 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
   async function handleSaveAndGenerate() {
     setSubmitted(true);
     if (!isValid) return;
-    // Editing an existing animal: keep its description; just finish this step
-    if (draft.editingAnimalId) {
+    // Returning to this step must not replace any draft or staff-edited description.
+    if (draft.editingAnimalId || draft.description.trim()) {
       dispatch({ type: "step/complete", step: 3 });
       return;
     }
@@ -60,8 +61,7 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
     setError(null);
     try {
       const result = await generateDescription({ profile: p, attributes: draft.attributes, ageGroup: draftAgeGroup(draft) });
-      dispatch({ type: "description/set", text: result.description, fromTemplate: true });
-      dispatch({ type: "step/complete", step: 3 });
+      dispatch({ type: "description/generated", result, snapshot: descriptionSnapshot(draft), openNext: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create a description draft.");
     } finally {
@@ -71,7 +71,7 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
 
   return (
     <div>
-    <div className="space-y-5">
+    <fieldset disabled={loading} className="space-y-5">
       <Field label="Name" error={nameError}>
         <input value={p.name} onChange={(e) => update({ name: e.target.value })} placeholder="e.g. Luna" maxLength={100} className={inputClass + (nameError ? " border-red-400" : "")} />
       </Field>
@@ -158,7 +158,7 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
         />
       </Field>
 
-    </div>
+    </fieldset>
       <div className="mt-5 flex flex-wrap items-start gap-3">
         <button
           type="button"
@@ -167,11 +167,11 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
           className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           {loading ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4" />}
-          {loading ? "Drafting description..." : draft.editingAnimalId ? "Looks good" : "Save & draft description"}
+          {loading ? "Drafting description..." : draft.editingAnimalId || draft.description.trim() ? "Continue to description" : "Save & draft description"}
         </button>
       </div>
       {submitted && !isValid && <p className="mt-3 text-sm text-red-600">Please fix the highlighted fields above.</p>}
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {error && <div role="alert" className="mt-3 text-sm text-red-600">{error} <button type="button" className="underline" onClick={() => dispatch({type: "step/complete", step: 3})}>Write description myself</button></div>}
     </div>
   );
 }

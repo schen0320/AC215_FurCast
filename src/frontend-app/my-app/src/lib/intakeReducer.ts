@@ -2,6 +2,7 @@
 // State machine of the New Intake page: every change to the draft goes through here
 // The reducer is pure: no API calls, no mutation; it computes the next state from its inputs
 
+import { stillMatches, type DescriptionSnapshot, type GeneratedDescription } from "@/lib/descriptionDraft";
 import type { EstimateResponse, PhotoScore } from "@/types/api";
 import type { CompletedStep, IntakeAttributes, IntakeDraft, IntakePhoto, ProfileDetails } from "@/types/intake";
 import { createEmptyDraft } from "@/lib/intake";
@@ -34,7 +35,8 @@ export type IntakeAction =
   | { type: "estimate/set"; estimate: EstimateResponse }
   | { type: "attributes/update"; patch: Partial<IntakeAttributes> }
   | { type: "profile/update"; patch: Partial<ProfileDetails> }
-  | { type: "description/set"; text: string; fromTemplate: boolean }
+  | { type: "description/set"; text: string }
+  | { type: "description/generated"; result: GeneratedDescription; snapshot: DescriptionSnapshot; openNext?: boolean }
   | { type: "step/complete"; step: number; collapse?: boolean }
   | { type: "published"; animalId: string }
   | { type: "draft/reset" }
@@ -141,10 +143,15 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
       return withDraft({ profile: { ...draft.profile, ...action.patch } });
 
     case "description/set":
-      return withDraft({
-        description: action.text,
-        templateDescription: action.fromTemplate ? action.text : draft.templateDescription,
+      return withDraft({ description: action.text });
+    case "description/generated": {
+      if (!stillMatches(draft, action.snapshot)) return state;
+      const next = withDraft({
+        description: action.result.description, templateDescription: action.result.description,
+        generatedDescriptionSource: action.result.source, descriptionProof: action.result.descriptionProof ?? null,
       });
+      return action.openNext ? intakeReducer(next, { type: "step/complete", step: 3 }) : next;
+    }
 
     // ===== Step flow =====
     case "step/complete": {

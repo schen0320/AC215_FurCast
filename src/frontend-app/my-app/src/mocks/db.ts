@@ -490,9 +490,9 @@ export function updateAnimal(id: string, body: Record<string, unknown>): Animal 
     a.exitDate = (body.exitDate as string) ?? todayInChicago();
     log(a, "Marked as exited");
   }
-  const desc = body.description as { text?: string } | undefined;
+  const desc = body.description as { text?: string; source?: string } | undefined;
   if (desc?.text !== undefined) {
-    a.description = { text: desc.text, sourceInfo: { source: "staff", updatedAt: nowIso() } };
+    a.description = { text: desc.text, sourceInfo: desc.source === "template" ? { source: "template", ruleId: DESCRIPTION_TEMPLATE_ID } : { source: "staff", updatedAt: nowIso() } };
     log(a, "Description updated");
   }
   a.updatedAt = nowIso();

@@ -62,11 +62,11 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ![Step 2: breed candidates and prefilled attributes](docs/evidence/ms4/frontend/flow/05-step2-basic-info.png)
 
-**Step 3 — Profile Details.** Name, intake date, and the intake fields the adoption model uses (sex, intake type, intake condition), plus profile-only fields such as vaccination status and compatibility with kids and other pets. **Save & draft description** writes a description from a template.
+**Step 3 — Profile Details.** Name, intake date, and the intake fields the adoption model uses (sex, intake type, intake condition), plus profile-only fields such as vaccination status and compatibility with kids and other pets. **Save & draft description** starts a short adoption bio using the confirmed profile fields.
 
 ![Step 3: profile details](docs/evidence/ms4/frontend/flow/06-step3-profile-details.png)
 
-**Step 4 — Description Draft.** The drafted description can be edited or regenerated. It comes from a fixed template, not from a language model; the source badge says so.
+**Step 4 — Description Draft.** The drafted description can be edited or regenerated. The source label identifies an AI draft, template fallback, or staff edit. The screenshot below shows the template path.
 
 ![Step 4: template description](docs/evidence/ms4/frontend/flow/07-step4-description.png)
 
@@ -84,7 +84,7 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ![Dashboard](docs/evidence/ms4/frontend/flow/01-dashboard.png)
 
-**Animal detail.** Clicking an animal opens a side panel with its photos, photo score, predictions, breed result and suggestions (for example, "Another photo scored higher than this cover"). Staff mark suggestions done or dismiss them. The pencil icon opens the Edit profile page.
+**Animal detail.** Clicking an animal opens a side panel with its photos, photo score, predictions, breed result and suggestions (for example, "Another photo scored higher than this cover"). Staff mark suggestions done or dismiss them. **Explain these estimates** underneath the Austin results gives the staff member a plain-language reading of this animal’s numbers (or why one is unavailable). The original estimates remain visible. The pencil icon opens the Edit profile page.
 
 ![Animal detail panel](docs/evidence/ms4/frontend/flow/02-animal-detail.png)
 

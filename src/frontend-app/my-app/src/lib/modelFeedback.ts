@@ -4,6 +4,7 @@
 // (ageGroup / coatColor are no longer AI estimates). Sent with publish; the BFF stores each edit
 // as a feedback event (contract §4.5, §5.5).
 
+import { publicationOrigin } from "@/lib/descriptionDraft";
 import type { FieldEdit, IntakeSubmission } from "@/types/api";
 import type { IntakeDraft } from "@/types/intake";
 import { draftToPredictionInput } from "@/lib/intake";
@@ -43,8 +44,6 @@ export function buildIntakeSubmission(draft: IntakeDraft): IntakeSubmission {
   if (!draft.intakeId) throw new Error("This draft has no server intake yet.");
   const e = draft.estimate;
   const p = draft.profile;
-  const descriptionSource =
-    draft.templateDescription !== null && draft.description.trim() === draft.templateDescription.trim() ? "template" : "staff";
   return {
     intakeId: draft.intakeId,
     submittedAt: new Date().toISOString(),
@@ -74,7 +73,7 @@ export function buildIntakeSubmission(draft: IntakeDraft): IntakeSubmission {
         behaviorNotes: p.behaviorNotes,
       },
       description: draft.description,
-      descriptionSource,
+      ...publicationOrigin(draft),
     },
     edits: buildEditLog(draft),
   };

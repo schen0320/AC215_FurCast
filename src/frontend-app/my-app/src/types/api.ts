@@ -7,7 +7,7 @@ export type IsoDateTime = string;
 
 // ---------- provenance (contract §3.2) ----------
 
-export type SourceType = "model" | "rule" | "staff" | "template";
+export type SourceType = "model" | "rule" | "staff" | "template" | "llm";
 export type Population = "austin_animal_center" | "petfinder_my" | "oxford_iiit_pet";
 
 export interface SourceInfo {
@@ -218,7 +218,8 @@ export interface IntakeSubmission {
     ageGroup: AgeGroup | null; // staff-chosen; null = derive from ageDaysApprox
     profile: PublishProfile;
     description: string;
-    descriptionSource: "template" | "staff";
+    descriptionSource: "template" | "staff" | "llm";
+    descriptionProof?: string;
   };
   edits: FieldEdit[];
 }
@@ -341,7 +342,7 @@ export interface AnimalUpdate {
   isMixed?: boolean;
   ageGroup?: AgeGroup | null; // staff-chosen; null = derive from ageDaysApprox
   profile?: Profile;
-  description?: { text: string };
+  description?: { text: string; source?: "template" | "staff" | "llm"; descriptionProof?: string };
 }
 
 export interface AnimalPhotoUploadResponse {

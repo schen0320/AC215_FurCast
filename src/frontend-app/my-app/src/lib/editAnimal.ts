@@ -3,6 +3,7 @@
 //   animalToDraft()      — turn GET /animals/{id} into an IntakeDraft (all steps completed)
 //   draftToAnimalUpdate() — diff the edited draft against the animal → PATCH /animals/{id} body
 
+import { publicationOrigin } from "@/lib/descriptionDraft";
 import type { Animal, AnimalUpdate, EstimateResponse, PredictionInput } from "@/types/api";
 import type { IntakeDraft } from "@/types/intake";
 import { createEmptyDraft, draftAgeDays } from "@/lib/intake";
@@ -53,7 +54,8 @@ export function animalToDraft(a: Animal): IntakeDraft {
       specialNeeds: a.profile.specialNeeds ?? "",
       behaviorNotes: a.profile.behaviorNotes ?? "",
     },
-    templateDescription: null,
+    templateDescription: ["llm", "template"].includes(a.description.sourceInfo.source) ? a.description.text : null,
+    generatedDescriptionSource: a.description.sourceInfo.source === "llm" ? "llm" : a.description.sourceInfo.source === "template" ? "template" : null,
     description: a.description.text,
     completedStep: 4, // every step is already done; Review (step 5) is open
   };
@@ -99,7 +101,11 @@ export function draftToAnimalUpdate(a: Animal, initial: IntakeDraft, d: IntakeDr
   if (p.behaviorNotes !== ip.behaviorNotes) profile.behaviorNotes = p.behaviorNotes;
   if (Object.keys(profile).length) body.profile = profile;
 
-  if (d.description !== a.description.text) body.description = { text: d.description };
+  const origin = publicationOrigin(d);
+  if (d.description !== a.description.text || origin.descriptionSource !== a.description.sourceInfo.source) {
+    body.description = { text: d.description, source: origin.descriptionSource,
+      ...(origin.descriptionProof ? { descriptionProof: origin.descriptionProof } : {}) };
+  }
   if (d.coverPhotoId && d.coverPhotoId !== a.coverPhotoId) body.coverPhotoId = d.coverPhotoId;
   return body;
 }

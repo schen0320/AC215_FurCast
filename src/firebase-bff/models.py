@@ -55,6 +55,8 @@ class DraftFields(Body):
     attributes: DraftAttributes | None = None
     description: str = Field("", max_length=5000)
     templateDescription: str | None = Field(None, max_length=5000)
+    generatedDescriptionSource: Literal["template", "llm"] | None = None
+    descriptionProof: str | None = Field(None, max_length=128)
     completedStep: int = Field(0, ge=0, le=4)
     coverPhotoId: str | None = Field(None, pattern=r"^[a-f0-9]{32}$")
 
@@ -81,7 +83,8 @@ class IntakeFinal(Body):
     ageGroup: AgeGroup | None = None
     profile: PublishProfile
     description: str = Field(max_length=4000)
-    descriptionSource: Literal["template", "staff"]
+    descriptionSource: Literal["template", "staff", "llm"]
+    descriptionProof: str | None = Field(None, max_length=128)
 
 
 class IntakeAI(Body):
@@ -111,6 +114,33 @@ class Publish(Body):
 
 class Text(Body):
     text: str = Field(max_length=4000)
+    source: Literal["template", "staff", "llm"] = "staff"
+    descriptionProof: str | None = Field(None, max_length=128)
+
+
+class BioProfile(Body):
+    name: str = Field(min_length=1, max_length=120)
+    sexAtIntake: Literal["", "Unknown", "Male", "Female"] = ""
+    goodWithKids: Flag = "unknown"
+    goodWithDogs: Flag = "unknown"
+    goodWithCats: Flag = "unknown"
+
+
+class BioAttributes(Body):
+    species: Species | None = None
+    breedAtIntake: str = Field("", max_length=160)
+    isMixed: bool = False
+    colorAtIntake: str = Field("", max_length=160)
+
+
+class DescriptionDraft(Body):
+    profile: BioProfile
+    attributes: BioAttributes | None = None
+    ageGroup: AgeGroup | None = None
+
+
+class ExplainRequest(Body):
+    """No client-supplied probabilities, explanations or other inputs."""
 
 
 class Update(Body):

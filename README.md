@@ -75,7 +75,7 @@ The app runs in one of two modes, chosen at build time:
 
 ### 1.2 BFF API
 
-_To be written._
+The authenticated Firebase BFF has two optional text operations: draft a description from confirmed intake fields and explain an animal’s existing Austin estimates. The browser never calls the text provider. [Setup, demo and fallback behavior](docs/ms4/staff_text_assistance.md).
 
 ### 1.3 Model services
 
@@ -126,7 +126,7 @@ npm run typecheck  # TypeScript
 npm run build      # type-check, then production build into dist/
 ```
 
-CI ([`.github/workflows/ms4-firebase.yml`](.github/workflows/ms4-firebase.yml)) runs `npm ci`, `npm run lint` and `npm run build` on every push and pull request to `ms4-FE`. The frontend has no automated tests yet.
+CI ([`.github/workflows/ms4-firebase.yml`](.github/workflows/ms4-firebase.yml)) runs `npm ci`, `npm run lint` and `npm run build` on every push and pull request to `ms4-FE`. Run `npm test` for the intake text and Austin explanation behavior tests.
 
 #### Deploying to the shared test VM
 
@@ -148,14 +148,14 @@ _To be written._
 
 **Signing in.** In live mode, register at `/register` with an email and password, or use Google. Verify your email address, then create your organization. The owner can invite staff from `/workspace`. Invited staff open the link, sign in with the invited email address, and join the workspace.
 
-**Daily work: the dashboard (`/dashboard`).** The table lists the animals in care with three predictions: the chance of adoption in the next 30 days, the expected remaining stay, and the photo score. Search by name or breed, filter by species and age group, or sort by any prediction. Click an animal to open its detail panel. The panel shows its photos and predictions, plus suggestions such as "Add a description". Mark a suggestion done or dismiss it, or add your own. **About these predictions** explains what the numbers mean and their limits.
+**Daily work: the dashboard (`/dashboard`).** The table lists the animals in care with three predictions: the chance of adoption in the next 30 days, the expected remaining stay, and the photo score. Search by name or breed, filter by species and age group, or sort by any prediction. Click an animal to open its detail panel. The panel shows its photos and predictions, plus suggestions such as "Add a description". Mark a suggestion done or dismiss it, or add your own. **Explain these estimates** in the animal panel explains the saved Austin estimates for that animal. **About these predictions** is the general guide.
 
 **Registering a new animal (`/intake/new`).** Each step is editable as soon as it opens. **Save Draft** keeps your progress if you leave the page.
 
 1. **Upload Photos.** Add up to five JPEG or PNG photos, 8 MB each at most. Each photo gets a photo score. The highest-scoring photo is marked **Suggested cover**, and clicking a photo makes it the cover. The breed model then runs on the cover photo.
 2. **Basic Info.** The breed model's most likely breed is shown with its top candidates, and Species and Breed are filled in from it. Check them and change them if needed. You can pick a breed from the list (filtered by species) or type any breed. Then add the approximate age, coat color and whether the animal is a mixed breed.
-3. **Profile Details.** Name, intake date, sex, intake type and condition, spay/neuter and vaccination status, compatibility with kids, dogs and cats, and notes. **Save & draft description** writes a description from a template.
-4. **Description Draft.** Edit the drafted description, or regenerate it.
+3. **Profile Details.** Name, intake date, sex, intake type and condition, spay/neuter and vaccination status, compatibility with kids, dogs and cats, and notes. **Save & draft description** drafts a short adoption profile from confirmed intake fields. In live mode the BFF can use Vertex AI; in mock mode or when generation is unavailable, the staff member sees a labeled template.
+4. **Description Draft.** Review the source label, edit or regenerate the draft, and approve the text before publishing.
 5. **Review & Publish.** Check everything. Each block has an **Edit** link that goes back to its step. **Publish** creates the animal, computes its adoption predictions, and adds it to the dashboard.
 
 **Editing an animal (`/animals/:id/edit`, or Edit profile in the detail panel).** This page uses the same five steps, prefilled with the saved values. Photos you add or remove are saved right away. If you remove the cover photo, the highest-scoring remaining photo becomes the cover. All other changes are saved together with **Save changes** in the last step, **Review & Save**.

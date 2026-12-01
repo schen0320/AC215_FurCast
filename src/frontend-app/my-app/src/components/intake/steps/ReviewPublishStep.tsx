@@ -7,6 +7,7 @@ import { CircleCheck, LoaderCircle, Pencil, Send } from "lucide-react";
 import type { Animal } from "@/types/api";
 import type { IntakeDraft } from "@/types/intake";
 import { SEX_LABELS, VACCINATION_LABELS, YES_NO_UNKNOWN_LABELS, draftAgeDays, draftAgeGroup, getPublishBlockers } from "@/lib/intake";
+import { descriptionOrigin } from "@/lib/descriptionDraft";
 import { buildEditLog } from "@/lib/modelFeedback";
 import { formatAgeDays, formatShortDate } from "@/lib/format";
 import { displayAdoption, displayRemaining, formatPhotoScore } from "@/lib/predictionDisplay";
@@ -79,7 +80,8 @@ export default function ReviewPublishStep({ draft, published, hasChanges, onEdit
   const edited = new Set(isEdit ? [] : buildEditLog(draft).map((e) => e.field));
   const ageDays = draftAgeDays(draft);
   const ageGroup = draftAgeGroup(draft);
-  const descriptionEdited = draft.templateDescription !== null && draft.description.trim() !== draft.templateDescription.trim();
+  const origin = descriptionOrigin(draft);
+  const descriptionEdited = draft.templateDescription !== null && origin === "staff";
 
   return (
     <div className="space-y-4">
@@ -137,6 +139,7 @@ export default function ReviewPublishStep({ draft, published, hasChanges, onEdit
       </ReviewBlock>
 
       <ReviewBlock title="Description" onEdit={() => onEditStep(4)} edited={descriptionEdited}>
+        <p className="mb-2 text-xs font-medium text-slate-500">{origin === "llm" ? "AI draft" : origin === "template" ? "Template draft" : "Staff description"}</p>
         {draft.description ? <p className="text-sm leading-relaxed text-slate-700">{draft.description}</p> : <Missing />}
       </ReviewBlock>
 

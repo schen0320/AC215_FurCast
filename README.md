@@ -147,13 +147,21 @@ Use the [Firebase integration checklist](docs/ms4/firebase-integration-checklist
 
 ### 2.3 Full stack with containers
 
-After completing the team environment configuration above, start the seven services from the repository root:
+Prerequisites: Docker and the Google Cloud CLI. Sign in once per machine with an account that can read `gs://ac215-furcast`:
 
 ```sh
-docker compose --env-file .env.firebase -f compose.inference.yaml -f compose.firebase.yaml up --build -d
+gcloud auth application-default login
 ```
 
-The staff app is served at **http://localhost:3000**. The BFF is reached through **http://localhost:3000/api/v1**, and the Gateway at **http://localhost:8080**. The [system test instructions](docs/ms4/frontend_testing.md) show how to run the same HTTP workflow with deterministic services and without cloud credentials.
+Then start all seven services (frontend, BFF, Gateway, and four model services) from the repository root:
+
+```sh
+make up
+```
+
+No configuration file is needed. On the first run, `make up` downloads the released model weights into `.furcast-serving/` with a one-off container ([`compose.models.yaml`](compose.models.yaml)) and generates a local photo-link signing key in `.furcast-local.env`. The public Firebase Web config, the Firebase project, and the photo bucket are defaults in [`compose.firebase.yaml`](compose.firebase.yaml). Later runs reuse the weights and the key.
+
+The staff app is served at **http://localhost:3000**, the BFF at **http://localhost:3000/api/v1**, and the Gateway at **http://localhost:8080**. Use `make logs` to follow the logs, `make ps` to show status, and `make down` to stop. Set `FRONTEND_PORT=3001 make up` if port 3000 is taken. On Apple Silicon the four model services run as `linux/amd64` under emulation, because their lockfiles target x86-64.
 
 ---
 

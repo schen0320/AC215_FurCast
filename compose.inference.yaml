@@ -22,6 +22,7 @@ services:
     ports:
       - "127.0.0.1:${FURCAST_GATEWAY_PORT:-8080}:8080"
   breed:
+    platform: linux/amd64
     <<: *runtime
     build:
       <<: *build
@@ -34,6 +35,7 @@ services:
         bind:
           create_host_path: false
   pawpularity:
+    platform: linux/amd64
     <<: *runtime
     build:
       <<: *build
@@ -46,6 +48,7 @@ services:
         bind:
           create_host_path: false
   adoption-speed:
+    platform: linux/amd64
     <<: *runtime
     build:
       <<: *build
@@ -58,6 +61,7 @@ services:
         bind:
           create_host_path: false
   austin:
+    platform: linux/amd64
     <<: *runtime
     build:
       <<: *build

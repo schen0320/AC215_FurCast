@@ -6,6 +6,7 @@
 import type {
   Animal,
   AnimalList,
+  AnimalPhotoDeleteResponse,
   AnimalPhotoUploadResponse,
   AnimalUpdate,
   ApiErrorBody,
@@ -318,6 +319,14 @@ export function uploadAnimalPhoto(id: string, file: File, revision?: number) {
     190_000
   );
 }
+
+export const deleteAnimalPhoto = (id: string, photoId: string, revision?: number) =>
+  request<AnimalPhotoDeleteResponse>(
+    `/animals/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}${revision === undefined ? "" : `?revision=${revision}`}`,
+    { method: "DELETE" },
+    // removing the cover re-runs the photo and breed models for the new cover
+    190_000
+  );
 
 export const addSuggestion = (animalId: string, message: string, actionLabel?: string) =>
   request<SuggestionChangeResponse>(

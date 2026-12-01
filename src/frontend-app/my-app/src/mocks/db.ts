@@ -514,6 +514,22 @@ export function uploadAnimalPhoto(id: string, file: File) {
   return { photoId, photoUrl: a.photos.at(-1)!.url, photoScore: ps };
 }
 
+export function deleteAnimalPhoto(id: string, photoId: string) {
+  const a = getAnimalRecord(id);
+  const index = a.photos.findIndex((p) => p.photoId === photoId);
+  if (index < 0) throw new MockHttpError(404, "PHOTO_NOT_FOUND", "Photo not found.");
+  a.photos.splice(index, 1);
+  if (a.coverPhotoId === photoId) {
+    // Highest-scoring remaining photo, as the BFF does
+    const scored = a.photos.filter((p) => p.photoScore.status === "ok" && p.photoScore.displayScore !== null);
+    const best = scored.sort((x, y) => (y.photoScore.displayScore ?? 0) - (x.photoScore.displayScore ?? 0))[0];
+    a.coverPhotoId = best?.photoId ?? a.photos[0]?.photoId ?? null;
+  }
+  log(a, "Photo removed");
+  refresh(a);
+  return { coverPhotoId: a.coverPhotoId };
+}
+
 export function addSuggestion(animalId: string, body: { message?: string; actionLabel?: string }) {
   const a = getAnimalRecord(animalId);
   const message = (body.message ?? "").trim();

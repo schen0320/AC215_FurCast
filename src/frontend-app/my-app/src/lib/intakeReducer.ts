@@ -5,7 +5,11 @@
 import type { EstimateResponse, PhotoScore } from "@/types/api";
 import type { CompletedStep, IntakeAttributes, IntakeDraft, IntakePhoto, ProfileDetails } from "@/types/intake";
 import { createEmptyDraft } from "@/lib/intake";
-import { ageDaysFromValue, ageGroupFromDays } from "@/lib/rules";
+import { ageDaysFromValue, ageGroupFromDays, highestScoringPhoto } from "@/lib/rules";
+
+// Highest-scoring rated photo (cover suggestion rule)
+export const bestPhotoId = (photos: IntakePhoto[]) =>
+  highestScoringPhoto(photos.map((p) => ({ id: p.id, score: p.rating?.status === "ok" ? p.rating.displayScore : null })));
 
 export interface IntakeState {
   draft: IntakeDraft;
@@ -66,16 +70,22 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
       return { ...state, draft: { ...draft, intakeId: action.intakeId } };
 
     // ===== Photos =====
-    case "photos/add":
+    case "photos/add": {
+      const photos = [...draft.photos, ...action.photos];
       return withDraft({
-        photos: [...draft.photos, ...action.photos],
+        photos,
         coverPhotoId: draft.coverPhotoId ?? action.photos[0]?.id ?? null,
+        // Editing an existing animal: uploads arrive already scored, so update the suggestion now
+        ...(draft.editingAnimalId ? { aiSuggestedCoverId: bestPhotoId(photos) } : {}),
       });
+    }
 
     case "photos/remove": {
       const photos = draft.photos.filter((p) => p.id !== action.id);
       const coverPhotoId = draft.coverPhotoId === action.id ? (photos[0]?.id ?? null) : draft.coverPhotoId;
-      return withDraft({ photos, coverPhotoId });
+      // The suggested photo was removed: suggest the best remaining one
+      const aiSuggestedCoverId = draft.aiSuggestedCoverId === action.id ? bestPhotoId(photos) : draft.aiSuggestedCoverId;
+      return withDraft({ photos, coverPhotoId, aiSuggestedCoverId });
     }
 
     case "photos/clear":

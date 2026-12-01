@@ -568,18 +568,43 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         data, mime = photo_data(file)
         uid = uuid4().hex
         score = photo_score(uid, model("pawpularity", files={"file": ("photo", data, mime)}))
-        breed = breed_score(uid, model("breed", files={"file": ("photo", data, mime)}))
         store.add_photo(uid, data, mime)
         a["photos"].append({"photoId": uid, "uploadedAt": now(), "photoScore": score})
-        a["coverPhotoId"] = uid
+        # Contract §5.4: the cover is unchanged unless the animal has none
+        if not a["coverPhotoId"]:
+            a["coverPhotoId"] = uid
+            breed = breed_score(uid, model("breed", files={"file": ("photo", data, mime)}))
+            a["predictions"].update({"photoScore": score, "breed": breed})
         a["updatedBy"] = actor["name"]
-        a["predictions"].update({"photoScore": score, "breed": breed})
         try:
             save_animal(store, key, a, a["revision"])
         except ApiError:
             store.remove_photo(uid)
             raise
         return {"photoId": uid, "photoUrl": url_for(uid), "photoScore": score,
+                **({"revision": a["revision"] + 1} if actor.get("workspaceId") else {})}
+
+    @api.delete(f"{API}/animals/{{key}}/photos/{{photo}}")
+    def delete_animal_photo(key: str, photo: str, revision: int | None = None, actor=Depends(staff)):
+        store = get_store()
+        a = fetch_record(store, "animals", key)
+        if actor.get("workspaceId") and revision != a["revision"]:
+            raise ApiError(409, "VERSION_CONFLICT", "A teammate changed this profile. Reload before removing a photo.")
+        if a["status"] == "exited":
+            raise ApiError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.")
+        a["photos"].remove(photo_id(a["photos"], photo))
+        if a["coverPhotoId"] == photo:
+            # Same rule as the intake cover suggestion: the highest-scoring remaining photo
+            scored = [p for p in a["photos"] if (p.get("photoScore") or {}).get("status") == "ok"]
+            best = max(scored, key=lambda p: p["photoScore"]["displayScore"], default=None)
+            cover = best["photoId"] if best else (a["photos"][0]["photoId"] if a["photos"] else None)
+            a["coverPhotoId"] = cover
+            a["predictions"]["photoScore"] = photo_score(cover, run_image("pawpularity", cover) if cover else None)
+            a["predictions"]["breed"] = breed_score(cover, run_image("breed", cover) if cover else None)
+        a["updatedBy"] = actor["name"]
+        save_animal(store, key, a, a["revision"])
+        store.remove_photo(photo)
+        return {"coverPhotoId": a["coverPhotoId"],
                 **({"revision": a["revision"] + 1} if actor.get("workspaceId") else {})}
 
     @api.post(f"{API}/animals/{{key}}/suggestions", dependencies=access, status_code=201)

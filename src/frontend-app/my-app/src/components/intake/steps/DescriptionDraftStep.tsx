@@ -2,7 +2,7 @@
 // Step 4: description draft from a template (not AI); staff can edit or regenerate it
 
 import { useState, type Dispatch } from "react";
-import { Check, LoaderCircle, Pencil, RefreshCw, Undo2 } from "lucide-react";
+import { Check, LoaderCircle, RefreshCw, Undo2 } from "lucide-react";
 import type { IntakeDraft } from "@/types/intake";
 import type { IntakeAction } from "@/lib/intakeReducer";
 import { generateDescription } from "@/services/intakeAi";
@@ -18,8 +18,6 @@ interface DescriptionDraftStepProps {
 
 export default function DescriptionDraftStep({ draft, dispatch }: DescriptionDraftStepProps) {
   const [loading, setLoading] = useState(false);
-  // Read-only until staff click Edit
-  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleRegenerate() {
@@ -48,7 +46,7 @@ export default function DescriptionDraftStep({ draft, dispatch }: DescriptionDra
         ) : (
           <span className="font-semibold uppercase tracking-wide text-slate-500">Description</span>
         )}
-        {isEdited && editing && (
+        {isEdited && (
           <>
             <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold uppercase text-amber-800">Edited by staff</span>
             <button
@@ -65,24 +63,13 @@ export default function DescriptionDraftStep({ draft, dispatch }: DescriptionDra
       <textarea
         value={draft.description}
         onChange={(e) => dispatch({ type: "description/set", text: e.target.value, fromTemplate: false })}
-        disabled={loading || !editing}
+        disabled={loading}
         rows={5}
         aria-label="Description"
         className={inputClass + " resize-y bg-slate-50 leading-relaxed disabled:opacity-60"}
       />
 
       <div className="mt-4 flex gap-3">
-        {!editing && (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <Pencil className="size-3.5" />
-            Edit
-          </button>
-        )}
-        {editing && (
         <button
           type="button"
           onClick={handleRegenerate}
@@ -90,15 +77,11 @@ export default function DescriptionDraftStep({ draft, dispatch }: DescriptionDra
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
           {loading ? <LoaderCircle className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-          {loading ? "Regenerating..." : "Regenerate template draft"}
+          {loading ? "Regenerating..." : "Regenerate"}
         </button>
-        )}
         <button
           type="button"
-          onClick={() => {
-            setEditing(false);
-            dispatch({ type: "step/complete", step: 4 });
-          }}
+          onClick={() => dispatch({ type: "step/complete", step: 4 })}
           disabled={loading || (!draft.editingAnimalId && !draft.description.trim())}
           className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-slate-300"
         >

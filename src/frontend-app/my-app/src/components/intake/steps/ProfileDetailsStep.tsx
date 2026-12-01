@@ -4,7 +4,7 @@
 // (values from the Cox preprocessor categories; spayed/neutered is stored separately and not sent to the model)
 
 import { useState, type Dispatch } from "react";
-import { Check, LoaderCircle, Pencil } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import type { IntakeDraft, ProfileDetails, VaccinationStatus, YesNoUnknown } from "@/types/intake";
 import type { SexAtIntake } from "@/types/api";
 import type { IntakeAction } from "@/lib/intakeReducer";
@@ -36,8 +36,6 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
-  // Fields are read-only until staff click Edit
-  const [editing, setEditing] = useState(false);
   const today = todayInChicago();
 
   const update = (patch: Partial<ProfileDetails>) => dispatch({ type: "profile/update", patch });
@@ -52,13 +50,9 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
 
   async function handleSaveAndGenerate() {
     setSubmitted(true);
-    if (!isValid) {
-      setEditing(true); // unlock so the highlighted fields can be fixed
-      return;
-    }
+    if (!isValid) return;
     // Editing an existing animal: keep its description; just finish this step
     if (draft.editingAnimalId) {
-      setEditing(false);
       dispatch({ type: "step/complete", step: 3 });
       return;
     }
@@ -67,7 +61,6 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
     try {
       const result = await generateDescription({ profile: p, attributes: draft.attributes, ageGroup: draftAgeGroup(draft) });
       dispatch({ type: "description/set", text: result.description, fromTemplate: true });
-      setEditing(false);
       dispatch({ type: "step/complete", step: 3 });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create a description draft.");
@@ -78,7 +71,7 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
 
   return (
     <div>
-    <fieldset disabled={!editing} className="space-y-5 disabled:opacity-70">
+    <div className="space-y-5">
       <Field label="Name" error={nameError}>
         <input value={p.name} onChange={(e) => update({ name: e.target.value })} placeholder="e.g. Luna" maxLength={100} className={inputClass + (nameError ? " border-red-400" : "")} />
       </Field>
@@ -165,18 +158,8 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
         />
       </Field>
 
-    </fieldset>
+    </div>
       <div className="mt-5 flex flex-wrap items-start gap-3">
-        {!editing && (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <Pencil className="size-3.5" />
-            Edit
-          </button>
-        )}
         <button
           type="button"
           onClick={handleSaveAndGenerate}
@@ -184,7 +167,7 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
           className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           {loading ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4" />}
-          {loading ? "Drafting description..." : draft.editingAnimalId ? "Looks good" : "Save & draft description (template)"}
+          {loading ? "Drafting description..." : draft.editingAnimalId ? "Looks good" : "Save & draft description"}
         </button>
       </div>
       {submitted && !isValid && <p className="mt-3 text-sm text-red-600">Please fix the highlighted fields above.</p>}

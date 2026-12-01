@@ -193,6 +193,45 @@ class BffTests(unittest.TestCase):
         self.assertEqual(row["name"], "Toby")
         self.assertNotIn("revision", animal)
 
+    def test_delete_animal_photo_moves_cover(self):
+        key = self.client.post("/api/v1/intakes", headers=self.staff).json()["intakeId"]
+        intake = f"/api/v1/intakes/{key}"
+        files = []
+        for name in ("a.png", "b.png"):
+            buf = io.BytesIO()
+            Image.new("RGB", (20, 20)).save(buf, "PNG")
+            files.append(("files", (name, buf.getvalue(), "image/png")))
+        first, second = [p["photoId"] for p in
+                         self.client.post(intake + "/photos", headers=self.staff, files=files).json()["photos"]]
+        payload = {"intakeId": key, "submittedAt": "2026-11-30T00:00:00Z", "ai": {}, "edits": [],
+                   "final": {"coverPhotoId": first, "intakeDate": today().isoformat(),
+                             "predictionInput": {"species": "Dog"}, "isMixed": False,
+                             "profile": {"name": "Toby"}, "description": "", "descriptionSource": "staff"}}
+        self.assertEqual(self.client.post(intake + "/publish", headers=self.staff, json=payload).status_code, 201)
+        animal = f"/api/v1/animals/{key}"
+        self.assertEqual(self.client.delete(f"{animal}/photos/missing", headers=self.staff).status_code, 404)
+        removed = self.client.delete(f"{animal}/photos/{first}", headers=self.staff)
+        self.assertEqual(removed.status_code, 200, removed.text)
+        self.assertEqual(removed.json()["coverPhotoId"], second)
+        saved = self.client.get(animal, headers=self.staff).json()
+        self.assertEqual([p["photoId"] for p in saved["photos"]], [second])
+        self.assertEqual(saved["coverPhotoId"], second)
+        self.assertNotIn(first, self.store.images)
+        self.assertIsNone(self.client.delete(f"{animal}/photos/{second}", headers=self.staff).json()["coverPhotoId"])
+        self.assertIsNone(self.client.get(animal, headers=self.staff).json()["photoUrl"])
+        # Uploading to an animal keeps its cover; only an animal without a cover gets the new photo
+        buf = io.BytesIO()
+        Image.new("RGB", (20, 20)).save(buf, "PNG")
+        upload = lambda: self.client.post(f"{animal}/photo", headers=self.staff,
+                                          files={"file": ("c.png", buf.getvalue(), "image/png")})
+        new_cover = upload().json()["photoId"]
+        self.assertEqual(self.client.get(animal, headers=self.staff).json()["coverPhotoId"], new_cover)
+        extra = upload()
+        self.assertEqual(extra.status_code, 200, extra.text)
+        saved = self.client.get(animal, headers=self.staff).json()
+        self.assertEqual(saved["coverPhotoId"], new_cover)
+        self.assertEqual(len(saved["photos"]), 2)
+
     def test_shelter_persists(self):
         args = {"headers": self.staff}
         saved = self.client.put("/api/v1/shelter", json={"name": "FurCast"}, **args)

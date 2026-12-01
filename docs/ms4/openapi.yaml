@@ -326,6 +326,31 @@ paths:
         "415": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
 
+  /animals/{animalId}/photos/{photoId}:
+    parameters:
+      - { $ref: "#/components/parameters/AnimalId" }
+      - { name: photoId, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [animals]
+      operationId: deleteAnimalPhoto
+      summary: Remove a photo; if it was the cover, the highest-scoring remaining photo becomes the cover
+      parameters:
+        - { name: revision, in: query, required: false, schema: { type: integer }, description: Required for workspace accounts }
+      responses:
+        "200":
+          description: Photo removed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [coverPhotoId]
+                properties:
+                  coverPhotoId: { type: [string, "null"] }
+                  revision: { type: integer }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+
   /animals/{animalId}/suggestions:
     parameters: [{ $ref: "#/components/parameters/AnimalId" }]
     post:

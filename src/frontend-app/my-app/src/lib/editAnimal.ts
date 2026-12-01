@@ -6,6 +6,7 @@
 import type { Animal, AnimalUpdate, EstimateResponse, PredictionInput } from "@/types/api";
 import type { IntakeDraft } from "@/types/intake";
 import { createEmptyDraft, draftAgeDays } from "@/lib/intake";
+import { bestPhotoId } from "@/lib/intakeReducer";
 import { ageValueFromDays, austinBreedFor, speciesFromOxfordClass } from "@/lib/rules";
 import { AUSTIN_BREED_RULE_ID, OXFORD_SPECIES_RULE_ID } from "@/config/rules";
 
@@ -30,13 +31,14 @@ function estimateFromAnimal(a: Animal): EstimateResponse | null {
 export function animalToDraft(a: Animal): IntakeDraft {
   const pi = a.predictionInput;
   const age = ageValueFromDays(pi.ageDaysApprox);
+  const photos = a.photos.map((ph) => ({ id: ph.photoId, fileName: ph.photoId, previewUrl: ph.url, rating: ph.photoScore }));
   return {
     ...createEmptyDraft(),
     id: `edit-${a.id}`,
     editingAnimalId: a.id,
-    photos: a.photos.map((ph) => ({ id: ph.photoId, fileName: ph.photoId, previewUrl: ph.url, rating: ph.photoScore })),
+    photos,
     coverPhotoId: a.coverPhotoId,
-    aiSuggestedCoverId: null,
+    aiSuggestedCoverId: bestPhotoId(photos),
     estimate: estimateFromAnimal(a),
     attributes: {
       species: pi.species,

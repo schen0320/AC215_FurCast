@@ -351,6 +351,11 @@ export interface AnimalPhotoUploadResponse {
   photoScore: PhotoScore;
 }
 
+export interface AnimalPhotoDeleteResponse {
+  revision?: number;
+  coverPhotoId: string | null;
+}
+
 // ---------- health / monitoring (contract §7) ----------
 
 export interface BffHealth {

@@ -48,6 +48,8 @@ export default function IntakeEditor(props: IntakeEditorProps) {
   const [sharedVersion, setSharedVersion] = useState(props.mode === "new" ? props.sharedVersion : undefined);
   const [savingDraft, setSavingDraft] = useState(false);
   const [animalRevision, setAnimalRevision] = useState(animal?.revision);
+  // Edit mode: the cover as saved on the server (changes when a photo is removed)
+  const [serverCoverId, setServerCoverId] = useState(animal?.coverPhotoId ?? null);
   const navigate = useNavigate();
   const discarding = useRef(false);
 
@@ -60,7 +62,7 @@ export default function IntakeEditor(props: IntakeEditorProps) {
   const [savedEdit, setSavedEdit] = useState(false);
 
   // Edit mode: unsaved = the PATCH body would not be empty
-  const pendingUpdate = animal ? draftToAnimalUpdate(animal, initialDraft, draft) : null;
+  const pendingUpdate = animal ? draftToAnimalUpdate({ ...animal, coverPhotoId: serverCoverId }, initialDraft, draft) : null;
   const isPublished = draft.completedStep === 5;
   const hasUnsavedChanges = isEdit
     ? !savedEdit && Object.keys(pendingUpdate ?? {}).length > 0
@@ -204,7 +206,15 @@ export default function IntakeEditor(props: IntakeEditorProps) {
   function renderStepContent(step: number) {
     switch (step) {
       case 1:
-        return <UploadPhotosStep draft={draft} dispatch={dispatch} animalRevision={animalRevision} onAnimalRevision={setAnimalRevision} />;
+        return (
+          <UploadPhotosStep
+            draft={draft}
+            dispatch={dispatch}
+            animalRevision={animalRevision}
+            onAnimalRevision={setAnimalRevision}
+            onAnimalCover={setServerCoverId}
+          />
+        );
       case 2:
         return <AttributeEstimatesStep draft={draft} dispatch={dispatch} />;
       case 3:

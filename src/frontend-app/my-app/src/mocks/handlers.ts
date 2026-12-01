@@ -103,6 +103,10 @@ export const handlers = [
     );
   }),
 
+  http.delete(url("/animals/:id/photos/:photoId"), ({ params }) =>
+    handle(() => mock.deleteAnimalPhoto(String(params.id), String(params.photoId)))
+  ),
+
   http.post(url("/animals/:id/suggestions"), async ({ params, request }) => {
     const body = (await request.json()) as { message?: string; actionLabel?: string };
     return handle(() => mock.addSuggestion(String(params.id), body), { status: 201 });

@@ -441,6 +441,7 @@ There is no `tier` parameter.
 | GET | `/api/v1/animals/{id}` | — | `200 Animal` |
 | PATCH | `/api/v1/animals/{id}` | Any of `name`, `intakeDate`, `coverPhotoId`, `status:"exited"`+`exitDate`, `predictionInput` (partial), `isMixed`, `ageGroup` (staff choice; null = derive again), `profile` (partial), `description.text` (used by the frontend's Edit profile page) | `200 Animal`. Changing `predictionInput` or `intakeDate` triggers an Austin recompute. Each change adds an `actionHistory` entry. |
 | POST | `/api/v1/animals/{id}/photo` | multipart `file` | `200 {"photoId", "photoUrl", "photoScore"}`: the v0.1 shape, minus `photoFeedback` (decision D1). Adds the photo, runs Pawpularity (≤ 150 s) and re-evaluates the rule suggestions. The cover is unchanged unless the animal has none; the frontend re-fetches `GET /animals/{id}` for suggestion changes. If the call is made async (T5): return `202` with `photoScore.status` `not_available` and reason `pending` (v0.1). |
+| DELETE | `/api/v1/animals/{id}/photos/{photoId}` | query `revision` (workspace accounts) | `200 {"coverPhotoId", "revision"?}`. Removes the photo from the profile and storage (Edit profile page). If it was the cover, the highest-scoring remaining photo becomes the cover and Pawpularity + breed run on it; with no photos left the cover is `null`. `404 PHOTO_NOT_FOUND`, `409 VERSION_CONFLICT` / `ANIMAL_ALREADY_EXITED`. Re-adds the v0.2 delete, which v0.3 had dropped. |
 | POST | `/api/v1/animals/{id}/suggestions` | `{"message", "actionLabel"?}` | `201 {"suggestion", "actionLog"}` with `source: "staff"` |
 | PATCH | `/api/v1/animals/{id}/suggestions/{sid}` | `{"status", "reason"?, "expectedStatus"?}` | `200 {"suggestion", "actionLog"}` (v0.1). `actionLog` is `null` when re-opening (unchecking). `409` cases are in §5.5. |
 
@@ -733,6 +734,7 @@ The BFF serves a committed JSON file (`MODELS_CATALOG_PATH`) and never calls W&B
 | GET | `/api/v1/animals` | 5.3 |
 | GET / PATCH | `/api/v1/animals/{id}` | 5.4 |
 | POST | `/api/v1/animals/{id}/photo` | 5.4 |
+| DELETE | `/api/v1/animals/{id}/photos/{photoId}` | 5.4 |
 | POST / PATCH | `/api/v1/animals/{id}/suggestions[/{sid}]` | 5.4 |
 | GET | `/api/v1/photos/{photoId}` | 5.4 |
 | GET | `/api/v1/health` (BFF liveness, compose healthcheck) | 7.0 |

@@ -12,7 +12,7 @@ import { VACCINATION_LABELS, draftAgeGroup } from "@/lib/intake";
 import { todayInChicago } from "@/lib/chicagoDate";
 import { INTAKE_CONDITIONS, INTAKE_TYPES, SEXES_AT_INTAKE } from "@/config/austinVocabulary";
 import { generateDescription } from "@/services/intakeAi";
-import { Field, FieldGroup, inputClass } from "@/components/intake/formFields";
+import { Field, FieldGroup, Select, inputClass } from "@/components/intake/formFields";
 import SegmentedControl from "@/components/intake/SegmentedControl";
 
 const YES_NO_UNKNOWN: { value: YesNoUnknown; label: string }[] = [
@@ -78,38 +78,38 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Sex at intake">
-          <select value={p.sexAtIntake} onChange={(e) => update({ sexAtIntake: e.target.value as SexAtIntake | "" })} className={inputClass}>
+          <Select value={p.sexAtIntake} onChange={(e) => update({ sexAtIntake: e.target.value as SexAtIntake | "" })}>
             <option value="">Not recorded</option>
             {SEXES_AT_INTAKE.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Intake Date" error={dateError}>
           <input type="date" value={p.intakeDate} max={today} onChange={(e) => update({ intakeDate: e.target.value })} className={inputClass + (dateError ? " border-red-400" : "")} />
         </Field>
 
         <Field label="Intake type">
-          <select value={p.intakeType} onChange={(e) => update({ intakeType: e.target.value })} className={inputClass}>
+          <Select value={p.intakeType} onChange={(e) => update({ intakeType: e.target.value })}>
             <option value="">Unknown</option>
             {INTAKE_TYPES.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Intake condition">
-          <select value={p.intakeCondition} onChange={(e) => update({ intakeCondition: e.target.value })} className={inputClass}>
+          <Select value={p.intakeCondition} onChange={(e) => update({ intakeCondition: e.target.value })}>
             <option value="">Unknown</option>
             {INTAKE_CONDITIONS.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
 
         <FieldGroup label="Spayed / Neutered">
@@ -121,13 +121,13 @@ export default function ProfileDetailsStep({ draft, dispatch }: ProfileDetailsSt
           />
         </FieldGroup>
         <Field label="Vaccination Status">
-          <select value={p.vaccination} onChange={(e) => update({ vaccination: e.target.value as VaccinationStatus })} className={inputClass}>
+          <Select value={p.vaccination} onChange={(e) => update({ vaccination: e.target.value as VaccinationStatus })}>
             {Object.entries(VACCINATION_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
       <p className="-mt-2 text-xs text-slate-400">

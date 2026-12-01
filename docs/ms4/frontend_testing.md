@@ -8,7 +8,7 @@ runs the backend suites and publishes their combined coverage report.
 | --- | --- |
 | Unit | Calendar rules, API query encoding, authenticated file uploads, and error mapping. |
 | Browser with MSW | Mock sign-in, animal details, monitoring filters, dashboard error and recovery, and photo-score and breed results. |
-| Browser with local Compose | Staff sign-in, protected API, intake upload, photo rating and breed inference requests, publishing, saved media retrieval, and Austin results rendered in the browser. |
+| Browser with local Compose | Staff sign-in, protected API, intake upload, photo rating and breed inference requests, publishing, saved media retrieval, Austin results, and the UI fallback after an inference timeout. |
 
 ## Run the browser tests against local Compose
 
@@ -27,6 +27,11 @@ contains the same files. Set `FURCAST_MS4_TEST_PORT` if the port is already in u
 
 [Chromium screenshot of the local staff intake result](../evidence/ms4/tests/dashboard-predictions.png).
 The screenshot shows deterministic test predictions after the browser published an intake.
+The timeout case makes the Austin fixture delay beyond the Gateway deadline. It
+checks that staff can still publish and reopen the intake, that both Austin values
+are null with status `model_error`, and that the detail panel shows **Model error**
+for both predictions. The runner verifies Gateway HTTP 504 and uploads
+`dashboard-prediction-timeout.png` alongside the success screenshot.
 
 This stack runs the real React bundle, nginx reverse proxy, Firebase BFF HTTP
 routes, and Gateway over local HTTP. A test-only BFF entry point supplies

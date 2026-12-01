@@ -55,6 +55,7 @@ services:
       PAWPULARITY_BACKEND_URL: http://pawpularity:8080
       ADOPTION_SPEED_BACKEND_URL: http://adoption-speed:8080
       AUSTIN_BACKEND_URL: http://austin:8080
+      GATEWAY_DEADLINE_SECONDS: "2"
   breed:
     <<: *worker
     environment:
@@ -75,3 +76,4 @@ services:
     environment:
       <<: *worker-env
       FIXTURE_MODEL: austin
+      FIXTURE_AUSTIN_TIMEOUT_AGE_DAYS: "731"

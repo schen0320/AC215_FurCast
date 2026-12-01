@@ -113,9 +113,9 @@ The backend-for-frontend (BFF) is the only service the browser calls. It is a Fa
 - **Authenticates staff.** It verifies the Firebase ID token on every request (including revocation and a verified email) and resolves the caller's organization workspace. Owners invite staff by email; invited staff join with a single-use code.
 - **Stores records.** Intakes, shared drafts, animals, suggestions and the shelter profile live in Firestore, scoped to the workspace. Photos go to a private Cloud Storage bucket and are served through signed links that expire within 10 minutes.
 - **Runs the models.** It calls the Gateway for photo scores (Pawpularity), breed candidates (breed) and Austin's 30-day adoption probability and remaining stay, then returns display-ready values, each with a source badge (`model`, `rule`, `template`, `staff` or `llm`). A failed model call becomes a `model_error` value, not an HTTP error.
-- **Drafts text (optional).** It can draft an adoption description from confirmed intake fields and explain an animal's saved Austin estimates. With Vertex AI disabled it uses labeled templates; the browser never calls the text provider. [Setup, demo and fallback behavior](docs/ms4/staff_text_assistance.md).
+- **Drafts text (optional).** It can draft an adoption description from confirmed intake fields. With Vertex AI disabled it uses labeled templates; the browser never calls the text provider. [Setup, demo and fallback behavior](docs/ms4/staff_text_assistance.md).
 
-It has 35 operations in eight groups: auth and workspaces, intake, shared drafts, animals, suggestions, dashboard, monitoring, and models and shelter. The [API contract](docs/ms4/backend_api_contract.md) explains them; [`openapi.yaml`](docs/ms4/openapi.yaml) is the machine-readable specification.
+It has 34 operations in eight groups: auth and workspaces, intake, shared drafts, animals, suggestions, dashboard, monitoring, and models and shelter. The [API contract](docs/ms4/backend_api_contract.md) explains them; [`openapi.yaml`](docs/ms4/openapi.yaml) is the machine-readable specification.
 
 ```
 src/firebase-bff/
@@ -124,7 +124,8 @@ src/firebase-bff/
 ├── models.py                # Pydantic request bodies (validation limits)
 ├── domain.py                # prediction shaping: Austin inputs/outputs, photo and breed scores, staleness
 ├── store.py                 # Firebase Admin: token checks, workspaces, invitations, Firestore and Cloud Storage
-├── llm_text.py              # optional Vertex AI description and explanation, with template fallback
+├── llm_text.py              # optional Vertex AI description draft, with template fallback
+├── suggestion_rules.py      # rule-generated "How we can help" suggestions (contract Appendix C)
 ├── model_catalog.json       # static model descriptions served by GET /models
 └── tests/                   # unit and route tests with an in-memory store and fake Gateway
 ```
@@ -245,7 +246,7 @@ If `/api/v1/auth/session` returns 503, the signed-in Google account lacks access
 
 **Signing in.** In live mode, register at `/register` with an email and password, or use Google. Verify your email address, then create your organization. The owner can invite staff from `/workspace`. Invited staff open the link, sign in with the invited email address, and join the workspace.
 
-**Daily work: the dashboard (`/dashboard`).** The table lists the animals in care with three predictions: the chance of adoption in the next 30 days, the expected remaining stay, and the photo score. Search by name or breed, filter by species and age group, or sort by any prediction. Click an animal to open its detail panel. The panel shows its photos and predictions, plus suggestions such as "Add a description". Mark a suggestion done or dismiss it, or add your own. **Explain these estimates** in the animal panel explains the saved Austin estimates for that animal. **About these predictions** is the general guide.
+**Daily work: the dashboard (`/dashboard`).** The table lists the animals in care with three predictions: the chance of adoption in the next 30 days, the expected remaining stay, and the photo score. Search by name or breed, filter by species and age group, or sort by any prediction. Click an animal to open its detail panel. The panel shows its photos and predictions, plus suggestions such as "Add a description". Mark a suggestion done or dismiss it, or add your own. **About these predictions** is the general guide.
 
 **Registering a new animal (`/intake/new`).** Each step is editable as soon as it opens. **Save Draft** keeps your progress if you leave the page.
 

@@ -1,0 +1,9 @@
+# Live Vertex AI description draft smoke check
+# Date: 2026-12-01; project ac215-508611; location global; model gemini-3.5-flash-lite
+# Command: python smoke_staff_text.py --live (inside the local furcast-app firebase-bff container)
+# Sends one synthetic request: placeholder names only, no animal record, notes or predictions.
+llm: Meet Buddy! This pet is an adult dog. The shelter lists the breed as Boxer.
+llm: Meet Buddy! This pet is an adult dog. The shelter lists the breed as Boxer.
+llm: Meet Buddy! This pet is an adult dog. The shelter lists the breed as Boxer.
+llm: Meet Buddy! This pet is an adult dog. The shelter lists the breed as Boxer.
+llm: Meet Buddy! This pet is an adult dog. The shelter lists the breed as Boxer.

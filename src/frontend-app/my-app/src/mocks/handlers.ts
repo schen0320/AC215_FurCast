@@ -9,7 +9,6 @@
 import { delay, http, HttpResponse } from "msw";
 import type { AgeGroup, AnimalSortKey, IntakeSubmission, ListAnimalsParams, PredictionStatus, Species } from "@/types/api";
 import catalog from "@/mocks/fixtures/modelCatalog.json";
-import { mockEstimateExplanation } from "@/lib/estimateExplanation";
 import * as mock from "@/mocks/db";
 
 const BASE = (import.meta.env.VITE_API_BASE_URL ?? "/api/v1").replace(/\/+$/, "");
@@ -86,10 +85,6 @@ export const handlers = [
   ),
 
   http.get(url("/animals/:id"), ({ params }) => handle(() => mock.getAnimal(String(params.id)), { read: true })),
-
-  http.post(url("/animals/:id/explain-estimates"), ({ params }) =>
-    handle(() => mockEstimateExplanation(mock.getAnimal(String(params.id))), { read: true })
-  ),
 
   http.patch(url("/animals/:id"), async ({ params, request }) => {
     const body = (await request.json()) as Record<string, unknown>;

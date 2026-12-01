@@ -1,6 +1,6 @@
 """Staff-facing copy: Vertex chooses wording; the BFF supplies every factual value.
 
-Gemini writes a short bio with typed placeholders, or selects phrasing for model estimates.
+Gemini writes a short bio with typed placeholders.
 The service validates supported clauses and expands placeholders locally. No animal data
 or raw staff notes are transmitted to the provider.
 """
@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import logging
-import math
 import os
 import re
 import unicodedata
@@ -71,24 +70,6 @@ def _structured(settings, prompt, schema):
     return json.loads(raw)
 
 
-def _plan(settings, menu):
-    options = {f"{group}_{i}": phrase for group, variants in menu.items() for i, phrase in enumerate(variants)}
-    brief = ("As a shelter staff writer, compose a clear explanation. Lead with the most useful estimate, "
-             "include missing-data facts, and put the interpretation or uncertainty last. "
-             "Use one variant from every group. Return the chosen option IDs in order.")
-    schema = {"type": "OBJECT", "properties": {"sentences": {"type": "ARRAY", "items":
-              {"type": "STRING", "enum": list(options)}}}, "required": ["sentences"]}
-    plan = _structured(settings, brief + "\n" + json.dumps(options, ensure_ascii=True), schema)
-    if not isinstance(plan, dict) or set(plan) != {"sentences"}:
-        raise ValueError("invalid plan")
-    ids = plan["sentences"]
-    if (not isinstance(ids, list) or len(ids) != len(menu)
-            or any(not isinstance(k, str) or k not in options for k in ids)
-            or {k.rsplit("_", 1)[0] for k in ids} != set(menu)):
-        raise ValueError("incomplete or unsupported plan")
-    return [options[k] for k in ids]
-
-
 # Each of these grammars entails only the indicated staff-confirmed facts.
 # Combining slots, chosen subjects, transitions, phrasing and clause order are up to
 # Gemini. The BFF validates the finished paragraph, not a model assertion of safety.
@@ -113,6 +94,8 @@ _BIO_STYLE = (
     "For the other sentences, choose natural variations on: This pet is {kind}. The shelter lists the breed as {breed}. "
     "Staff note the coat color as {color}. According to shelter staff, this pet does well with {companions}. "
     "An alternative short form for breed or coat is 'Breed on file: {breed}.' or 'Coat color: {color}.'. "
+    "{kind} already includes its article (for example 'an adult dog'), so never write 'a' or 'an' before it. "
+    "Write each fact as its own sentence instead of joining facts with 'and'. "
     "Use only periods or exclamation marks to finish sentences; write one paragraph."
 )
 
@@ -123,10 +106,12 @@ def _bio(settings, fields):
                                          "required": ["draft"]})
     if not isinstance(out, dict) or set(out) != {"draft"} or not isinstance(out["draft"], str):
         raise ValueError("invalid bio")
-    text = out["draft"].strip()
+    # {kind} carries its own article; drop a duplicate one ("a {kind}") rather than reject the draft
+    text = re.sub(r"\b(?:a|an) (?=\{kind\})", "", out["draft"].strip(), flags=re.IGNORECASE)
     if not 1 <= len(text) <= 640 or not re.fullmatch(r"[^\r\n]+[.!]", text):
         raise ValueError("invalid bio length or format")
-    parts = re.split(r"[.!] +", text[:-1])
+    # Clauses joined with "and" are checked one by one; each must still match a rule
+    parts = [clause for sentence in re.split(r"[.!] +", text[:-1]) for clause in re.split(r",? and ", sentence)]
     slots = _SLOT.findall(text)
     if sorted(slots) != sorted(fields) or not _BIO_RULES[0].fullmatch(parts[0]):
         raise ValueError("invalid or missing fact slots")
@@ -135,17 +120,14 @@ def _bio(settings, fields):
     return text.format_map(fields)
 
 
-def _compose(task, menu, fields):
+def _compose(menu, fields):
     settings = _settings()
     if settings:
         try:
-            if task == "bio":
-                return _bio(settings, fields), "llm"
-            phrases = _plan(settings, menu)
-            return " ".join(p.format_map(fields) for p in phrases), "llm"
+            return _bio(settings, fields), "llm"
         except Exception as exc:  # boundary: credentials, transport, provider response and schema
             # Never log external error text, credentials, notes or records.
-            LOG.warning("FurCast text generation used fallback (task=%s error=%s)", task, type(exc).__name__)
+            LOG.warning("FurCast text generation used fallback (error=%s)", type(exc).__name__)
     return " ".join(variants[0].format_map(fields) for variants in menu.values()), "template"
 
 
@@ -196,68 +178,6 @@ def draft_description(profile: dict, attributes: dict | None, age_group: str | N
         fields["companions"] = " and ".join(good) if len(good) < 3 else ", ".join(good[:-1]) + ", and " + good[-1]
         menu["compatibility"] = ("Staff have marked this pet as good with {companions}.",
                                  "According to the staff profile, this pet does well with {companions}.")
-    text, source = _compose("bio", menu, fields)
+    text, source = _compose(menu, fields)
     return {"description": text, "source": source}
 
-
-def _day(n):
-    return isinstance(n, (int, float)) and not isinstance(n, bool) and 0 <= n <= 1e7 and n == int(n)
-
-
-def _days(value):
-    return f"{int(value)} {'day' if value == 1 else 'days'}"
-
-
-def _available(p, current):
-    return p.get("status") == "ok" and _day(current) and current <= 60 and _day(p.get("daysInShelter")) and p["daysInShelter"] == current
-
-
-def _missing(key, p, animal):
-    label = "adoption probability" if key == "adoption" else "remaining-stay estimate"
-    if animal.get("exitDate") or animal.get("status") == "exited" or p.get("reason") == "animal_exited":
-        return (f"There is no current {label} because this animal has left the shelter.",)
-    if p.get("status") == "outside_model_window" or (_day(animal.get("daysInShelter")) and animal["daysInShelter"] > 60):
-        return (f"The {label} is outside the model’s supported shelter-day range.",)
-    if p.get("status") == "model_error":
-        return (f"No current {label} is available because the model update failed.",)
-    return (f"No current {label} is available.",)
-
-
-def explain_predictions(animal: dict) -> dict:
-    predictions = animal.get("predictions") or {}
-    a, r = predictions.get("adoption30d") or {}, predictions.get("remainingStay") or {}
-    current = animal.get("daysInShelter")
-    in_care = animal.get("status") != "exited" and not animal.get("exitDate")
-    p = a.get("pAdoptNext30")
-    menu: Menu = {}
-    fields = {}
-    valid_a = (in_care and _available(a, current) and a.get("horizonDays") == 30 and
-               isinstance(p, (int, float)) and not isinstance(p, bool) and 0 <= p <= 1)
-    if valid_a:
-        percent = "<1%" if 0 < p < 0.005 else ">99%" if 0.995 < p < 1 else f"{math.floor(p * 100 + 0.5)}%"
-        fields.update(p=percent, day=int(current))
-        menu["adoption"] = (
-            "Given the animal is still in care on shelter day {day}, its estimated chance of adoption in the next 30 days is {p}.",
-            "For this animal still in the shelter on day {day}, the model estimates a {p} chance of adoption over the following 30 days.")
-    else:
-        menu["adoption"] = _missing("adoption", a, animal)
-    valid_r = in_care and _available(r, current) and r.get("endpoint") == "any_exit" and r.get("statistic") == "median"
-    est, bound = r.get("estimatedDays"), r.get("lowerBoundDays")
-    if valid_r and r.get("exceedsPredictionWindow") is True and est is None and _day(bound) and bound == 90 - current:
-        fields["bound"] = _days(bound)
-        menu["stay"] = ("The model gives only a lower bound for the median remaining stay: at least {bound} until exit by any route.",
-                        "For departure by any route, the median remaining stay extends beyond the prediction window: at least {bound}.")
-    elif valid_r and r.get("exceedsPredictionWindow") is False and _day(est) and est <= 90 - current and bound is None:
-        fields["stay"] = _days(est)
-        menu["stay"] = ("The estimated median remaining stay is {stay} until the animal leaves by any route, including adoption or transfer.",
-                        "Counting departures by any route, such as adoption or transfer, the model estimates a median of {stay} remaining.")
-    else:
-        valid_r = False
-        menu["stay"] = _missing("stay", r, animal)
-    if not valid_a and not valid_r:
-        # No numbers to interpret: do not contact the provider or label this AI-generated.
-        return {"explanation": " ".join(v[0] for v in menu.values()), "source": "template"}
-    menu["limits"] = ("Individual outcomes can differ; this is not a promised adoption date.",
-                      "These estimates do not guarantee an individual animal’s outcome or adoption date.")
-    text, source = _compose("explain", menu, fields)
-    return {"explanation": text, "source": source}

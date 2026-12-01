@@ -84,7 +84,7 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ![Dashboard](docs/evidence/ms4/frontend/flow/01-dashboard.png)
 
-**Animal detail.** Clicking an animal opens a side panel with its photos, photo score, predictions, breed result and suggestions (for example, "Another photo scored higher than this cover"). Staff mark suggestions done or dismiss them. **Explain these estimates** underneath the Austin results gives the staff member a plain-language reading of this animal’s numbers (or why one is unavailable). The original estimates remain visible. The pencil icon opens the Edit profile page.
+**Animal detail.** Clicking an animal opens a side panel with its photos, photo score, predictions, breed result and suggestions (for example, "Another photo scored higher than this cover"). Staff mark suggestions done or dismiss them. The pencil icon opens the Edit profile page.
 
 ![Animal detail panel](docs/evidence/ms4/frontend/flow/02-animal-detail.png)
 
@@ -104,7 +104,7 @@ _To be written._
 
 [![FurCast technical architecture: code and CI, the model lifecycle, and the staff application connected to managed cloud services.](docs/figures/ms4/furcast-technical-architecture.svg)](docs/figures/ms4/furcast-technical-architecture.svg)
 
-The React app is served by nginx, which forwards API requests to the FastAPI backend-for-frontend (BFF). The BFF manages workspace access, records and photos, and calls the inference gateway for Breed, Pawpularity and Austin predictions. Firebase Authentication, Firestore and GCS provide identity and storage; Gemini optionally assists with descriptions and explanations.
+The React app is served by nginx, which forwards API requests to the FastAPI backend-for-frontend (BFF). The BFF manages workspace access, records and photos, and calls the inference gateway for Breed, Pawpularity and Austin predictions. Firebase Authentication, Firestore and GCS provide identity and storage; Gemini optionally assists with description drafts.
 
 Model workflows prepare data, train and evaluate models, then hand selected artifacts to serving. Pre-commit hooks and GitHub Actions validate code, tests and container builds; deployment remains an explicit step.
 

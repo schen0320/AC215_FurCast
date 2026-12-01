@@ -1,7 +1,6 @@
 """Exercise ordinary staff workflows, not live Firebase or Vertex."""
 import os
 import unittest
-from datetime import timedelta
 from unittest.mock import patch
 
 import httpx
@@ -97,35 +96,3 @@ class LanguageRoutesTests(unittest.TestCase):
         self.assertEqual(self.client.put(path, headers=self.a, json={"version": 1, "fields": altered}).status_code, 422)
         self.assertEqual(self.client.get(path, headers=self.a).json()["version"], 1)
 
-    def test_explain_reads_current_owned_snapshot_without_model_run_or_mutation(self):
-        a = self.publish(self.a)
-        key = a["id"]
-        path = f"/api/v1/animals/{key}/explain-estimates"
-        self.net_calls.clear()
-        scoped = self.store.scoped("owner-one")
-        before = scoped.get("animals", key)
-        self.assertEqual(self.client.post(path).status_code, 401)
-        with patch("llm_text.explain_predictions", return_value={"source": "llm", "explanation": "Test explanation."}) as writer:
-            self.assertEqual(self.client.post(path, headers=self.b).status_code, 404)
-            self.assertEqual(self.client.post(path, headers=self.a, json={"pAdoptNext30": 1}).status_code, 422)
-            writer.assert_not_called()
-            response = self.client.post(path, headers=self.a)
-        self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(response.json(), {"source": "llm", "explanation": "Test explanation.", "animalRevision": 0,
-                                           "daysInShelter": 0})
-        self.assertEqual(writer.call_args.args[0]["predictions"]["adoption30d"]["pAdoptNext30"], .42)
-        self.assertEqual(before, scoped.get("animals", key))
-        self.assertFalse(self.net_calls)
-
-    def test_stale_or_outside_model_window_never_explains_old_predictions(self):
-        animal = self.publish(self.a)
-        store = self.store.scoped("owner-one")
-        old = store.get("animals", animal["id"])
-        old["intakeDate"] = (today() - timedelta(days=65)).isoformat()
-        store.create("animals", animal["id"], old)
-        response = self.client.post(f"/api/v1/animals/{animal['id']}/explain-estimates", headers=self.a)
-        self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(response.json()["daysInShelter"], 65)
-        self.assertNotIn("42%", response.json()["explanation"])
-        self.assertNotIn("11 days", response.json()["explanation"])
-        self.assertEqual(response.json()["source"], "template")

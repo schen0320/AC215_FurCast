@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.4.0
+  version: 0.4.1
   description: >
     Backend-for-frontend for the FurCast staff app (src/firebase-bff/app.py). v0.4 matches the Firebase BFF:
     the browser signs in with Firebase Authentication and sends the Firebase ID token as a Bearer token on every
@@ -491,34 +491,6 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
 
-  /animals/{animalId}/explain-estimates:
-    post:
-      tags: [animals]
-      operationId: explainAustinEstimates
-      summary: Explain the current Austin estimates for one animal
-      description: Reads the workspace record. No new predictions are requested or saved. The caller cannot submit prediction values.
-      security: [{ FirebaseIDToken: [] }]
-      parameters:
-        - { $ref: "#/components/parameters/SelectedWorkspace" }
-        - { $ref: "#/components/parameters/AnimalId" }
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/EmptyExplanationInput" }
-      responses:
-        "200":
-          description: Completed, including when the provider is unavailable and a template is returned.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/AustinExplanation" }
-        "401": { $ref: "#/components/responses/Error" }
-        "403": { $ref: "#/components/responses/Error" }
-        "404": { $ref: "#/components/responses/Error" }
-        "422": { $ref: "#/components/responses/Error" }
-        "500": { $ref: "#/components/responses/Error" }
-        "503": { $ref: "#/components/responses/Error" }
-
   /animals/{animalId}/photo:
     parameters: [{ $ref: "#/components/parameters/AnimalId" }]
     post:
@@ -858,20 +830,6 @@ components:
       if: { properties: { source: { const: llm } } }
       then: { required: [descriptionProof] }
       else: { not: { required: [descriptionProof] } }
-
-    EmptyExplanationInput:
-      type: [object, "null"]
-      additionalProperties: false
-
-    AustinExplanation:
-      type: object
-      additionalProperties: false
-      required: [explanation, source, animalRevision, daysInShelter]
-      properties:
-        explanation: { type: string }
-        source: { type: string, enum: [llm, template] }
-        animalRevision: { type: integer, minimum: 0 }
-        daysInShelter: { type: integer, minimum: 0 }
 
     # ---------- auth and workspaces ----------
     RegistrationRequest:

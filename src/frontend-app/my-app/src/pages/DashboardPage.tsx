@@ -10,7 +10,6 @@ import StatCard from "@/components/dashboard/StatCard";
 import AnimalTable, { type BreedAgeFilter, type SortState } from "@/components/dashboard/AnimalTable";
 import AnimalDetailPanel from "@/components/detail/AnimalDetailPanel";
 import AboutPredictionsDialog from "@/components/dashboard/AboutPredictionsDialog";
-import { formatTimestamp } from "@/lib/format";
 import { todayInChicago } from "@/lib/chicagoDate";
 
 const PAGE_SIZE = 6;
@@ -99,7 +98,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <main className="flex-1 overflow-y-auto px-10 py-10">
+      <main className={"min-w-0 flex-1 overflow-y-auto py-10 " + (selectedId ? "px-6" : "px-10")}>
         <div className="mx-auto flex max-w-5xl flex-col gap-6">
           <PageHeader title="Today's Priorities" date={s?.date ?? todayInChicago()} search={search} onSearchChange={handleSearch} />
 
@@ -152,12 +151,6 @@ export default function DashboardPage() {
             onPageChange={setPage}
           />
 
-          {s && (
-            <p className="text-sm text-slate-400">
-              Models: {s.models.map((m) => `${m.model} (${m.modelVersion})`).join(" · ")}.{" "}
-              {s.latestPredictionAt ? `Latest prediction computed ${formatTimestamp(s.latestPredictionAt)}.` : "No predictions computed yet."}
-            </p>
-          )}
         </div>
       </main>
 

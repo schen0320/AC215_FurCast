@@ -160,6 +160,8 @@ interface State {
   photoSeq: number;
   // "animalId:suggestionId" → id of the "Completed" actionHistory entry, so unchecking can remove it
   completionLogs: Map<string, string>;
+  // "animalId:ruleId" for rule suggestions staff marked done/dismissed: not re-suggested until the condition clears
+  ruleSnoozed: Set<string>;
 }
 
 const nowIso = () => new Date().toISOString();
@@ -173,7 +175,7 @@ function seed(): State {
   const today = todayInChicago();
   const now = nowIso();
   const yesterday = new Date(Date.now() - 86_400_000).toISOString();
-  const s: State = { animals: new Map(), intakes: new Map(), events: [], shelter: { ...SEED_SHELTER, updatedAt: null }, seq: 5000, photoSeq: 0, completionLogs: new Map() };
+  const s: State = { animals: new Map(), intakes: new Map(), events: [], shelter: { ...SEED_SHELTER, updatedAt: null }, seq: 5000, photoSeq: 0, completionLogs: new Map(), ruleSnoozed: new Set() };
   for (const a of SEED_ANIMALS) {
     const intakeDate = addDays(today, -a.d);
     const photos = a.photos.map((p, i) => {
@@ -289,7 +291,10 @@ function evaluateRules(a: Animal & { breedConfirmed: boolean }) {
     const cond = ruleCondition(a, id);
     const holds = Array.isArray(cond) ? cond.length > 0 : cond;
     const open = a.suggestions.find((s) => s.sourceInfo.ruleId === id && s.status === "open");
-    if (holds && !open) {
+    const snoozeKey = `${a.id}:${id}`;
+    // `state` is still null while seed() evaluates the fixtures; nothing is snoozed then
+    if (!holds) state?.ruleSnoozed.delete(snoozeKey);
+    if (holds && !open && !state?.ruleSnoozed.has(snoozeKey)) {
       const def = SUGGESTION_RULES[id];
       const message = def.message.replace("{name}", a.name).replace("{fields}", Array.isArray(cond) ? cond.join(", ") : "");
       a.suggestions.push({
@@ -564,6 +569,12 @@ export function updateSuggestion(animalId: string, sid: string, body: { status?:
     db().completionLogs.set(key, actionLog.id);
   }
   if (body.status === "dismissed") actionLog = log(a, `Suggestion dismissed: "${body.reason ?? s.actionLabel ?? s.message}"`);
+  const ruleId = s.sourceInfo.ruleId;
+  if (ruleId) {
+    const snoozeKey = `${animalId}:${ruleId}`;
+    if (body.status === "open") db().ruleSnoozed.delete(snoozeKey);
+    else db().ruleSnoozed.add(snoozeKey);
+  }
   if (body.status === "done" && s.sourceInfo.ruleId === "confirm_breed_v1") {
     a.breedConfirmed = true;
     db().events.push({ eventType: "breed_confirmed", animalId, timestamp: nowIso() });

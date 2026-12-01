@@ -13,6 +13,8 @@
 |---|---|---|
 | 0.1 | — | Dashboard contract for the prototype: [`src/frontend-app/docs/api-contract.md`](../../src/frontend-app/docs/api-contract.md). It covers summary, animals list/detail, PATCH suggestion, photo upload, Bearer auth and UPPER_SNAKE error codes. |
 | 0.2 | 2026-11-28 | First BFF draft: snake_case, `{"error","code","fields"}`, `/animals` CRUD, `predictions` object with five statuses, Austin call rules. |
+| **0.4.2** | 2026-12-01 | The Firebase BFF now generates the Appendix C rule suggestions (they were only in the mock). A rule whose suggestion staff marked done or dismissed is not re-suggested until its condition clears (§5.2). No schema change. |
+| **0.4.1** | 2026-12-01 | Removed `POST /animals/{id}/explain-estimates` (§5.4a) and the **Explain these estimates** panel control. The optional language model now only drafts intake bios (§4.4a). openapi.yaml 0.4.1. |
 | **0.4** | 2026-12-01 | Synced with the Firebase BFF. **Auth:** Firebase Authentication replaces the draft `POST /auth/login` / `logout` (removed with `INVALID_CREDENTIALS` and `TOO_MANY_ATTEMPTS`). **New (§3.3):** `POST /auth/register`, `GET /auth/session`, `GET /auth/workspaces`, `POST /auth/accept-invitation`, `POST /workspace/invitations`, `GET /workspace/members`, `DELETE /workspace/members/{uid}`. **Shared drafts (§4.1a):** `GET /intakes`, `GET`/`PUT /intakes/{id}`, `GET /intakes/{id}/photos`. **Photos:** `GET /photos/{id}` is replaced by signed, expiring `GET /media/{id}` links (§5.4). **Locking:** `revision` / `draftVersion` and `409 VERSION_CONFLICT` for workspace accounts. New error codes `OWNER_REQUIRED`, `INVITE_UNAVAILABLE`, `VERSION_CONFLICT`, `WORKSPACE_REQUIRED`. Local ports fixed (T12): frontend 3000, BFF 9000. Architecture and configuration (§2) describe the Gateway, Firestore and Cloud Storage. openapi.yaml 0.4.0. |
 | **0.3 (rev. 10)** | 2026-12-01 | Two optional language features: an editable intake bio and a read-only explanation of Austin estimates. Adds an explicit text source, a workspace-bound proof for generated bios, and corresponding OpenAPI schemas (0.3.7-draft). |
 | **0.3** | 2026-11-28 | Follows plan v2.1 — the prototype's pages and flows are kept and the API is shaped around them. **(1) Naming:** all JSON keys are now camelCase; enum *values* stay snake_case (e.g. `outside_model_window`). **(2) Errors:** unified as `{"error":{"code","message","fields"}}`; the BFF converts Austin `{"error",...}` and module-API `{"detail",...}` into this. **(3) Intake flow** uses the prototype's endpoints: `POST /intakes`, `/intakes/{id}/photos`, `/photos/rate`, `/estimate`, `/publish`. **(4) Dashboard:** `GET /dashboard/summary`, `GET /animals` (no tiers), `GET/PATCH /animals/{id}`, `POST /animals/{id}/photo`, suggestion endpoints. **(5) New:** `GET /models`, `GET /monitoring/{services,predictions,feedback}`, `GET/PUT /shelter`. **(6) Provenance:** every returned value carries `source` (`model` \| `rule` \| `staff` \| `template`). **(7) Rule tables** moved to the appendix. **(8) Removed:** v0.2's `POST /animals` (replaced by `/intakes/{id}/publish`), `DELETE …/photos/{id}` on animals, `POST /animals/{id}/rescore`, `GET /health` (replaced by `/monitoring/services`). Prediction statuses, Austin call rules and the `"__MISSING__"` convention are unchanged. |
@@ -436,8 +438,9 @@ Removed from the prototype: `priorityTier`, `estimatedRemainingDays`, `photoScor
 
 - `status`: `open | done | dismissed`. All statuses are returned; the frontend decides what to show (v0.1).
 - Rule-generated suggestions come from Appendix C. The BFF re-evaluates the rules when data or predictions change:
-  - If a condition holds and there is no open suggestion for that rule, it adds one.
+  - If a condition holds and there is no open suggestion for that rule, it adds one, unless staff marked that rule's suggestion `done` or `dismissed` while the condition still holds (the rule stays quiet until the condition clears; unchecking a `done` lifts this).
   - If an `open` rule suggestion's condition no longer holds, it sets `status: "done"` and `resolvedBy: "system"`, and writes no action log.
+  - Rule suggestion IDs are `rule-{ruleId}-{n}`, derived from the record, so records saved before the rules existed show the same suggestions on read as after their next write.
 - When staff change a suggestion, `resolvedBy` becomes `"staff"`. The monitoring feedback (§7.3) counts only staff-resolved changes.
 
 ### 5.3 `GET /api/v1/animals`
@@ -487,12 +490,6 @@ There is no `tier` parameter.
 `photoUrl` in the photo response is the new photo's URL. `POST …/photo` takes query `revision` for workspace accounts and also returns the new `revision`.
 
 Photos are stored in the private Cloud Storage bucket. Every photo URL in a response is a signed link, `GET /api/v1/media/{photoId}?expires=…&sig=…`, valid for up to 10 minutes and usable in an `<img>` tag without the Bearer token. An invalid or expired link returns `404 PHOTO_NOT_FOUND`; re-fetch the record for a fresh link.
-
-### 5.4a `POST /api/v1/animals/{id}/explain-estimates`
-
-**Explain these estimates** takes no inputs from the client besides the animal ID (the body may be omitted or `{}`). Authorization uses the same verified staff/workspace context as §4.4a. The BFF reads that workspace's animal and applies the same current-day/staleness rules as the detail view. No scoring, writes, or model selection occur. Missing or inaccessible records return `404` within the authorized workspace; invalid IDs and request fields return `422`.
-
-`200` returns `{explanation, source:"llm"|"template", animalRevision, daysInShelter}`. The client uses the revision and shelter day to avoid displaying returned text alongside a different snapshot. An explanation can report a 30-day adoption probability, the median remaining stay to **any exit**, a lower bound, or an unavailable estimate. It does not invent a date, cause, or second opinion. If the provider is disabled, fails, or neither estimate is available, the response uses template text and identifies it as such. Mock mode does not call a provider.
 
 ### 5.5 Suggestion state changes, conflicts and feedback events (from v0.1)
 
@@ -784,7 +781,6 @@ The BFF serves a committed JSON file (`MODELS_CATALOG_PATH`) and never calls W&B
 | GET | `/api/v1/dashboard/summary` | 5.1 |
 | GET | `/api/v1/animals` | 5.3 |
 | GET / PATCH | `/api/v1/animals/{id}` | 5.4 |
-| POST | `/api/v1/animals/{id}/explain-estimates` | 5.4a |
 | POST | `/api/v1/animals/{id}/photo` | 5.4 |
 | DELETE | `/api/v1/animals/{id}/photos/{photoId}` | 5.4 |
 | POST / PATCH | `/api/v1/animals/{id}/suggestions[/{sid}]` | 5.4 |

@@ -10,7 +10,7 @@ reports, and browser screenshots.
 | --- | --- |
 | Unit | Calendar rules, API query encoding, authenticated file uploads, and error mapping. |
 | Browser with MSW | Mock sign-in, animal details, monitoring filters, dashboard error and recovery, and photo-score and breed results. |
-| Browser with local Compose | Staff sign-in, protected API, intake upload, photo rating and breed inference requests, publishing, saved media retrieval, Austin results and their explanation, and template-assisted intake descriptions. |
+| Browser with local Compose | Staff sign-in, protected API, intake upload, photo rating and breed inference requests, publishing, saved media retrieval, Austin results, and template-assisted intake descriptions. |
 
 ## Run the browser tests against local Compose
 

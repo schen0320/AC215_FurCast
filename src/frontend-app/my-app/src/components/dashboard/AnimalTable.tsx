@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Funnel } from "lucide-react";
 import type { AgeGroup, AnimalSortKey, AnimalSummary, Species } from "@/types/api";
 import AnimalPhoto from "@/components/common/AnimalPhoto";
@@ -42,45 +42,55 @@ export default function AnimalTable(props: AnimalTableProps) {
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white">
-      <table className="w-full text-left text-sm">
-        <thead className="text-slate-500 [&_th]:bg-slate-50 [&_th]:align-top [&_th:first-child]:rounded-tl-xl [&_th:last-child]:rounded-tr-xl">
-          <tr>
-            <SortHeader label="Animal Name" sortKey="name" sort={sort} onSort={props.onSort} />
-            <th className="px-4 py-3 font-medium">
-              <BreedAgeFilterMenu value={props.breedAge} onChange={props.onBreedAgeChange} />
-            </th>
-            <SortHeader label="Days in Shelter" sortKey="daysInShelter" sort={sort} onSort={props.onSort} />
-            <SortHeader label="Adoption in next 30 days" sortKey="pAdoptNext30" sort={sort} onSort={props.onSort} className="min-w-[230px] whitespace-nowrap" />
-            <SortHeader label="Est. Remaining Stay" sortKey="remainingStay" sort={sort} onSort={props.onSort} />
-          </tr>
-        </thead>
-
-        <tbody className={loading && animals.length > 0 ? "opacity-60" : ""}>
-          {animals.map((animal) => (
-            <AnimalRow key={animal.id} animal={animal} selected={animal.id === selectedId} onClick={() => props.onRowClick(animal.id)} />
-          ))}
-
-          {/* loading / error / empty states */}
-          {animals.length === 0 && (
+      {/* Scrolls sideways inside the card when the detail panel leaves too little room */}
+      <div className="overflow-x-auto rounded-t-xl">
+        <table className="w-full text-left text-sm [&_td]:break-words [&_th]:break-words">
+          <thead className="text-slate-500 [&_th]:bg-slate-50 [&_th]:align-top [&_th:first-child]:rounded-tl-xl [&_th:last-child]:rounded-tr-xl">
             <tr>
-              <td colSpan={COLS} className="px-6 py-16 text-center text-slate-400">
-                {error ? (
-                  <span role="alert" className="text-red-600">
-                    Could not load animals: {error}{" "}
-                    <button onClick={props.onRetry} className="font-medium underline underline-offset-2">
-                      Retry
-                    </button>
-                  </span>
-                ) : loading ? (
-                  "Loading animals…"
-                ) : (
-                  "No animals match the current filters."
-                )}
-              </td>
+              <SortHeader label="Animal Name" sortKey="name" sort={sort} onSort={props.onSort} />
+              <th className="px-4 py-3 font-medium">
+                <BreedAgeFilterMenu value={props.breedAge} onChange={props.onBreedAgeChange} />
+              </th>
+              <SortHeader label="Days in Shelter" sortKey="daysInShelter" sort={sort} onSort={props.onSort} />
+              {/* One line while the table has the full width; may wrap when the detail panel is open */}
+              <SortHeader
+                label="Adoption in next 30 days"
+                sortKey="pAdoptNext30"
+                sort={sort}
+                onSort={props.onSort}
+                className={selectedId ? "" : "whitespace-nowrap"}
+              />
+              <SortHeader label="Est. Remaining Stay" sortKey="remainingStay" sort={sort} onSort={props.onSort} />
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+
+          <tbody className={loading && animals.length > 0 ? "opacity-60" : ""}>
+            {animals.map((animal) => (
+              <AnimalRow key={animal.id} animal={animal} selected={animal.id === selectedId} onClick={() => props.onRowClick(animal.id)} />
+            ))}
+
+            {/* loading / error / empty states */}
+            {animals.length === 0 && (
+              <tr>
+                <td colSpan={COLS} className="px-6 py-16 text-center text-slate-400">
+                  {error ? (
+                    <span role="alert" className="text-red-600">
+                      Could not load animals: {error}{" "}
+                      <button onClick={props.onRetry} className="font-medium underline underline-offset-2">
+                        Retry
+                      </button>
+                    </span>
+                  ) : loading ? (
+                    "Loading animals…"
+                  ) : (
+                    "No animals match the current filters."
+                  )}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <div className="flex items-center justify-between border-t border-slate-200 px-6 py-4 text-sm text-slate-500">
         <span>
@@ -146,12 +156,20 @@ function toggle<T>(list: T[], item: T): T[] {
 
 function BreedAgeFilterMenu({ value, onChange }: { value: BreedAgeFilter; onChange: (next: BreedAgeFilter) => void }) {
   const [open, setOpen] = useState(false);
+  // The menu is position:fixed so the table's horizontal scroll container cannot clip it
+  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const activeCount = value.species.length + value.ageGroups.length;
 
   return (
     <div className="relative">
       <button
-        onClick={() => setOpen(!open)}
+        ref={buttonRef}
+        onClick={() => {
+          const r = buttonRef.current?.getBoundingClientRect();
+          if (r) setPos({ top: r.bottom + 8, left: r.left });
+          setOpen(!open);
+        }}
         aria-expanded={open}
         className={"inline-flex items-center gap-1.5 hover:text-slate-900 " + (activeCount > 0 ? "text-teal-700" : "")}
       >
@@ -163,7 +181,7 @@ function BreedAgeFilterMenu({ value, onChange }: { value: BreedAgeFilter; onChan
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full z-20 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-4 font-normal text-slate-700 shadow-lg">
+          <div style={pos} className="fixed z-20 w-60 rounded-xl border border-slate-200 bg-white p-4 font-normal text-slate-700 shadow-lg">
             <FilterGroup title="Species">
               {SPECIES_OPTIONS.map((s) => (
                 <Checkbox key={s} label={s} checked={value.species.includes(s)} onChange={() => onChange({ ...value, species: toggle(value.species, s) })} />
@@ -218,7 +236,7 @@ function AnimalRow({ animal, selected, onClick }: { animal: AnimalSummary; selec
       <td className="px-4 py-4">
         <div className="flex items-center gap-3">
           <AnimalPhoto src={animal.photoUrl} name={animal.name} className="size-11 shrink-0 rounded-lg" />
-          <div>
+          <div className="min-w-0">
             {/* A real button so the row is reachable by keyboard and findable by role */}
             <button
               type="button"

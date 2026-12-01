@@ -139,10 +139,6 @@ class DescriptionDraft(Body):
     ageGroup: AgeGroup | None = None
 
 
-class ExplainRequest(Body):
-    """No client-supplied probabilities, explanations or other inputs."""
-
-
 class Update(Body):
     revision: int | None = Field(default=None, ge=0)
     name: str | None = Field(None, min_length=1, max_length=120)

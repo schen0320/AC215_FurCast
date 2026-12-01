@@ -108,88 +108,43 @@ _To be written._
 
 ## 4. Data Flow Diagram
 
-### Austin estimates: from shelter records to the dashboard
+Austin uses historical shelter records to train two models. When staff publish a new intake, the app sends that animal’s confirmed fields and days in care to the models already selected for serving.
 
-The Austin pipeline starts with historical shelter records. At intake, staff supply facts about **one** animal; the app uses previously trained models to score that animal. The two paths meet at the model service.
+[![Austin data flow: current records train Cox; current and legacy records train LightGBM. At intake, the BFF sends the animal’s fields through the gateway to Austin, saves the predictions in Firestore, and serves them to the dashboard.](docs/figures/ms4/austin-data-flow.svg)](docs/figures/ms4/austin-data-flow.svg)
 
-```mermaid
-flowchart TD
-    subgraph prep["Offline: prepare data and train"]
-        A["Austin Animal Center: current and legacy intake and outcome records"] --> B["Collect four source tables into raw.zip"]
-        B --> C["Pair intakes with outcomes and prepare features and labels"]
-        C --> D["Current data: train the Cox remaining-stay model"]
-        C --> E["Combined data: train the LightGBM adoption model"]
-        D --> F["Selected models and their matching preprocessors"]
-        E --> F
-    end
+**Reading the estimates.** LightGBM predicts the chance of adoption in the *next 30 days*, given that the animal is still in care. Cox estimates the *median remaining time until any exit*, which can include adoption or transfer. The two numbers answer different questions.
 
-    subgraph live["Live: publish an animal and display estimates"]
-        H["Staff confirms intake fields in the web app"] --> I["Firebase BFF builds the Austin input, including days in shelter"]
-        I --> J["Inference gateway"]
-        J --> K["Austin service applies each model's preprocessor and predicts"]
-        K --> L["Gateway returns both estimates to the BFF"]
-        L --> N["BFF saves the animal and predictions in Firestore"]
-        N --> O["Dashboard reads the saved results through the BFF"]
-    end
+<details>
+<summary>Training data, model handoff and photos</summary>
 
-    F -.->|Staged separately for serving| K
-```
+- **Training:** The pipeline collects four Austin Animal Center intake and outcome tables, pairs records into shelter episodes, and prepares the current and combined datasets. The workflow trains one selected model per run. Legacy episodes are added only to the training split; validation and test use current records.
+- **Serving:** Each selected model is staged with its own preprocessor. Finishing a training run does not automatically replace the model serving staff requests.
+- **Photos:** The BFF stores uploaded images in private Cloud Storage. Pawpularity scores the photos, and the breed model checks the selected cover. Austin takes the staff-confirmed intake fields, not the photo itself.
 
-- **Training:** The workflow prepares both datasets but trains one selected model per run. The combined dataset adds legacy episodes only to training; its validation and test records come from current data. A new training run does not automatically replace a serving model.
-- **What the two numbers mean:** LightGBM estimates the chance of adoption in the **next 30 days** for an animal still in care. Cox estimates the **median time remaining until any exit**, including transfer or adoption. Each uses its own matching preprocessor.
-- **Where photos go:** Intake photos are stored in private Cloud Storage. Pawpularity scores photos and the breed model examines the selected cover. Austin receives the staff-confirmed intake fields, not the photo bytes.
+</details>
 
-Sources: [Austin data and training workflow](src/ml-workflow/austin_los/README.md) · [serving artifact staging](src/distributed-inference/stage_artifacts.py) · [inference gateway](src/distributed-inference/furcast_serving/gateway.py) · [Firebase BFF](src/firebase-bff/app.py).
+Implementation: [data and training workflow](src/ml-workflow/austin_los/README.md) · [artifact staging](src/distributed-inference/stage_artifacts.py) · [inference gateway](src/distributed-inference/furcast_serving/gateway.py).
 
 ---
 
 ## 5. Sequence Diagram
 
-### Staff publishes a reviewed intake
+When a signed-in staff member selects **Review & Publish**, the frontend sends the final fields and draft version to `POST /api/v1/intakes/{id}/publish`. The BFF checks access and draft state before requesting predictions.
 
-This is the live API path for **Review & Publish** in section 1.3. The staff member has already signed in, reviewed the intake fields, and optionally chosen a cover photo.
+[![Intake publish sequence: the app submits the draft, the BFF checks it, calls the applicable models, then atomically creates the animal and marks the draft published. A stale draft returns 409 instead.](docs/figures/ms4/intake-publish-sequence.svg)](docs/figures/ms4/intake-publish-sequence.svg)
 
-```mermaid
-sequenceDiagram
-    participant UI as Staff web app
-    participant B as Firebase BFF
-    participant DB as Firestore
-    participant G as Inference gateway
-    participant M as Model services
+**What counts as published?** The app receives `201 Created` only after Firestore saves the animal and marks the draft as published in the same transaction. The dashboard then reads the saved predictions through the BFF.
 
-    UI->>B: POST /api/v1/intakes/{id}/publish (final fields and draft version)
-    B->>B: Verify Firebase identity and workspace access
-    B->>DB: Read the draft in this workspace
-    DB-->>B: Draft, version and photo references
-    alt Submitted version is stale
-        B-->>UI: 409 Conflict — reload the draft
-    else Draft is current
-        opt A cover photo was selected
-            Note over B: Read cover bytes from private Cloud Storage
-            loop Pawpularity first, then Breed
-                B->>G: Send selected cover
-                G->>M: Call the corresponding photo model
-                M-->>G: Model result
-                G-->>B: Return score or breed candidates
-            end
-        end
-        alt At most 60 days in shelter
-            B->>G: POST /api/predict/austin with confirmed intake fields
-            G->>M: Austin predicts adoption chance and remaining stay
-            M-->>G: Prediction response
-            G-->>B: Return Austin results or report service failure
-        else More than 60 days in shelter
-            Note over B: Skip Austin and record outside_model_window
-        end
-        B->>DB: In one transaction, create the animal and mark the draft published
-        DB-->>B: Commit succeeds
-        B-->>UI: 201 Created with the saved animal and prediction statuses
-    end
-```
+<details>
+<summary>Optional calls and failure cases</summary>
 
-The BFF waits for the applicable model calls before saving. If Austin is unavailable, the BFF records `model_error` and can still publish the profile; it does not substitute a prediction of zero. Firestore checks the revision again inside the transaction so a concurrent edit cannot be silently overwritten. When staff open the animal from the dashboard, the BFF reads the saved record without running Austin again.
+- **A teammate edited the draft:** A stale version returns `409 Conflict`. The BFF checks the revision again inside the write transaction to catch edits made while the models were running.
+- **A cover photo was selected:** The BFF reads the image from private storage, then calls Pawpularity and Breed through the inference gateway, in that order.
+- **Austin cannot supply a prediction:** After shelter day 60, the BFF skips the Austin call and saves `outside_model_window`. If the service fails on an eligible day, it saves `model_error`. Neither status means a zero chance of adoption, and the profile can still be published.
 
-Sources: [publish handler and dashboard reads](src/firebase-bff/app.py) · [Firestore transaction](src/firebase-bff/store.py) · [gateway routes](src/distributed-inference/furcast_serving/gateway.py).
+</details>
+
+Implementation: [publish handler and dashboard reads](src/firebase-bff/app.py) · [Firestore transaction](src/firebase-bff/store.py) · [gateway routes](src/distributed-inference/furcast_serving/gateway.py).
 
 ---
 

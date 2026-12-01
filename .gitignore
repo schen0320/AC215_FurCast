@@ -286,3 +286,7 @@ wandb/
 
 /.furcast-serving/
 /.firebase-admin/
+
+# Local full-stack runtime (make up)
+/.furcast-cache/
+/.furcast-local.env

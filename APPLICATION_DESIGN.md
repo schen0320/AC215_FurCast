@@ -108,13 +108,88 @@ _To be written._
 
 ## 4. Data Flow Diagram
 
-_To be written._
+### Austin estimates: from shelter records to the dashboard
+
+The Austin pipeline starts with historical shelter records. At intake, staff supply facts about **one** animal; the app uses previously trained models to score that animal. The two paths meet at the model service.
+
+```mermaid
+flowchart TD
+    subgraph prep["Offline: prepare data and train"]
+        A["Austin Animal Center: current and legacy intake and outcome records"] --> B["Collect four source tables into raw.zip"]
+        B --> C["Pair intakes with outcomes and prepare features and labels"]
+        C --> D["Current data: train the Cox remaining-stay model"]
+        C --> E["Combined data: train the LightGBM adoption model"]
+        D --> F["Selected models and their matching preprocessors"]
+        E --> F
+    end
+
+    subgraph live["Live: publish an animal and display estimates"]
+        H["Staff confirms intake fields in the web app"] --> I["Firebase BFF builds the Austin input, including days in shelter"]
+        I --> J["Inference gateway"]
+        J --> K["Austin service applies each model's preprocessor and predicts"]
+        K --> L["Gateway returns both estimates to the BFF"]
+        L --> N["BFF saves the animal and predictions in Firestore"]
+        N --> O["Dashboard reads the saved results through the BFF"]
+    end
+
+    F -.->|Staged separately for serving| K
+```
+
+- **Training:** The workflow prepares both datasets but trains one selected model per run. The combined dataset adds legacy episodes only to training; its validation and test records come from current data. A new training run does not automatically replace a serving model.
+- **What the two numbers mean:** LightGBM estimates the chance of adoption in the **next 30 days** for an animal still in care. Cox estimates the **median time remaining until any exit**, including transfer or adoption. Each uses its own matching preprocessor.
+- **Where photos go:** Intake photos are stored in private Cloud Storage. Pawpularity scores photos and the breed model examines the selected cover. Austin receives the staff-confirmed intake fields, not the photo bytes.
+
+Sources: [Austin data and training workflow](src/ml-workflow/austin_los/README.md) · [serving artifact staging](src/distributed-inference/stage_artifacts.py) · [inference gateway](src/distributed-inference/furcast_serving/gateway.py) · [Firebase BFF](src/firebase-bff/app.py).
 
 ---
 
 ## 5. Sequence Diagram
 
-_To be written._
+### Staff publishes a reviewed intake
+
+This is the live API path for **Review & Publish** in section 1.3. The staff member has already signed in, reviewed the intake fields, and optionally chosen a cover photo.
+
+```mermaid
+sequenceDiagram
+    participant UI as Staff web app
+    participant B as Firebase BFF
+    participant DB as Firestore
+    participant G as Inference gateway
+    participant M as Model services
+
+    UI->>B: POST /api/v1/intakes/{id}/publish (final fields and draft version)
+    B->>B: Verify Firebase identity and workspace access
+    B->>DB: Read the draft in this workspace
+    DB-->>B: Draft, version and photo references
+    alt Submitted version is stale
+        B-->>UI: 409 Conflict — reload the draft
+    else Draft is current
+        opt A cover photo was selected
+            Note over B: Read cover bytes from private Cloud Storage
+            loop Pawpularity first, then Breed
+                B->>G: Send selected cover
+                G->>M: Call the corresponding photo model
+                M-->>G: Model result
+                G-->>B: Return score or breed candidates
+            end
+        end
+        alt At most 60 days in shelter
+            B->>G: POST /api/predict/austin with confirmed intake fields
+            G->>M: Austin predicts adoption chance and remaining stay
+            M-->>G: Prediction response
+            G-->>B: Return Austin results or report service failure
+        else More than 60 days in shelter
+            Note over B: Skip Austin and record outside_model_window
+        end
+        B->>DB: In one transaction, create the animal and mark the draft published
+        DB-->>B: Commit succeeds
+        B-->>UI: 201 Created with the saved animal and prediction statuses
+    end
+```
+
+The BFF waits for the applicable model calls before saving. If Austin is unavailable, the BFF records `model_error` and can still publish the profile; it does not substitute a prediction of zero. Firestore checks the revision again inside the transaction so a concurrent edit cannot be silently overwritten. When staff open the animal from the dashboard, the BFF reads the saved record without running Austin again.
+
+Sources: [publish handler and dashboard reads](src/firebase-bff/app.py) · [Firestore transaction](src/firebase-bff/store.py) · [gateway routes](src/distributed-inference/furcast_serving/gateway.py).
 
 ---
 

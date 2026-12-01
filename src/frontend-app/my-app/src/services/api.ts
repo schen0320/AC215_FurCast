@@ -16,6 +16,8 @@ import type {
   IntakeCreated,
   IntakeSubmission,
   ListAnimalsParams,
+  LoginRequest,
+  LoginResponse,
   ModelCatalog,
   PredictionDistribution,
   RatePhotosResponse,
@@ -28,6 +30,10 @@ import type {
   SuggestionStatus,
   UploadedPhoto,
 } from "@/types/api";
+import { clearSession, getSession, setSession } from "@/lib/session";
+import { USE_MOCK } from "@/config/env";
+import { firebaseAuth } from "@/services/firebase";
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
 
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api/v1").replace(/\/+$/, "");
 
@@ -55,8 +61,13 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = DEFA
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
+  const headers = new Headers(init.headers);
   try {
-    res = await fetch(API_BASE_URL + path, { ...init, signal: controller.signal });
+    if (!headers.has("Authorization")) {
+      const token = USE_MOCK ? getSession()?.token : await firebaseAuth().currentUser?.getIdToken();
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+    }
+    res = await fetch(API_BASE_URL + path, { ...init, headers, signal: controller.signal });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
       throw new ApiError(0, "TIMEOUT", "The server took too long to respond. Please try again.");
@@ -75,6 +86,11 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = DEFA
   }
   if (!res.ok) {
     const e = (body as Partial<ApiErrorBody> | null) ?? {};
+    // Token missing or expired: sign out so the app shows the login page
+    if ((res.status === 401 || res.status === 403) && e.error?.code === "UNAUTHORIZED") {
+      clearSession();
+      if (!USE_MOCK) void signOut(firebaseAuth()).catch(() => {});
+    }
     throw new ApiError(
       res.status,
       e.error?.code ?? "INTERNAL_ERROR",
@@ -91,6 +107,52 @@ const json = (method: string, body?: unknown): RequestInit => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body ?? {}),
 });
+
+// ---------- login (draft, contract §3.3) ----------
+async function staffSession(user: User): Promise<LoginResponse> {
+  const token = await user.getIdTokenResult(true);
+  const staff = await request<LoginResponse["staff"]>("/auth/session", {
+    headers: { Authorization: `Bearer ${token.token}` },
+  });
+  return { token: "", expiresAt: token.expirationTime, staff: { ...staff, uid: user.uid } };
+}
+
+export async function restoreStaffSession(): Promise<void> {
+  if (USE_MOCK) return;
+  const auth = firebaseAuth();
+  await auth.authStateReady();
+  onAuthStateChanged(auth, (user) => { if (!user) clearSession(); });
+  if (auth.currentUser) setSession(await staffSession(auth.currentUser));
+}
+
+export async function login(body: LoginRequest): Promise<LoginResponse> {
+  if (USE_MOCK) return request<LoginResponse>("/auth/login", json("POST", body));
+  const auth = firebaseAuth();
+  let user: User;
+  try {
+    ({ user } = await signInWithEmailAndPassword(auth, body.email, body.password));
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code === "auth/network-request-failed" || code === "auth/too-many-requests") {
+      throw new ApiError(0, "NETWORK_ERROR", "Sign-in is temporarily unavailable. Try again later.");
+    }
+    throw new ApiError(401, "INVALID_CREDENTIALS", "Could not sign in with those credentials.");
+  }
+  try {
+    return await staffSession(user);
+  } catch (error) {
+    await signOut(auth).catch(() => {});
+    throw error;
+  }
+}
+export async function logout(): Promise<void> {
+  try {
+    if (USE_MOCK) await request<void>("/auth/logout", json("POST", {}));
+    else await signOut(firebaseAuth());
+  } finally {
+    clearSession(); // sign out locally even if the server call fails
+  }
+}
 
 // ---------- health / summary ----------
 export const getHealth = () => request<BffHealth>("/health");
@@ -110,7 +172,7 @@ export function listAnimals(params: ListAnimalsParams = {}): Promise<AnimalList>
 }
 export const getAnimal = (id: string) => request<Animal>(`/animals/${encodeURIComponent(id)}`);
 export const updateAnimal = (id: string, body: AnimalUpdate) =>
-  request<Animal>(`/animals/${encodeURIComponent(id)}`, json("PATCH", body));
+  request<Animal>(`/animals/${encodeURIComponent(id)}`, json("PATCH", body), 300_000);
 
 export function uploadAnimalPhoto(id: string, file: File) {
   const form = new FormData();
@@ -118,7 +180,7 @@ export function uploadAnimalPhoto(id: string, file: File) {
   return request<AnimalPhotoUploadResponse>(
     `/animals/${encodeURIComponent(id)}/photo`,
     { method: "POST", body: form },
-    SLOW_REQUEST_TIMEOUT_MS
+    190_000
   );
 }
 
@@ -140,6 +202,8 @@ export const updateSuggestion = (
   );
 
 // ---------- intake ----------
+export const getIntakePhotos = (id: string) =>
+  request<{ photos: UploadedPhoto[] }>(`/intakes/${encodeURIComponent(id)}/photos`);
 export const createIntake = () => request<IntakeCreated>("/intakes", json("POST", {}));
 
 export function uploadIntakePhotos(intakeId: string, files: File[]) {
@@ -159,7 +223,7 @@ export const rateIntakePhotos = (intakeId: string, photoIds?: string[]) =>
     `/intakes/${encodeURIComponent(intakeId)}/photos/rate`,
     json("POST", photoIds ? { photoIds } : {}),
     // one model call per photo, run one after another on the server
-    SLOW_REQUEST_TIMEOUT_MS * Math.max(1, photoIds?.length ?? 1)
+    SLOW_REQUEST_TIMEOUT_MS * Math.max(1, photoIds?.length ?? 5)
   );
 
 export const estimateIntake = (intakeId: string, coverPhotoId: string) =>
@@ -170,7 +234,7 @@ export const estimateIntake = (intakeId: string, coverPhotoId: string) =>
   );
 
 export const publishIntake = (submission: IntakeSubmission) =>
-  request<Animal>(`/intakes/${encodeURIComponent(submission.intakeId)}/publish`, json("POST", submission), 90_000);
+  request<Animal>(`/intakes/${encodeURIComponent(submission.intakeId)}/publish`, json("POST", submission), 300_000);
 
 // ---------- models / monitoring / shelter ----------
 export const getModels = () => request<ModelCatalog>("/models");

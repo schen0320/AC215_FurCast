@@ -49,14 +49,8 @@ jobs:
           if-no-files-found: ignore
 
   frontend-local-app:
-    if: github.ref == 'refs/heads/milestone4' || github.base_ref == 'milestone4'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      FRONTEND_USE_MOCK: "false"
-      FURCAST_FRONTEND_URL: http://127.0.0.1:3000
-      FURCAST_E2E_ANIMAL_ID: ${{ vars.FURCAST_E2E_ANIMAL_ID || '4810' }}
-      FURCAST_E2E_SCREENSHOT: build/ms4-browser/dashboard-predictions.png
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -66,22 +60,11 @@ jobs:
         run: |
           python -m pip install playwright==1.62.0
           python -m playwright install --with-deps chromium
-      - name: Start integrated application
-        run: |
-          docker compose up --build -d
-          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 --max-time 4 "$FURCAST_FRONTEND_URL/api/v1/health" > /dev/null
-      - name: Verify predictions from the local BFF appear in the browser
-        run: python -m unittest discover -s src/frontend-app/my-app/tests/browser -p test_live_browser.py -v
-      - name: Collect Compose logs
-        if: always()
-        run: |
-          mkdir -p build/ms4-browser
-          docker compose logs --no-color > build/ms4-browser/compose.log 2>&1
+      - name: Run staff intake through local Compose
+        run: bash tests/ms4/run_compose_test.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ms4-local-browser-evidence
           path: build/ms4-browser/
-      - name: Stop integrated application
-        if: always()
-        run: docker compose down
+          if-no-files-found: warn

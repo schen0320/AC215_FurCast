@@ -1,0 +1,554 @@
+"""Staff-facing /api/v1 adapter for Firebase and the private inference gateway."""
+
+import hmac
+import io
+import json
+import os
+import re
+import time
+from contextlib import asynccontextmanager
+from datetime import date, timedelta
+from pathlib import Path
+from uuid import uuid4
+
+import httpx
+from fastapi import Depends, FastAPI, File, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
+from PIL import Image
+
+from domain import (MODEL, STATUSES, austin_input, austin_outputs, breed_score, now, photo_score,
+                    shelter_days, today, unavailable_if_stale)
+from models import PhotoSelection, Publish, RatePhotos, ResolveSuggestion, Shelter, Suggestion, Update
+from store import AUTH_FAILURES, ApiError, FirebaseStore, upstream_auth_error
+
+API = "/api/v1"
+MIME = {"JPEG": "image/jpeg", "PNG": "image/png"}
+MAX_PHOTOS = 5
+MAX_BYTES = 8 * 1024 * 1024
+MAX_RECORDS = 500
+SHELTER_FIELDS = ("name", "address", "phone", "email", "openingHours", "website", "description", "updatedAt")
+CATALOG = Path(__file__).with_name("model_catalog.json")
+
+
+def invalid(message):
+    return ApiError(422, "VALIDATION_ERROR", message)
+
+
+def doc_key(key):
+    if not re.fullmatch(r"[a-f0-9]{32}", key):
+        raise invalid("Invalid record ID.")
+    return key
+
+
+def fetch_record(store, kind, key, record=None):
+    found = store.get(kind, doc_key(key)) if record is None else record
+    if found is None:
+        code = "INTAKE_NOT_FOUND" if kind == "intakes" else "ANIMAL_NOT_FOUND"
+        raise ApiError(404, code, "Record not found.")
+    return found
+
+
+def ensure_draft(record):
+    if record.get("status") != "draft":
+        raise ApiError(409, "INTAKE_ALREADY_PUBLISHED", "This intake is already published.")
+
+
+def photo_data(file):
+    data = file.file.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise ApiError(413, "PAYLOAD_TOO_LARGE", "Each photo must be 8 MiB or smaller.")
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            mime = MIME.get(image.format)
+            if mime is None or mime != file.content_type:
+                raise ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Upload a valid JPEG or PNG.")
+            if image.width * image.height > 20_000_000:
+                raise ApiError(413, "PAYLOAD_TOO_LARGE", "Photo dimensions are too large.")
+            image.load()
+    except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ApiError(422, "BAD_IMAGE", "Could not decode the photo.") from exc
+    return data, mime
+
+
+def photo_id(items, key):
+    for item in items:
+        if item["photoId"] == key:
+            return item
+    raise ApiError(404, "PHOTO_NOT_FOUND", "Photo not found.")
+
+
+def build_app(store_factory=FirebaseStore, gateway_transport=None):
+    @asynccontextmanager
+    async def lifespan(api):
+        api.state.store = store_factory()
+        key = os.environ["FURCAST_MEDIA_SIGNING_KEY"]
+        if len(key) < 32:
+            raise ValueError("FURCAST_MEDIA_SIGNING_KEY must be at least 32 characters")
+        api.state.media_key = key.encode()
+        with httpx.Client(base_url=os.environ["FURCAST_GATEWAY_URL"], trust_env=False,
+                          timeout=httpx.Timeout(85, connect=3), transport=gateway_transport) as client:
+            api.state.gateway = client
+            yield
+
+    api = FastAPI(title="FurCast Firebase BFF", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+    @api.middleware("http")
+    async def privacy(request, call_next):
+        result = await call_next(request)
+        result.headers["Cache-Control"] = "private, no-store"
+        result.headers["Referrer-Policy"] = "no-referrer"
+        result.headers["X-Content-Type-Options"] = "nosniff"
+        return result
+
+    @api.exception_handler(ApiError)
+    async def api_error(_request, exc):
+        return JSONResponse(exc.payload, exc.status)
+
+    @api.exception_handler(RequestValidationError)
+    async def validation(_request, _exc):
+        return JSONResponse({"error": {"code": "VALIDATION_ERROR", "message": "Invalid request."}}, 422)
+
+    def get_store():
+        return api.state.store
+
+    def own_intake(key, actor):
+        record = fetch_record(get_store(), "intakes", key)
+        if record["ownerUid"] != actor["uid"]:
+            raise ApiError(404, "INTAKE_NOT_FOUND", "Intake draft not found.")
+        return record
+
+    def staff(request: Request):
+        scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or not token or len(token) > 8192:
+            raise ApiError(401, "UNAUTHORIZED", "Sign in to continue.")
+        try:
+            return get_store().staff(token)
+        except AUTH_FAILURES as exc:
+            raise upstream_auth_error() from exc
+
+    access = [Depends(staff)]
+
+    def model(route, **kwargs):
+        try:
+            r = api.state.gateway.post(f"/api/predict/{route}", **kwargs)
+            r.raise_for_status()
+            return r.json()
+        except (httpx.HTTPError, ValueError):
+            return None
+
+    def run_image(route, key):
+        data, mime = get_store().photo(key)
+        return model(route, files={"file": ("photo", data, mime)})
+
+    def run_austin(animal):
+        days = animal["daysInShelter"]
+        status = "not_available"
+        result = None
+        if animal["status"] == "in_care":
+            if days > 60:
+                status = "outside_model_window"
+            else:
+                result = model("austin", json=austin_input(animal))
+                status = "ok" if result else "model_error"
+        pair = austin_outputs(days, result, status)
+        animal["predictions"].update({
+            "computedForDate": today().isoformat(), "daysInShelter": days,
+            "adoption30d": pair[0], "remainingStay": pair[1],
+        })
+
+    def signature(key, expires):
+        return hmac.digest(api.state.media_key, f"{key}:{expires}".encode(), "sha256").hex()
+
+    def url_for(key):
+        expires = int(time.time()) + 600
+        return f"{API}/media/{key}?expires={expires}&sig={signature(key, expires)}"
+
+    def render(animal):
+        unavailable_if_stale(animal)
+        for item in animal["photos"]:
+            item["url"] = url_for(item["photoId"])
+        cover = animal["coverPhotoId"]
+        animal["photoUrl"] = url_for(cover) if cover else None
+        animal.pop("revision", None)
+        return animal
+
+    def all_records(kind):
+        records = get_store().list(kind, MAX_RECORDS + 1)
+        if len(records) > MAX_RECORDS:
+            raise ApiError(503, "INTERNAL_ERROR", "This pilot exceeded its supported record count.")
+        return records
+
+    def all_animals():
+        return [render(r) for r in all_records("animals")]
+
+    @api.get(f"{API}/health")
+    def health():
+        return {"status": "ok", "time": now(), "version": "firebase-v1"}
+
+    @api.get(f"{API}/auth/session")
+    def session(actor=Depends(staff)):
+        return {"name": actor["name"], "role": actor["role"]}
+
+    @api.get(f"{API}/media/{{key}}")
+    def media(key: str, expires: int, sig: str):
+        if (not re.fullmatch(r"[a-f0-9]{32}", key) or not re.fullmatch(r"[a-f0-9]{64}", sig)
+                or not int(time.time()) <= expires <= int(time.time()) + 600
+                or not hmac.compare_digest(signature(key, expires), sig)):
+            raise ApiError(404, "PHOTO_NOT_FOUND", "Photo link is invalid or expired.")
+        data, mime = get_store().photo(key)
+        if mime not in MIME.values():
+            raise ApiError(404, "PHOTO_NOT_FOUND", "Photo not found.")
+        return Response(data, media_type=mime)
+
+    @api.get(f"{API}/dashboard/summary", dependencies=access)
+    def summary():
+        animals = all_animals()
+        week = today() - timedelta(days=7)
+        computed = [p["sourceInfo"]["computedAt"] for a in animals for p in a["predictions"].values()
+                    if isinstance(p, dict) and p["status"] == "ok"]
+        return {"date": today().isoformat(), "availableForAdoption": sum(a["status"] == "in_care" for a in animals),
+                "suggestionsActedThisWeek": sum(
+                    date.fromisoformat(log["date"]) >= week for a in animals for log in a["actionHistory"]),
+                "latestPredictionAt": max(computed, default=None),
+                "models": [{"key": key, "model": data[0], "modelVersion": "configured"} for key, data in MODEL.items()]}
+
+    @api.get(f"{API}/animals", dependencies=access)
+    def animals(status: str = "in_care", search: str = "", species: str = "", ageGroup: str = "",
+                predictionStatus: str = "", hasPhoto: bool | None = None,
+                sort: str = "name", order: str = "asc", page: int = 1, pageSize: int = 20):
+        keys = {"name": lambda x: x["name"].casefold(), "daysInShelter": lambda x: x["daysInShelter"],
+                "pAdoptNext30": lambda x: x["predictions"]["adoption30d"]["pAdoptNext30"],
+                "remainingStay": lambda x: x["predictions"]["remainingStay"]["estimatedDays"],
+                "photoScore": lambda x: x["predictions"]["photoScore"]["displayScore"]}
+        if sort not in keys or order not in {"asc", "desc"} or status not in {"all", "in_care", "exited"}:
+            raise invalid("Invalid sort or status.")
+        if not 1 <= page or not 1 <= pageSize <= 100:
+            raise invalid("Invalid page.")
+        matched = [a for a in all_animals() if
+                   (status == "all" or a["status"] == status)
+                   and (not search or search.casefold() in f"{a['name']} {a['breed'] or ''}".casefold())
+                   and (not species or a["species"] in species.split(","))
+                   and (not ageGroup or a["ageGroup"] in ageGroup.split(","))
+                   and (not predictionStatus or a["predictions"]["adoption30d"]["status"] in predictionStatus.split(","))
+                   and (hasPhoto is None or hasPhoto == bool(a["photoUrl"]))]
+        key = keys[sort]
+        numeric = [a for a in matched if key(a) is not None]
+        ordered = sorted(numeric, key=lambda a: (key(a), a["id"]), reverse=order == "desc")
+        ordered += [a for a in matched if key(a) is None]
+        items = []
+        for item in ordered[(page - 1) * pageSize:page * pageSize]:
+            row = {k: item[k] for k in ("id", "name", "species", "breed", "ageGroup", "daysInShelter", "photoUrl")}
+            row["predictions"] = {k: item["predictions"][k] for k in ("adoption30d", "remainingStay", "photoScore")}
+            items.append(row)
+        return {"items": items, "total": len(matched), "page": page, "pageSize": pageSize,
+                "pageCount": (len(matched) + pageSize - 1) // pageSize, "asOfDate": today().isoformat(),
+                "openSuggestionCount": sum(s["status"] == "open" for a in matched for s in a["suggestions"])}
+
+    @api.get(f"{API}/animals/{{key}}", dependencies=access)
+    def get_animal(key: str):
+        return render(fetch_record(get_store(), "animals", key))
+
+    @api.post(f"{API}/intakes", status_code=201)
+    def create_intake(actor=Depends(staff)):
+        key, stamp = uuid4().hex, now()
+        created = {"intakeId": key, "createdAt": stamp, "status": "draft"}
+        get_store().create("intakes", key, {**created, "photos": [], "revision": 0, "ownerUid": actor["uid"]})
+        return created
+
+    @api.get(f"{API}/intakes/{{key}}/photos")
+    def intake_photos(key: str, actor=Depends(staff)):
+        draft = own_intake(key, actor)
+        ensure_draft(draft)
+        return {"photos": [{**item, "url": url_for(item["photoId"])} for item in draft["photos"]]}
+
+    @api.post(f"{API}/intakes/{{key}}/photos", status_code=201)
+    def upload(key: str, files: list[UploadFile] = File(...), actor=Depends(staff)):
+        store = get_store()
+        draft = own_intake(key, actor)
+        ensure_draft(draft)
+        if not 1 <= len(files) <= MAX_PHOTOS or len(files) + len(draft["photos"]) > MAX_PHOTOS:
+            raise invalid(f"An intake may contain at most {MAX_PHOTOS} photos.")
+        uploads = []
+        for file in files:
+            data, mime = photo_data(file)
+            uploads.append(({"photoId": uuid4().hex, "fileName": Path(file.filename or "photo").name[:160],
+                             "contentType": mime, "uploadedAt": now()}, data))
+        added = []
+        try:
+            for metadata, data in uploads:
+                store.add_photo(metadata["photoId"], data, metadata["contentType"])
+                added.append(metadata)
+
+            def change(draft):
+                ensure_draft(draft)
+                if len(draft["photos"]) + len(added) > MAX_PHOTOS:
+                    raise invalid(f"An intake may contain at most {MAX_PHOTOS} photos.")
+                draft["photos"].extend(added)
+                draft["revision"] += 1
+                return draft
+
+            store.mutate("intakes", key, change)
+        except ApiError:
+            for item in added:
+                store.remove_photo(item["photoId"])
+            raise
+        return {"photos": [{**item, "url": url_for(item["photoId"])} for item in added]}
+
+    @api.delete(f"{API}/intakes/{{key}}/photos/{{photo}}", status_code=204)
+    def delete_photo(key: str, photo: str, actor=Depends(staff)):
+        store = get_store()
+        own_intake(key, actor)
+
+        def change(draft):
+            ensure_draft(draft)
+            item = photo_id(draft["photos"], photo)
+            draft["photos"].remove(item)
+            draft["revision"] += 1
+            return draft
+
+        store.mutate("intakes", key, change)
+        store.remove_photo(photo)
+        return Response(status_code=204)
+
+    @api.post(f"{API}/intakes/{{key}}/photos/rate")
+    def rate(key: str, body: RatePhotos, actor=Depends(staff)):
+        draft = own_intake(key, actor)
+        ensure_draft(draft)
+        ids = body.photoIds if body.photoIds is not None else [p["photoId"] for p in draft["photos"]]
+        results = {}
+        for item in dict.fromkeys(ids):
+            photo_id(draft["photos"], item)
+            results[item] = photo_score(item, run_image("pawpularity", item))
+        scored = [item for item in results.values() if item["status"] == "ok"]
+        best = max(scored, key=lambda item: item["displayScore"], default=None)
+        return {"ratings": results, "suggestedCoverId": best["photoId"] if best else None,
+                "suggestedCoverSource": {"source": "rule", "ruleId": "highest_photo_score"}}
+
+    @api.post(f"{API}/intakes/{{key}}/estimate")
+    def estimate(key: str, body: PhotoSelection, actor=Depends(staff)):
+        draft = own_intake(key, actor)
+        ensure_draft(draft)
+        item = photo_id(draft["photos"], body.coverPhotoId)
+        result = breed_score(item["photoId"], run_image("breed", item["photoId"]))
+        return {"breedModel": result, "speciesFromBreed": {"value": None, "sourceInfo": {"source": "rule"}},
+                "austinBreedSuggestion": None}
+
+    @api.post(f"{API}/intakes/{{key}}/publish", status_code=201)
+    def publish(key: str, body: Publish, actor=Depends(staff)):
+        if key != body.intakeId or body.final.intakeDate > today():
+            raise invalid("The intake ID or date is invalid.")
+        store = get_store()
+        draft = own_intake(key, actor)
+        ensure_draft(draft)
+        final = body.final
+        cover = final.coverPhotoId
+        if cover:
+            photo_id(draft["photos"], cover)
+        stamp = now()
+        photos = [{"photoId": p["photoId"], "uploadedAt": p["uploadedAt"],
+                   "photoScore": photo_score(p["photoId"])} for p in draft["photos"]]
+        breed = breed_score(cover)
+        cover_score = photo_score(cover)
+        if cover:
+            cover_score = photo_score(cover, run_image("pawpularity", cover))
+            breed = breed_score(cover, run_image("breed", cover))
+            photo_id(photos, cover)["photoScore"] = cover_score
+        values = final.predictionInput.model_dump()
+        animal = {
+            "id": key, "episodeId": key, "name": final.profile.name, "status": "in_care",
+            "intakeDate": final.intakeDate.isoformat(), "exitDate": None,
+            "daysInShelter": shelter_days(final.intakeDate.isoformat()), "intakeMonth": final.intakeDate.month,
+            "predictionInput": values, "species": values["species"], "breed": values["breedAtIntake"],
+            "isMixed": final.isMixed, "ageGroup": final.ageGroup,
+            "ageGroupSource": "staff" if final.ageGroup else None,
+            "profile": final.profile.model_dump(exclude={"name"}),
+            "description": {"text": final.description, "sourceInfo": {"source": final.descriptionSource, "updatedAt": stamp}},
+            "photos": photos, "coverPhotoId": cover,
+            "predictions": {"photoScore": cover_score, "breed": breed}, "suggestions": [], "actionHistory": [],
+            "createdAt": stamp, "updatedAt": stamp, "revision": 0,
+        }
+        run_austin(animal)
+        store.publish(key, draft["revision"], animal,
+                      [edit.model_dump() for edit in body.edits], stamp)
+        return render(animal)
+
+    def save_animal(store, key, new, revision):
+        def commit(current):
+            if current is None or current["revision"] != revision:
+                raise ApiError(409, "VALIDATION_ERROR", "The record changed. Reload and retry.")
+            return {**new, "revision": revision + 1, "updatedAt": now()}
+        return store.mutate("animals", key, commit)
+
+    @api.patch(f"{API}/animals/{{key}}", dependencies=access)
+    def update(key: str, body: Update):
+        store = get_store()
+        a = fetch_record(store, "animals", key)
+        if a["status"] == "exited":
+            raise ApiError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.")
+        revision = a["revision"]
+        patch = body.model_dump(mode="json", exclude_unset=True)
+        if any(field in patch and patch[field] is None for field in ("name", "intakeDate", "isMixed", "status")):
+            raise invalid("An edited required field cannot be empty.")
+        for keyname in ("name", "intakeDate", "isMixed", "ageGroup", "status"):
+            if keyname in patch:
+                a[keyname] = patch[keyname]
+        if a["status"] == "exited":
+            a["exitDate"] = patch.get("exitDate") or today().isoformat()
+        endpoint = date.fromisoformat(a["exitDate"]) if a["exitDate"] else today()
+        day = date.fromisoformat(a["intakeDate"])
+        if not day <= endpoint <= today():
+            raise invalid("Invalid intake or exit date.")
+        if patch.get("predictionInput"):
+            a["predictionInput"].update(patch["predictionInput"])
+            if not a["predictionInput"]["species"]:
+                raise invalid("Species is required.")
+        a["species"], a["breed"] = a["predictionInput"]["species"], a["predictionInput"]["breedAtIntake"]
+        if "ageGroup" in patch:
+            a["ageGroupSource"] = "staff" if a["ageGroup"] else None
+        if patch.get("profile") is not None:
+            a["profile"].update(patch["profile"])
+        if patch.get("description") is not None:
+            a["description"] = {**patch["description"], "sourceInfo": {"source": "staff", "updatedAt": now()}}
+        if "coverPhotoId" in patch and patch["coverPhotoId"] != a["coverPhotoId"]:
+            cover = patch["coverPhotoId"]
+            if cover:
+                photo_id(a["photos"], cover)
+            a["coverPhotoId"] = cover
+            a["predictions"]["photoScore"] = photo_score(cover, run_image("pawpularity", cover) if cover else None)
+            a["predictions"]["breed"] = breed_score(cover, run_image("breed", cover) if cover else None)
+        a["daysInShelter"], a["intakeMonth"] = shelter_days(a["intakeDate"], a["exitDate"]), day.month
+        run_austin(a)
+        return render(save_animal(store, key, a, revision))
+
+    @api.post(f"{API}/animals/{{key}}/photo", dependencies=access)
+    def replace_photo(key: str, file: UploadFile = File(...)):
+        store = get_store()
+        a = fetch_record(store, "animals", key)
+        if a["status"] == "exited":
+            raise ApiError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.")
+        if len(a["photos"]) >= MAX_PHOTOS:
+            raise invalid(f"An animal may contain at most {MAX_PHOTOS} photos.")
+        data, mime = photo_data(file)
+        uid = uuid4().hex
+        score = photo_score(uid, model("pawpularity", files={"file": ("photo", data, mime)}))
+        breed = breed_score(uid, model("breed", files={"file": ("photo", data, mime)}))
+        store.add_photo(uid, data, mime)
+        a["photos"].append({"photoId": uid, "uploadedAt": now(), "photoScore": score})
+        a["coverPhotoId"] = uid
+        a["predictions"].update({"photoScore": score, "breed": breed})
+        try:
+            save_animal(store, key, a, a["revision"])
+        except ApiError:
+            store.remove_photo(uid)
+            raise
+        return {"photoId": uid, "photoUrl": url_for(uid), "photoScore": score}
+
+    @api.post(f"{API}/animals/{{key}}/suggestions", dependencies=access, status_code=201)
+    def suggest(key: str, body: Suggestion):
+        store = get_store()
+        a = fetch_record(store, "animals", key)
+        if len(a["suggestions"]) >= 100:
+            raise invalid("This animal has reached the suggestion limit.")
+        item = {**body.model_dump(), "id": uuid4().hex, "status": "open", "resolvedBy": None,
+                "sourceInfo": {"source": "staff", "updatedAt": now()}, "createdAt": now()}
+        a["suggestions"].append(item)
+        save_animal(store, key, a, a["revision"])
+        return {"suggestion": item, "actionLog": None}
+
+    @api.patch(f"{API}/animals/{{key}}/suggestions/{{sid}}")
+    def resolve(key: str, sid: str, body: ResolveSuggestion, actor=Depends(staff)):
+        store = get_store()
+        a = fetch_record(store, "animals", key)
+        item = next((s for s in a["suggestions"] if s["id"] == sid), None)
+        if item is None:
+            raise ApiError(404, "SUGGESTION_NOT_FOUND", "Suggestion not found.")
+        if body.expectedStatus is not None and item["status"] != body.expectedStatus:
+            raise ApiError(409, "SUGGESTION_CONFLICT", "Suggestion changed.", suggestion=item)
+        if body.status == item["status"]:
+            return {"suggestion": item, "actionLog": None}
+        item.update({"status": body.status, "resolvedBy": None if body.status == "open" else "staff"})
+        log = {"id": uuid4().hex, "staff": actor["name"], "date": today().isoformat(),
+               "description": f"{body.status.title()}: {item['message']}"}
+        a["actionHistory"] = [log, *a["actionHistory"]][:100]
+        save_animal(store, key, a, a["revision"])
+        return {"suggestion": item, "actionLog": log}
+
+    @api.get(f"{API}/models", dependencies=access)
+    def catalog():
+        return json.loads(CATALOG.read_text(encoding="utf-8"))
+
+    @api.get(f"{API}/shelter", dependencies=access)
+    def get_shelter():
+        return get_store().get("config", "shelter") or dict.fromkeys(SHELTER_FIELDS)
+
+    @api.put(f"{API}/shelter", dependencies=access)
+    def save_shelter(body: Shelter):
+        return get_store().mutate("config", "shelter", lambda _: {**body.model_dump(), "updatedAt": now()})
+
+    @api.get(f"{API}/monitoring/services", dependencies=access)
+    def service_health():
+        start = time.monotonic()
+        statuses = {}
+        status_code = None
+        try:
+            rsp = api.state.gateway.get("/api/ready", timeout=5)
+            status_code, statuses = rsp.status_code, rsp.json().get("models", {})
+        except (httpx.HTTPError, ValueError):
+            pass
+        def status(key, name, ready):
+            return {"key": key, "name": name, "status": "unknown" if ready is None else "up" if ready else "down",
+                    "httpStatus": status_code if key != "bff" else 200,
+                    "latencyMs": round((time.monotonic() - start) * 1000) if key != "bff" else 0,
+                    "healthMeaning": "process_alive" if key == "bff" else "models_loaded",
+                    "latencyIncludesColdStart": False, "detail": None}
+        return {"checkedAt": now(), "services": [
+            status("austin", "Austin model VM", statuses.get("austin")),
+            status("moduleApi", "Breed and Pawpularity model VMs",
+                   all(statuses.get(k, False) for k in ("breed", "pawpularity")) if statuses else None),
+            status("bff", "FurCast Firebase BFF", True),
+        ]}
+
+    @api.get(f"{API}/monitoring/predictions", dependencies=access)
+    def distribution():
+        animals = [a["predictions"] for a in all_animals() if a["status"] == "in_care"]
+
+        def hist(key, field, edges):
+            values = [p[key][field] for p in animals if p[key]["status"] == "ok" and p[key][field] is not None]
+            counts = [0] * (len(edges) - 1)
+            for value in values:
+                i = next((i for i, limit in enumerate(edges[1:]) if value < limit), len(counts) - 1)
+                counts[i] += 1
+            return {"binEdges": edges, "counts": counts}
+
+        return {"asOf": today().isoformat(), "inCare": len(animals),
+                "statusCounts": {k: {s: sum(p[k]["status"] == s for p in animals) for s in STATUSES}
+                                 for k in ("adoption30d", "remainingStay", "photoScore")},
+                "histograms": {"pAdoptNext30": hist("adoption30d", "pAdoptNext30", [0, .2, .4, .6, .8, 1]),
+                               "remainingStayDays": {**hist("remainingStay", "estimatedDays", [0, 15, 30, 45, 60, 90]),
+                                                     "lowerBoundOnly": sum(p["remainingStay"]["exceedsPredictionWindow"] is True for p in animals)},
+                               "photoScore": hist("photoScore", "displayScore", [0, 20, 40, 60, 80, 100])}}
+
+    @api.get(f"{API}/monitoring/feedback", dependencies=access)
+    def feedback(window: str = "all_time"):
+        if window not in {"recent", "all_time"}:
+            raise invalid("Invalid feedback window.")
+        since = (today() - timedelta(days=30)).isoformat()
+        records = [r for r in all_records("intakes") if r["status"] == "published"
+                   and (window == "all_time" or r["publishedAt"][:10] >= since)]
+        edits = {}
+        for field in ("breed", "species", "isMixed", "coverPhoto"):
+            count = sum(any(e["field"] == field and e["aiValue"] != e["finalValue"] for e in r["edits"])
+                        for r in records)
+            edits[field] = {"edited": count, "total": len(records), "rate": count / len(records) if records else None}
+        suggestions = [s for a in all_animals() for s in a["suggestions"]
+                       if window == "all_time" or s["createdAt"][:10] >= since]
+        return {"window": window, "publishedIntakes": len(records), "edits": edits,
+                "suggestions": {kind: {s: sum(r["status"] == s and r["sourceInfo"]["source"] == kind
+                                            for r in suggestions) for s in ("done", "open", "dismissed")}
+                                for kind in ("rule", "staff")}}
+
+    return api
+
+
+app = build_app()

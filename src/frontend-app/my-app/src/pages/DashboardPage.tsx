@@ -16,9 +16,9 @@ import { todayInChicago } from "@/lib/chicagoDate";
 const PAGE_SIZE = 6;
 
 const STATUS_LABELS: Record<PredictionStatus, string> = {
-  ok: "Predictions OK",
+  ok: "Predictions available",
   model_error: "Model error",
-  outside_model_window: "Outside model range (> 60 days)",
+  outside_model_window: "Outside model range (over 60 days)",
   no_photo: "No photo",
   not_available: "Not available",
 };
@@ -35,7 +35,7 @@ export default function DashboardPage() {
   const hasPhoto = hasPhotoParam === null ? undefined : hasPhotoParam === "true";
   const statusFilterLabel = [
     predictionStatus.length === 2 && predictionStatus.includes("outside_model_window") && predictionStatus.includes("model_error")
-      ? "Needs review (outside model range or model error)"
+      ? "No prediction (over 60 days in shelter, or the model failed)"
       : predictionStatus.map((x) => STATUS_LABELS[x]).join(" or "),
     hasPhoto === false ? "No photo" : hasPhoto === true ? "Has a photo" : "",
   ]

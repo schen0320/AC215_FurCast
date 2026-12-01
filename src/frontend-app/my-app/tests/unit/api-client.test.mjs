@@ -2,20 +2,33 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import test from "node:test";
-import { createContext, SourceTextModule } from "node:vm";
+import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 
 const source = await readFile(new URL("../../src/services/api.ts", import.meta.url), "utf8");
 
-async function client(fetch) {
+async function client(fetch, token) {
+  const context = createContext({
+    fetch, AbortController, DOMException, Headers, URLSearchParams, FormData, setTimeout, clearTimeout,
+  });
+  const dependencies = {
+    "@/config/env": { USE_MOCK: true },
+    "@/lib/session": { getSession: () => token ? { token } : null, clearSession() {}, setSession() {} },
+    "@/services/firebase": { firebaseAuth: () => assert.fail("Mock session must not use Firebase") },
+    "firebase/auth": { onAuthStateChanged() {}, signInWithEmailAndPassword() {}, signOut() {} },
+  };
   const module = new SourceTextModule(stripTypeScriptTypes(source), {
-    context: createContext({
-      fetch, AbortController, DOMException, URLSearchParams, FormData, setTimeout, clearTimeout,
-    }),
+    context,
     initializeImportMeta(meta) {
       meta.env = { VITE_API_BASE_URL: "/api/v1/" };
     },
   });
-  await module.link(() => assert.fail("Unexpected runtime dependency in API client"));
+  await module.link((specifier) => {
+    const exports = dependencies[specifier];
+    assert.ok(exports, `Unexpected import ${specifier}`);
+    return new SyntheticModule(Object.keys(exports), function () {
+      for (const [name, value] of Object.entries(exports)) this.setExport(name, value);
+    }, { context });
+  });
   await module.evaluate();
   return module.namespace;
 }
@@ -38,10 +51,11 @@ test("intake photo uploads encode the ID and send one files part per photo", asy
   const api = await client(async (path, request) => {
     assert.equal(path, "/api/v1/intakes/intake%2F42/photos");
     assert.equal(request.method, "POST");
-    assert.equal(request.headers, undefined);
+    assert.equal(request.headers.get("Content-Type"), null);
+    assert.equal(request.headers.get("Authorization"), "Bearer fixture-token");
     assert.deepEqual(request.body.getAll("files").map((file) => file.name), ["front.png", "side.png"]);
     return Response.json({ photos: [] });
-  });
+  }, "fixture-token");
   await api.uploadIntakePhotos("intake/42", [
     new File(["front"], "front.png", { type: "image/png" }),
     new File(["side"], "side.png", { type: "image/png" }),

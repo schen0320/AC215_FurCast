@@ -1,9 +1,9 @@
 // src/components/monitoring/Histogram.tsx
 // Single-series histogram (dataviz skill): one hue, bars <= 24px with a 4px rounded top and a
 // square base on one baseline, 2px gap, hairline axis, per-bar tooltip on hover AND keyboard
-// focus (hit area = full band), and a table view so values never depend on the tooltip.
+// focus (hit area = full band). Each bar also has an aria-label with its range and count.
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Histogram as HistogramData } from "@/types/api";
 
 interface HistogramProps {
@@ -12,18 +12,29 @@ interface HistogramProps {
   formatEdge: (v: number) => string;
   unit: string; // "animals"
   footnote?: string;
-  defaultView?: "chart" | "table";
+  height?: number; // chart height in px (default depends on width)
+  actions?: ReactNode; // controls shown next to the title (e.g. move / resize / hide)
 }
 
-const W = 520;
-const H = 160;
-const PAD = { top: 12, right: 8, bottom: 28, left: 28 };
+// The SVG is drawn at the card's real pixel width (measured), so text and bars keep the same
+// size whether the card is small, medium or large.
+const DEFAULT_W = 520;
+const PAD = { top: 12, right: 18, bottom: 28, left: 28 }; // right: room for the last edge label (e.g. "100%")
 const BAR_MAX = 24;
 const RADIUS = 4;
 
-export default function Histogram({ title, data, formatEdge, unit, footnote, defaultView = "chart" }: HistogramProps) {
+export default function Histogram({ title, data, formatEdge, unit, footnote, height, actions }: HistogramProps) {
   const [active, setActive] = useState<number | null>(null);
-  const [showTable, setShowTable] = useState(defaultView === "table");
+  const figRef = useRef<HTMLElement>(null);
+  const [W, setW] = useState(DEFAULT_W);
+  useEffect(() => {
+    const el = figRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([entry]) => setW(Math.max(200, Math.round(entry.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = height ?? (W > 700 ? 220 : 160); // wide cards get a little more height by default
   const n = data.counts.length;
   const max = Math.max(1, ...data.counts);
   const plotW = W - PAD.left - PAD.right;
@@ -35,36 +46,18 @@ export default function Histogram({ title, data, formatEdge, unit, footnote, def
   const yTicks = max <= 4 ? Array.from({ length: max + 1 }, (_, i) => i) : [0, Math.round(max / 2), max];
 
   return (
-    <figure className="rounded-xl border border-slate-200 bg-white p-4">
-      <figcaption className="flex items-baseline justify-between gap-3">
+    <figure ref={figRef} className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4">
+      {/* min-h: room for a two-line title, so plots in the same row start at the same height */}
+      <figcaption className="flex min-h-10 items-start justify-between gap-3">
         <span className="text-sm font-semibold text-slate-800">{title}</span>
-        <button type="button" onClick={() => setShowTable(!showTable)} className="text-xs text-teal-700 underline underline-offset-2">
-          {showTable ? "Show chart" : "Show table"}
-        </button>
+        {actions}
       </figcaption>
 
       {total === 0 ? (
         <p className="py-10 text-center text-sm text-slate-400">No current values to show.</p>
-      ) : showTable ? (
-        <table className="mt-3 w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-slate-500">
-              <th className="py-1 font-medium">Range</th>
-              <th className="py-1 text-right font-medium">Count</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.counts.map((c, i) => (
-              <tr key={i} className="border-t border-slate-100">
-                <td className="py-1 text-slate-700">{label(i)}</td>
-                <td className="py-1 text-right tabular-nums text-slate-900">{c}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       ) : (
         <div className="relative mt-2">
-          <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${title}: ${total} ${unit}`}>
+          <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block max-w-full" role="img" aria-label={`${title}: ${total} ${unit}`}>
             {yTicks.map((t) => {
               const y = PAD.top + plotH - (t / max) * plotH;
               return (
@@ -123,7 +116,7 @@ export default function Histogram({ title, data, formatEdge, unit, footnote, def
           )}
         </div>
       )}
-      {footnote && <p className="mt-2 text-xs text-slate-500">{footnote}</p>}
+      {footnote && <p className="mt-auto pt-2 text-xs text-slate-500">{footnote}</p>}
     </figure>
   );
 }

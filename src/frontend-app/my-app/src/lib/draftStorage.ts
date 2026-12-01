@@ -11,7 +11,17 @@ import { createEmptyDraft } from "@/lib/intake";
 import { ageValueFromDays } from "@/lib/rules";
 import { DAYS_PER_MONTH, DAYS_PER_YEAR } from "@/config/rules";
 
+import { USE_MOCK } from "@/config/env";
+import { getSession } from "@/lib/session";
+
 const STORAGE_KEY = "furcast:intake-draft:v2";
+
+function draftStorage() {
+  if (USE_MOCK) return { storage: localStorage, key: STORAGE_KEY };
+  const uid = getSession()?.staff.uid;
+  if (!uid) throw new Error("Staff session is unavailable.");
+  return { storage: sessionStorage, key: `${STORAGE_KEY}:${uid}` };
+}
 
 const DEFAULT_ATTRIBUTES: IntakeAttributes = {
   species: null,
@@ -53,7 +63,8 @@ function normalizeDraft(saved: Partial<IntakeDraft>): IntakeDraft {
 
 export function loadDraft(): IntakeDraft | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const { storage, key } = draftStorage();
+    const raw = storage.getItem(key);
     if (!raw) return null;
     return normalizeDraft(JSON.parse(raw) as Partial<IntakeDraft>);
   } catch {
@@ -64,7 +75,8 @@ export function loadDraft(): IntakeDraft | null {
 // Returns null on success, or an error message (usually: browser storage is full)
 export function saveDraft(draft: IntakeDraft): string | null {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+    const { storage, key } = draftStorage();
+    storage.setItem(key, JSON.stringify(draft));
     return null;
   } catch (err) {
     if (err instanceof DOMException && err.name === "QuotaExceededError") {
@@ -76,7 +88,8 @@ export function saveDraft(draft: IntakeDraft): string | null {
 
 export function clearDraft(): void {
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    const { storage, key } = draftStorage();
+    storage.removeItem(key);
   } catch {
     // ignore
   }

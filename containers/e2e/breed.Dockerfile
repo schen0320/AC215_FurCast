@@ -9,7 +9,6 @@ COPY src/model-training/breed_identification/ /app/src/model-training/breed_iden
 COPY src/data-processor/breed_identification/ /app/src/data-processor/breed_identification/
 COPY src/model-deploy/breed_identification/ /app/src/model-deploy/breed_identification/
 COPY src/ml-workflow/breed_identification/ /app/src/ml-workflow/breed_identification/
-COPY src/frontend-app/breed-identification.html /app/src/frontend-app/breed-identification.html
 RUN mkdir -p /models/breed
 # Model payload is mounted read-only after dvc pull, never baked into the image.
 ENV PATH="/environment/.venv/bin:$PATH"

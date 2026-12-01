@@ -26,6 +26,11 @@ class MockBrowserTest(unittest.TestCase):
         context = self.browser.new_context(viewport={"width": 1440, "height": 1000})
         self.addCleanup(context.close)
         self.page = context.new_page()
+        self.open_page("/")
+        self.page.get_by_label("Email", exact=True).fill("staff@example.test")
+        self.page.get_by_label("Password", exact=True).fill("mock-password")
+        self.page.get_by_role("button", name="Sign in", exact=True).click()
+        expect(self.page.get_by_role("heading", name="Today's Priorities")).to_be_visible()
 
     def open_page(self, path):
         self.page.goto(urljoin(BASE_URL, path), wait_until="domcontentloaded")
@@ -50,8 +55,6 @@ class MockBrowserTest(unittest.TestCase):
         self.page.get_by_role("link", name="New Intake", exact=True).click()
         expect(self.page.get_by_role("heading", name="New Friend Profile")).to_be_visible()
 
-        rate_button = self.page.get_by_role("button", name="Rate photos & estimate breed")
-        expect(rate_button).to_be_disabled()
         fixture = Path(__file__).resolve().parents[2] / "public" / "animals" / "4810.jpg"
         with self.page.expect_file_chooser() as upload:
             self.page.get_by_role("button", name="Add photo", exact=True).click()
@@ -60,9 +63,6 @@ class MockBrowserTest(unittest.TestCase):
         photo_card = self.page.get_by_role("button").filter(
             has=self.page.get_by_role("img", name=fixture.name, exact=True)
         )
-        expect(photo_card.get_by_text("Not rated", exact=True)).to_be_visible()
-        rate_button.click()
-        expect(self.page.get_by_role("button", name=re.compile(r"Analyzing photos"))).to_be_disabled()
         expect(photo_card.get_by_text(re.compile(r"^\d+ / 100$"))).to_be_visible()
 
         breed_results = self.page.get_by_role("heading", name="Breed model", exact=True)

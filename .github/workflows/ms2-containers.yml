@@ -28,10 +28,6 @@ jobs:
             context: src/model-training/adoption_prediction
             dockerfile: src/model-training/adoption_prediction/Dockerfile
             check: python -m unittest discover -s /app/tests -v
-          - component: api
-            context: .
-            dockerfile: src/api-service/Dockerfile
-            check: python -m py_compile /app/src/api-service/server.py
     steps:
       - uses: actions/checkout@v4
       - name: Validate Compose

@@ -14,6 +14,8 @@
 | **0.3** | 2026-11-28 | Follows plan v2.1 — the prototype's pages and flows are kept and the API is shaped around them. **(1) Naming:** all JSON keys are now camelCase; enum *values* stay snake_case (e.g. `outside_model_window`). **(2) Errors:** unified as `{"error":{"code","message","fields"}}`; the BFF converts Austin `{"error",...}` and module-API `{"detail",...}` into this. **(3) Intake flow** uses the prototype's endpoints: `POST /intakes`, `/intakes/{id}/photos`, `/photos/rate`, `/estimate`, `/publish`. **(4) Dashboard:** `GET /dashboard/summary`, `GET /animals` (no tiers), `GET/PATCH /animals/{id}`, `POST /animals/{id}/photo`, suggestion endpoints. **(5) New:** `GET /models`, `GET /monitoring/{services,predictions,feedback}`, `GET/PUT /shelter`. **(6) Provenance:** every returned value carries `source` (`model` \| `rule` \| `staff` \| `template`). **(7) Rule tables** moved to the appendix. **(8) Removed:** v0.2's `POST /animals` (replaced by `/intakes/{id}/publish`), `DELETE …/photos/{id}` on animals, `POST /animals/{id}/rescore`, `GET /health` (replaced by `/monitoring/services`). Prediction statuses, Austin call rules and the `"__MISSING__"` convention are unchanged. |
 | **0.3 (rev. 2)** | 2026-11-28 | After owner review and reconciliation with v0.1. **Restored** `GET /health` as BFF liveness (§7.0). **Auth:** none for MS4 local runs; Bearer per v0.1 later (§3). **Errors:** v0.1's UPPER_SNAKE codes (§3.1). **List** (v0.1): comma-separated filters, `pageSize` 6, `order` default `asc`, `pageCount`, list-level `openSuggestionCount`, out-of-range page → last page (§5.3). **Suggestions** (v0.1): PATCH returns `{suggestion, actionLog}`, optional `reason`, new `expectedStatus`, allowed transitions, 409 cases, feedback events (§5.5); `resolvedBy` distinguishes system auto-close. **Photo upload** (v0.1): returns `{photoId, photoUrl, photoScore}` (§5.4). **D2:** prefill only when `assessment.status == "candidate"` (§4.4); all 7 mapped breeds exist in the lgbm schema (Appendix B). **D3:** `missing_model_inputs_v1` added, `not_featured_v1` dropped (Appendix C). **Appendix A, D, F** approved. Metric keys carry their split (§8.1). |
 | **0.3 (rev. 4)** | 2026-11-28 | Age group is a staff dropdown: `Animal.ageGroupSource`, `ageGroup` in publish `final` and in `PATCH` (§4.5, §5.2, §5.4). Age entered as one number + unit (Appendix D `age_days_v2`). Coat-color dropdown list (Appendix G). |
+| **0.3 (rev. 9)** | 2026-11-30 | **Draft staff sign-in** (§3.3, T15): `POST /auth/login`, `POST /auth/logout`, error codes `INVALID_CREDENTIALS` and `TOO_MANY_ATTEMPTS`. Other endpoints still do not require auth in MS4. openapi.yaml 0.3.6-draft. |
+| **0.3 (rev. 8)** | 2026-11-30 | Unchecking a suggestion (`done → open`) reverts the check: its `Completed` entry is removed from `actionHistory` and it no longer counts in `suggestionsActedThisWeek` (§5.5). No schema change. |
 | **0.3 (rev. 7)** | 2026-11-29 | Checked against the frontend's real traffic (every call the UI makes, validated against openapi.yaml). Clarifications only, no field changes: `500 INTERNAL_ERROR` declared on every operation (§3.1); `/monitoring/feedback` rejects an unknown `window` with `400` (§7.3); the description's template id is `description_template_v1` (§3.2, §4.5); the Model Monitoring page no longer shows service health, so `/monitoring/services` is for operators (§7.1). openapi.yaml 0.3.5-draft. |
 | **0.3 (rev. 6)** | 2026-11-28 | **Removed** `isFeaturedOnHomepage` from `Animal`, `AnimalSummary` and `PATCH /animals/{id}` (§5.2–§5.4). The prototype's "Feature on homepage" checkbox had no adopter-facing page behind it; adopter homepage recommendations are listed as future work (README next steps; optional feature 5 of the original project outline). openapi.yaml 0.3.4-draft. |
 | **0.3 (rev. 5)** | 2026-11-28 | For the Model Monitoring status cards: `GET /animals` gains `predictionStatus` (filters on `predictions.adoption30d.status`) and `hasPhoto` (§5.3). Each `GET /monitoring/services` entry gains `latencyIncludesColdStart` (§7.1). openapi.yaml 0.3.3-draft. |
@@ -88,7 +90,9 @@ All non-2xx responses use v0.1's format, with an optional `fields`:
 |---|---|---|
 | 400 | `INVALID_PARAMETER` | Invalid query parameter, e.g. `sort` not allowed (v0.1) |
 | 400 | `BAD_IMAGE` | Image bytes cannot be read |
-| 401 | `UNAUTHORIZED` | Reserved for when Bearer auth is added; not returned in MS4 |
+| 401 | `UNAUTHORIZED` | Reserved for when Bearer auth is enforced; not returned in MS4. The frontend signs the user out when it gets this. |
+| 401 | `INVALID_CREDENTIALS` | `POST /auth/login`: email and password do not match (draft, §3.3). Same message whether or not the email exists. |
+| 429 | `TOO_MANY_ATTEMPTS` | `POST /auth/login`: too many failed attempts (draft, §3.3) |
 | 404 | `ANIMAL_NOT_FOUND`, `SUGGESTION_NOT_FOUND`, `INTAKE_NOT_FOUND`, `PHOTO_NOT_FOUND` | Unknown ID |
 | 409 | `SUGGESTION_CONFLICT`, `INTAKE_ALREADY_PUBLISHED`, `ANIMAL_ALREADY_EXITED` | State conflict (§5.5) |
 | 413 | `PAYLOAD_TOO_LARGE` | Image > 8 MiB or > 20,000,000 pixels |
@@ -97,6 +101,24 @@ All non-2xx responses use v0.1's format, with an optional `fields`:
 | 500 | `INTERNAL_ERROR` | Unexpected BFF failure; no internal details. Any endpoint can return it (declared on every operation in openapi.yaml). |
 
 Upstream mapping: Austin 422 `{"error","fields"}` and module-API 4xx `{"detail"}` indicate a BFF bug and become a `model_error` status on the affected value (§5), not an HTTP error. Module API 503/504, timeouts and connection errors also become `model_error`. FastAPI's default `{"detail": ...}` must be overridden with exception handlers.
+
+### 3.3 Staff sign-in (DRAFT — T15, to be confirmed with the BFF owner)
+
+The frontend has a sign-in page (rev. 9). Until the BFF owner confirms how accounts work, this section is a draft; the rest of the API still does not require auth in MS4 (§3).
+
+| Method | Path | Request | Response |
+|---|---|---|---|
+| POST | `/api/v1/auth/login` | `{"email", "password"}` | `200 {"token", "expiresAt", "staff": {"name", "role"}}`; `401 INVALID_CREDENTIALS`; `422 VALIDATION_ERROR` (`fields`: `email`, `password`); `429 TOO_MANY_ATTEMPTS` |
+| POST | `/api/v1/auth/logout` | none (the token in `Authorization`) | `204`, also for an unknown or expired token |
+
+- The token is opaque. The frontend keeps it in `sessionStorage` (cleared when the tab closes) and sends `Authorization: Bearer <token>` on every request. In MS4 the BFF may ignore the header.
+- Once auth is enforced, any endpoint returns `401 UNAUTHORIZED` for a missing or expired token, and the frontend returns to the sign-in page. `staff.name` then replaces `BFF_DEFAULT_STAFF` in `actionHistory` and feedback events.
+- The BFF never logs passwords and stores only salted password hashes. Account creation, password reset and roles are out of scope for this draft (T15).
+- Mock mode: any well-formed email with a non-empty password signs in as "Jessica Martinez, Staff Intake Lead".
+
+```json
+{"token": "opaque-token", "expiresAt": "2026-11-30T23:00:00Z", "staff": {"name": "Jessica Martinez", "role": "Staff Intake Lead"}}
+```
 
 ### 3.2 Provenance: `source` on every value
 
@@ -308,7 +330,7 @@ Behaviour:
 
 - Counts cover **all** animals at the shelter and ignore table filters (v0.1).
 - `availableForAdoption` is the number of animals with status `in_care`.
-- `suggestionsActedThisWeek` counts suggestions set to `done` or `dismissed` since Monday 00:00 America/Chicago.
+- `suggestionsActedThisWeek` counts suggestions set to `done` or `dismissed` since Monday 00:00 America/Chicago and not unchecked since (§5.5).
 - Removed from the prototype: `attentionNeeded`, `prioritiesToday`, `modelVersion` (replaced by `models`), `suggestionsUpdatedAt` (replaced by `latestPredictionAt`).
 
 ### 5.2 Resources
@@ -455,9 +477,10 @@ Other `409` cases:
 - `ANIMAL_ALREADY_EXITED`: `PATCH status: "exited"` on an animal that has already exited.
 
 **Side effects of a successful PATCH** (v0.1):
-1. Update the suggestion's `status` and set `resolvedBy: "staff"`.
+1. Update the suggestion's `status` and set `resolvedBy: "staff"` (`null` for `open`).
 2. For `done` or `dismissed`, add an `actionHistory` entry (e.g. `Suggestion dismissed: "already in progress"`) and return it as `actionLog`.
-3. Write a **feedback event**.
+3. For `done → open` (staff uncheck the box), **revert** the check: remove the `Completed: …` entry that the `done` added from `actionHistory`, undo its effect (for `confirm_breed_v1`, the breed is no longer confirmed), and return `actionLog: null`. The BFF keeps the link from a suggestion to its entry internally; `ActionLog` has no new field.
+4. Write a **feedback event** (also for `done → open`, so the history of changes is kept for retraining). `suggestionsActedThisWeek` (§5.1) counts suggestions whose **latest** status change this week is `done` or `dismissed`, so a check that was undone does not count.
 
 **Feedback events.** The BFF stores these internally; there is no public endpoint for them. They feed `/monitoring/feedback` and future retraining.
 
@@ -713,6 +736,7 @@ The BFF serves a committed JSON file (`MODELS_CATALOG_PATH`) and never calls W&B
 | POST / PATCH | `/api/v1/animals/{id}/suggestions[/{sid}]` | 5.4 |
 | GET | `/api/v1/photos/{photoId}` | 5.4 |
 | GET | `/api/v1/health` (BFF liveness, compose healthcheck) | 7.0 |
+| POST | `/api/v1/auth/login`, `/api/v1/auth/logout` (draft) | 3.3 |
 | GET | `/api/v1/monitoring/services`, `/predictions`, `/feedback` | 7.1–7.3 |
 | GET | `/api/v1/models` | 8.1 |
 | GET / PUT | `/api/v1/shelter` | 8.2 |
@@ -726,9 +750,10 @@ The BFF serves a committed JSON file (`MODELS_CATALOG_PATH`) and never calls W&B
   - Breed: real model outputs from `docs/reports/breed_identification/external_commons_v1/predictions.json`, each fixture naming that path and the image `id`.
   - All fixtures are labelled as fixtures.
 - These must be **shown directly**, not hidden in the source badge:
-  - "≥ N days"
-  - "Outside model range (> 60 days)"
-  - the short headers "remaining stay = until any exit" and "photo score ≠ adoption probability".
+  - "At least N days" for a lower bound (a median is shown as a plain "N days", without "≈");
+  - "Outside model range" with "Over 60 days in shelter";
+  - that remaining stay runs until any exit, not only adoption: in the New Intake review, the Model Monitoring chart title and the "About these predictions" dialog. The dashboard table header no longer carries it.
+  - "not an adoption probability" next to the photo score in the Model Monitoring histogram title. On the photo step of New Intake and Edit profile it is in the source badge next to "Upload Photos" (owner decision, 2026-11-30). The dashboard table does not show the photo score.
 - No tiers, colour scales or thresholds on model outputs.
 
 ## 11. Open questions (TBD)
@@ -745,6 +770,7 @@ The BFF serves a committed JSON file (`MODELS_CATALOG_PATH`) and never calls W&B
 | T12 | Ports in compose: frontend (rubric example `3000`) and BFF (`8000`?) | Team |
 | T13 | ~~Reconcile with v0.1~~ — done in v0.3 (see changelog). Open from v0.1: whether a dismiss `reason` should be a required dropdown (v0.1 Q4), and whether staff identity will come from the shelter's own account system (v0.1 Q3, after MS4). | Owner |
 | T14 | Should the dropdowns offer the lgbm-only values `intake_type = "Other"` and `"Unknown"` for condition, breed and color? Cox encodes them as infrequent. See T8. | Model owner / owner |
+| T15 | Staff sign-in (§3.3 draft): who creates accounts, how passwords are stored and reset, session length, whether roles limit pages, and when other endpoints start requiring the token | BFF owner / team |
 
 ---
 

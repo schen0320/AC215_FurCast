@@ -22,5 +22,7 @@ recovered*
 **/*.pyc
 **/*.egg-info
 
-# Distributed serving model files (local staging).
 .furcast-serving
+.firebase-admin
+**/.firebase-admin
+**/node_modules

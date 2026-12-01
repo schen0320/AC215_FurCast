@@ -12,6 +12,7 @@ interface StepSectionProps {
   status: StepStatus;
   expanded: boolean;
   onToggle: () => void;
+  titleExtra?: ReactNode; // e.g. a source badge; rendered outside the toggle button (no nested buttons)
   children: ReactNode;
 }
 
@@ -21,6 +22,7 @@ export default function StepSection({
   status,
   expanded,
   onToggle,
+  titleExtra,
   children,
 }: StepSectionProps) {
   const locked = status === "locked";
@@ -36,23 +38,52 @@ export default function StepSection({
     >
       {/* ---------- Title row ---------- */}
       {/* Locked steps cannot be expanded, so the button is disabled */}
-      <button
-        onClick={onToggle}
-        disabled={locked}
-        aria-expanded={expanded}
-        className="flex w-full items-center gap-3 text-left disabled:cursor-not-allowed"
-      >
-        <StepCircle step={step} status={status} />
-        <h2 className={"text-lg font-semibold " + (locked ? "text-slate-500" : "text-slate-900")}>
-          {step}. {title}
-        </h2>
-        <StatusBadge status={status} />
-        {expanded ? (
-          <ChevronUp className="size-4 text-slate-500" />
-        ) : (
-          <ChevronDown className="size-4 text-slate-400" />
-        )}
-      </button>
+      {titleExtra ? (
+        <div className="flex w-full items-center gap-3">
+          <button
+            onClick={onToggle}
+            disabled={locked}
+            aria-expanded={expanded}
+            className="flex items-center gap-3 text-left disabled:cursor-not-allowed"
+          >
+            <StepCircle step={step} status={status} />
+            <h2 className={"text-lg font-semibold " + (locked ? "text-slate-500" : "text-slate-900")}>
+              {step}. {title}
+            </h2>
+          </button>
+          {titleExtra}
+          {/* Second click target for the rest of the row; hidden from assistive tech (the first button is the control) */}
+          <button
+            type="button"
+            onClick={onToggle}
+            disabled={locked}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="flex flex-1 items-center gap-3 self-stretch text-left disabled:cursor-not-allowed"
+          >
+            <StatusBadge status={status} />
+            {expanded ? <ChevronUp className="size-4 text-slate-500" /> : <ChevronDown className="size-4 text-slate-400" />}
+          </button>
+        </div>
+      ) : (
+        <button
+          onClick={onToggle}
+          disabled={locked}
+          aria-expanded={expanded}
+          className="flex w-full items-center gap-3 text-left disabled:cursor-not-allowed"
+        >
+          <StepCircle step={step} status={status} />
+          <h2 className={"text-lg font-semibold " + (locked ? "text-slate-500" : "text-slate-900")}>
+            {step}. {title}
+          </h2>
+          <StatusBadge status={status} />
+          {expanded ? (
+            <ChevronUp className="size-4 text-slate-500" />
+          ) : (
+            <ChevronDown className="size-4 text-slate-400" />
+          )}
+        </button>
+      )}
 
       {/* ---------- Content ---------- */}
       {locked ? (

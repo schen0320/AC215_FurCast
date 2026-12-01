@@ -27,6 +27,7 @@ export type ErrorCode =
   | "INVALID_PARAMETER"
   | "BAD_IMAGE"
   | "UNAUTHORIZED"
+  | "INVALID_CREDENTIALS"
   | "ANIMAL_NOT_FOUND"
   | "SUGGESTION_NOT_FOUND"
   | "INTAKE_NOT_FOUND"
@@ -431,3 +432,16 @@ export interface Shelter {
 }
 
 export type ShelterUpdate = Omit<Shelter, "updatedAt" | "name"> & { name: string };
+
+// ---------- login (draft, contract §3.3) ----------
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  expiresAt: IsoDateTime;
+  staff: { name: string; role: string; uid?: string };
+}

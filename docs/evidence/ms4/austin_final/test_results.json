@@ -1,0 +1,304 @@
+{
+  "status": "completed_selected_checkpoints_once",
+  "evaluation_code_commit": "f0a18b0f7c665f5eb536bf11305e93a2456882cf",
+  "selection": {
+    "sha256": "f7b0317fc2222410f8bfc518bc90ffe5c00197e7b571e207c2a5c3dce8d9bde1",
+    "frozen_at_utc": "2026-11-29T15:00:23.456057+00:00",
+    "source_commit": "f0a18b0f7c665f5eb536bf11305e93a2456882cf",
+    "validation_result_sha256": "1c7edd6727c1f9d94b8c72c74080012e44a8e5cf7831dd0f0fb93e09546504b9",
+    "cox": "served_jdimt3hz",
+    "lgbm": "unweighted_baseline",
+    "unchanged_after_both_scores": true,
+    "prior_audit_status": "completed_no_prior_final_test_evidence_found_in_audited_scope",
+    "prior_audit_sha256": "aad6084e3c4e3be9cf919875c806e22dc6af9bd6b8b6ff0572659a0a35c79ddd"
+  },
+  "metrics_policy": "d0/d30; Cox served median/exceed/C-index/bounds; LGBM horizon30 Brier/AUC/BSS/CITL. Scored-split G; training-reference C-index and BSS null.",
+  "models": {
+    "cox": {
+      "selected_model": "served_jdimt3hz",
+      "checkpoint_training_commit": "b75cb47401d6a5498f00eaabcb4a7bb50ab49116",
+      "data_uri": "gs://ac215-furcast/processed/austin_los/current_competing/v1",
+      "data_dvc_md5": "56c23527573b6ccb47d1503dbf5ebf6e.dir",
+      "n_encoded_features": 86,
+      "artifact_hashes": {
+        "model_file": "05b7c724d69bc524270c86a25d997266fd869f282cdad3a022b525fb03761450",
+        "preprocessor_file": "fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10",
+        "feature_names_file": "4cde785a348a7a1242c5895ef156875041bbd689b2d10ce64fc40bbd0a13319a",
+        "schema_file": "7925704a6fbcc9210613f2e3144a6421c142cb8315ec2d5b3b09de33212bdc2e"
+      },
+      "train_reference_rows": 7398,
+      "test_rows": 3440,
+      "test_file_hashes": {
+        "X_test.npz": {
+          "sha256": "d50f11fd234a48ff18fe62ecf4cb71046657188c66cba454c10587d7029bd142",
+          "md5": "94d43d04c059bf88e00968372f180085",
+          "size": 38254
+        },
+        "labels_test.csv": {
+          "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+          "md5": "0e8edc9c2b986a6eacec25c197d80c3e",
+          "size": 524330
+        }
+      },
+      "execution": {
+        "exit_code": 0,
+        "process_start_utc": "2026-11-29T15:01:02.186904+00:00",
+        "intent_created_utc": "2026-11-29T15:01:09.071986+00:00",
+        "score_started_utc": "2026-11-29T15:01:13.070448+00:00",
+        "completed_utc": "2026-11-29T15:01:14.426095+00:00",
+        "elapsed_seconds": 12.713204902
+      },
+      "evaluation": {
+        "status": "evaluated",
+        "split_name": "test",
+        "landmarks": [
+          0,
+          30
+        ],
+        "grid_max": 90,
+        "g_floor": 0.05,
+        "n": 3440,
+        "reference_train_n": 7398,
+        "episode_order_sha256": "4809637549aa62d90579422c972c8da43010260bec6d3b5667207d306b2853a4",
+        "feature_names_sha256": "fe5b9d297e5cab7e3d88fbf11bc1382f4928ec286330ea1c6e21fb91115ba3ac",
+        "alignment": {
+          "episode_order_exact": true,
+          "matrix_row_order_exact": true,
+          "raw_feature_order_exact": true,
+          "encoded_feature_order_exact": true,
+          "raw_transform_saved_X_allclose": true,
+          "rtol": 1e-10,
+          "atol": 1e-12,
+          "max_absolute_error": 6.661338147750939e-16
+        },
+        "metrics": {
+          "d0": {
+            "landmark_day": 0,
+            "tau": 90,
+            "n_at_risk": 3440,
+            "reference_train_n_at_risk": 7398,
+            "n_finite_median": 3440,
+            "n_lower_bound": 0,
+            "n_invalid": 0,
+            "all_served_outputs_valid": true,
+            "all_ranked_predictions_finite": true,
+            "finite_median": {
+              "n": 3440,
+              "exceed_rate": 0.3358634605648637,
+              "absolute_error_from_half": 0.16413653943513629
+            },
+            "lower_bound": {
+              "n": 0,
+              "exceed_rate": null,
+              "note": "Lower bounds are not point medians; tiny subgroup IPCW estimates can exceed1."
+            },
+            "median_of_predicted_medians": 15.0,
+            "c_index_any_exit_ranked_median": {
+              "status": "estimated",
+              "c_index": 0.5884385159496478,
+              "n_used": 3440,
+              "n_events": 2810,
+              "n_concordant": 2906826.0,
+              "n_discordant": 1976410.0,
+              "n_tied_risk": 313853.0,
+              "tied_risk_share": 0.060390153026049775
+            },
+            "brier_conditional_still_to_day90": {
+              "status": "estimated",
+              "n": 3440,
+              "tau": 90,
+              "score": 0.05740207205338929
+            },
+            "horizon_effective_support": {
+              "n_at_risk": 3440,
+              "n_positive_ipcw_weight": 2830,
+              "n_censored_before_horizon": 610,
+              "n_observed_exit_by_horizon": 2810,
+              "n_observed_past_horizon": 20,
+              "weight_sum": 3439.9999999999995,
+              "weight_max": 10.201374540990829,
+              "effective_weighted_rows": 1923.087375358853,
+              "note": "Kish diagnostic of Brier weights; weighted rows are not independent animals."
+            },
+            "censoring_G_tau": 0.09802600580753434,
+            "api_matrix_product_parity": true,
+            "warnings": []
+          },
+          "d30": {
+            "landmark_day": 30,
+            "tau": 60,
+            "n_at_risk": 483,
+            "reference_train_n_at_risk": 2270,
+            "n_finite_median": 477,
+            "n_lower_bound": 6,
+            "n_invalid": 0,
+            "all_served_outputs_valid": true,
+            "all_ranked_predictions_finite": true,
+            "finite_median": {
+              "n": 477,
+              "exceed_rate": 0.5363587403555184,
+              "absolute_error_from_half": 0.03635874035551845
+            },
+            "lower_bound": {
+              "n": 6,
+              "exceed_rate": 1.1983071783697927,
+              "note": "Lower bounds are not point medians; tiny subgroup IPCW estimates can exceed1."
+            },
+            "median_of_predicted_medians": 25.0,
+            "c_index_any_exit_ranked_median": {
+              "status": "estimated",
+              "c_index": 0.5351767701087549,
+              "n_used": 483,
+              "n_events": 244,
+              "n_concordant": 35308.0,
+              "n_discordant": 30364.0,
+              "n_tied_risk": 3669.0,
+              "tied_risk_share": 0.05291241833835682
+            },
+            "brier_conditional_still_to_day90": {
+              "status": "estimated",
+              "n": 483,
+              "tau": 60,
+              "score": 0.22391357206429702
+            },
+            "horizon_effective_support": {
+              "n_at_risk": 483,
+              "n_positive_ipcw_weight": 264,
+              "n_censored_before_horizon": 219,
+              "n_observed_exit_by_horizon": 244,
+              "n_observed_past_horizon": 20,
+              "weight_sum": 483.00000000000034,
+              "weight_max": 7.189843070218757,
+              "effective_weighted_rows": 147.87285136680964,
+              "note": "Kish diagnostic of Brier weights; weighted rows are not independent animals."
+            },
+            "censoring_G_tau": 0.13908509410200162,
+            "api_matrix_product_parity": true,
+            "warnings": []
+          }
+        },
+        "individual_predictions_written": false,
+        "scope": "One supplied Cox checkpoint only; no loaders, network, fitting or model selection.",
+        "reference_policy": "C-index uses supplied original-full-train landmark; exceedance/Brier G uses scored landmark, unchanged from validation.",
+        "aggregate_hashes": {
+          "deciles_d0.csv": "c9467ed19a9f110dc5e40b8f5f07ee5fd4955bf2cc146eff355a3617885926a8",
+          "deciles_d30.csv": "1521af839cf53e7bbe2552f1d673f4fa6594d5d61f487b28b05c152104651389"
+        }
+      },
+      "guard": {
+        "one_intent_one_done": true,
+        "all_target_opens_after_matching_selection_and_intent": true,
+        "test_file_opens": {
+          "X_test.npz": 5,
+          "labels_test.csv": 5
+        },
+        "master_labels_opened": false,
+        "blocked_target_attempts": 0
+      },
+      "result_sha256": "122ec7dee89651ea9ead1f1422f5db6e75593c14227573b37db0b8dc91bdf2fa"
+    },
+    "lgbm": {
+      "selected_model": "unweighted_baseline",
+      "checkpoint_training_commit": "ed9264b36219f02640ce608e928dc737e506f064",
+      "data_uri": "gs://ac215-furcast/processed/austin_los/combined_competing/v1",
+      "data_dvc_md5": "75a4d8919aca63c3c75f711c6fcecafc.dir",
+      "n_encoded_features": 90,
+      "artifact_hashes": {
+        "model_file": "1f5bf03597e01990de4ceec753632bee906ed1150fa8607b653f28063155e3e8",
+        "preprocessor_file": "f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e",
+        "feature_names_file": "b59fcf936108f7317f26c82f475f267897145bd55edda914c83e8a2f06967914",
+        "schema_file": "b256e46305f88d9e1ed0c5dbe0b8f830fec50e683216a9db13f1963d3ffc8064"
+      },
+      "train_reference_rows": 63065,
+      "test_rows": 3440,
+      "test_file_hashes": {
+        "X_test.npz": {
+          "sha256": "c4350d375337d84ce4c528b9208f846b6b0db26c514eba8a7d0f973fc45ddfd4",
+          "md5": "75f20087b7706d3fbcc59008038e5712",
+          "size": 38140
+        },
+        "labels_test.csv": {
+          "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b",
+          "md5": "0e8edc9c2b986a6eacec25c197d80c3e",
+          "size": 524330
+        }
+      },
+      "execution": {
+        "exit_code": 0,
+        "process_start_utc": "2026-11-29T15:01:57.923210+00:00",
+        "intent_created_utc": "2026-11-29T15:02:02.279213+00:00",
+        "score_started_utc": "2026-11-29T15:02:11.319924+00:00",
+        "completed_utc": "2026-11-29T15:02:12.011887+00:00",
+        "elapsed_seconds": 14.628991052
+      },
+      "evaluation": {
+        "status": "evaluated",
+        "split_name": "test",
+        "metrics": {
+          "n": 3440.0,
+          "n_adopt": 1268.0,
+          "d0/n": 3440.0,
+          "d0/n_adopt_30d": 1044.0,
+          "d0/brier_adopt_30d": 0.17158063613660696,
+          "d0/bss_adopt_30d": 0.23742786354599654,
+          "d0/c_index_adopt_30d": 0.6618477458543482,
+          "d0/citl_adopt_30d": -0.043118242702702037,
+          "d0/auc_adopt_30d": 0.7988107157976244,
+          "d30/n": 483.0,
+          "d30/n_adopt_30d": 188.0,
+          "d30/brier_adopt_30d": 0.22970474953346373,
+          "d30/bss_adopt_30d": 0.07667519517985033,
+          "d30/c_index_adopt_30d": 0.6261211006478434,
+          "d30/citl_adopt_30d": -0.011220645501382187,
+          "d30/auc_adopt_30d": 0.6562937583149732,
+          "ipcw_floor_triggered": 0.0
+        },
+        "mean_ipcw_brier": 0.20064269283503533,
+        "train_reference_rows": 63065,
+        "train_reference_filter": {
+          "legacy_min_year": 2020,
+          "train_rows_current": 7398,
+          "train_rows_legacy_total": 159512,
+          "train_rows_legacy_kept": 55667
+        },
+        "feature_count": 92,
+        "preprocessor_matrix_parity": true,
+        "undefined_metric_keys_omitted": true
+      },
+      "guard": {
+        "one_intent_one_done": true,
+        "all_target_opens_after_matching_selection_and_intent": true,
+        "test_file_opens": {
+          "X_test.npz": 5,
+          "labels_test.csv": 5
+        },
+        "master_labels_opened": false,
+        "blocked_target_attempts": 0
+      },
+      "result_sha256": "ee2f2aa75e7d891da8a7c28ab8e852155ebbff9a5080c27aed041e78fc5023b4"
+    }
+  },
+  "integrity": {
+    "freeze_precedes_both_intents": true,
+    "canonical_ledger_one_intent_one_done_per_family": true,
+    "safe_train_inputs_reverified_before_test_open": true,
+    "no_master_label_table_opened": true,
+    "artifact_hashes_match_frozen_selection": true,
+    "frozen_selection_unchanged": true,
+    "unselected_recent_cox_and_ipcw_lgbm_not_scored_in_this_ledger": true,
+    "individual_predictions_written": false
+  },
+  "audit": {
+    "task": "austin-ms4-final-20261129",
+    "file": "reports/final-evidence-audit.json",
+    "sha256": "790e5a67b71db6c1be66ad86822312c73ff5d75264651ae12e4bd4ecd0bbe048"
+  },
+  "future_test_use": "Consumed: do not use these results for selection, tuning or an automatic scoring rerun.",
+  "limitations": [
+    "Cox evaluates median any-exit stay; LightGBM evaluates30-day adoption probability. Their metrics are not interchangeable.",
+    "G is estimated from the scored landmark, consistently with validation; frozen train references supply C-index and the LightGBM null.",
+    "One scoring invocation can open a target multiple times for integrity checks and loading; all recorded opens followed the matching intent.",
+    "Cox d30 has6 lower-bound-only outputs. Its small-subgroup IPCW exceedance1.1983 is not a bounded served probability.",
+    "One held-out assessment does not establish significance or trigger automatic production promotion."
+  ]
+}

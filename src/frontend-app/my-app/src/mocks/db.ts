@@ -22,6 +22,7 @@ import type {
   PredictionStatus,
   RatePhotosResponse,
   RemainingStayPrediction,
+  LoginResponse,
   Shelter,
   StaffFeedback,
   Suggestion,
@@ -157,6 +158,8 @@ interface State {
   shelter: Shelter;
   seq: number;
   photoSeq: number;
+  // "animalId:suggestionId" → id of the "Completed" actionHistory entry, so unchecking can remove it
+  completionLogs: Map<string, string>;
 }
 
 const nowIso = () => new Date().toISOString();
@@ -170,7 +173,7 @@ function seed(): State {
   const today = todayInChicago();
   const now = nowIso();
   const yesterday = new Date(Date.now() - 86_400_000).toISOString();
-  const s: State = { animals: new Map(), intakes: new Map(), events: [], shelter: { ...SEED_SHELTER, updatedAt: null }, seq: 5000, photoSeq: 0 };
+  const s: State = { animals: new Map(), intakes: new Map(), events: [], shelter: { ...SEED_SHELTER, updatedAt: null }, seq: 5000, photoSeq: 0, completionLogs: new Map() };
   for (const a of SEED_ANIMALS) {
     const intakeDate = addDays(today, -a.d);
     const photos = a.photos.map((p, i) => {
@@ -324,9 +327,11 @@ export function getSummary(): DashboardSummary {
   const all = [...s.animals.values()];
   all.forEach(refresh);
   const monday = mondayOf(todayInChicago());
-  const acted = s.events.filter(
-    (e) => e.eventType === "suggestion_status" && e.status !== "open" && e.timestamp.slice(0, 10) >= monday
-  ).length;
+  // Count suggestions whose latest status change this week is done / dismissed (a check that was
+  // later unchecked does not count)
+  const latest = new Map<string, FeedbackEvent>();
+  for (const e of s.events) if (e.eventType === "suggestion_status") latest.set(`${e.animalId}:${e.suggestionId}`, e);
+  const acted = [...latest.values()].filter((e) => e.status !== "open" && e.timestamp.slice(0, 10) >= monday).length;
   const times = all.map((a) => a.predictions.adoption30d.sourceInfo.computedAt).filter((t): t is string => !!t).sort();
   return {
     date: todayInChicago(),
@@ -533,14 +538,26 @@ export function updateSuggestion(animalId: string, sid: string, body: { status?:
   if (body.expectedStatus && body.expectedStatus !== s.status) throw conflict(`This suggestion is now "${s.status}".`);
   if (s.resolvedBy === "system") throw conflict("This suggestion was resolved automatically.");
   if (!ALLOWED[s.status].includes(body.status)) throw conflict(`Cannot change a "${s.status}" suggestion to "${body.status}".`);
+  const wasDone = s.status === "done";
   s.status = body.status;
   s.resolvedBy = body.status === "open" ? null : "staff";
+  const key = `${animalId}:${sid}`;
   let actionLog: ActionLog | null = null;
-  if (body.status === "done") actionLog = log(a, `Completed: ${s.actionLabel ?? s.message}`);
+  if (body.status === "done") {
+    actionLog = log(a, `Completed: ${s.actionLabel ?? s.message}`);
+    db().completionLogs.set(key, actionLog.id);
+  }
   if (body.status === "dismissed") actionLog = log(a, `Suggestion dismissed: "${body.reason ?? s.actionLabel ?? s.message}"`);
   if (body.status === "done" && s.sourceInfo.ruleId === "confirm_breed_v1") {
     a.breedConfirmed = true;
     db().events.push({ eventType: "breed_confirmed", animalId, timestamp: nowIso() });
+  }
+  // Unchecking (done → open) reverts the check: remove its "Completed" entry and undo its effect
+  if (wasDone && body.status === "open") {
+    const logId = db().completionLogs.get(key);
+    a.actionHistory = a.actionHistory.filter((x) => x.id !== logId);
+    db().completionLogs.delete(key);
+    if (s.sourceInfo.ruleId === "confirm_breed_v1") a.breedConfirmed = false;
   }
   db().events.push({ eventType: "suggestion_status", animalId, suggestionId: sid, status: body.status, suggestionSource: s.sourceInfo.source, timestamp: nowIso() });
   refresh(a);
@@ -778,4 +795,18 @@ export function putShelter(body: Record<string, unknown>): Shelter {
   if (fields.length) throw new MockHttpError(422, "VALIDATION_ERROR", "Invalid request.", [...new Set(fields)]);
   db().shelter = next;
   return structuredClone(next);
+}
+
+// ---------- login (draft, contract §3.3) ----------
+const SESSION_HOURS = 8;
+export function login(body: { email?: unknown; password?: unknown }): LoginResponse {
+  const fields: string[] = [];
+  if (typeof body.email !== "string" || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email.trim())) fields.push("email");
+  if (typeof body.password !== "string" || body.password.length === 0) fields.push("password");
+  if (fields.length) throw new MockHttpError(422, "VALIDATION_ERROR", "Invalid request.", fields);
+  return {
+    token: `mock-${crypto.randomUUID()}`,
+    expiresAt: new Date(Date.now() + SESSION_HOURS * 3600_000).toISOString(),
+    staff: { name: "Jessica Martinez", role: "Staff Intake Lead" },
+  };
 }

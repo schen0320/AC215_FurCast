@@ -1,0 +1,47 @@
+{
+  "recorded_runs": {
+    "recent-full-cox-01": {
+      "status": "completed",
+      "exit_code": 0,
+      "code_commit": "f0a18b0f7c665f5eb536bf11305e93a2456882cf",
+      "start_utc": "2026-11-29T14:58:50.726818+00:00",
+      "end_utc": "2026-11-29T14:59:08.654653+00:00",
+      "elapsed_seconds": 17.927318614999997
+    },
+    "freeze-final-selection": {
+      "status": "completed",
+      "exit_code": 0,
+      "code_commit": "f0a18b0f7c665f5eb536bf11305e93a2456882cf",
+      "start_utc": "2026-11-29T15:00:16.623698+00:00",
+      "end_utc": "2026-11-29T15:00:23.921671+00:00",
+      "elapsed_seconds": 7.297401147
+    },
+    "final-cox-test-once": {
+      "status": "completed",
+      "exit_code": 0,
+      "code_commit": "f0a18b0f7c665f5eb536bf11305e93a2456882cf",
+      "start_utc": "2026-11-29T15:01:02.186904+00:00",
+      "end_utc": "2026-11-29T15:01:14.900781+00:00",
+      "elapsed_seconds": 12.713204902
+    },
+    "final-lgbm-test-once": {
+      "status": "completed",
+      "exit_code": 0,
+      "code_commit": "f0a18b0f7c665f5eb536bf11305e93a2456882cf",
+      "start_utc": "2026-11-29T15:01:57.923210+00:00",
+      "end_utc": "2026-11-29T15:02:12.552672+00:00",
+      "elapsed_seconds": 14.628991052
+    },
+    "integrated-new-tests-01": {
+      "status": "completed",
+      "exit_code": 0,
+      "code_commit": "288ced2716da7de62ef8980ac941f0e94bba2c23",
+      "start_utc": "2026-11-29T14:55:32.262011+00:00",
+      "end_utc": "2026-11-29T14:55:41.436349+00:00",
+      "elapsed_seconds": 9.172149257000001
+    }
+  },
+  "full_original_logs_retained_locally": true,
+  "retraining_or_rescoring_during_packaging": false,
+  "notes": "Complete argv uses private local artifact roots; portable equivalents are in reproduce.md."
+}

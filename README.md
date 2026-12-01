@@ -709,9 +709,11 @@ See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup 
 
 ## Part 6 — Frontend dashboard [MS4 change]
 
-**[MS4 change]** The frontend is being updated; see the `ms4-FE` branch. The BFF API contract draft is in [`docs/ms4/backend_api_contract.md`](docs/ms4/backend_api_contract.md) ([OpenAPI](docs/ms4/openapi.yaml)).
+**[MS4 change]** The React dashboard uses the Firebase BFF and distributed inference Gateway. The [API contract](docs/ms4/backend_api_contract.md) and [OpenAPI specification](docs/ms4/openapi.yaml) describe the request and response shapes.
 
-Run the Milestone 4 checks using the [frontend testing guide](docs/ms4/frontend_testing.md) and the [backend testing and coverage guide](docs/ms4_backend_testing.md). The [frontend handoff](docs/ms4/frontend_handoff.md) describes the dashboard, API contract, and BFF integration.
+Use the [frontend and Compose system test guide](docs/ms4/frontend_testing.md) to reproduce the browser workflow, and the [backend testing guide](docs/ms4_backend_testing.md) to run the unit and integration suites and generate coverage. The [Firebase integration checklist](docs/ms4/firebase-integration-checklist.md) documents startup with the team Firebase project and released model artifacts.
+
+Handoff for testing, CI and the BFF: [`docs/ms4/frontend_handoff.md`](docs/ms4/frontend_handoff.md).
 
 ![Dashboard in mock mode](docs/evidence/ms4/frontend/dashboard.png)
 ![Animal profile panel (Luna, day 14)](docs/evidence/ms4/frontend/animal_profile.png)
@@ -732,3 +734,4 @@ Run the Milestone 4 checks using the [frontend testing guide](docs/ms4/frontend_
 
 ### Part 4 — Product
 - **Adopter homepage recommendations** (optional feature 5 in the original project outline). The prototype had a staff-side "Feature on homepage" checkbox but no adopter-facing page; it was removed in BFF contract v0.3 rev. 6 until that page exists.
+- **Prediction snapshots compared with outcomes.** The Model Monitoring charts show only today's predictions; nothing is stored over time. Store a daily snapshot of each in-care animal's predictions, then, once animals leave, compare them with what actually happened (for example: of the animals given about a 25% chance, how many were adopted within 30 days). A plain quarter-to-quarter comparison of the charts is not planned: the mix of animals changes by season, so a shift would mostly reflect different animals, not a better or worse model. Needs recorded exit outcomes (contract T6) and a storage decision (T1).

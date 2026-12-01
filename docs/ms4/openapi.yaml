@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.3.5-draft
+  version: 0.3.6-draft
   description: >
     Backend-for-frontend for the FurCast shelter dashboard. Draft v0.3 (rev. 2, reconciled with v0.1
     src/frontend-app/docs/api-contract.md). No authentication for MS4 local runs (Bearer later, 401 reserved). prose, changelog,
@@ -19,8 +19,39 @@ tags:
   - name: monitoring
   - name: models
   - name: shelter
+  - name: auth
 
 paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: DRAFT (contract §3.3, TBD T15) — staff sign-in; returns a Bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginResponse" }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: DRAFT (contract §3.3) — ends the session of the token sent; always 204
+      responses:
+        "204": { description: Signed out }
+        "500": { $ref: "#/components/responses/Error" }
+
   /health:
     get:
       tags: [monitoring]
@@ -481,7 +512,8 @@ components:
               type: string
               enum: [INVALID_PARAMETER, BAD_IMAGE, UNAUTHORIZED, ANIMAL_NOT_FOUND, SUGGESTION_NOT_FOUND, INTAKE_NOT_FOUND,
                      PHOTO_NOT_FOUND, SUGGESTION_CONFLICT, INTAKE_ALREADY_PUBLISHED, ANIMAL_ALREADY_EXITED,
-                     PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_ERROR, INTERNAL_ERROR]
+                     PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_ERROR, INTERNAL_ERROR,
+                     INVALID_CREDENTIALS, TOO_MANY_ATTEMPTS]
             message: { type: string }
             fields: { type: array, items: { type: string } }
 
@@ -974,6 +1006,29 @@ components:
         latestPredictionAt: { $ref: "#/components/schemas/NullableDateTime" }
 
     # ---------- monitoring ----------
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 256 }
+
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required: [token, expiresAt, staff]
+      properties:
+        token: { type: string, description: "Opaque Bearer token; send as Authorization: Bearer <token>" }
+        expiresAt: { type: string, format: date-time }
+        staff:
+          type: object
+          additionalProperties: false
+          required: [name, role]
+          properties:
+            name: { type: string }
+            role: { type: string }
+
     BffHealth:
       type: object
       additionalProperties: false

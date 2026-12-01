@@ -17,6 +17,7 @@ import AttributeEstimatesStep from "@/components/intake/steps/AttributeEstimates
 import ProfileDetailsStep from "@/components/intake/steps/ProfileDetailsStep";
 import DescriptionDraftStep from "@/components/intake/steps/DescriptionDraftStep";
 import ReviewPublishStep from "@/components/intake/steps/ReviewPublishStep";
+import SourceBadge from "@/components/common/SourceBadge";
 import { INTAKE_STEPS, getStepStatus } from "@/lib/intake";
 import { intakeReducer, type IntakeState } from "@/lib/intakeReducer";
 import { clearDraft, saveDraft } from "@/lib/draftStorage";
@@ -27,7 +28,7 @@ import type { Animal } from "@/types/api";
 import type { IntakeDraft } from "@/types/intake";
 
 type IntakeEditorProps =
-  | { mode: "new"; initialState: IntakeState }
+  | { mode: "new"; initialState: IntakeState; notice?: string }
   | { mode: "edit"; initialState: IntakeState; animal: Animal };
 
 // An untouched draft does not count as unsaved changes
@@ -80,6 +81,9 @@ export default function IntakeEditor(props: IntakeEditorProps) {
     setSaveError(null);
   }
 
+  // Shown above the steps (e.g. a restored draft lost its photos); cleared when dismissed
+  const [notice, setNotice] = useState<string | null>(props.mode === "new" ? (props.notice ?? null) : null);
+
   // ================= Publish (new) / Save changes (edit) =================
   const [publishedAnimal, setPublishedAnimal] = useState<Animal | null>(null);
   const backToDashboard = () => navigate(animal ? `/?animal=${encodeURIComponent(animal.id)}` : "/");
@@ -111,6 +115,14 @@ export default function IntakeEditor(props: IntakeEditorProps) {
       setSaveError(null);
       return null;
     } catch (err) {
+      // The server no longer has this intake (expired, or mock data reset on reload): keep what
+      // staff typed, drop the photos and send them back to step 1 instead of a bare 404
+      if (err instanceof ApiError && err.code === "INTAKE_NOT_FOUND") {
+        dispatch({ type: "photos/clear" });
+        setNotice("The server no longer has this draft's photos (mock data resets when the page reloads). Add the photos again in step 1, then publish. Your other details are kept.");
+        handleEditStep(1);
+        return null;
+      }
       return errorText(err, "Could not publish.");
     }
   }
@@ -180,6 +192,16 @@ export default function IntakeEditor(props: IntakeEditorProps) {
     }
   }
 
+  // One photo-score badge next to "Upload Photos" instead of one per photo (both pages)
+  const firstRating = draft.photos.find((p) => p.rating)?.rating ?? null;
+  const photoScoreBadge = firstRating ? (
+    <SourceBadge
+      info={firstRating.sourceInfo}
+      label="photo scores"
+      note="Scores estimate photo appeal on PetFinder.my (Malaysia) — not an adoption probability."
+    />
+  ) : undefined;
+
   return (
     <main className="flex flex-1 flex-col overflow-hidden bg-slate-50">
       <header className="shrink-0 border-b border-slate-200 bg-white px-10 py-5">
@@ -194,11 +216,20 @@ export default function IntakeEditor(props: IntakeEditorProps) {
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-6xl items-start gap-6 px-10 py-8">
           <div className="flex min-w-0 flex-1 flex-col gap-5">
+            {notice && (
+              <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-900">
+                <span>{notice}</span>
+                <button type="button" onClick={() => setNotice(null)} className="shrink-0 font-medium underline underline-offset-2">
+                  Dismiss
+                </button>
+              </div>
+            )}
             {INTAKE_STEPS.map(({ step, title }) => (
               <StepSection
                 key={step}
                 step={step}
                 title={isEdit && step === 5 ? "Review & Save" : title}
+                titleExtra={step === 1 ? photoScoreBadge : undefined}
                 status={getStepStatus(step, draft.completedStep)}
                 expanded={expandedSteps.includes(step)}
                 onToggle={() => dispatch({ type: "step/toggle", step })}

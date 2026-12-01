@@ -1,5 +1,8 @@
 # Austin MS4 evidence handoff
 
+This is the historical validation-only handoff. See the [subsequent full Cox refit and
+completed final-test evidence](../austin_final/README.md) for current status.
+
 Start with the [two-table results report](../../../austin_ms4_training.md) and
 [reproduction commands](reproduce.md).
 

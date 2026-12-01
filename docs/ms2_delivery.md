@@ -33,12 +33,16 @@ All 13 stages must exit zero; `complete` prints `Pipeline passed`. A healthy
 web response or a successful image build alone does not establish batch success.
 The default pipeline pulls data and does not publish generated models to GCS.
 
-## Separate photo web demonstration
+## Separate Pawpularity preprocessing and training
 
-The web demonstration uses `compose.photo.yaml`, not the default batch Compose.
-It expects the original Pawpularity archive and frozen duplicate-reference files
-on the host. On a machine with DVC and GCS support installed, authenticate and
-restore those exact pointers:
+`compose.photo.yaml` runs Pawpularity preprocessing and training on host files,
+separately from the default batch Compose (plus the optional `adoption` profile).
+The MS2 photo web demo (`photo-app`, `src/api-service/`) and the standalone
+`breed-api` upload page were removed on 2026-11-30; the staff UI is now the React
+app in `src/frontend-app/my-app`, and photo scores and breed predictions come from
+the Module API. The workflow expects the original Pawpularity archive and frozen
+duplicate-reference files on the host. On a machine with DVC and GCS support
+installed, authenticate and restore those exact pointers:
 
 ```bash
 gcloud auth application-default login
@@ -49,25 +53,12 @@ Choose a fresh host output directory to preserve previous runs, then launch:
 
 ```bash
 export FURCAST_RUN_DIR="./outputs/ms2-photo-$(date -u +%Y%m%dT%H%M%SZ)"
-docker compose -f compose.photo.yaml up --build -d
-```
-
-After preprocessing and training succeed and `photo-app` is healthy, open
-<http://localhost:8080>, upload a JPEG/PNG and capture the displayed score.
-The API uses the newly generated model and allows up to 300 seconds for a CPU
-prediction. Photo engagement is not adoption probability or length of stay.
-
-Inspect this separate workflow with:
-
-```bash
+docker compose -f compose.photo.yaml up --build
 docker compose -f compose.photo.yaml ps -a
-docker compose -f compose.photo.yaml logs photo-app
 ```
 
-The web configuration uses host bind mounts and its own fresh output directory;
-it does not automatically consume the default pipeline's named-volume outputs.
-Set `FURCAST_PORT` if port 8080 is already occupied. Retain the chosen
-`FURCAST_RUN_DIR` when inspecting or restarting that same photo-demo run.
+The configuration uses host bind mounts and its own fresh output directory; it
+does not automatically consume the default pipeline's named-volume outputs.
 
 ## Optional publication by data owners
 

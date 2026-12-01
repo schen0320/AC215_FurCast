@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 module_python="${FURCAST_MODULE_TEST_PYTHON:-src/module-api/.venv/bin/python}"
 austin_python="${FURCAST_AUSTIN_TEST_PYTHON:-src/model-training/austin_los/.venv/bin/python}"
+bff_python="${FURCAST_BFF_TEST_PYTHON:-src/firebase-bff/.venv/bin/python}"
 report_dir="$PWD/build/coverage/ms4-backend"
 mkdir -p "$report_dir"
 export COVERAGE_RCFILE="$PWD/src/distributed-inference/coverage.ini"
@@ -16,6 +17,8 @@ PYTHONPATH="src/distributed-inference:src/distributed-inference/tests:src/module
 PYTHONPATH="src/module-api${PYTHONPATH:+:$PYTHONPATH}" \
   "$module_python" -m coverage run -m unittest discover -s src/module-api/tests -v || status=1
 "$austin_python" -m coverage run -m unittest discover -s src/deploy/cloud-run/austin -v || status=1
+PYTHONPATH="src/firebase-bff${PYTHONPATH:+:$PYTHONPATH}" \
+  "$bff_python" -m coverage run -m unittest discover -s src/firebase-bff/tests -v || status=1
 "$module_python" -m coverage combine
 "$module_python" -m coverage xml -o "$report_dir/coverage.xml" || status=1
 "$module_python" -m coverage report || status=1

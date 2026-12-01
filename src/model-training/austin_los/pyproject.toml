@@ -24,6 +24,9 @@ dependencies = [
 los-cox-train = "los_cox.scripts.train:main"
 
 [dependency-groups]
+ci = [
+    "kfp==2.18.0",
+]
 dev = [
     "coverage==7.10.6",
     "pytest",

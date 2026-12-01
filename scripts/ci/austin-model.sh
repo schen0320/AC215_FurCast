@@ -2,16 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 mkdir -p reports/ci/austin-model
-# Nine MS4 suites use synthetic data; no GCS credentials or production weights.
-uv run --locked --project src/model-training/austin_los python -m pytest \
-  src/model-training/austin_los/tests/test_compare_ipcw.py \
-  src/model-training/austin_los/tests/test_landmark_calibration.py \
-  src/model-training/austin_los/tests/test_landmark_ipcw.py \
-  src/model-training/austin_los/tests/test_preprocessor_contract.py \
-  src/model-training/austin_los/tests/test_recalibrated_cox.py \
-  src/model-training/austin_los/tests/test_temporal_cohorts.py \
-  src/model-training/austin_los/tests/test_cox_final_eval.py \
-  src/model-training/austin_los/tests/test_final_test_contract.py \
-  src/model-training/austin_los/tests/test_recent_cox_selection.py \
-  --junitxml=reports/ci/austin-model/junit.xml -v \
+# Includes synthetic data/model/deployment/workflow regressions. Real-data checks
+# explicitly skip in a clean checkout without DVC assets; retain skip reasons.
+uv run --locked --project src/model-training/austin_los --group ci python -m pytest \
+  -c src/model-training/austin_los/pyproject.toml \
+  src/data-processor/austin_los/tests \
+  src/model-training/austin_los/tests \
+  src/model-deploy/austin_los/tests \
+  src/ml-workflow/austin_los/tests \
+  --junitxml=reports/ci/austin-model/junit.xml -ra -v \
   2>&1 | tee reports/ci/austin-model/tests.log

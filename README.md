@@ -14,7 +14,7 @@ FurCast helps animal shelter staff register animals at intake and see each anima
 
 - [Application design and staff workflow](APPLICATION_DESIGN.md)
 - [API contract](docs/ms4/backend_api_contract.md) and [OpenAPI](docs/ms4/openapi.yaml)
-- [Milestone 4 test documentation](docs/ms4/testing.md) and [CI evidence](docs/evidence/ms4/tests/README.md)
+- [Milestone 4 test documentation](docs/ms4/testing.md)
 - [CI guide](docs/M4_CI_GUIDE_ZH.md) and [presentation](docs/ms4/FurCast_MS4_Presentation.pptx)
 
 ## Part 1 — Application components
@@ -178,11 +178,3 @@ The staff app is served at **http://localhost:3000**. The BFF is reached through
 ### 3.2 API
 
 Read the [BFF API contract](docs/ms4/backend_api_contract.md) and [OpenAPI specification](docs/ms4/openapi.yaml) for authentication, routes and response shapes. Verify the running services at `/api/v1/health` on port 3000 and `/api/ready` on port 8080.
-
----
-
-## Part 4 — Testing and continuous integration
-
-The Milestone 4 suites cover Python and React unit tests, API integration, and a staff intake workflow through the seven-service Docker Compose stack. Developers can reproduce these checks with the [local test commands](docs/ms4/testing.md#run-the-tests-locally).
-
-GitHub Actions builds and lints the code, runs the suites, and enforces a 50% backend line coverage threshold. The recorded run passed all 14 jobs and measured 76% backend coverage. [CI run](https://github.com/schen0320/AC215_FurCast/actions/runs/46681471385) · [Test evidence](docs/evidence/ms4/tests/README.md)

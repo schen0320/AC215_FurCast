@@ -71,4 +71,4 @@ Coverage.py measures backend line coverage across the legacy module API, distrib
 | `react-reports` | `reports/ci/frontend/` | Lint, test, and build logs and browser artifacts. |
 | `application-reports` | `build/ms4-browser/` | Compose logs and `dashboard-predictions.png`. CI also includes the system test log under `reports/ci/application/`. |
 
-See the [CI evidence index](../evidence/ms4/tests/README.md) for the tested commit, job results, downloadable artifacts, and the recorded coverage report.
+See the [CI evidence index](../evidence/ms4/tests/ci-results.md) for the tested commit, job results, downloadable artifacts, and the recorded coverage report.

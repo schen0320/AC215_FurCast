@@ -1,0 +1,159 @@
+# FurCast — Application Design Document
+
+This document describes the FurCast application's user interface, architecture, data flow and code organization for Milestone 4. For setup and run instructions, see [README.md](README.md).
+
+| Section | Contents |
+|---|---|
+| [1](#1-user-interface-mockups--wireframes) | User interface mockups and wireframes, and the primary user flows |
+| [2](#2-solution-architecture) | Solution architecture |
+| [3](#3-technical-architecture) | Technical architecture |
+| [4](#4-data-flow-diagram) | Data flow diagram |
+| [5](#5-sequence-diagram) | Sequence diagram |
+| [6](#6-api-contract-summary) | API contract summary |
+| [7](#7-code-organization) | Code organization |
+
+---
+
+## 1. User Interface Mockups / Wireframes
+
+FurCast is used by animal shelter staff. Its interface has two jobs: registering an animal at intake, with help from the photo and breed models, and showing each animal's predicted adoption chances so staff can decide whom to promote first.
+
+### 1.1 Earlier prototypes (MS1 / MS2)
+
+**MS1 wireframes.** _To be added._
+
+**MS2 prototypes.** Milestone 2 had two separate single-purpose pages, one per model:
+
+| Photo assessment (Pawpularity) | Breed identification |
+|---|---|
+| ![MS2 Pawpularity photo assessment page](docs/evidence/ms2/pawpularity-20261022/web-success.jpg) | ![MS2 breed identification page](docs/figures/breed_ui_running.png) |
+| Upload one photo and get an engagement score out of 100. The page states that the score is not an adoption probability. | A "New Friend Profile" page: upload a photo, then **Analyze breed** fills in a profile summary with the top breed candidate. |
+
+**What carried over into MS4.** The MS2 breed page's layout became the MS4 intake page: a dark sidebar, step cards on the left, and a Profile Summary on the right. MS4 merges the two prototypes into one intake flow. Each uploaded photo gets a photo score, and the breed model runs on the best photo. MS4 also adds the dashboard, model monitoring, and workspace pages, all behind staff sign-in. MS2's habit of saying what a score does *not* mean carries over too: every model value has a source badge, and the photo score is labeled "not an adoption probability".
+
+### 1.2 MS4 screens
+
+Every signed-in page shares a sidebar with Dashboard, New Intake, Model Monitoring, Shelter Profile and Workspace.
+
+| Screen | URL | Purpose |
+|---|---|---|
+| Landing, Sign in, Register, Accept invitation | `/`, `/login`, `/register`, `/invite` | Account and workspace access (Firebase: email and password, or Google) |
+| Dashboard ("Today's Priorities") | `/dashboard` | Animals in care with their predictions, and a detail panel per animal |
+| New Intake ("New Friend Profile") | `/intake/new` | Register a new animal in five steps |
+| Edit profile | `/animals/:animalId/edit` | The same five steps, prefilled from the saved animal |
+| Model Monitoring | `/monitoring` | Prediction status, distributions, and plain-language model descriptions |
+| Shelter Profile, Workspace | `/shelter`, `/workspace` | Organization details; the owner manages staff members |
+
+The screenshots below were taken in **mock mode** (`npm run dev`), where the app's own seed data answers API calls instead of the backend. The breed result and photo scores are therefore fixture values, not real model outputs for these photos. The yellow banner at the top of each page marks mock mode.
+
+### 1.3 Primary user flow: registering a new animal
+
+A staff member takes in a new dog, photographs it, and creates its profile. Each step's card unlocks when the previous step is done. The Profile Summary on the right fills in as the staff member goes.
+
+**Start.** New Intake opens with step 1 active and steps 2–5 locked.
+
+![New intake, empty](docs/evidence/ms4/frontend/flow/03-intake-start.png)
+
+**Step 1 — Upload Photos.** The staff member adds up to five photos. Each photo is scored by the Pawpularity model, and the highest-scoring photo becomes the **Suggested cover**. The breed model then runs on the cover photo.
+
+![Step 1: photos with scores and suggested cover](docs/evidence/ms4/frontend/flow/04-step1-upload-photos.png)
+
+**Step 2 — Basic Info.** The breed model's top candidates are listed with their probabilities. Species and Breed are filled in from the most likely breed, and the staff member can change either. The breed list is filtered by species and also accepts free text. The approximate age is converted to days for the adoption model, and the age group is filled in from it.
+
+![Step 2: breed candidates and prefilled attributes](docs/evidence/ms4/frontend/flow/05-step2-basic-info.png)
+
+**Step 3 — Profile Details.** Name, intake date, and the intake fields the adoption model uses (sex, intake type, intake condition), plus profile-only fields such as vaccination status and compatibility with kids and other pets. **Save & draft description** starts a short adoption bio using the confirmed profile fields.
+
+![Step 3: profile details](docs/evidence/ms4/frontend/flow/06-step3-profile-details.png)
+
+**Step 4 — Description Draft.** The drafted description can be edited or regenerated. The source label identifies an AI draft, template fallback, or staff edit. The screenshot below shows the template path.
+
+![Step 4: template description](docs/evidence/ms4/frontend/flow/07-step4-description.png)
+
+**Step 5 — Review & Publish.** One summary of everything entered, with an **Edit** link back to each step.
+
+![Step 5: review](docs/evidence/ms4/frontend/flow/08-step5-review.png)
+
+**Published.** Publishing creates the animal and computes its adoption predictions: the chance of adoption in the next 30 days and the estimated remaining stay. The new animal then appears on the dashboard. In mock mode these two predictions show "Not available", because mock mode has no model output for new records.
+
+![Published confirmation](docs/evidence/ms4/frontend/flow/09-published.png)
+
+### 1.4 Primary user flow: daily review on the dashboard
+
+**Dashboard.** "Today's Priorities" lists the animals in care with three predictions: adoption in the next 30 days, estimated remaining stay, and photo score. Staff can search, filter by breed and age, and sort by any column. Animals outside the adoption model's range (more than 60 days in the shelter) say so instead of showing a number.
+
+![Dashboard](docs/evidence/ms4/frontend/flow/01-dashboard.png)
+
+**Animal detail.** Clicking an animal opens a side panel with its photos, photo score, predictions, breed result and suggestions (for example, "Another photo scored higher than this cover"). Staff mark suggestions done or dismiss them. **Explain these estimates** underneath the Austin results gives the staff member a plain-language reading of this animal’s numbers (or why one is unavailable). The original estimates remain visible. The pencil icon opens the Edit profile page.
+
+![Animal detail panel](docs/evidence/ms4/frontend/flow/02-animal-detail.png)
+
+**Model Monitoring.** Shows how many animals have predictions and how today's predictions are distributed. Each model is explained in plain language, with technical details folded away.
+
+![Model Monitoring](docs/evidence/ms4/frontend/flow/10-monitoring.png)
+
+---
+
+## 2. Solution Architecture
+
+_To be written._
+
+---
+
+## 3. Technical Architecture
+
+_To be written._
+
+---
+
+## 4. Data Flow Diagram
+
+Austin uses historical shelter records to train two models. When staff publish a new intake, the app sends that animal’s confirmed fields and days in care to the models already selected for serving.
+
+[![Austin data flow: current records train Cox; current and legacy records train LightGBM. At intake, the BFF sends the animal’s fields through the gateway to Austin, saves the predictions in Firestore, and serves them to the dashboard.](docs/figures/ms4/austin-data-flow.svg)](docs/figures/ms4/austin-data-flow.svg)
+
+**Reading the estimates.** LightGBM predicts the chance of adoption in the *next 30 days*, given that the animal is still in care. Cox estimates the *median remaining time until any exit*, which can include adoption or transfer. The two numbers answer different questions.
+
+<details>
+<summary>Training data, model handoff and photos</summary>
+
+- **Training:** The pipeline collects four Austin Animal Center intake and outcome tables, pairs records into shelter episodes, and prepares the current and combined datasets. The workflow trains one selected model per run. Legacy episodes are added only to the training split; validation and test use current records.
+- **Serving:** Each selected model is staged with its own preprocessor. Finishing a training run does not automatically replace the model serving staff requests.
+- **Photos:** The BFF stores uploaded images in private Cloud Storage. Pawpularity scores the photos, and the breed model checks the selected cover. Austin takes the staff-confirmed intake fields, not the photo itself.
+
+</details>
+
+Implementation: [data and training workflow](src/ml-workflow/austin_los/README.md) · [artifact staging](src/distributed-inference/stage_artifacts.py) · [inference gateway](src/distributed-inference/furcast_serving/gateway.py).
+
+---
+
+## 5. Sequence Diagram
+
+When a signed-in staff member selects **Review & Publish**, the frontend sends the final fields and draft version to `POST /api/v1/intakes/{id}/publish`. The BFF checks access and draft state before requesting predictions.
+
+[![Intake publish sequence: the app submits the draft, the BFF checks it, calls the applicable models, then atomically creates the animal and marks the draft published. A stale draft returns 409 instead.](docs/figures/ms4/intake-publish-sequence.svg)](docs/figures/ms4/intake-publish-sequence.svg)
+
+**What counts as published?** The app receives `201 Created` only after Firestore saves the animal and marks the draft as published in the same transaction. The dashboard then reads the saved predictions through the BFF.
+
+<details>
+<summary>Optional calls and failure cases</summary>
+
+- **A teammate edited the draft:** A stale version returns `409 Conflict`. The BFF checks the revision again inside the write transaction to catch edits made while the models were running.
+- **A cover photo was selected:** The BFF reads the image from private storage, then calls Pawpularity and Breed through the inference gateway, in that order.
+- **Austin cannot supply a prediction:** After shelter day 60, the BFF skips the Austin call and saves `outside_model_window`. If the service fails on an eligible day, it saves `model_error`. Neither status means a zero chance of adoption, and the profile can still be published.
+
+</details>
+
+Implementation: [publish handler and dashboard reads](src/firebase-bff/app.py) · [Firestore transaction](src/firebase-bff/store.py) · [gateway routes](src/distributed-inference/furcast_serving/gateway.py).
+
+---
+
+## 6. API Contract Summary
+
+_To be written._
+
+---
+
+## 7. Code Organization
+
+_To be written._

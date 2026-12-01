@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "node --experimental-vm-modules --test tests/unit/chicago-date.test.mjs tests/unit/api-client.test.mjs",
     "lint": "eslint .",
+    "test": "node --experimental-vm-modules --test tests/*.test.mjs tests/unit/*.test.mjs",
     "typecheck": "tsc -b",
     "preview": "vite preview"
   },

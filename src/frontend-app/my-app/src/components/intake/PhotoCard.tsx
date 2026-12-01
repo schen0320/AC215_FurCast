@@ -13,7 +13,7 @@ interface PhotoCardProps {
   isSuggested: boolean; // highest Pawpularity among this upload
   disabled?: boolean;
   onSelect: () => void;
-  onRemove?: () => void; // omitted when photos cannot be deleted (editing an existing animal)
+  onRemove?: () => void;
 }
 
 export default function PhotoCard({ photo, isCover, isSuggested, disabled, onSelect, onRemove }: PhotoCardProps) {

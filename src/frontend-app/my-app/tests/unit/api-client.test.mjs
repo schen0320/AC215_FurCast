@@ -14,7 +14,16 @@ async function client(fetch, token) {
     "@/config/env": { USE_MOCK: true },
     "@/lib/session": { getSession: () => token ? { token } : null, clearSession() {}, setSession() {} },
     "@/services/firebase": { firebaseAuth: () => assert.fail("Mock session must not use Firebase") },
-    "firebase/auth": { onAuthStateChanged() {}, signInWithEmailAndPassword() {}, signOut() {} },
+    "firebase/auth": {
+      browserPopupRedirectResolver: {},
+      createUserWithEmailAndPassword() {},
+      GoogleAuthProvider: class {},
+      onAuthStateChanged() {},
+      sendEmailVerification() {},
+      signInWithEmailAndPassword() {},
+      signInWithPopup() {},
+      signOut() {},
+    },
   };
   const module = new SourceTextModule(stripTypeScriptTypes(source), {
     context,

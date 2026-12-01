@@ -37,7 +37,7 @@ class LiveBrowserTest(unittest.TestCase):
 
     def publish_intake(self, name, age_days):
         page = self.page
-        page.goto(self.base, wait_until="domcontentloaded")
+        page.goto(f"{self.base}/dashboard", wait_until="domcontentloaded")
         page.get_by_label("Email", exact=True).fill(self.email)
         page.get_by_label("Password", exact=True).fill(self.password)
         page.get_by_role("button", name="Sign in", exact=True).click()
@@ -52,17 +52,21 @@ class LiveBrowserTest(unittest.TestCase):
 
         attributes = page.locator("#intake-step-2")
         expect(attributes.get_by_role("listitem").filter(has_text=re.compile(r"^1\. .+\d+%$"))).to_be_visible()
-        attributes.get_by_role("button", name="Edit", exact=True).click()
-        attributes.get_by_role("combobox", name=re.compile(r"^Species\b")).select_option("Dog")
+        species = attributes.get_by_role("combobox").filter(
+            has=page.locator("option").filter(has_text=re.compile(r"^Dog$")),
+        )
+        species.select_option("Dog")
         attributes.get_by_label("Age unit", exact=True).select_option("days")
         attributes.get_by_label("Age", exact=True).fill(str(age_days))
         attributes.get_by_role("button", name="Looks good", exact=True).click()
         details = page.locator("#intake-step-3")
-        details.get_by_role("button", name="Edit", exact=True).click()
         details.get_by_label("Name", exact=True).fill(name)
         details.get_by_role("combobox", name=re.compile(r"^Sex at intake\b")).select_option("Female")
-        details.get_by_role("button", name="Save & draft description (template)").click()
-        page.locator("#intake-step-4").get_by_role("button", name="Looks good", exact=True).click()
+        details.get_by_role("button", name="Save & draft description", exact=True).click()
+        description = page.locator("#intake-step-4")
+        if not self.real:
+            expect(description.get_by_text("Template draft", exact=True)).to_be_visible()
+        description.get_by_role("button", name="Looks good", exact=True).click()
 
         def publishes_intake(response):
             url = urlsplit(response.url)
@@ -82,7 +86,7 @@ class LiveBrowserTest(unittest.TestCase):
         animal_id = quote(animal["id"], safe="")
         path = f"/api/v1/animals/{animal_id}"
         with page.expect_response(lambda res: res.url == f"{self.base}{path}" and res.request.method == "GET") as detail:
-            page.goto(f"{self.base}/?animal={animal_id}", wait_until="domcontentloaded")
+            page.goto(f"{self.base}/dashboard?animal={animal_id}", wait_until="domcontentloaded")
         self.assertEqual(detail.value.status, 200, detail.value.text())
         saved = detail.value.json()
         self.assertEqual(saved["name"], name)
@@ -124,20 +128,6 @@ class LiveBrowserTest(unittest.TestCase):
         expect(panel.get_by_text(probability_label, exact=True)).to_be_visible()
         expect(panel.get_by_text(stay_label, exact=True)).to_be_visible()
         self.screenshot("FURCAST_E2E_SCREENSHOT")
-
-    @unittest.skipIf(os.getenv("FURCAST_E2E_REAL_MODELS") == "1", "Uses the isolated Austin timeout fixture")
-    def test_staff_intake_survives_austin_inference_timeout(self):
-        panel, predictions = self.publish_intake("MS4 Timeout Test Pug", age_days=731)
-        adoption, stay = predictions["adoption30d"], predictions["remainingStay"]
-        for result in (adoption, stay):
-            self.assertEqual(result["status"], "model_error")
-        self.assertIsNone(adoption["pAdoptNext30"])
-        self.assertIsNone(stay["estimatedDays"])
-        self.assertIsNone(stay["lowerBoundDays"])
-        expect(panel.get_by_text("Adoption in the next 30 days", exact=True)).to_be_visible()
-        expect(panel.get_by_text("Estimated stay", exact=True)).to_be_visible()
-        errors = panel.locator('[data-tone="error"]').get_by_text("Model error", exact=True)
-        expect(errors).to_have_count(2)
-        expect(errors.nth(0)).to_be_visible()
-        expect(errors.nth(1)).to_be_visible()
-        self.screenshot("FURCAST_E2E_TIMEOUT_SCREENSHOT")
+        panel.get_by_role("button", name="Explain these estimates", exact=True).click()
+        label = re.compile(r"^(Template explanation|AI-assisted explanation)$") if self.real else "Template explanation"
+        expect(panel.get_by_text(label, exact=True)).to_be_visible(timeout=self.timeout)

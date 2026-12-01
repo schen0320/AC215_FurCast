@@ -2,10 +2,15 @@
 // State machine of the New Intake page: every change to the draft goes through here
 // The reducer is pure: no API calls, no mutation; it computes the next state from its inputs
 
+import { stillMatches, type DescriptionSnapshot, type GeneratedDescription } from "@/lib/descriptionDraft";
 import type { EstimateResponse, PhotoScore } from "@/types/api";
 import type { CompletedStep, IntakeAttributes, IntakeDraft, IntakePhoto, ProfileDetails } from "@/types/intake";
 import { createEmptyDraft } from "@/lib/intake";
-import { ageDaysFromValue, ageGroupFromDays } from "@/lib/rules";
+import { ageDaysFromValue, ageGroupFromDays, highestScoringPhoto, modelBreed } from "@/lib/rules";
+
+// Highest-scoring rated photo (cover suggestion rule)
+export const bestPhotoId = (photos: IntakePhoto[]) =>
+  highestScoringPhoto(photos.map((p) => ({ id: p.id, score: p.rating?.status === "ok" ? p.rating.displayScore : null })));
 
 export interface IntakeState {
   draft: IntakeDraft;
@@ -26,20 +31,22 @@ export type IntakeAction =
   | { type: "photos/remove"; id: string }
   | { type: "photos/clear" }
   | { type: "photos/setCover"; id: string }
-  | { type: "photos/applyRatings"; ratings: Record<string, PhotoScore>; suggestedCoverId: string | null }
+  | { type: "photos/applyRatings"; ratings: Record<string, PhotoScore> }
   | { type: "estimate/set"; estimate: EstimateResponse }
   | { type: "attributes/update"; patch: Partial<IntakeAttributes> }
   | { type: "profile/update"; patch: Partial<ProfileDetails> }
-  | { type: "description/set"; text: string; fromTemplate: boolean }
+  | { type: "description/set"; text: string }
+  | { type: "description/generated"; result: GeneratedDescription; snapshot: DescriptionSnapshot; openNext?: boolean }
   | { type: "step/complete"; step: number; collapse?: boolean }
   | { type: "published"; animalId: string }
   | { type: "draft/reset" }
   | { type: "step/toggle"; step: number }
   | { type: "step/open"; step: number };
 
-// Attributes pre-filled from the estimate (rules), all editable by staff
+// Attributes pre-filled from the estimate (rules), all editable by staff.
+// Species and breed come from the breed model's most likely class.
 function attributesFromEstimate(e: EstimateResponse, previous: IntakeAttributes | null): IntakeAttributes {
-  const prefill = e.austinBreedSuggestion?.prefill ? e.austinBreedSuggestion.value : null;
+  const prefill = modelBreed(e);
   return {
     species: e.speciesFromBreed.value === "Dog" || e.speciesFromBreed.value === "Cat" ? e.speciesFromBreed.value : previous?.species ?? null,
     speciesSource: "rule",
@@ -63,19 +70,25 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
 
   switch (action.type) {
     case "intake/set":
-      return withDraft({ intakeId: action.intakeId });
+      return { ...state, draft: { ...draft, intakeId: action.intakeId } };
 
     // ===== Photos =====
-    case "photos/add":
+    case "photos/add": {
+      const photos = [...draft.photos, ...action.photos];
       return withDraft({
-        photos: [...draft.photos, ...action.photos],
+        photos,
         coverPhotoId: draft.coverPhotoId ?? action.photos[0]?.id ?? null,
+        // Editing an existing animal: uploads arrive already scored, so update the suggestion now
+        ...(draft.editingAnimalId ? { aiSuggestedCoverId: bestPhotoId(photos) } : {}),
       });
+    }
 
     case "photos/remove": {
       const photos = draft.photos.filter((p) => p.id !== action.id);
       const coverPhotoId = draft.coverPhotoId === action.id ? (photos[0]?.id ?? null) : draft.coverPhotoId;
-      return withDraft({ photos, coverPhotoId });
+      // The suggested photo was removed: suggest the best remaining one
+      const aiSuggestedCoverId = draft.aiSuggestedCoverId === action.id ? bestPhotoId(photos) : draft.aiSuggestedCoverId;
+      return withDraft({ photos, coverPhotoId, aiSuggestedCoverId });
     }
 
     case "photos/clear":
@@ -90,10 +103,14 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
       const photos = draft.photos
         .map((p) => ({ ...p, rating: action.ratings[p.id] ?? p.rating }))
         .sort((a, b) => (b.rating?.displayScore ?? -1) - (a.rating?.displayScore ?? -1));
+      // The server compares only the photos in this request (often just the new upload), so pick
+      // the suggestion across all rated photos. Move the cover only when the suggestion changes,
+      // so a cover staff chose is kept when a lower-scoring photo is added.
+      const best = bestPhotoId(photos);
       return withDraft({
         photos,
-        coverPhotoId: action.suggestedCoverId ?? draft.coverPhotoId,
-        aiSuggestedCoverId: action.suggestedCoverId,
+        coverPhotoId: best && best !== draft.aiSuggestedCoverId ? best : draft.coverPhotoId,
+        aiSuggestedCoverId: best,
       });
     }
 
@@ -126,10 +143,15 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
       return withDraft({ profile: { ...draft.profile, ...action.patch } });
 
     case "description/set":
-      return withDraft({
-        description: action.text,
-        templateDescription: action.fromTemplate ? action.text : draft.templateDescription,
+      return withDraft({ description: action.text });
+    case "description/generated": {
+      if (!stillMatches(draft, action.snapshot)) return state;
+      const next = withDraft({
+        description: action.result.description, templateDescription: action.result.description,
+        generatedDescriptionSource: action.result.source, descriptionProof: action.result.descriptionProof ?? null,
       });
+      return action.openNext ? intakeReducer(next, { type: "step/complete", step: 3 }) : next;
+    }
 
     // ===== Step flow =====
     case "step/complete": {

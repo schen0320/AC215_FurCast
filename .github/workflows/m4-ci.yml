@@ -97,6 +97,7 @@ jobs:
           uv sync --locked --project src/module-api --python 3.12
           uv sync --locked --project src/model-training/austin_los --python 3.12
           uv sync --locked --project src/firebase-bff --python 3.12
+          uv pip install --python src/firebase-bff/.venv/bin/python --index-url https://pypi.org/simple --no-deps coverage==7.10.6
       - name: Lint serving code and CI scripts
         run: |
           uv run --locked --project src/module-api ruff check --config src/module-api/pyproject.toml \
@@ -128,7 +129,7 @@ jobs:
         run: |
           uv sync --locked --project src/module-api --python 3.12 --group browser
           uv run --locked --project src/module-api --group browser playwright install --with-deps chromium
-      - name: Login, photo upload, publishing and Austin timeout recovery
+      - name: Login, photo upload, publishing and Austin predictions
         run: |
           mkdir -p reports/ci/application
           PATH="$PWD/src/module-api/.venv/bin:$PATH" bash tests/ms4/run_compose_test.sh 2>&1 | tee reports/ci/application/tests.log

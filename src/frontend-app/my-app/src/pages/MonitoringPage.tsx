@@ -90,15 +90,15 @@ function StatusCards({ dist }: { dist: QueryLike<PredictionDistribution> }) {
   return (
     <section aria-label="Today at a glance">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatusCard to="/" label="Animals in care" value={value(d?.inCare)} />
-        <StatusCard to="/?predictionStatus=ok" label="Predictions available" value={value(a?.ok)} />
+        <StatusCard to="/dashboard" label="Animals in care" value={value(d?.inCare)} />
+        <StatusCard to="/dashboard?predictionStatus=ok" label="Predictions available" value={value(a?.ok)} />
         <StatusCard
-          to="/?predictionStatus=outside_model_window,model_error"
+          to="/dashboard?predictionStatus=outside_model_window,model_error"
           label="No prediction"
           hint="In shelter over 60 days, or the model failed — use your own judgment"
           value={value(a ? a.outside_model_window + a.model_error : undefined)}
         />
-        <StatusCard to="/?hasPhoto=false" label="No photo" value={value(d?.statusCounts.photoScore.no_photo)} />
+        <StatusCard to="/dashboard?hasPhoto=false" label="No photo" value={value(d?.statusCounts.photoScore.no_photo)} />
       </div>
       {dist.error && <ErrorLine error={dist.error} retry={dist.reload} />}
       <p className="mt-2 text-xs text-slate-400">Click a number to see those animals on the dashboard.</p>

@@ -1,5 +1,4 @@
 // src/pages/ShelterPage.tsx — Shelter Profile (plan v2.1 §1.5): GET/PUT /shelter
-// Single shelter; no accounts or permissions.
 
 import { useState } from "react";
 import { LoaderCircle, Save } from "lucide-react";
@@ -11,7 +10,7 @@ import { Field, inputClass } from "@/components/intake/formFields";
 
 type FormKey = keyof ShelterUpdate;
 const FIELDS: { key: FormKey; label: string; multiline?: boolean; type?: string; placeholder?: string }[] = [
-  { key: "name", label: "Shelter name *", placeholder: "e.g. Riverside Shelter" },
+  { key: "name", label: "Shelter name *", placeholder: "Enter your shelter name" },
   { key: "address", label: "Address", multiline: true },
   { key: "phone", label: "Phone", type: "tel" },
   { key: "email", label: "Email", type: "email" },

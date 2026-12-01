@@ -75,7 +75,9 @@ export interface IntakeDraft {
 
   profile: ProfileDetails;
 
-  templateDescription: string | null; // last text produced by the template (not AI)
+  templateDescription: string | null; // last generated text (legacy field name for saved drafts)
+  generatedDescriptionSource?: "llm" | "template" | null;
+  descriptionProof?: string | null; // BFF attestation for this exact AI draft
   description: string; // staff-edited version
 
   completedStep: CompletedStep;

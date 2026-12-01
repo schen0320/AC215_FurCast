@@ -9,6 +9,7 @@ import {
   House,
   Ellipsis,
   LogOut,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -25,10 +26,11 @@ interface NavItemData {
 }
 
 const navItems: NavItemData[] = [
-  { label: "Dashboard", icon: LayoutGrid, to: "/" },
+  { label: "Dashboard", icon: LayoutGrid, to: "/dashboard" },
   { label: "New Intake", icon: Plus, to: "/intake/new" },
   { label: "Model Monitoring", icon: ChartColumn, to: "/monitoring" },
   { label: "Shelter Profile", icon: House, to: "/shelter" },
+  { label: "Workspace", icon: Users, to: "/workspace" },
 ];
 
 // ---------- Main component ----------
@@ -37,8 +39,8 @@ export default function Sidebar() {
   return (
     // flex-col: children stack vertically
     // w-64 = 256px wide; shrink-0 = never squeezed by the main area
-    <aside className="flex w-64 shrink-0 flex-col bg-[#0F1A2B] px-4 py-6 text-slate-300">
-      <ShelterBrand />
+    <aside className="flex w-64 shrink-0 flex-col bg-[#151b17] px-4 py-6 text-[#d1cec2]">
+      <ShelterBrand name={session?.staff.organizationName || "FurCast"} />
 
       <nav className="mt-10 flex flex-col gap-1">
         {navItems.map((item) => (
@@ -57,14 +59,14 @@ export default function Sidebar() {
 // ---------- Sub-components ----------
 // Only used by Sidebar, so they live in this file for now
 
-function ShelterBrand() {
+function ShelterBrand({ name }: { name: string }) {
   return (
     <div className="flex items-center gap-3 px-1">
-      <div className="flex size-10 items-center justify-center rounded-xl bg-teal-500 text-white">
+      <div className="flex size-10 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#b6f1db]">
         <PawPrint className="size-5" />
       </div>
       <div>
-        <div className="font-semibold text-white">Riverside Shelter</div>
+        <div className="break-words font-semibold text-white [overflow-wrap:anywhere]">{name}</div>
         <div className="text-xs text-slate-400">Intake Portal</div>
       </div>
     </div>
@@ -81,20 +83,19 @@ function NavItem({ label, icon: Icon, to }: NavItemProps) {
   return (
     // NavLink knows whether it points to the current page
     // className and children can be functions; isActive tells whether the link is active
-    // end: only an exact "/" match is active, otherwise Dashboard would light up on every page
     <NavLink
       to={to}
-      end={to === "/"}
+      end={to === "/dashboard"}
       className={({ isActive }) =>
         "relative flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm transition-colors " +
-        (isActive ? "bg-white/5 font-medium text-teal-400" : "hover:bg-white/5 hover:text-white")
+        (isActive ? "bg-white/8 font-medium text-[#b6f1db]" : "hover:bg-white/5 hover:text-white")
       }
     >
       {({ isActive }) => (
         <>
           <Icon className="size-5" />
           {label}
-          {isActive && <span className="absolute right-3 h-5 w-1 rounded-full bg-teal-400" />}
+          {isActive && <span className="absolute right-3 h-5 w-1 rounded-full bg-[#b6f1db]" />}
         </>
       )}
     </NavLink>
@@ -138,7 +139,7 @@ function UserCard({ name, role }: UserCardProps) {
 
   return (
     <div ref={menuRef} className="relative flex items-center gap-3 rounded-xl bg-white/5 p-3">
-      <div className="flex size-10 items-center justify-center rounded-full bg-teal-600 text-sm font-semibold text-white">
+      <div className="flex size-10 items-center justify-center rounded-full bg-[#b6f1db] text-sm font-semibold text-[#173f35]">
         {initials}
       </div>
       <div className="min-w-0 flex-1">
@@ -156,7 +157,7 @@ function UserCard({ name, role }: UserCardProps) {
         <Ellipsis className="size-4" />
       </button>
       {menuOpen && (
-        <div role="menu" className="absolute bottom-full right-0 mb-2 w-44 rounded-lg border border-white/10 bg-[#16233A] py-1 shadow-lg">
+        <div role="menu" className="absolute bottom-full right-0 mb-2 w-44 rounded-lg border border-white/10 bg-[#222923] py-1 shadow-lg">
           <button
             type="button"
             role="menuitem"

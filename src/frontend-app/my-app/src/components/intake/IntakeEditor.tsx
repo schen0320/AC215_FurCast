@@ -5,7 +5,7 @@
 //                 "Save changes" → PATCH /animals/{id} with only the changed fields
 // Layout: header | 5 step cards on the left + Profile Summary on the right | fixed footer (new mode)
 
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import StepSection from "@/components/intake/StepSection";
@@ -23,12 +23,12 @@ import { intakeReducer, type IntakeState } from "@/lib/intakeReducer";
 import { clearDraft, saveDraft } from "@/lib/draftStorage";
 import { draftToAnimalUpdate } from "@/lib/editAnimal";
 import { publish } from "@/services/intakeAi";
-import { ApiError, updateAnimal } from "@/services/api";
+import { ApiError, createIntake, saveSharedDraft, updateAnimal } from "@/services/api";
 import type { Animal } from "@/types/api";
 import type { IntakeDraft } from "@/types/intake";
 
 type IntakeEditorProps =
-  | { mode: "new"; initialState: IntakeState; notice?: string }
+  | { mode: "new"; initialState: IntakeState; notice?: string; sharedVersion?: number }
   | { mode: "edit"; initialState: IntakeState; animal: Animal };
 
 // An untouched draft does not count as unsaved changes
@@ -45,7 +45,13 @@ export default function IntakeEditor(props: IntakeEditorProps) {
   const [state, dispatch] = useReducer(intakeReducer, props.initialState);
   const [initialDraft] = useState(props.initialState.draft);
   const { draft, expandedSteps } = state;
+  const [sharedVersion, setSharedVersion] = useState(props.mode === "new" ? props.sharedVersion : undefined);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [animalRevision, setAnimalRevision] = useState(animal?.revision);
+  // Edit mode: the cover as saved on the server (changes when a photo is removed)
+  const [serverCoverId, setServerCoverId] = useState(animal?.coverPhotoId ?? null);
   const navigate = useNavigate();
+  const discarding = useRef(false);
 
   // ================= Save state (new mode: local draft) =================
   // Instead of an "unsaved" flag, remember the draft's updatedAt at the last save:
@@ -56,14 +62,35 @@ export default function IntakeEditor(props: IntakeEditorProps) {
   const [savedEdit, setSavedEdit] = useState(false);
 
   // Edit mode: unsaved = the PATCH body would not be empty
-  const pendingUpdate = animal ? draftToAnimalUpdate(animal, initialDraft, draft) : null;
+  const pendingUpdate = animal ? draftToAnimalUpdate({ ...animal, coverPhotoId: serverCoverId }, initialDraft, draft) : null;
   const isPublished = draft.completedStep === 5;
   const hasUnsavedChanges = isEdit
     ? !savedEdit && Object.keys(pendingUpdate ?? {}).length > 0
     : !isPublished && !isBlank(draft) && draft.updatedAt !== savedVersion;
 
   // Returns whether saving succeeded
-  function handleSaveDraft(): boolean {
+  async function handleSaveDraft(): Promise<boolean> {
+    if (sharedVersion !== undefined) {
+      setSavingDraft(true);
+      setSaveError(null);
+      try {
+        const intakeId = draft.intakeId ?? (await createIntake()).intakeId;
+        if (!draft.intakeId) dispatch({ type: "intake/set", intakeId });
+        const { profile, attributes, description, templateDescription, generatedDescriptionSource, descriptionProof, completedStep, coverPhotoId } = draft;
+        const saved = await saveSharedDraft(intakeId, sharedVersion, {
+          profile, attributes, description, templateDescription, generatedDescriptionSource, descriptionProof, completedStep, coverPhotoId,
+        });
+        setSharedVersion(saved.version);
+        setSavedVersion(draft.updatedAt);
+        setLastSavedAt(new Date().toISOString());
+        return true;
+      } catch (err) {
+        setSaveError(errorText(err, "Could not save the shared draft."));
+        return false;
+      } finally {
+        setSavingDraft(false);
+      }
+    }
     const error = saveDraft(draft);
     setSaveError(error);
     if (error) return false;
@@ -73,6 +100,13 @@ export default function IntakeEditor(props: IntakeEditorProps) {
   }
 
   function handleDiscard() {
+    if (sharedVersion !== undefined) {
+      if (window.confirm("Leave this draft and discard your unsaved changes? Saved details stay available to the team.")) {
+        discarding.current = true;
+        navigate("/workspace");
+      }
+      return;
+    }
     if (!window.confirm("Discard this draft? Photos and details will be removed.")) return;
     clearDraft();
     dispatch({ type: "draft/reset" });
@@ -86,7 +120,7 @@ export default function IntakeEditor(props: IntakeEditorProps) {
 
   // ================= Publish (new) / Save changes (edit) =================
   const [publishedAnimal, setPublishedAnimal] = useState<Animal | null>(null);
-  const backToDashboard = () => navigate(animal ? `/?animal=${encodeURIComponent(animal.id)}` : "/");
+  const backToDashboard = () => navigate(animal ? `/dashboard?animal=${encodeURIComponent(animal.id)}` : "/dashboard");
 
   async function saveEdit(): Promise<string | null> {
     if (!animal || !pendingUpdate) return null;
@@ -95,7 +129,7 @@ export default function IntakeEditor(props: IntakeEditorProps) {
       return null;
     }
     try {
-      await updateAnimal(animal.id, pendingUpdate); // the BFF recomputes predictions if model inputs changed
+      await updateAnimal(animal.id, pendingUpdate, animalRevision);
       setSavedEdit(true);
       return null;
     } catch (err) {
@@ -107,7 +141,7 @@ export default function IntakeEditor(props: IntakeEditorProps) {
     if (isEdit) return saveEdit();
     try {
       // POST /intakes/{id}/publish: the BFF creates the animal, calls the Austin models and returns it with predictions
-      const created = await publish(draft);
+      const created = await publish(draft, sharedVersion);
       setPublishedAnimal(created);
       // The draft is now a real profile: delete the saved draft and mark step 5 as done
       clearDraft();
@@ -133,6 +167,7 @@ export default function IntakeEditor(props: IntakeEditorProps) {
     setSavedVersion(null);
     setLastSavedAt(null);
     setSaveError(null);
+    if (sharedVersion !== undefined) setSharedVersion(0);
   }
 
   // ================= Leave-page protection =================
@@ -149,7 +184,8 @@ export default function IntakeEditor(props: IntakeEditorProps) {
   }, [hasUnsavedChanges]);
 
   // 2. In-app navigation (sidebar etc.): useBlocker stops it and our dialog decides
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => hasUnsavedChanges && currentLocation.pathname !== nextLocation.pathname);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    !discarding.current && hasUnsavedChanges && currentLocation.pathname !== nextLocation.pathname);
 
   // Edit mode: after a successful save, leave the page. Declared after useBlocker so the blocker
   // has already seen "no unsaved changes" when this navigation happens.
@@ -170,7 +206,15 @@ export default function IntakeEditor(props: IntakeEditorProps) {
   function renderStepContent(step: number) {
     switch (step) {
       case 1:
-        return <UploadPhotosStep draft={draft} dispatch={dispatch} />;
+        return (
+          <UploadPhotosStep
+            draft={draft}
+            dispatch={dispatch}
+            animalRevision={animalRevision}
+            onAnimalRevision={setAnimalRevision}
+            onAnimalCover={setServerCoverId}
+          />
+        );
       case 2:
         return <AttributeEstimatesStep draft={draft} dispatch={dispatch} />;
       case 3:
@@ -185,7 +229,7 @@ export default function IntakeEditor(props: IntakeEditorProps) {
             hasChanges={isEdit ? Object.keys(pendingUpdate ?? {}).length > 0 : true}
             onEditStep={handleEditStep}
             onPublish={handlePublish}
-            onViewDashboard={() => navigate("/")}
+            onViewDashboard={() => navigate("/dashboard")}
             onStartNew={handleStartNew}
           />
         );
@@ -206,7 +250,7 @@ export default function IntakeEditor(props: IntakeEditorProps) {
     <main className="flex flex-1 flex-col overflow-hidden bg-slate-50">
       <header className="shrink-0 border-b border-slate-200 bg-white px-10 py-5">
         {animal && (
-          <Link to={`/?animal=${encodeURIComponent(animal.id)}`} className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
+          <Link to={`/dashboard?animal=${encodeURIComponent(animal.id)}`} className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
             <ArrowLeft className="size-4" /> Back to dashboard
           </Link>
         )}
@@ -247,7 +291,7 @@ export default function IntakeEditor(props: IntakeEditorProps) {
 
       {!isEdit && (
         <IntakeFooter
-          hasUnsavedChanges={hasUnsavedChanges}
+          hasUnsavedChanges={hasUnsavedChanges && !savingDraft}
           lastSavedAt={lastSavedAt}
           saveError={saveError}
           onSaveDraft={handleSaveDraft}
@@ -269,7 +313,7 @@ export default function IntakeEditor(props: IntakeEditorProps) {
               } else blocker.proceed();
               return;
             }
-            if (handleSaveDraft()) blocker.proceed();
+            if (await handleSaveDraft()) blocker.proceed();
             else blocker.reset(); // saving failed: stay; the footer shows the error
           }}
           onLeave={() => blocker.proceed()}

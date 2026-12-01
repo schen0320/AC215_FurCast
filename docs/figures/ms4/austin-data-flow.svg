@@ -1,71 +1,93 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="951" viewBox="0 0 1000 951" role="img" aria-labelledby="title desc" xml:lang="en">
-<title id="title">From shelter records to estimates — Austin data flow</title>
-<desc id="desc">Four Austin Animal Center intake and outcome tables are paired into episodes. Current data train the Cox model for time remaining until any shelter exit; combined current and legacy data train LightGBM for the chance of adoption in the next 30 days. One model is trained per run and serving artifacts are staged separately, with the matching preprocessor. For a live intake, staff confirm fields, the Firebase BFF adds days in shelter and the gateway forwards the input to Austin. Austin returns both estimates through the gateway to the BFF. Firestore stores the animal and estimates; the dashboard reads the record through the BFF.</desc>
-<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L8 5L1 9" fill="none" stroke="#52736A" stroke-width="2" stroke-linejoin="round"/></marker><marker id="stage" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L8 5L1 9" fill="none" stroke="#8A5319" stroke-width="2" stroke-linejoin="round"/></marker></defs>
-<rect x="1" y="1" width="998" height="949" rx="16" fill="#F8F7F2" stroke="#D6DCD5" stroke-width="2"/>
-<text x="40" y="42" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#176755" text-anchor="start" letter-spacing="1.5">FURCAST  /  APPLICATION DESIGN</text>
-<text x="960" y="42" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#52665F" text-anchor="end" letter-spacing="1.5">FIG. 01  /  DATA FLOW</text>
-<text x="40" y="101" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="700" fill="#193B32" text-anchor="start">From shelter records to estimates</text>
-<text x="40" y="135" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#52665F" text-anchor="start">Austin trains on shelter history, then scores eligible animals at intake.</text>
-<path d="M40 157H960" fill="none" stroke="#D6DCD5" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="47" y="199" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#176755" text-anchor="start" letter-spacing="1.3">A  /  OFFLINE TRAINING</text>
-<text x="951" y="199" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#52665F" text-anchor="end">One model is trained per run</text>
-<rect x="47" y="224" width="359" height="85" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
-<text x="66" y="255" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#193B32" text-anchor="start">Austin Animal Center records</text>
-<text x="66" y="285" font-family="Arial, Helvetica, sans-serif" font-size="17.5" font-weight="400" fill="#455F54" text-anchor="start">Current and legacy intakes and outcomes</text>
-<rect x="535" y="224" width="417" height="85" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
-<text x="554" y="255" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#193B32" text-anchor="start">Prepare shelter episodes</text>
-<text x="554" y="285" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Pair records and build features and labels.</text>
-<path d="M407 273H531" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
-<text x="471" y="257" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#52665F" text-anchor="middle">raw.zip</text>
-<path d="M743 310V333H253" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M253 333V353" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
-<path d="M743 333V353" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
-<rect x="47" y="356" width="413" height="99" rx="12" fill="#EAF1EA" stroke="#C9D8CE" stroke-width="1.5"/>
-<text x="66" y="381" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#176755" text-anchor="start" letter-spacing="1">CURRENT DATA</text>
-<text x="66" y="410" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#193B32" text-anchor="start">Cox</text>
-<text x="66" y="437" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Median time remaining until any exit</text>
-<rect x="510" y="356" width="442" height="99" rx="12" fill="#EAF1EA" stroke="#C9D8CE" stroke-width="1.5"/>
-<text x="529" y="381" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#176755" text-anchor="start" letter-spacing="1">CURRENT + LEGACY DATA</text>
-<text x="529" y="410" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#193B32" text-anchor="start">LightGBM</text>
-<text x="529" y="437" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Chance of adoption in the next 30 days</text>
-<path d="M253 456V473H731V456" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M493 473V492" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
-<rect x="47" y="496" width="798" height="64" rx="11" fill="#F4EADB" stroke="#DEC7AA" stroke-width="1.3"/>
-<rect x="65" y="511" width="7" height="34" rx="3" fill="#AE7633" stroke="none" stroke-width="1"/>
-<text x="87" y="523" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#66451E" text-anchor="start">Stage the selected model and its matching preprocessor</text>
-<text x="87" y="546" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#69563F" text-anchor="start">A separate release step controls what the Austin service loads.</text>
-<path d="M40 585H960" fill="none" stroke="#D6DCD5" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="47" y="624" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#176755" text-anchor="start" letter-spacing="1.3">B  /  LIVE INFERENCE</text>
-<path d="M846 528H966V644H818V662" fill="none" stroke="#8A5319" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#stage)" stroke-dasharray="6 5"/>
-<rect x="47" y="666" width="255" height="98" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
-<text x="64" y="695" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#193B32" text-anchor="start">Staff web app</text>
-<text x="64" y="722" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Staff confirm intake fields</text>
-<text x="64" y="745" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">and the intake date.</text>
-<rect x="345" y="666" width="290" height="98" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
-<text x="362" y="695" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#193B32" text-anchor="start">BFF and gateway</text>
-<text x="362" y="722" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">The BFF adds shelter day;</text>
-<text x="362" y="745" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">the gateway forwards input.</text>
-<rect x="687" y="666" width="265" height="98" rx="12" fill="#176755" stroke="#176755" stroke-width="1.5"/>
-<text x="704" y="695" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#FFFFFF" text-anchor="start">Austin inference</text>
-<text x="704" y="722" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#F4F9F5" text-anchor="start">Each model applies its</text>
-<text x="704" y="745" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#F4F9F5" text-anchor="start">matching preprocessor.</text>
-<path d="M303 716H341" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
-<path d="M636 716H683" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
-<path d="M818 765V814" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
-<text x="799" y="793" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#52665F" text-anchor="end">via gateway</text>
-<rect x="687" y="818" width="265" height="98" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
-<text x="704" y="847" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#193B32" text-anchor="start">BFF receives results</text>
-<text x="704" y="874" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Adoption probability and</text>
-<text x="704" y="897" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">remaining-stay estimate.</text>
-<rect x="345" y="818" width="290" height="98" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
-<text x="362" y="847" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#193B32" text-anchor="start">Firestore</text>
-<text x="362" y="874" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Stores the animal record</text>
-<text x="362" y="897" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">and its predictions.</text>
-<rect x="47" y="818" width="255" height="98" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
-<text x="64" y="847" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#193B32" text-anchor="start">Staff dashboard</text>
-<text x="64" y="874" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Reads the saved estimates</text>
-<text x="64" y="897" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">through the BFF.</text>
-<path d="M686 866H639" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
-<path d="M344 866H306" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1013" viewBox="0 0 1000 1013" role="img" aria-labelledby="title desc" xml:lang="en" font-family="Arial, Helvetica, sans-serif">
+<title id="title">Three model services in the FurCast intake flow</title>
+<desc id="desc">Offline: PetFinder.my Pawpularity images train the photo engagement model, Oxford-IIIT Pet images train the breed classifier, and paired Austin intake and outcome records train the remaining-stay and adoption models. Each selected model is staged with its matching artifacts. Live intake: uploaded photos are stored in private Cloud Storage. The Firebase BFF sends photo bytes or confirmed intake fields through the gateway to the appropriate service. Pawpularity scores each rated photo from 1 to 100 and helps staff choose a cover. Breed Identification ranks three breed candidates for the selected photo and reports uncertainty; staff confirm the official breed. Austin uses staff-confirmed fields and shelter day to estimate adoption in the next 30 days and median remaining time until any exit. At publish the BFF saves the animal, result values or statuses and photo references in Firestore; the staff dashboard reads the saved record through the BFF.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L8 5L1 9" fill="none" stroke="#658579" stroke-width="1.7" stroke-linejoin="round"/></marker></defs>
+<rect x="1" y="1" width="998" height="1011" rx="15" fill="#F8F7F2" stroke="#D6DCD5" stroke-width="2"/>
+<text x="44" y="41" font-size="14" fill="#176755" font-weight="700" letter-spacing="1.2">FURCAST  /  APPLICATION DESIGN</text>
+<text x="956" y="41" font-size="14" fill="#52665F" font-weight="700" letter-spacing="1.5" text-anchor="end">FIG. 01  /  DATA FLOW</text>
+<text x="43" y="96" font-size="43" fill="#193B32" font-weight="700">From intake to the animal profile</text>
+<text x="45" y="130" font-size="20" fill="#52665F" font-weight="400">Three services turn shelter photos and intake fields into information staff can review.</text>
+<path d="M44 150H956" fill="none" stroke="#D6DCD5" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="45" y="185" font-size="14" fill="#176755" font-weight="700" letter-spacing="1.2">A  /  TRAINING DATA &amp; MODEL RELEASE</text>
+<rect x="44" y="201" width="292" height="126" rx="11" fill="#FFFFFF" stroke="#C9D5CD" stroke-width="1.4"/>
+<text x="61" y="226" font-size="13" fill="#176755" font-weight="700" letter-spacing="1.05">PHOTO ENGAGEMENT</text>
+<text x="61" y="257" font-size="22" fill="#193B32" font-weight="700">PetFinder.my images</text>
+<text x="61" y="283" font-size="17" fill="#425C52" font-weight="400">Prepare labeled photos; fit Ridge</text>
+<text x="61" y="306" font-size="17" fill="#425C52" font-weight="400">on frozen EfficientNet-B0 features.</text>
+<rect x="354" y="201" width="292" height="126" rx="11" fill="#FFFFFF" stroke="#C9D5CD" stroke-width="1.4"/>
+<text x="371" y="226" font-size="13" fill="#176755" font-weight="700" letter-spacing="1.05">BREED LABELS</text>
+<text x="371" y="257" font-size="22" fill="#193B32" font-weight="700">Oxford-IIIT Pet images</text>
+<text x="371" y="283" font-size="17" fill="#425C52" font-weight="400">Train EfficientNet-B3 to rank</text>
+<text x="371" y="306" font-size="17" fill="#425C52" font-weight="400">37 cat and dog breeds.</text>
+<rect x="664" y="201" width="292" height="126" rx="11" fill="#FFFFFF" stroke="#C9D5CD" stroke-width="1.4"/>
+<text x="681" y="226" font-size="13" fill="#176755" font-weight="700" letter-spacing="1.05">SHELTER HISTORY</text>
+<text x="681" y="257" font-size="22" fill="#193B32" font-weight="700">Austin shelter records</text>
+<text x="681" y="283" font-size="17" fill="#425C52" font-weight="400">Pair into episodes: current for Cox;</text>
+<text x="681" y="306" font-size="17" fill="#425C52" font-weight="400">current + legacy to train LightGBM.</text>
+<path d="M190 328v13" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M500 328v13" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M810 328v13" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M190 341H810" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M500 341v14" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="44" y="360" width="912" height="45" rx="8" fill="#F4EADB" stroke="#DEC7AA" stroke-width="1.4"/>
+<text x="59" y="388" font-size="13" fill="#84551D" font-weight="700" letter-spacing="1.1">RELEASE</text>
+<text x="147" y="389" font-size="18" fill="#65451F" font-weight="400">Stage the selected model artifacts; each Austin model keeps its matching preprocessor.</text>
+<path d="M44 425H956" fill="none" stroke="#D6DCD5" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="45" y="455" font-size="14" fill="#176755" font-weight="700" letter-spacing="1.2">B  /  STAFF INTAKE &amp; INFERENCE</text>
+<rect x="44" y="474" width="442" height="84" rx="10" fill="#FFF" stroke="#C9D5CD" stroke-width="1.4"/>
+<text x="60" y="494" font-size="12" fill="#176755" font-weight="700" letter-spacing="1">PHOTO INPUT</text>
+<text x="60" y="519" font-size="21" fill="#193B32" font-weight="700">Upload photos</text>
+<text x="60" y="545" font-size="16" fill="#425C52" font-weight="400">The BFF stores image files in private Cloud Storage.</text>
+<rect x="514" y="474" width="442" height="84" rx="10" fill="#FFF" stroke="#C9D5CD" stroke-width="1.4"/>
+<text x="530" y="494" font-size="12" fill="#176755" font-weight="700" letter-spacing="1">RECORD INPUT</text>
+<text x="530" y="519" font-size="21" fill="#193B32" font-weight="700">Confirm intake fields</text>
+<text x="530" y="545" font-size="16" fill="#425C52" font-weight="400">Staff confirm the breed, other fields and intake date.</text>
+<path d="M265 559v16" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<path d="M735 559v16" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="44" y="580" width="912" height="50" rx="9" fill="#176755" stroke="none" stroke-width="1.4"/>
+<text x="60" y="612" font-size="21" fill="#FFFFFF" font-weight="700">Firebase BFF + inference gateway</text>
+<text x="942" y="611" font-size="17" fill="#F5FAF5" font-weight="400" text-anchor="end">Routes image bytes or confirmed fields + shelter day.</text>
+<path d="M500 630v16M190 646H810" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M190 646v15" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<path d="M500 646v15" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<path d="M810 646v15" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="44" y="665" width="292" height="175" rx="12" fill="#ECF2EC" stroke="#B6CDC0" stroke-width="1.4"/>
+<text x="61" y="691" font-size="13" fill="#176755" font-weight="700" letter-spacing="1.1">01  /  EACH RATED PHOTO</text>
+<text x="61" y="720" font-size="22" fill="#193B32" font-weight="700">Photo Attractiveness</text>
+<text x="61" y="746" font-size="17" fill="#225B48" font-weight="700">Pawpularity · score 1–100</text>
+<path d="M61 761h258" fill="none" stroke="#C1D3C7" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="61" y="785" font-size="17" fill="#425C52" font-weight="400">Estimates photo engagement.</text>
+<text x="61" y="807" font-size="17" fill="#425C52" font-weight="400">The highest score suggests a</text>
+<text x="61" y="829" font-size="17" fill="#425C52" font-weight="400">cover; staff make the choice.</text>
+<rect x="354" y="665" width="292" height="175" rx="12" fill="#ECF2EC" stroke="#B6CDC0" stroke-width="1.4"/>
+<text x="371" y="691" font-size="13" fill="#176755" font-weight="700" letter-spacing="1.1">02  /  SELECTED COVER</text>
+<text x="371" y="720" font-size="22" fill="#193B32" font-weight="700">Breed Identification</text>
+<text x="371" y="746" font-size="17" fill="#225B48" font-weight="700">Top 3 breeds + uncertainty</text>
+<path d="M371 761h258" fill="none" stroke="#C1D3C7" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="371" y="785" font-size="17" fill="#425C52" font-weight="400">Shows candidates for review.</text>
+<text x="371" y="807" font-size="17" fill="#425C52" font-weight="400">Staff confirm the breed used</text>
+<text x="371" y="829" font-size="17" fill="#425C52" font-weight="400">in the intake record.</text>
+<rect x="664" y="665" width="292" height="175" rx="12" fill="#ECF2EC" stroke="#B6CDC0" stroke-width="1.4"/>
+<text x="681" y="691" font-size="13" fill="#176755" font-weight="700" letter-spacing="1.1">03  /  CONFIRMED FIELDS</text>
+<text x="681" y="720" font-size="22" fill="#193B32" font-weight="700">Austin estimates</text>
+<text x="681" y="746" font-size="17" fill="#225B48" font-weight="700">In care · shelter days 0–60</text>
+<path d="M681 761h258" fill="none" stroke="#C1D3C7" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="681" y="785" font-size="17" fill="#425C52" font-weight="400">LightGBM: chance of adoption</text>
+<text x="681" y="807" font-size="17" fill="#425C52" font-weight="400">in the next 30 days. Cox: median</text>
+<text x="681" y="829" font-size="17" fill="#425C52" font-weight="400">remaining time until any exit.</text>
+<path d="M190 841v15" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M500 841v15" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M810 841v15" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M190 856H810" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M500 856v14" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<rect x="44" y="875" width="912" height="119" rx="11" fill="#FFFFFF" stroke="#C9D5CD" stroke-width="1.4"/>
+<text x="61" y="898" font-size="12" fill="#176755" font-weight="700" letter-spacing="1">AT PUBLISH</text>
+<text x="61" y="928" font-size="22" fill="#193B32" font-weight="700">BFF → Firestore</text>
+<text x="61" y="955" font-size="17" fill="#425C52" font-weight="400">Save the animal, cover score, breed results and</text>
+<text x="61" y="976" font-size="17" fill="#425C52" font-weight="400">Austin estimates or their availability status.</text>
+<path d="M509 937h38" fill="none" stroke="#658579" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="577" y="898" font-size="12" fill="#176755" font-weight="700" letter-spacing="1">ON THE NEXT READ</text>
+<text x="577" y="928" font-size="22" fill="#193B32" font-weight="700">Staff dashboard</text>
+<text x="577" y="955" font-size="17" fill="#425C52" font-weight="400">The app reads the published record via the BFF;</text>
+<text x="577" y="976" font-size="17" fill="#425C52" font-weight="400">images remain in private storage.</text>
 </svg>

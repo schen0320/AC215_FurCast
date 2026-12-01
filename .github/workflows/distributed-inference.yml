@@ -37,6 +37,16 @@ jobs:
         run: infrastructure/gcp/.venv/bin/python -m unittest discover -s infrastructure/gcp/tests -v
       - name: Validate Compose
         run: docker compose -f compose.inference.yaml config -q
+      - name: Validate Firebase application Compose
+        env:
+          VITE_FIREBASE_PROJECT_ID: fixture-project
+          VITE_FIREBASE_AUTH_DOMAIN: fixture-project.firebaseapp.com
+          VITE_FIREBASE_API_KEY: fixture-key
+          VITE_FIREBASE_APP_ID: fixture-app
+          FURCAST_GCS_BUCKET: fixture-private-photos
+          FURCAST_MEDIA_SIGNING_KEY: fixture-only-media-key-for-compose-validation
+          FURCAST_ADC_FILE: /tmp/furcast-fixture-adc.json
+        run: docker compose -f compose.inference.yaml -f compose.firebase.yaml config --quiet
 
   images:
     strategy:

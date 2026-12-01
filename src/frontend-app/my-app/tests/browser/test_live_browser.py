@@ -46,17 +46,18 @@ class LiveBrowserTest(unittest.TestCase):
                 page.get_by_role("button", name="Add photo", exact=True).click()
             chooser.value.set_files(photo)
             expect(page.get_by_text(re.compile(r"^\d+ / 100$")).first).to_be_visible(timeout=timeout)
-            expect(page.get_by_role("heading", name="Breed model", exact=True)).to_be_visible(timeout=timeout)
+            expect(page.get_by_role("heading", name="Breed", exact=True)).to_be_visible(timeout=timeout)
 
             attributes = page.locator("#intake-step-2")
+            expect(attributes.get_by_role("listitem").filter(has_text=re.compile(r"^1\. .+\d+%$"))).to_be_visible()
             attributes.get_by_role("button", name="Edit", exact=True).click()
-            attributes.get_by_label("Species", exact=True).select_option("Dog")
+            attributes.get_by_role("combobox", name=re.compile(r"^Species\b")).select_option("Dog")
             attributes.get_by_label("Age", exact=True).fill("2")
             attributes.get_by_role("button", name="Looks good", exact=True).click()
             details = page.locator("#intake-step-3")
             details.get_by_role("button", name="Edit", exact=True).click()
             details.get_by_label("Name", exact=True).fill(name)
-            details.get_by_label("Sex at intake", exact=True).select_option("Female")
+            details.get_by_role("combobox", name=re.compile(r"^Sex at intake\b")).select_option("Female")
             details.get_by_role("button", name="Save & draft description (template)").click()
             page.locator("#intake-step-4").get_by_role("button", name="Looks good", exact=True).click()
 
@@ -103,7 +104,7 @@ class LiveBrowserTest(unittest.TestCase):
             days = stay["lowerBoundDays"] if lower_bound else stay["estimatedDays"]
             self.assertIsInstance(days, int)
             unit = "day" if days == 1 else "days"
-            stay_label = f"{'≥' if lower_bound else '≈'} {days} {unit}"
+            stay_label = f"{'At least ' if lower_bound else ''}{days} {unit}"
 
             heading = page.get_by_role("heading", name=name, exact=True)
             panel = page.locator("aside").filter(has=heading)

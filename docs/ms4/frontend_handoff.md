@@ -47,7 +47,7 @@
 
 ```bash
 cd src/frontend-app/my-app
-nvm use            # .nvmrc → 22；package.json engines: node >=22.22.0
+nvm use            # .nvmrc → 24；package.json engines: node >=24.12.0
 npm ci             # 按 package-lock.json 安装（lockfileVersion 3）
 npm run dev        # Vite 开发服务器，默认 mock 模式
 npm run lint       # eslint .
@@ -163,7 +163,7 @@ Austin 预测值是一条样例记录的 Cloud Run **真实**输出（README §2
 | 项目 | 值 |
 |---|---|
 | 工作目录 | `src/frontend-app/my-app` |
-| Node | 22（`.nvmrc` = `22`；`engines.node` = `>=22.22.0`，react-router 8 要求）。`actions/setup-node` 可以用 `node-version-file: src/frontend-app/my-app/.nvmrc` |
+| Node | 24（`.nvmrc` = `24`；Firebase 依赖要求 `>=24.12.0`）。`actions/setup-node` 可以用 `node-version-file: src/frontend-app/my-app/.nvmrc` |
 | 包管理器 / 锁文件 | npm，`package-lock.json`（要提交；CI 必须用 `npm ci`） |
 | 缓存 key | `src/frontend-app/my-app/package-lock.json` |
 | 构建产物 | `src/frontend-app/my-app/dist/` |
@@ -195,7 +195,7 @@ docker build src/frontend-app/my-app \
 | `VITE_USE_MOCK` | `false` | `${FRONTEND_USE_MOCK:-true}` |
 | `VITE_API_BASE_URL` | `/api/v1` | `${FRONTEND_API_BASE_URL:-/api/v1}` |
 
-镜像：构建阶段用 `node:22-alpine`（`npm ci`、`npm run build`），运行阶段用 `nginx:1.27-alpine`，监听 80 端口，带 `HEALTHCHECK`（`wget` 访问 `/`）。compose 把它映射到 `127.0.0.1:${FRONTEND_PORT:-3000}`。
+镜像：构建阶段用 `node:24-alpine`（`npm ci`、`npm run build`），运行阶段用 `nginx:1.27-alpine`，监听 80 端口，带 `HEALTHCHECK`（`wget` 访问 `/`）。compose 把它映射到 `127.0.0.1:${FRONTEND_PORT:-3000}`。
 
 **TBD（CI 负责人）：** CI 是否构建 / 推送镜像、推到哪个仓库，以及是否在 CI 里校验契约（`openapi.yaml` 是 OpenAPI 3.1）。
 
@@ -211,8 +211,9 @@ BFF 按 `docs/ms4/backend_api_contract.md`（v0.3 rev. 9）/ `docs/ms4/openapi.y
 
 | 方法 + 路径（前缀 `/api/v1`） | 前端函数（`src/services/api.ts`） | MSW handler（`src/mocks/handlers.ts`） | 使用位置 |
 |---|---|---|---|
-| POST `/auth/login`（草案） | `login` | `/auth/login` | 登录页 |
-| POST `/auth/logout`（草案） | `logout` | `/auth/logout` | 侧边栏 Sign out |
+| POST `/auth/login`（mock） | `login` | `/auth/login` | 登录页 |
+| POST `/auth/logout`（mock） | `logout` | `/auth/logout` | 侧边栏 Sign out |
+| GET `/auth/session` | Firebase 登录后校验 staff 身份 | — | 登录页 |
 | GET `/health` | `getHealth` | `/health` | —（存活检查） |
 | GET `/dashboard/summary` | `getDashboardSummary` | `/dashboard/summary` | Dashboard |
 | GET `/animals` | `listAnimals` | `/animals` | Dashboard |
@@ -242,24 +243,15 @@ BFF 按 `docs/ms4/backend_api_contract.md`（v0.3 rev. 9）/ `docs/ms4/openapi.y
 - 错误：前端期望 `{"error":{"code","message","fields?"}}`，code 用大写下划线格式（契约 §3.1）。`fields` 会显示在对应输入框旁边。任何接口都可能返回 `500 INTERNAL_ERROR`。
 - 建议的 PATCH 若 `expectedStatus` 已过期返回 `409`，前端会处理（契约 §5.5）。
 - 上传使用 `multipart/form-data`，每个文件 ≤ 8 MiB（契约 §4.2）。
-- 登录后每个请求都带 `Authorization: Bearer <token>`（契约 §3.3 草案）；MS4 的 BFF 可以忽略它，但一旦启用认证，过期或缺失的 token 要返回 `401 UNAUTHORIZED`，前端会自动退出到登录页。
+- 真实模式的员工接口使用 Firebase ID token。缺失或失效返回 `401 UNAUTHORIZED`，缺少已验证员工身份返回 `403 UNAUTHORIZED`，前端回到登录页。
 - 描述的来源：模板生成时 `description.sourceInfo` = `{"source": "template", "ruleId": "description_template_v1"}`，员工改过则为 `{"source": "staff"}`（契约 §4.5）。
-- 照片 URL：mock 里是本地文件（`/animals/4810.jpg`）或浏览器的 `blob:` 地址；真实 BFF 按契约返回 `/api/v1/photos/{id}`。前端直接显示返回的 URL，不需要改。
+- 照片 URL：mock 里是本地文件（`/animals/4810.jpg`）或浏览器的 `blob:` 地址；真实 BFF 返回 `/api/v1/media/{id}` 的短期签名链接。前端直接显示返回的 URL，不需要改。
 
-### 前端与 BFF 的连接方式：**TBD（BFF 负责人 + 团队）**
+### 前端与 BFF 的连接方式
 
-两种方案，选一种：
-
-| 方案 | 前端构建 | BFF / nginx |
-|---|---|---|
-| **A. nginx 反向代理（同源）** | `VITE_API_BASE_URL=/api/v1`（默认） | 取消 `src/frontend-app/my-app/nginx.conf` 里 `location /api/` 的注释（`proxy_pass http://bff:8000;`、`proxy_read_timeout 180s;`、`client_max_body_size 8m;`）。不需要 CORS。 |
-| **B. CORS** | `VITE_API_BASE_URL=http://localhost:8000/api/v1` | BFF 允许来源 `http://localhost:3000`（方法 GET/POST/PATCH/PUT/DELETE，请求头 `Content-Type`） |
-
-服务名 `bff` 和端口 `8000` 都是**占位**（`compose.yaml` → `x-furcast-bff`，“待 BFF 同学确认”）。BFF 服务加进 `compose.yaml` 后，用 `FRONTEND_USE_MOCK=false` 重新构建前端：
-
-```bash
-FRONTEND_USE_MOCK=false docker compose up --build frontend
-```
+`compose.firebase.yaml` 使用 nginx 把同源 `/api/v1` 请求转给 `firebase-bff:8000`，
+前端地址为 `http://localhost:3000`。正式环境准备见 [Firebase 启动清单](firebase-integration-checklist.md)，
+无需云凭证的完整浏览器检查见[测试说明](frontend_testing.md)。
 
 ---
 
@@ -268,9 +260,6 @@ FRONTEND_USE_MOCK=false docker compose up --build frontend
 | # | 事项 | 负责人 |
 |---|---|---|
 | H2 | CI workflow、镜像构建 / 推送目标、CI 里是否校验契约 | CI |
-| H3 | BFF 在 compose 里的服务名和端口（占位 `bff:8000`） | BFF |
-| H4 | 前端 ↔ BFF 的连接方式：nginx 代理还是 CORS（§4.3） | BFF + 团队 |
-| H5 | 真实模式的测试环境：CI / 系统测试里跑哪些 BFF 和模型服务（**不要**对 Austin Cloud Run 做压测） | 测试 + BFF |
 | H6 | 界面已不显示服务健康，`GET /monitoring/services` 是否还留在契约里？ | BFF + 负责人 |
 | 契约 T1 | 存储（Firestore 或 SQLite）；照片文件存在哪里 | API 负责人 |
 | 契约 T4 | 预测刷新：读取时后台刷新，还是每晚定时任务 | API 负责人 |

@@ -10,6 +10,10 @@ x-serving: &serving
 x-worker: &worker
   <<: *serving
   command: [uvicorn, fixture_apps:app, --host, 0.0.0.0, --port, "8080"]
+  healthcheck:
+    test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/ready', timeout=2)"]
+    interval: 15s
+    timeout: 3s
   volumes:
     - ./src/distributed-inference/tests:/suite:ro
 

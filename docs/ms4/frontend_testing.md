@@ -25,6 +25,9 @@ for the BFF and inference Gateway, runs Chromium, and collects the screenshot an
 Compose logs under `build/ms4-browser/`. The `ms4-local-browser-evidence` CI artifact
 contains the same files. Set `FURCAST_MS4_TEST_PORT` if the port is already in use.
 
+[Chromium screenshot of the local staff intake result](../evidence/ms4/tests/dashboard-predictions.png).
+The screenshot shows deterministic test predictions after the browser published an intake.
+
 This stack runs the real React bundle, nginx reverse proxy, Firebase BFF HTTP
 routes, and Gateway over local HTTP. A test-only BFF entry point supplies
 in-memory data and photo storage. Playwright supplies fixture responses only for
@@ -34,7 +37,7 @@ No cloud credentials or model downloads are needed for this test.
 
 ## Run the frontend unit and browser mock tests
 
-From `src/frontend-app/my-app` with Node 22 and the Playwright installation above:
+From `src/frontend-app/my-app` with Node 24 and the Playwright installation above:
 
 ```sh
 npm ci

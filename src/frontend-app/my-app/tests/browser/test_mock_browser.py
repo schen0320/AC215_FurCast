@@ -45,10 +45,10 @@ class MockBrowserTest(unittest.TestCase):
     def test_monitoring_link_selects_dashboard_review_filter(self):
         self.open_page("/monitoring")
         expect(self.page.get_by_role("heading", name="Model Monitoring")).to_be_visible()
-        self.page.get_by_role("link", name=re.compile(r"Need manual review: .*Show on dashboard")).click()
-        expect(self.page.get_by_text("Needs review (outside model range or model error)")).to_be_visible()
+        self.page.get_by_role("link", name=re.compile(r"No prediction: .*Show on dashboard")).click()
+        expect(self.page.get_by_text("No prediction (over 60 days in shelter, or the model failed)")).to_be_visible()
         self.page.get_by_role("button", name="Clear status filter").click()
-        expect(self.page.get_by_text("Needs review (outside model range or model error)")).to_have_count(0)
+        expect(self.page.get_by_text("No prediction (over 60 days in shelter, or the model failed)")).to_have_count(0)
 
     def test_new_intake_upload_displays_photo_score_and_breed_results(self):
         self.open_page("/")
@@ -65,7 +65,7 @@ class MockBrowserTest(unittest.TestCase):
         )
         expect(photo_card.get_by_text(re.compile(r"^\d+ / 100$"))).to_be_visible()
 
-        breed_results = self.page.get_by_role("heading", name="Breed model", exact=True)
+        breed_results = self.page.get_by_role("heading", name="Breed", exact=True)
         expect(breed_results).to_be_visible()
         expect(self.page.get_by_role("listitem").filter(has_text=re.compile(r"^1\. .+\d+%$"))).to_be_visible()
 

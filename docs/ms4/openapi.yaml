@@ -1,17 +1,18 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.3.6-draft
+  version: 0.3.7-firebase
   description: >
-    Backend-for-frontend for the FurCast shelter dashboard. Draft v0.3 (rev. 2, reconciled with v0.1
-    src/frontend-app/docs/api-contract.md). No authentication for MS4 local runs (Bearer later, 401 reserved). prose, changelog,
-    rule tables (Appendix A-F) and open questions are in backend_api_contract.md — keep both identical.
+    Backend-for-frontend for the FurCast shelter dashboard. Staff routes require a Firebase ID token
+    from a verified email account with the staff claim. Rules and implementation notes are in backend_api_contract.md.
     JSON keys are camelCase; enum values are snake_case. Every displayed value carries SourceInfo.
-    Models: Austin Cloud Run (lgbm, cox_cs) and the local module API (breed, pawpularity).
-    Adoption Speed is out of scope. Pawpularity is a PetFinder.my photo-engagement score, not an adoption probability.
+    The inference Gateway supplies Austin, breed and Pawpularity results.
+    Pawpularity is a PetFinder.my photo-engagement score.
 servers:
-  - url: http://localhost:8000/api/v1
-    description: Local compose (port TBD, contract T12)
+  - url: http://localhost:3000/api/v1
+    description: Local Compose frontend reverse proxy
+security:
+  - FirebaseBearer: []
 tags:
   - name: intake
   - name: dashboard
@@ -22,40 +23,26 @@ tags:
   - name: auth
 
 paths:
-  /auth/login:
-    post:
+  /auth/session:
+    get:
       tags: [auth]
-      operationId: login
-      summary: DRAFT (contract §3.3, TBD T15) — staff sign-in; returns a Bearer token
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/LoginRequest" }
+      operationId: getStaffSession
+      summary: Verify the staff ID token and return the staff display identity
       responses:
         "200":
-          description: Signed in
+          description: Verified staff identity
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/LoginResponse" }
+              schema: { $ref: "#/components/schemas/StaffSession" }
         "401": { $ref: "#/components/responses/Error" }
-        "422": { $ref: "#/components/responses/Error" }
-        "429": { $ref: "#/components/responses/Error" }
-        "500": { $ref: "#/components/responses/Error" }
-
-  /auth/logout:
-    post:
-      tags: [auth]
-      operationId: logout
-      summary: DRAFT (contract §3.3) — ends the session of the token sent; always 204
-      responses:
-        "204": { description: Signed out }
-        "500": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
 
   /health:
     get:
       tags: [monitoring]
       operationId: getBffHealth
+      security: []
       summary: BFF liveness for the compose healthcheck; does not call any dependency
       responses:
         "200":
@@ -85,6 +72,22 @@ paths:
 
   /intakes/{intakeId}/photos:
     parameters: [{ $ref: "#/components/parameters/IntakeId" }]
+    get:
+      tags: [intake]
+      operationId: getIntakePhotos
+      summary: Refresh the draft owner's photo preview links
+      responses:
+        "200":
+          description: Current draft photos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [photos]
+                properties:
+                  photos: { type: array, items: { $ref: "#/components/schemas/UploadedPhoto" } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
     post:
       tags: [intake]
       operationId: uploadIntakePhotos
@@ -387,11 +390,16 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
 
-  /photos/{photoId}:
+  /media/{photoId}:
     parameters: [{ $ref: "#/components/parameters/PhotoId" }]
     get:
       tags: [animals]
       operationId: getPhoto
+      summary: Read a photo via its short-lived signed link
+      security: []
+      parameters:
+        - { name: expires, in: query, required: true, schema: { type: integer } }
+        - { name: sig, in: query, required: true, schema: { type: string, pattern: "^[a-f0-9]{64}$" } }
       responses:
         "200":
           description: Image bytes
@@ -484,6 +492,8 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
 
 components:
+  securitySchemes:
+    FirebaseBearer: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
     IntakeId: { name: intakeId, in: path, required: true, schema: { type: string } }
     AnimalId: { name: animalId, in: path, required: true, schema: { type: string } }
@@ -1006,28 +1016,13 @@ components:
         latestPredictionAt: { $ref: "#/components/schemas/NullableDateTime" }
 
     # ---------- monitoring ----------
-    LoginRequest:
+    StaffSession:
       type: object
       additionalProperties: false
-      required: [email, password]
+      required: [name, role]
       properties:
-        email: { type: string, format: email, maxLength: 254 }
-        password: { type: string, minLength: 1, maxLength: 256 }
-
-    LoginResponse:
-      type: object
-      additionalProperties: false
-      required: [token, expiresAt, staff]
-      properties:
-        token: { type: string, description: "Opaque Bearer token; send as Authorization: Bearer <token>" }
-        expiresAt: { type: string, format: date-time }
-        staff:
-          type: object
-          additionalProperties: false
-          required: [name, role]
-          properties:
-            name: { type: string }
-            role: { type: string }
+        name: { type: string }
+        role: { type: string }
 
     BffHealth:
       type: object

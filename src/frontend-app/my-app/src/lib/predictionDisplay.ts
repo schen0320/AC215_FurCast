@@ -1,7 +1,7 @@
 // src/lib/predictionDisplay.ts
 // How prediction values and statuses are shown (contract §5.2). Every status maps to explicit
 // text — never blank or 0. No thresholds or colour scales on the values themselves.
-// Meaning-changing wording ("≥ N days", "Outside model range (> 60 days)") is shown directly.
+// Meaning-changing wording ("At least N days", "Outside model range", "Over 60 days in shelter") is shown directly.
 
 import type { AdoptionPrediction, PhotoScore, PredictionStatus, RemainingStayPrediction } from "@/types/api";
 
@@ -15,7 +15,7 @@ export interface Display {
 
 const REASONS: Record<string, string> = {
   animal_exited: "Animal has left the shelter",
-  days_in_shelter_gt_60: "> 60 days in shelter",
+  days_in_shelter_gt_60: "Over 60 days in shelter",
   timeout: "Model service timed out",
   upstream_503: "Model service unavailable",
   mock_no_model: "Mock mode: no model output for this record",
@@ -36,12 +36,13 @@ export function formatPercent(p: number): string {
 
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
-// "≈ 47 days" or "≥ 30 days" — a lower bound is never shown as an exact number
+// "47 days" (the model's median, a whole number of days) or "At least 30 days" — a lower bound
+// is never shown as an exact number
 export function formatRemaining(
   r: Pick<RemainingStayPrediction, "estimatedDays" | "exceedsPredictionWindow" | "lowerBoundDays">
 ): string | null {
-  if (r.exceedsPredictionWindow && r.lowerBoundDays !== null) return `≥ ${days(r.lowerBoundDays)}`;
-  if (r.estimatedDays !== null) return `≈ ${days(r.estimatedDays)}`;
+  if (r.exceedsPredictionWindow && r.lowerBoundDays !== null) return `At least ${days(r.lowerBoundDays)}`;
+  if (r.estimatedDays !== null) return days(r.estimatedDays);
   return null;
 }
 
@@ -59,7 +60,7 @@ export function formatOxfordBreed(name: string): string {
 export function statusDisplay(status: PredictionStatus, reason: string | null): Display {
   switch (status) {
     case "outside_model_window":
-      return { text: "Outside model range", sub: "> 60 days in shelter", tone: "muted" };
+      return { text: "Outside model range", sub: "Over 60 days in shelter", tone: "muted" };
     case "no_photo":
       return { text: "No photo", sub: null, tone: "muted" };
     case "not_available":

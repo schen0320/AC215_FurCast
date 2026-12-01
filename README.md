@@ -1,6 +1,15 @@
-# FurCast — Milestone 3
+# FurCast — Milestone 4
 
-> **Change highlighting:** Additions or modifications relative to Milestone 2 are marked **[MS3 change]** throughout this README. Milestone 4 work in progress is marked **[MS4 change]** ([Part 6](#part-6--frontend-dashboard-ms4-change)).
+FurCast is a shelter staff dashboard for intake, photo and breed scoring, and
+Austin adoption and length-of-stay predictions.
+
+- [Application design and API overview](docs/ms4/application-design.md)
+- [Firebase and released-model startup](docs/ms4/firebase-integration-checklist.md#run-and-verify)
+- [Frontend and local Compose system tests](docs/ms4/frontend_testing.md)
+- [Backend tests and coverage](docs/ms4_backend_testing.md)
+
+The sections below retain the Milestone 3 training, deployment and evaluation
+record. [Part 6](#part-6--frontend-dashboard-ms4-change) documents the Milestone 4 application.
 
 ### Summary of MS3 changes
 
@@ -11,7 +20,7 @@
 | ML pipeline | Austin v2 **Vertex AI pipeline**: Data Collector → Data Processor → Model Training, compiled to KFP YAML | [Part 3](#part-3--run-the-ml-pipeline) |
 | Monitoring | **Cloud Logging** (request status/latency, startup and prediction-failure logs) and Cloud Run metrics for the deployed API, with access instructions | [Part 4](#part-4--production-monitoring) |
 | API | Austin adoption probability and remaining-stay endpoints; Adoption Speed, Pawpularity, and Breed APIs | [Part 5](#part-5--access-the-api) |
-| **[MS4 change]** Frontend | In progress on the `ms4-FE` branch; BFF API contract draft | [Part 6](#part-6--frontend-dashboard-ms4-change) |
+| **[MS4 change]** Frontend | React staff dashboard, Firebase BFF and distributed inference | [Part 6](#part-6--frontend-dashboard-ms4-change) |
 
 ---
 
@@ -709,9 +718,13 @@ See the [Austin API contract](docs/austin_api_behavior_contract.md) for startup 
 
 ## Part 6 — Frontend dashboard [MS4 change]
 
-**[MS4 change]** The frontend is being updated; see the `ms4-FE` branch. The BFF API contract draft is in [`docs/ms4/backend_api_contract.md`](docs/ms4/backend_api_contract.md) ([OpenAPI](docs/ms4/openapi.yaml)).
+**[MS4 change]** The React dashboard uses the Firebase BFF and distributed inference Gateway. The [API contract](docs/ms4/backend_api_contract.md) and [OpenAPI specification](docs/ms4/openapi.yaml) describe the request and response shapes.
 
-Run the Milestone 4 checks using the [frontend testing guide](docs/ms4/frontend_testing.md) and the [backend testing and coverage guide](docs/ms4_backend_testing.md). The [frontend handoff](docs/ms4/frontend_handoff.md) describes the dashboard, API contract, and BFF integration.
+Use the [frontend and Compose system test guide](docs/ms4/frontend_testing.md) to reproduce the browser workflow, and the [backend testing guide](docs/ms4_backend_testing.md) to run the unit and integration suites and generate coverage. The [Firebase integration checklist](docs/ms4/firebase-integration-checklist.md) documents startup with the team Firebase project and released model artifacts.
+
+Handoff for testing, CI and the BFF: [`docs/ms4/frontend_handoff.md`](docs/ms4/frontend_handoff.md).
+
+[Browser system-test screenshot](docs/evidence/ms4/tests/dashboard-predictions.png) shows an intake published through the local BFF with deterministic fixture predictions.
 
 ![Dashboard in mock mode](docs/evidence/ms4/frontend/dashboard.png)
 ![Animal profile panel (Luna, day 14)](docs/evidence/ms4/frontend/animal_profile.png)
@@ -732,12 +745,4 @@ Run the Milestone 4 checks using the [frontend testing guide](docs/ms4/frontend_
 
 ### Part 4 — Product
 - **Adopter homepage recommendations** (optional feature 5 in the original project outline). The prototype had a staff-side "Feature on homepage" checkbox but no adopter-facing page; it was removed in BFF contract v0.3 rev. 6 until that page exists.
-
-### M4 continuous integration
-
-- [CI 实现、命令、影响范围与验证记录](docs/M4_CI_GUIDE_ZH.md)
-- [M4 跨模块协调清单](docs/M4_CI_COORDINATION_ZH.md)
-
-`M4 CI` runs affected checks on daily changes and all implemented checks for
-`main` / `milestone4` integration. Real BFF/model browser acceptance remains a
-separate, explicitly blocked check until the BFF service is implemented.
+- **Prediction snapshots compared with outcomes.** The Model Monitoring charts show only today's predictions; nothing is stored over time. Store a daily snapshot of each in-care animal's predictions, then, once animals leave, compare them with what actually happened (for example: of the animals given about a 25% chance, how many were adopted within 30 days). A plain quarter-to-quarter comparison of the charts is not planned: the mix of animals changes by season, so a shift would mostly reflect different animals, not a better or worse model. Needs recorded exit outcomes (contract T6) and a storage decision (T1).

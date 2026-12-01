@@ -1,0 +1,13 @@
+{
+  "displayName": "FurCast Austin | HTTPS readiness",
+  "userLabels": {"managed_by": "furcast_ms4", "service": "furcast-austin-los"},
+  "monitoredResource": {"type": "uptime_url", "labels": {"project_id": "ac215-508611", "host": "__HOST__"}},
+  "httpCheck": {
+    "requestMethod": "GET", "useSsl": true, "validateSsl": true, "port": 443, "path": "/health",
+    "acceptedResponseStatusCodes": [{"statusValue": 200}]
+  },
+  "contentMatchers": [{"matcher": "MATCHES_REGEX", "content": "\"status\"[[:space:]]*:[[:space:]]*\"ready\""}],
+  "period": "300s",
+  "timeout": "60s",
+  "selectedRegions": ["USA_IOWA", "EUROPE", "ASIA_PACIFIC"]
+}

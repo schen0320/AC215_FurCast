@@ -1,0 +1,111 @@
+{
+  "disclaimer": "FurCast is a research prototype. Its scores support inspection and experimentation, not automated shelter decisions or guarantees of adoption.",
+  "models": [
+    {
+      "key": "adoption30d",
+      "model": "lgbm",
+      "question": "Probability of adoption in the next 30 days, given the animal is still in care on day d",
+      "wandbRun": "dgc7360k",
+      "wandbUrl": "https://forge.coreweave.com/wandb/furcast215/furcast215/runs/dgc7360k",
+      "image": "us-central1-docker.pkg.dev/ac215-508611/furcast215/furcast-austin-los@sha256:f1a0b7afda7a827d82d69c4aa7551bd9d33ec212ab0f3fdfbd603b7fedfd18db",
+      "trainingData": "Austin Animal Center, combined_competing/v1 (current + legacy records from 2020 on)",
+      "population": "austin_animal_center",
+      "validation": {
+        "split": "frozen validation, 5,755 episodes",
+        "metrics": {
+          "d0/auc_adopt_30d": 0.814,
+          "d0/brier_adopt_30d": 0.162,
+          "d0/bss_adopt_30d": 0.256,
+          "d0/citl_adopt_30d": -0.039,
+          "d30/citl_adopt_30d": 0.016
+        }
+      },
+      "limitations": [
+        "At intake it predicts on average about 4 percentage points too low (d0/citl_adopt_30d = -0.039).",
+        "Not the probability of eventual adoption.",
+        "Validation metrics are somewhat optimistic (early stopping on validation)."
+      ],
+      "source": "README.md §1.5, §2.1; src/deploy/cloud-run/austin/deployment-verification.md"
+    },
+    {
+      "key": "remainingStay",
+      "model": "cox_cs",
+      "question": "Median remaining days until any exit, given still in care on day d",
+      "wandbRun": "jdimt3hz",
+      "wandbUrl": "https://forge.coreweave.com/wandb/furcast215/furcast215/runs/jdimt3hz",
+      "image": "us-central1-docker.pkg.dev/ac215-508611/furcast215/furcast-austin-los@sha256:f1a0b7afda7a827d82d69c4aa7551bd9d33ec212ab0f3fdfbd603b7fedfd18db",
+      "trainingData": "Austin Animal Center, current_competing/v1 (served file M1.joblib, numerically identical to jdimt3hz)",
+      "population": "austin_animal_center",
+      "validation": {
+        "split": "frozen validation, 5,755 episodes",
+        "metrics": {
+          "median_exceed_rate@d0": 0.364,
+          "median_exceed_rate@d30": 0.569,
+          "median_exceed_rate_target": 0.5,
+          "c_index@d0": 0.585,
+          "c_index@d30": 0.558,
+          "rmst_calib_bias_180_days": 5.6,
+          "d30/rmst_calib_bias_180_days": -8.8
+        }
+      },
+      "limitations": [
+        "Time until any exit, not until adoption.",
+        "Beyond the day-90 grid only a lower bound (90 - d) is returned.",
+        "Median too long at intake (0.364 vs target 0.5) and too short at day 30 (0.569).",
+        "Not called after 60 days in shelter."
+      ],
+      "source": "README.md §1.1, §1.5"
+    },
+    {
+      "key": "photoScore",
+      "model": "pawpularity_baseline_v1",
+      "question": "Estimated photo/profile engagement (1-100); not adoption probability",
+      "wandbRun": null,
+      "wandbUrl": null,
+      "image": null,
+      "trainingData": "PetFinder.my Pawpularity photos, data version pawpularity-v1-2026-10-16 (4,689 train / 1,562 validation)",
+      "population": "petfinder_my",
+      "validation": {
+        "split": "VALIDATION split, 1,562 photos (metrics.json selected_validation; Ridge alpha was chosen on this split, so slightly optimistic). The test split (1,560 photos) was never scored: test_labels_opened = false.",
+        "metrics": {
+          "validation/rmse": 19.148,
+          "validation/mae": 14.067,
+          "validation/r2": 0.193,
+          "validation/spearman": 0.395,
+          "validation/constant_baseline_rmse": 21.315,
+          "validation/constant_baseline_mae": 15.928
+        }
+      },
+      "limitations": [
+        "Photo/profile engagement proxy on PetFinder.my; not adoption probability or aesthetic truth.",
+        "Different population (Malaysia); performance at US shelters not established.",
+        "MAE about 14 score points."
+      ],
+      "source": "docs/reports/pawpularity/2026-10-19/metrics.json; docs/pawpularity_handoff.md"
+    },
+    {
+      "key": "breed",
+      "model": "efficientnet_b3",
+      "question": "Top-3 breed candidates from the cover photo, with an uncertainty review flag",
+      "wandbRun": null,
+      "wandbUrl": null,
+      "image": null,
+      "trainingData": "Oxford-IIIT Pet, oxford_clean_split_v1 (2,922 train / 730 validation / 3,669 test images)",
+      "population": "oxford_iiit_pet",
+      "validation": {
+        "split": "TEST split (Oxford held-out test, 3,669 images; test_metrics.json)",
+        "metrics": {
+          "test/accuracy": 0.9384,
+          "test/top3_accuracy": 0.9932,
+          "test/macro_f1": 0.938
+        }
+      },
+      "limitations": [
+        "Closed set of 37 breeds; cannot reliably identify mixed breeds or other breeds.",
+        "Scores are uncalibrated and not proof of ancestry; staff confirm.",
+        "Class names differ from the Austin breed vocabulary (Appendix B)."
+      ],
+      "source": "results/breed_identification/experiments/product_v1/test_metrics.json; docs/breed_identification_model_report.md"
+    }
+  ]
+}

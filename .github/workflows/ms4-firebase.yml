@@ -1,0 +1,50 @@
+name: MS4 Firebase integration
+on:
+  push:
+    branches: [ms4-FE]
+  pull_request:
+    branches: [ms4-FE]
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/frontend-app/my-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: src/frontend-app/my-app/.nvmrc
+          cache: npm
+          cache-dependency-path: src/frontend-app/my-app/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          VITE_USE_MOCK: "false"
+  firebase-bff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --project src/firebase-bff
+      - run: uvx --from ruff==0.14.10 ruff check src/firebase-bff infrastructure/firebase
+      - name: Staff auth, data and model routing tests
+        run: |
+          PYTHONPATH=src/firebase-bff src/firebase-bff/.venv/bin/python -m unittest discover -s src/firebase-bff/tests -v
+      - name: Validate integrated Compose
+        env:
+          VITE_FIREBASE_PROJECT_ID: fixture-project
+          VITE_FIREBASE_AUTH_DOMAIN: fixture-project.firebaseapp.com
+          VITE_FIREBASE_API_KEY: fixture-key
+          VITE_FIREBASE_APP_ID: fixture-app
+          FURCAST_GCS_BUCKET: fixture-private-photos
+          FURCAST_MEDIA_SIGNING_KEY: local-validation-only
+          FURCAST_ADC_FILE: /tmp/adc.json
+        run: docker compose -f compose.inference.yaml -f compose.firebase.yaml config --quiet
+      - run: docker build --tag furcast-firebase-bff:test src/firebase-bff

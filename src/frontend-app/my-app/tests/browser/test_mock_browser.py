@@ -26,17 +26,11 @@ class MockBrowserTest(unittest.TestCase):
         context = self.browser.new_context(viewport={"width": 1440, "height": 1000})
         self.addCleanup(context.close)
         self.page = context.new_page()
-        # Save the source tests' actual browser activity for CI diagnosis.
-        if report_dir := os.environ.get("FURCAST_BROWSER_REPORT_DIR"):
-            report = Path(report_dir)
-            report.mkdir(parents=True, exist_ok=True)
-            context.tracing.start(screenshots=True, snapshots=True, sources=True)
-            def save_evidence():
-                try:
-                    self.page.screenshot(path=str(report / f"{self._testMethodName}.png"), full_page=True)
-                finally:
-                    context.tracing.stop(path=str(report / f"{self._testMethodName}.zip"))
-            self.addCleanup(save_evidence)
+        self.open_page("/")
+        self.page.get_by_label("Email", exact=True).fill("staff@example.test")
+        self.page.get_by_label("Password", exact=True).fill("mock-password")
+        self.page.get_by_role("button", name="Sign in", exact=True).click()
+        expect(self.page.get_by_role("heading", name="Today's Priorities")).to_be_visible()
 
     def open_page(self, path):
         self.page.goto(urljoin(BASE_URL, path), wait_until="domcontentloaded")
@@ -51,18 +45,16 @@ class MockBrowserTest(unittest.TestCase):
     def test_monitoring_link_selects_dashboard_review_filter(self):
         self.open_page("/monitoring")
         expect(self.page.get_by_role("heading", name="Model Monitoring")).to_be_visible()
-        self.page.get_by_role("link", name=re.compile(r"Need manual review: .*Show on dashboard")).click()
-        expect(self.page.get_by_text("Needs review (outside model range or model error)")).to_be_visible()
+        self.page.get_by_role("link", name=re.compile(r"No prediction: .*Show on dashboard")).click()
+        expect(self.page.get_by_text("No prediction (over 60 days in shelter, or the model failed)")).to_be_visible()
         self.page.get_by_role("button", name="Clear status filter").click()
-        expect(self.page.get_by_text("Needs review (outside model range or model error)")).to_have_count(0)
+        expect(self.page.get_by_text("No prediction (over 60 days in shelter, or the model failed)")).to_have_count(0)
 
     def test_new_intake_upload_displays_photo_score_and_breed_results(self):
         self.open_page("/")
         self.page.get_by_role("link", name="New Intake", exact=True).click()
         expect(self.page.get_by_role("heading", name="New Friend Profile")).to_be_visible()
 
-        rate_button = self.page.get_by_role("button", name="Rate photos & estimate breed")
-        expect(rate_button).to_be_disabled()
         fixture = Path(__file__).resolve().parents[2] / "public" / "animals" / "4810.jpg"
         with self.page.expect_file_chooser() as upload:
             self.page.get_by_role("button", name="Add photo", exact=True).click()
@@ -71,12 +63,9 @@ class MockBrowserTest(unittest.TestCase):
         photo_card = self.page.get_by_role("button").filter(
             has=self.page.get_by_role("img", name=fixture.name, exact=True)
         )
-        expect(photo_card.get_by_text("Not rated", exact=True)).to_be_visible()
-        rate_button.click()
-        expect(self.page.get_by_role("button", name=re.compile(r"Analyzing photos"))).to_be_disabled()
         expect(photo_card.get_by_text(re.compile(r"^\d+ / 100$"))).to_be_visible()
 
-        breed_results = self.page.get_by_role("heading", name="Breed model", exact=True)
+        breed_results = self.page.get_by_role("heading", name="Breed", exact=True)
         expect(breed_results).to_be_visible()
         expect(self.page.get_by_role("listitem").filter(has_text=re.compile(r"^1\. .+\d+%$"))).to_be_visible()
 

@@ -7,6 +7,7 @@ from furcast_serving.http import event
 from furcast_serving.service import InvalidRow, create_app
 
 MODEL = os.environ["FIXTURE_MODEL"]
+AUSTIN_TIMEOUT_AGE_DAYS = os.environ.get("FIXTURE_AUSTIN_TIMEOUT_AGE_DAYS")
 
 
 def load():
@@ -38,6 +39,8 @@ def load():
             time.sleep(float(os.environ.get("FIXTURE_DELAY", "0.2")))
             event("fixture_window", start=started, end=time.monotonic())
             return {"pawpularity_prediction_raw": 55.0, "display_score_1_100": 55.0, "meaning": "fixture"}
+        if AUSTIN_TIMEOUT_AGE_DAYS is not None and value.age_days_approx == int(AUSTIN_TIMEOUT_AGE_DAYS):
+            time.sleep(3)
         return {"episode_id": value.episode_id, "days_in_shelter": value.days_in_shelter, "horizon_days": 30,
                 "p_adopt_next30": 0.6, "remaining_stay": {"statistic": "median", "endpoint": "any_exit",
                 "estimated_days": 14, "exceeds_prediction_window": False, "lower_bound_days": None}}

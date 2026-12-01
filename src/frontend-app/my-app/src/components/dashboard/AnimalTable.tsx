@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Funnel } fr
 import type { AgeGroup, AnimalSortKey, AnimalSummary, Species } from "@/types/api";
 import AnimalPhoto from "@/components/common/AnimalPhoto";
 import PredictionValue from "@/components/common/PredictionValue";
-import { displayAdoption, displayPhotoScore, displayRemaining } from "@/lib/predictionDisplay";
+import { displayAdoption, displayRemaining } from "@/lib/predictionDisplay";
 
 export interface SortState {
   key: AnimalSortKey;
@@ -33,7 +33,7 @@ interface AnimalTableProps {
   onPageChange: (page: number) => void;
 }
 
-const COLS = 6;
+const COLS = 5;
 
 export default function AnimalTable(props: AnimalTableProps) {
   const { animals, totalCount, page, pageCount, pageSize, selectedId, sort, loading, error } = props;
@@ -50,9 +50,8 @@ export default function AnimalTable(props: AnimalTableProps) {
               <BreedAgeFilterMenu value={props.breedAge} onChange={props.onBreedAgeChange} />
             </th>
             <SortHeader label="Days in Shelter" sortKey="daysInShelter" sort={sort} onSort={props.onSort} />
-            <SortHeader label="Adoption in next 30 days" sortKey="pAdoptNext30" sort={sort} onSort={props.onSort} />
-            <SortHeader label="Est. Remaining Stay" hint="until any exit, not only adoption" sortKey="remainingStay" sort={sort} onSort={props.onSort} />
-            <SortHeader label="Photo Score" hint="≠ adoption probability" sortKey="photoScore" sort={sort} onSort={props.onSort} />
+            <SortHeader label="Adoption in next 30 days" sortKey="pAdoptNext30" sort={sort} onSort={props.onSort} className="min-w-[230px] whitespace-nowrap" />
+            <SortHeader label="Est. Remaining Stay" sortKey="remainingStay" sort={sort} onSort={props.onSort} />
           </tr>
         </thead>
 
@@ -111,9 +110,11 @@ function SortHeader({
   sortKey,
   sort,
   onSort,
+  className,
 }: {
   label: string;
   hint?: string; // meaning-changing note, shown directly in the header
+  className?: string; // e.g. a minimum width for a column
   sortKey: AnimalSortKey;
   sort: SortState | null;
   onSort: (key: AnimalSortKey) => void;
@@ -121,7 +122,7 @@ function SortHeader({
   const isActive = sort?.key === sortKey;
   const Icon = !isActive ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
   return (
-    <th className="px-4 py-3 font-medium" aria-sort={isActive ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+    <th className={"px-4 py-3 font-medium " + (className ?? "")} aria-sort={isActive ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
       <button
         onClick={() => onSort(sortKey)}
         className={"inline-flex items-center gap-1.5 text-left hover:text-slate-900 " + (isActive ? "text-teal-700" : "")}
@@ -243,9 +244,6 @@ function AnimalRow({ animal, selected, onClick }: { animal: AnimalSummary; selec
       </td>
       <td className="px-4 py-4">
         <PredictionValue display={displayRemaining(p.remainingStay, animal.daysInShelter)} label="remaining stay" />
-      </td>
-      <td className="px-4 py-4">
-        <PredictionValue display={displayPhotoScore(p.photoScore)} label="photo score" />
       </td>
     </tr>
   );

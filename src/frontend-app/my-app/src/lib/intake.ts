@@ -27,7 +27,7 @@ export const YES_NO_UNKNOWN_LABELS: Record<YesNoUnknown, string> = { yes: "Yes",
 
 export const INTAKE_STEPS = [
   { step: 1, title: "Upload Photos", summaryLabel: "Upload photos" },
-  { step: 2, title: "Photo Rating & Breed Estimate", summaryLabel: "Rating & breed" },
+  { step: 2, title: "Basic Info", summaryLabel: "Basic info" },
   { step: 3, title: "Profile Details", summaryLabel: "Profile details" },
   { step: 4, title: "Description Draft", summaryLabel: "Description draft" },
   { step: 5, title: "Review & Publish", summaryLabel: "Review & publish" },

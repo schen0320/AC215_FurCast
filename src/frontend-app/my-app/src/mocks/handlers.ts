@@ -50,6 +50,13 @@ const csv = <T extends string>(v: string | null) => (v ? (v.split(",").filter(Bo
 const int = (v: string | null) => (v === null ? undefined : Number(v));
 
 export const handlers = [
+  // Draft login (contract §3.3). Mock: any well-formed email with a non-empty password signs in.
+  http.post(url("/auth/login"), async ({ request }) => {
+    const body = (await request.json().catch(() => ({}))) as { email?: unknown; password?: unknown };
+    return handle(() => mock.login(body));
+  }),
+  http.post(url("/auth/logout"), () => handle(() => undefined, { ms: 100 })),
+
   http.get(url("/health"), () => handle(() => ({ status: "ok", time: new Date().toISOString(), version: "0.3.0-mock" }), { ms: 50 })),
 
   // ----- dashboard / animals -----

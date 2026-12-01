@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "document_type": "production_control_plane_version_audit",
+  "audited_at_utc": "2026-11-29T14:57:48.023719+00:00",
+  "finished_at_utc": "2026-11-29T14:58:56.825671+00:00",
+  "source_receipt": {
+    "report_name": "production-version-readonly.json",
+    "sha256": "ffece8cb32a7f963fa7a9d058adf197dbe9b0b5dda8b7edacb1d8bd9a3864008",
+    "publication": "Sanitized field selection; original report remains local."
+  },
+  "status": "configuration_read_success",
+  "scope": "Cloud Run v2 configuration only; no service HTTP/prediction requests",
+  "project": "ac215-508611",
+  "region": "us-central1",
+  "service": "furcast-austin-los",
+  "service_url": "https://furcast-austin-los-kfdpaun62a-uc.a.run.app",
+  "latest_ready_revision": "furcast-austin-los-00004-qeg",
+  "latest_created_revision": "furcast-austin-los-00004-qeg",
+  "service_update_time_utc": "2026-11-11T20:21:34.096481Z",
+  "ready_state": "CONDITION_SUCCEEDED",
+  "traffic": [
+    {
+      "revision": "furcast-austin-los-00004-qeg",
+      "percent": 100
+    }
+  ],
+  "images": {
+    "service_template": [
+      "us-central1-docker.pkg.dev/ac215-508611/furcast215/furcast-austin-los@sha256:f1a0b7afda7a827d82d69c4aa7551bd9d33ec212ab0f3fdfbd603b7fedfd18db"
+    ],
+    "ready_revision": [
+      "us-central1-docker.pkg.dev/ac215-508611/furcast215/furcast-austin-los@sha256:d1e08c59955d653555ed8e06f3710b85047081b131d7a6fee590e8811fffca94"
+    ],
+    "digest_relation_verified": false
+  },
+  "configured_model_bindings": [
+    {
+      "name": "AUSTIN_DVC_REMOTE",
+      "value": "gs://ac215-furcast/austin-los"
+    },
+    {
+      "name": "AUSTIN_ADOPTION_MODEL_URI",
+      "value": "gs://ac215-furcast/models/austin_los/lgbm/dgc7360k"
+    }
+  ],
+  "local_model_overrides_configured": false,
+  "historical_release_record": {
+    "timestamp_utc": "2026-11-11T20:21:00Z",
+    "source_commit": "d207fc7ca6a0bb6ae87276a4eecfd6df92b77eda",
+    "revision": "furcast-austin-los-00004-qeg",
+    "adoption_model_run": "dgc7360k",
+    "remaining_stay_model": "DVC product_v1 models/M1.joblib",
+    "artifact_hashes": {
+      "cox_M1_joblib_md5": "5c71ef5040d0dd1df40ffc5512ba2822",
+      "cox_preprocessor_md5": "0e455b7ca2b2ef4c01320504ffe2c806",
+      "lgbm_model_joblib_sha256": "3749d7b003ee085f77ebc42099031ac67cf564c23eb7f3fc26aa29fa96be6ada",
+      "lgbm_preprocessor_sha256": "f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e",
+      "lgbm_schema_sha256": "8dba08e8d18afcbc7c1a5ef7f7e8a20c0777906a3f92e5a3b58e057b3e8a03d6"
+    },
+    "classification": "Historical release documentation, not a fresh runtime byte-hash attestation."
+  },
+  "source_interpretation": {
+    "source_commit_reviewed": "288ced2716da7de62ef8980ac941f0e94bba2c23",
+    "remaining_stay_loader": "Current repository loader resolves product_v1.dvc/models/M1.joblib and austin_current_competing.dvc/train_fitted_preprocessor.joblib from AUSTIN_DVC_REMOTE when no local override is configured. This is source evidence, not a live byte-hash attestation.",
+    "adoption_loader": "Current repository loader reads schema.json, preprocessor.joblib and model.joblib from AUSTIN_ADOPTION_MODEL_URI.",
+    "current_source_dvc_directory_md5": {
+      "product_v1.dvc": "0127ecb3def369c472a67fbe4652d610.dir",
+      "austin_current_competing.dvc": "56c23527573b6ccb47d1503dbf5ebf6e.dir"
+    }
+  },
+  "version_separation": {
+    "validation_selected_cox": "jdimt3hz model SHA256 05b7c724d69bc524270c86a25d997266fd869f282cdad3a022b525fb03761450; historical M1 validation prediction equivalence does not establish identical checkpoint bytes.",
+    "validation_selected_lgbm": "comparison-seed42-run02 baseline/local model SHA256 1f5bf03597e01990de4ceec753632bee906ed1150fa8607b653f28063155e3e8; differs from historically documented deployed dgc7360k SHA256.",
+    "test": "No test target IO or scoring in this audit; production readiness/configuration is not final-test performance evidence.",
+    "production": "Live revision and configured model URI/DVC remote recorded separately. This audit does not assert selected validation model checkpoints are deployed."
+  },
+  "runtime_attestation": {
+    "model_bytes_retrieved": false,
+    "in_memory_model_sha256_available": false,
+    "selected_validation_checkpoints_confirmed_deployed": false,
+    "meaning": "The deployment configuration does not establish that the selected validation checkpoint bytes are deployed. No selected-model promotion was performed by this audit."
+  },
+  "limitations": [
+    "Cloud Run GET confirms control-plane configuration and traffic allocation, not in-memory model bytes or prediction correctness.",
+    "Service template and revision container show different image digests. They may represent an image index and resolved platform image; that relationship was not independently verified here.",
+    "The GCS adoption URI is a mutable directory path; no generation pins are exposed in the deployment env. Current GCS object metadata would not prove an already-running instance loaded those same generations.",
+    "Static local source/pointer and historical release records cannot alone prove the content of the deployed image or current runtime checkpoint hash.",
+    "No service health or prediction endpoint was requested."
+  ],
+  "read_receipt": {
+    "cloud_run_v2_get_count": 3,
+    "http_status_counts": {
+      "200": 3
+    },
+    "service_endpoint_requests": 0
+  },
+  "audit_safety": {
+    "metadata_reads_only": true,
+    "prediction_requests": 0,
+    "test_target_reads": 0,
+    "cloud_or_git_mutations": 0,
+    "secret_env_values_included": false,
+    "raw_http_responses_included": false
+  }
+}

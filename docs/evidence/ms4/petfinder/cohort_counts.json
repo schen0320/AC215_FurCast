@@ -1,0 +1,58 @@
+{
+  "scope": "Observed labels and cohort composition only; no prediction metrics.",
+  "labels_sha256": {
+    "train": "0e14537952d0cb7e3f44dc63f49ce7e182420d396ad85d145887349e3fff7687",
+    "validation": "ac62c648f075e1246e380e14dfe3420064fa2b50e5f87a123ef5c01dc8331880",
+    "test": "16adaba369519ccf66891319a39481af213c4b43bb0c054dfb02e36fdb4bee8f"
+  },
+  "split_profile_counts": {
+    "train": 6931,
+    "validation": 2311,
+    "test": 2311
+  },
+  "shared_rescuers_across_splits": {
+    "train_validation": 0,
+    "train_test": 0,
+    "validation_test": 0
+  },
+  "largest_test_rescuer_is_unique_largest_in_all_three_splits": true,
+  "test_second_largest_rescuer_n": 228,
+  "test_cohorts": {
+    "all": {
+      "n": 2311,
+      "slow": 1125,
+      "slow_fraction": 0.486802,
+      "unique_rescuers": 788
+    },
+    "largest_rescuer_only": {
+      "n": 441,
+      "slow": 224,
+      "slow_fraction": 0.507937,
+      "unique_rescuers": 1
+    },
+    "excluding_largest_rescuer": {
+      "n": 1870,
+      "slow": 901,
+      "slow_fraction": 0.481818,
+      "unique_rescuers": 787
+    },
+    "largest_split_group_only": {
+      "n": 976,
+      "slow": 448,
+      "slow_fraction": 0.459016,
+      "unique_rescuers": 13
+    },
+    "excluding_largest_split_group": {
+      "n": 1335,
+      "slow": 677,
+      "slow_fraction": 0.507116,
+      "unique_rescuers": 775
+    },
+    "intersection_largest_rescuer_and_largest_split_group": {
+      "n": 441,
+      "slow": 224,
+      "slow_fraction": 0.507937,
+      "unique_rescuers": 1
+    }
+  }
+}

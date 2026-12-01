@@ -102,7 +102,13 @@ _To be written._
 
 ## 3. Technical Architecture
 
-_To be written._
+[![FurCast technical architecture: code and CI, the model lifecycle, and the staff application connected to managed cloud services.](docs/figures/ms4/furcast-technical-architecture.svg)](docs/figures/ms4/furcast-technical-architecture.svg)
+
+The React app is served by nginx, which forwards API requests to the FastAPI backend-for-frontend (BFF). The BFF manages workspace access, records and photos, and calls the inference gateway for Breed, Pawpularity and Austin predictions. Firebase Authentication, Firestore and GCS provide identity and storage; Gemini optionally assists with descriptions and explanations.
+
+Model workflows prepare data, train and evaluate models, then hand selected artifacts to serving. Pre-commit hooks and GitHub Actions validate code, tests and container builds; deployment remains an explicit step.
+
+[Editable diagram (.drawio)](docs/figures/ms4/furcast-technical-architecture.drawio) · [Implementation scope and references](docs/figures/ms4/furcast-technical-architecture-notes.txt)
 
 ---
 

@@ -15,9 +15,16 @@ import ShelterPage from "@/pages/ShelterPage";
 import EditIntakePage from "@/pages/EditIntakePage";
 import PlaceholderPage from "@/pages/PlaceholderPage";
 import LoginPage from "@/pages/LoginPage";
+import LandingPage from "@/pages/LandingPage";
+import RegisterPage from "@/pages/RegisterPage";
+import InvitePage from "@/pages/InvitePage";
+import WorkspacePage from "@/pages/WorkspacePage";
 
 // Created outside the component so the router is built only once
 const router = createBrowserRouter([
+  { path: "/", element: <LandingPage /> },
+  { path: "/register", element: <RegisterPage /> },
+  { path: "/invite", element: <InvitePage /> },
   // Sign-in page: full screen, outside the app shell
   { path: "/login", element: <LoginPage /> },
   {
@@ -25,11 +32,12 @@ const router = createBrowserRouter([
     // It sends signed-out users to /login first.
     element: <AppLayout />,
     children: [
-      { path: "/", element: <DashboardPage /> },
+      { path: "/dashboard", element: <DashboardPage /> },
       { path: "/intake/new", element: <NewIntakePage /> },
       { path: "/animals/:animalId/edit", element: <EditIntakePage /> },
       { path: "/monitoring", element: <MonitoringPage /> },
       { path: "/shelter", element: <ShelterPage /> },
+      { path: "/workspace", element: <WorkspacePage /> },
       { path: "*", element: <PlaceholderPage title="Page not found" /> },
     ],
   },

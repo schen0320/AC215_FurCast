@@ -11,6 +11,10 @@ services:
       FURCAST_GCS_BUCKET: "${FURCAST_GCS_BUCKET:?Set the private GCS bucket name}"
       FURCAST_GCS_PROJECT_ID: "${FURCAST_GCS_PROJECT_ID:-}"
       FURCAST_MEDIA_SIGNING_KEY: "${FURCAST_MEDIA_SIGNING_KEY:?Generate a secret for photo links}"
+      FURCAST_LLM_ENABLED: "${FURCAST_LLM_ENABLED:-false}"
+      FURCAST_LLM_PROJECT: "${FURCAST_LLM_PROJECT:-}"
+      FURCAST_LLM_LOCATION: "${FURCAST_LLM_LOCATION:-global}"
+      FURCAST_LLM_MODEL: "${FURCAST_LLM_MODEL:-}"
       FURCAST_GATEWAY_URL: "${FURCAST_GATEWAY_URL:-http://gateway:8080}"
       GOOGLE_APPLICATION_CREDENTIALS: /run/furcast/application_default_credentials.json
     volumes:

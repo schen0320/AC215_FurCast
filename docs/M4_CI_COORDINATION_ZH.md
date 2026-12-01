@@ -6,7 +6,6 @@
 | --- | --- | --- |
 | FE + BFF | `/api/v1` 契约、staff 鉴权、字段、错误码、上传大小；维护 Node 24 和锁文件 | unit、MSW browser、BFF、Compose application 同时通过 |
 | BFF + 数据/云负责人 | Firebase staff claim、Firestore 规则、GCS bucket 权限、照片签名配置 | 实际授权账户登录；非 staff 被拒绝；照片存取成功且无公开桶依赖 |
-| BFF + 模型负责人 | 模型超时后是否仍允许发布、错误状态与重试语义 | 已自动验证 Austin 超时仍发布、photo/breed 保留、Austin 显示 Model error |
 | Breed/Pawpularity/Austin 负责人 | 正式权重 hash、预处理器版本、CPU 内存要求、最小请求与输出边界 | 独立真实模型 smoke；fixture 通过不能替代权重验收 |
 | 集成人员 | `.env.firebase.example` 配置、ADC 挂载、镜像版本、Compose 单命令启动 | 干净环境执行来源文档真实部署步骤；录屏与 commit 对齐 |
 | 后端 + 基础设施 | PetFinder 不再是独立 CI 交付，但 gateway/fixture/生产拓扑仍有 adoption-speed | 协调移除 readiness/Compose/拓扑依赖；不要仅删除 CI matrix 就宣称清理完成 |

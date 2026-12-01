@@ -3,40 +3,30 @@
 //   animalToDraft()      — turn GET /animals/{id} into an IntakeDraft (all steps completed)
 //   draftToAnimalUpdate() — diff the edited draft against the animal → PATCH /animals/{id} body
 
+import { publicationOrigin } from "@/lib/descriptionDraft";
 import type { Animal, AnimalUpdate, EstimateResponse, PredictionInput } from "@/types/api";
 import type { IntakeDraft } from "@/types/intake";
 import { createEmptyDraft, draftAgeDays } from "@/lib/intake";
-import { ageValueFromDays, austinBreedFor, speciesFromOxfordClass } from "@/lib/rules";
-import { AUSTIN_BREED_RULE_ID, OXFORD_SPECIES_RULE_ID } from "@/config/rules";
+import { bestPhotoId } from "@/lib/intakeReducer";
+import { ageValueFromDays, estimateFromBreedModel } from "@/lib/rules";
 
 // The stored breed result, with the species / Austin-breed rules applied as in /estimate
 function estimateFromAnimal(a: Animal): EstimateResponse | null {
   const breed = a.predictions.breed;
-  if (!breed.predictions?.length) return null;
-  const top = breed.predictions[0].breed;
-  const mapped = austinBreedFor(top, breed.assessment);
-  return {
-    breedModel: breed,
-    speciesFromBreed: {
-      value: speciesFromOxfordClass(top),
-      sourceInfo: { source: "rule", ruleId: OXFORD_SPECIES_RULE_ID, basedOn: "breedModel.predictions[0].breed" },
-    },
-    austinBreedSuggestion: mapped
-      ? { ...mapped, sourceInfo: { source: "rule", ruleId: AUSTIN_BREED_RULE_ID, basedOn: "breedModel.predictions[0].breed" } }
-      : null,
-  };
+  return breed.predictions?.length ? estimateFromBreedModel(breed) : null;
 }
 
 export function animalToDraft(a: Animal): IntakeDraft {
   const pi = a.predictionInput;
   const age = ageValueFromDays(pi.ageDaysApprox);
+  const photos = a.photos.map((ph) => ({ id: ph.photoId, fileName: ph.photoId, previewUrl: ph.url, rating: ph.photoScore }));
   return {
     ...createEmptyDraft(),
     id: `edit-${a.id}`,
     editingAnimalId: a.id,
-    photos: a.photos.map((ph) => ({ id: ph.photoId, fileName: ph.photoId, previewUrl: ph.url, rating: ph.photoScore })),
+    photos,
     coverPhotoId: a.coverPhotoId,
-    aiSuggestedCoverId: null,
+    aiSuggestedCoverId: bestPhotoId(photos),
     estimate: estimateFromAnimal(a),
     attributes: {
       species: pi.species,
@@ -64,7 +54,8 @@ export function animalToDraft(a: Animal): IntakeDraft {
       specialNeeds: a.profile.specialNeeds ?? "",
       behaviorNotes: a.profile.behaviorNotes ?? "",
     },
-    templateDescription: null,
+    templateDescription: ["llm", "template"].includes(a.description.sourceInfo.source) ? a.description.text : null,
+    generatedDescriptionSource: a.description.sourceInfo.source === "llm" ? "llm" : a.description.sourceInfo.source === "template" ? "template" : null,
     description: a.description.text,
     completedStep: 4, // every step is already done; Review (step 5) is open
   };
@@ -110,7 +101,11 @@ export function draftToAnimalUpdate(a: Animal, initial: IntakeDraft, d: IntakeDr
   if (p.behaviorNotes !== ip.behaviorNotes) profile.behaviorNotes = p.behaviorNotes;
   if (Object.keys(profile).length) body.profile = profile;
 
-  if (d.description !== a.description.text) body.description = { text: d.description };
+  const origin = publicationOrigin(d);
+  if (d.description !== a.description.text || origin.descriptionSource !== a.description.sourceInfo.source) {
+    body.description = { text: d.description, source: origin.descriptionSource,
+      ...(origin.descriptionProof ? { descriptionProof: origin.descriptionProof } : {}) };
+  }
   if (d.coverPhotoId && d.coverPhotoId !== a.coverPhotoId) body.coverPhotoId = d.coverPhotoId;
   return body;
 }

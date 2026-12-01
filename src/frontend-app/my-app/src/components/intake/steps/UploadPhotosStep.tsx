@@ -7,10 +7,10 @@
 import { useRef, useState, type ChangeEvent, type Dispatch } from "react";
 import { ChevronDown, ChevronUp, LoaderCircle, Plus, Sparkles } from "lucide-react";
 import type { IntakeDraft, IntakePhoto } from "@/types/intake";
-import type { IntakeAction } from "@/lib/intakeReducer";
+import { bestPhotoId, type IntakeAction } from "@/lib/intakeReducer";
 import { estimateAttributes, ratePhotos, uploadPhotos } from "@/services/intakeAi";
-import { ApiError, deleteIntakePhoto, uploadAnimalPhoto } from "@/services/api";
-import { PHOTO_TIPS, PHOTO_TIPS_RULE_ID } from "@/config/rules";
+import { ApiError, deleteAnimalPhoto, deleteIntakePhoto, uploadAnimalPhoto } from "@/services/api";
+import { PHOTO_TIPS } from "@/config/rules";
 import PhotoCard from "@/components/intake/PhotoCard";
 import SourceBadge from "@/components/common/SourceBadge";
 
@@ -19,11 +19,14 @@ const MAX_BYTES = 8 * 1024 * 1024;
 interface UploadPhotosStepProps {
   draft: IntakeDraft;
   dispatch: Dispatch<IntakeAction>;
+  animalRevision?: number;
+  onAnimalRevision: (revision?: number) => void;
+  onAnimalCover?: (coverPhotoId: string | null) => void; // edit mode: cover saved on the server
 }
 
-export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepProps) {
+export default function UploadPhotosStep({ draft, dispatch, animalRevision, onAnimalRevision, onAnimalCover }: UploadPhotosStepProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [phase, setPhase] = useState<null | "uploading" | "rating" | "estimating">(null);
+  const [phase, setPhase] = useState<null | "uploading" | "removing" | "rating" | "estimating">(null);
   const [error, setError] = useState<string | null>(null);
   const [tipsOpen, setTipsOpen] = useState(false);
   const busy = phase !== null;
@@ -57,8 +60,17 @@ export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepPr
     // Editing an existing animal: each photo is added to the animal and scored right away
     if (draft.editingAnimalId) {
       try {
+        let revision = animalRevision;
+        let hasCover = !!draft.coverPhotoId;
         for (const f of files) {
-          const r = await uploadAnimalPhoto(draft.editingAnimalId, f);
+          const r = await uploadAnimalPhoto(draft.editingAnimalId, f, revision);
+          revision = r.revision;
+          onAnimalRevision(revision);
+          // The server keeps the cover; only an animal without one gets this photo as its cover
+          if (!hasCover) {
+            onAnimalCover?.(r.photoId);
+            hasCover = true;
+          }
           dispatch({ type: "photos/add", photos: [{ id: r.photoId, fileName: f.name, previewUrl: r.photoUrl, rating: r.photoScore }] });
         }
       } catch (err) {
@@ -87,6 +99,24 @@ export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepPr
 
   async function handleRemove(photo: IntakePhoto) {
     setError(null);
+    // Existing animal: the photo is removed from the saved profile right away (like uploads)
+    if (draft.editingAnimalId) {
+      if (!window.confirm("Remove this photo from the profile? This can't be undone.")) return;
+      setPhase("removing");
+      try {
+        const r = await deleteAnimalPhoto(draft.editingAnimalId, photo.id, animalRevision);
+        onAnimalRevision(r.revision);
+        onAnimalCover?.(r.coverPhotoId);
+        dispatch({ type: "photos/remove", id: photo.id });
+        // The server picked the new cover (highest-scoring remaining photo)
+        if (draft.coverPhotoId === photo.id && r.coverPhotoId) dispatch({ type: "photos/setCover", id: r.coverPhotoId });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not remove the photo.");
+      } finally {
+        setPhase(null);
+      }
+      return;
+    }
     try {
       if (draft.intakeId) await deleteIntakePhoto(draft.intakeId, photo.id);
       dispatch({ type: "photos/remove", id: photo.id });
@@ -104,8 +134,13 @@ export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepPr
       if (photoIds.length) {
         setPhase("rating");
         const rating = await ratePhotos({ intakeId, photos: photoIds.map((id) => ({ id, fileName: id })) });
-        dispatch({ type: "photos/applyRatings", ratings: rating.ratings, suggestedCoverId: rating.suggestedCoverId });
-        cover = coverId ?? rating.suggestedCoverId ?? cover;
+        dispatch({ type: "photos/applyRatings", ratings: rating.ratings });
+        // Best photo across all rated photos, not just this request. `draft` is from before this
+        // upload, so add the new photo ids too.
+        const known = new Map(draft.photos.map((p) => [p.id, p.rating]));
+        const ids = [...new Set([...known.keys(), ...photoIds])];
+        const best = bestPhotoId(ids.map((id) => ({ id, fileName: id, previewUrl: "", rating: rating.ratings[id] ?? known.get(id) ?? null })));
+        cover = coverId ?? best ?? cover;
       }
       if (withEstimate && cover) {
         setPhase("estimating");
@@ -144,7 +179,7 @@ export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepPr
             isSuggested={photo.id === draft.aiSuggestedCoverId}
             disabled={busy}
             onSelect={() => dispatch({ type: "photos/setCover", id: photo.id })}
-            onRemove={draft.editingAnimalId ? undefined : () => handleRemove(photo)}
+            onRemove={() => handleRemove(photo)}
           />
         ))}
 
@@ -187,7 +222,6 @@ export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepPr
             Photo tips (general advice)
             {tipsOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
           </button>
-          <SourceBadge info={{ source: "template", ruleId: PHOTO_TIPS_RULE_ID }} label="photo tips" note="General tips; not a judgment about the photos above." align="right" />
         </div>
         {tipsOpen && (
           <ul className="list-disc space-y-1 px-8 pb-3 text-sm text-slate-600">
@@ -197,6 +231,13 @@ export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepPr
           </ul>
         )}
       </div>
+
+      {phase === "removing" && (
+        <p role="status" className="mt-5 inline-flex items-center gap-2 text-sm text-slate-600">
+          <LoaderCircle className="size-4 animate-spin text-teal-600" />
+          Removing photo… (a new cover is scored again, up to about 2 minutes)
+        </p>
+      )}
 
       {draft.editingAnimalId ? null : (
       <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">

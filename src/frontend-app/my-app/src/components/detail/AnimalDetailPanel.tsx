@@ -19,6 +19,8 @@ import { displayAdoption, displayPhotoScore, displayRemaining, formatOxfordBreed
 import { highestScoringPhoto } from "@/lib/rules";
 import { AGE_GROUP_NOTE, AGE_GROUP_RULE_ID } from "@/config/rules";
 import AnimalPhoto from "@/components/common/AnimalPhoto";
+import EstimateExplanation from "@/components/detail/EstimateExplanation";
+import { estimateSnapshotKey } from "@/lib/estimateExplanation";
 import PredictionValue from "@/components/common/PredictionValue";
 import SourceBadge from "@/components/common/SourceBadge";
 
@@ -49,7 +51,7 @@ export default function AnimalDetailPanel({ animalId, onClose, onChanged }: Anim
             Retry
           </button>
         </p>
-      ) : !q.data ? (
+      ) : !q.data || q.data.id !== animalId ? (
         <p className="flex items-center gap-2 text-sm text-slate-500">
           <LoaderCircle className="size-4 animate-spin" /> Loading…
         </p>
@@ -152,7 +154,7 @@ function PanelBody({
               disabled={busy || ph.photoId === animal.coverPhotoId}
               onClick={() =>
                 run(async () => {
-                  setAnimal(await updateAnimal(animal.id, { coverPhotoId: ph.photoId }));
+                  setAnimal(await updateAnimal(animal.id, { coverPhotoId: ph.photoId }, animal.revision));
                   onChanged();
                 })
               }
@@ -211,6 +213,8 @@ function PanelBody({
           Estimate is a projection of potential stay based on historical shelter data. Many individual factors aren't captured by the model.
         </p>
       </div>
+
+      <EstimateExplanation key={estimateSnapshotKey(animal)} animal={animal} reload={reload} />
 
       {/* ---------- Breed ---------- */}
       {top && (

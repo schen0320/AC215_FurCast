@@ -32,7 +32,7 @@ class MockBrowserTest(unittest.TestCase):
             context.tracing.start(screenshots=True, snapshots=True, sources=True)
             self.addCleanup(lambda: context.tracing.stop(path=destination / f"{self._testMethodName}.zip"))
             self.addCleanup(lambda: self.page.screenshot(path=destination / f"{self._testMethodName}.png", full_page=True))
-        self.open_page("/")
+        self.open_page("/dashboard")
         self.page.get_by_label("Email", exact=True).fill("staff@example.test")
         self.page.get_by_label("Password", exact=True).fill("mock-password")
         self.page.get_by_role("button", name="Sign in", exact=True).click()
@@ -42,7 +42,7 @@ class MockBrowserTest(unittest.TestCase):
         self.page.goto(urljoin(BASE_URL, path), wait_until="domcontentloaded")
 
     def test_animal_deep_link_loads_details_and_can_close(self):
-        self.open_page("/?animal=4810")
+        self.open_page("/dashboard?animal=4810")
         expect(self.page.get_by_role("heading", name="Today's Priorities")).to_be_visible()
         expect(self.page.get_by_role("heading", name="Luna", exact=True)).to_be_visible()
         self.page.get_by_role("button", name="Close panel").click()
@@ -57,7 +57,7 @@ class MockBrowserTest(unittest.TestCase):
         expect(self.page.get_by_text("No prediction (over 60 days in shelter, or the model failed)")).to_have_count(0)
 
     def test_new_intake_upload_displays_photo_score_and_breed_results(self):
-        self.open_page("/")
+        self.open_page("/dashboard")
         self.page.get_by_role("link", name="New Intake", exact=True).click()
         expect(self.page.get_by_role("heading", name="New Friend Profile")).to_be_visible()
 
@@ -76,11 +76,11 @@ class MockBrowserTest(unittest.TestCase):
         expect(self.page.get_by_role("listitem").filter(has_text=re.compile(r"^1\. .+\d+%$"))).to_be_visible()
 
     def test_failed_dashboard_requests_show_retry_and_a_clean_visit_recovers(self):
-        self.open_page("/?mockError=1")
+        self.open_page("/dashboard?mockError=1")
         message = self.page.get_by_role("alert").filter(has_text="Could not load the summary")
         expect(message).to_be_visible()
         message.get_by_role("button", name="Retry").click()
         expect(message).to_be_visible()
-        self.open_page("/?animal=4810")
+        self.open_page("/dashboard?animal=4810")
         expect(self.page.get_by_role("heading", name="Luna", exact=True)).to_be_visible()
         expect(message).to_have_count(0)

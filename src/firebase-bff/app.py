@@ -7,6 +7,7 @@ import os
 import re
 import time
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from datetime import date, timedelta
 from pathlib import Path
 from uuid import uuid4
@@ -15,11 +16,15 @@ import httpx
 from fastapi import Depends, FastAPI, File, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, Field
 from PIL import Image
+from starlette.concurrency import run_in_threadpool
 
+import llm_text
 from domain import (MODEL, STATUSES, austin_input, austin_outputs, breed_score, now, photo_score,
                     shelter_days, today, unavailable_if_stale)
-from models import PhotoSelection, Publish, RatePhotos, ResolveSuggestion, Shelter, Suggestion, Update
+from models import (DescriptionDraft, DraftFields, ExplainRequest, PhotoSelection, Publish, RatePhotos,
+                    ResolveSuggestion, Shelter, Suggestion, Update)
 from store import AUTH_FAILURES, ApiError, FirebaseStore, upstream_auth_error
 
 API = "/api/v1"
@@ -29,6 +34,24 @@ MAX_BYTES = 8 * 1024 * 1024
 MAX_RECORDS = 500
 SHELTER_FIELDS = ("name", "address", "phone", "email", "openingHours", "website", "description", "updatedAt")
 CATALOG = Path(__file__).with_name("model_catalog.json")
+
+
+class Registration(BaseModel):
+    organizationName: str = Field(min_length=1, max_length=120)
+
+
+class Invitation(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class InvitationAcceptance(BaseModel):
+    workspaceId: str = Field(pattern=r"^[A-Za-z0-9_-]{1,128}$")
+    code: str = Field(pattern=r"^[a-f0-9]{32}$")
+
+
+class SharedDraftUpdate(BaseModel):
+    version: int = Field(ge=0)
+    fields: DraftFields
 
 
 def invalid(message):
@@ -92,6 +115,7 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             yield
 
     api = FastAPI(title="FurCast Firebase BFF", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    active_store = ContextVar("active_store", default=None)
 
     @api.middleware("http")
     async def privacy(request, call_next):
@@ -110,24 +134,42 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         return JSONResponse({"error": {"code": "VALIDATION_ERROR", "message": "Invalid request."}}, 422)
 
     def get_store():
-        return api.state.store
+        return active_store.get() or api.state.store
 
     def own_intake(key, actor):
         record = fetch_record(get_store(), "intakes", key)
-        if record["ownerUid"] != actor["uid"]:
+        if not actor.get("workspaceId") and record["ownerUid"] != actor["uid"]:
             raise ApiError(404, "INTAKE_NOT_FOUND", "Intake draft not found.")
         return record
 
-    def staff(request: Request):
+    def bearer(request: Request):
         scheme, _, token = request.headers.get("Authorization", "").partition(" ")
         if scheme.lower() != "bearer" or not token or len(token) > 8192:
             raise ApiError(401, "UNAUTHORIZED", "Sign in to continue.")
+        return token
+
+    async def staff(request: Request):
+        store = api.state.store
         try:
-            return get_store().staff(token)
+            token = bearer(request)
+            workspace = request.headers.get("X-FurCast-Workspace")
+            if workspace is not None and not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", workspace):
+                raise invalid("Invalid workspace.")
+            actor = await run_in_threadpool(store.staff, token, workspace) if workspace else await run_in_threadpool(store.staff, token)
         except AUTH_FAILURES as exc:
             raise upstream_auth_error() from exc
+        marker = active_store.set(store.scoped(actor["workspaceId"]) if actor.get("workspaceId") else store)
+        try:
+            yield actor
+        finally:
+            active_store.reset(marker)
 
     access = [Depends(staff)]
+
+    def owner(actor=Depends(staff)):
+        if actor.get("role") != "Owner":
+            raise ApiError(403, "OWNER_REQUIRED", "Only the workspace owner can manage members.")
+        return actor["workspaceId"]
 
     def model(route, **kwargs):
         try:
@@ -160,6 +202,24 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
     def signature(key, expires):
         return hmac.digest(api.state.media_key, f"{key}:{expires}".encode(), "sha256").hex()
 
+    def description_proof(actor, text):
+        # Bind an exact, server-produced draft to its workspace. Use a distinct
+        # domain from media signatures; never persist or send the signing key.
+        scope = ["workspace", actor["workspaceId"]] if actor.get("workspaceId") else ["legacy-user", actor["uid"]]
+        payload = json.dumps(["furcast.bio.v1", scope, text], ensure_ascii=False, separators=(",", ":")).encode()
+        return hmac.digest(api.state.media_key, payload, "sha256").hex()
+
+    def verified_draft(actor, text, proof):
+        return bool(text and proof and hmac.compare_digest(description_proof(actor, text).encode(), proof.encode()))
+
+    def public_description(actor, text, source, proof):
+        if source == "llm" and not verified_draft(actor, text, proof):
+            source = "staff"
+        info = {"source": source, "updatedAt": now()}
+        if source == "template":
+            info["ruleId"] = "description_template_v1"
+        return {"text": text, "sourceInfo": info}
+
     def url_for(key):
         expires = int(time.time()) + 600
         return f"{API}/media/{key}?expires={expires}&sig={signature(key, expires)}"
@@ -188,7 +248,50 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
 
     @api.get(f"{API}/auth/session")
     def session(actor=Depends(staff)):
-        return {"name": actor["name"], "role": actor["role"]}
+        return {"name": actor["name"], "role": actor["role"], "workspaceId": actor.get("workspaceId", "legacy"),
+                "organizationName": organization_name(actor)}
+
+    @api.get(f"{API}/auth/workspaces")
+    def workspaces(actor=Depends(staff)):
+        return api.state.store.workspaces(actor["uid"], actor.get("legacy", False))
+
+    @api.post(f"{API}/workspace/invitations", status_code=201)
+    def invite(body: Invitation, workspace=Depends(owner)):
+        email = body.email.strip().casefold()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise invalid("Enter a valid email address.")
+        return {"workspaceId": workspace, **api.state.store.invite(workspace, email)}
+
+    @api.post(f"{API}/auth/accept-invitation", status_code=204)
+    def accept_invitation(request: Request, body: InvitationAcceptance):
+        try:
+            api.state.store.accept_invite(bearer(request), body.workspaceId, body.code)
+        except AUTH_FAILURES as exc:
+            raise upstream_auth_error() from exc
+
+    @api.get(f"{API}/workspace/members")
+    def members(workspace=Depends(owner)):
+        return api.state.store.members(workspace)
+
+    @api.delete(f"{API}/workspace/members/{{uid}}", status_code=204)
+    def remove_member(uid: str, workspace=Depends(owner)):
+        if uid == workspace or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", uid):
+            raise invalid("Invalid member.")
+        api.state.store.remove_member(workspace, uid)
+
+    @api.post(f"{API}/auth/register", status_code=204)
+    def register(request: Request, body: Registration):
+        name = " ".join(body.organizationName.split())
+        if not name:
+            raise invalid("Enter an organization name.")
+        try:
+            api.state.store.register(bearer(request), name)
+        except AUTH_FAILURES as exc:
+            raise upstream_auth_error() from exc
+
+    def organization_name(actor):
+        profile = get_store().get("config", "shelter") or {}
+        return profile.get("name") or actor.get("organizationName")
 
     @api.get(f"{API}/media/{{key}}")
     def media(key: str, expires: int, sig: str):
@@ -245,16 +348,86 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
                 "pageCount": (len(matched) + pageSize - 1) // pageSize, "asOfDate": today().isoformat(),
                 "openSuggestionCount": sum(s["status"] == "open" for a in matched for s in a["suggestions"])}
 
-    @api.get(f"{API}/animals/{{key}}", dependencies=access)
-    def get_animal(key: str):
-        return render(fetch_record(get_store(), "animals", key))
+    @api.get(f"{API}/animals/{{key}}")
+    def get_animal(key: str, actor=Depends(staff)):
+        animal = fetch_record(get_store(), "animals", key)
+        revision = animal["revision"]
+        return {**render(animal), **({"revision": revision} if actor.get("workspaceId") else {})}
+
+    @api.post(f"{API}/animals/{{key}}/explain-estimates", dependencies=access)
+    def explain_estimates(key: str, body: ExplainRequest | None = None):
+        animal = fetch_record(get_store(), "animals", key)
+        # Match GET detail's current-day and outside-model-window semantics;
+        # this read must never rerun a model or update the animal.
+        unavailable_if_stale(animal)
+        return {**llm_text.explain_predictions(animal), "animalRevision": animal["revision"],
+                "daysInShelter": animal["daysInShelter"]}
+
+    @api.post(f"{API}/intakes/description-draft")
+    def draft_description(body: DescriptionDraft, actor=Depends(staff)):
+        # Works for an unsaved intake AND an existing animal being edited.
+        # This request contains only the allowlisted staff-confirmed values.
+        result = llm_text.draft_description(body.profile.model_dump(),
+                                            body.attributes.model_dump() if body.attributes else None,
+                                            body.ageGroup)
+        if result["source"] == "llm":
+            return {**result, "descriptionProof": description_proof(actor, result["description"])}
+        return result
 
     @api.post(f"{API}/intakes", status_code=201)
     def create_intake(actor=Depends(staff)):
         key, stamp = uuid4().hex, now()
         created = {"intakeId": key, "createdAt": stamp, "status": "draft"}
-        get_store().create("intakes", key, {**created, "photos": [], "revision": 0, "ownerUid": actor["uid"]})
+        get_store().create("intakes", key, {**created, "photos": [], "revision": 0, "ownerUid": actor["uid"],
+                                           "updatedAt": stamp, "updatedBy": actor["name"]})
         return created
+
+    def shared_workspace(actor):
+        if not actor.get("workspaceId"):
+            raise ApiError(404, "INTAKE_NOT_FOUND", "Shared drafts require an organization workspace.")
+
+    @api.get(f"{API}/intakes")
+    def list_drafts(actor=Depends(staff)):
+        shared_workspace(actor)
+        records = get_store().list_drafts(MAX_RECORDS + 1)
+        if len(records) > MAX_RECORDS:
+            raise ApiError(503, "INTERNAL_ERROR", "This workspace has too many open drafts.")
+        return [{"intakeId": record["intakeId"], "name": (record.get("fields", {}).get("profile") or {}).get("name") or "Untitled intake",
+                 "updatedAt": record.get("updatedAt", record["createdAt"]), "updatedBy": record.get("updatedBy")}
+                for record in sorted(records, key=lambda item: item.get("updatedAt", item["createdAt"]), reverse=True)]
+
+    @api.get(f"{API}/intakes/{{key}}")
+    def get_draft(key: str, actor=Depends(staff)):
+        shared_workspace(actor)
+        record = own_intake(key, actor)
+        ensure_draft(record)
+        return {"version": record.get("draftVersion", 0), "fields": record.get("fields", {}),
+                "photos": [{**item, "url": url_for(item["photoId"])} for item in record["photos"]]}
+
+    @api.put(f"{API}/intakes/{{key}}")
+    def save_draft(key: str, body: SharedDraftUpdate, actor=Depends(staff)):
+        shared_workspace(actor)
+        own_intake(key, actor)
+        fields = body.fields.model_dump()
+        if fields["generatedDescriptionSource"] == "llm":
+            if not verified_draft(actor, fields.get("templateDescription"), fields.get("descriptionProof")):
+                raise invalid("Generated draft provenance does not match the text.")
+        else:
+            fields.pop("descriptionProof", None)
+            if fields["generatedDescriptionSource"] is None:
+                fields.pop("generatedDescriptionSource")
+
+        def save(record):
+            ensure_draft(record)
+            if record.get("draftVersion", 0) != body.version:
+                raise ApiError(409, "VERSION_CONFLICT", "A teammate saved this draft. Reload before editing it again.")
+            if fields["coverPhotoId"]:
+                photo_id(record["photos"], fields["coverPhotoId"])
+            return {**record, "fields": fields, "draftVersion": body.version + 1,
+                    "revision": record["revision"] + 1, "updatedAt": now(), "updatedBy": actor["name"]}
+
+        get_store().mutate("intakes", key, save)
+        return {"version": body.version + 1}
 
     @api.get(f"{API}/intakes/{{key}}/photos")
     def intake_photos(key: str, actor=Depends(staff)):
@@ -286,6 +459,7 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
                     raise invalid(f"An intake may contain at most {MAX_PHOTOS} photos.")
                 draft["photos"].extend(added)
                 draft["revision"] += 1
+                draft.update(updatedAt=now(), updatedBy=actor["name"])
                 return draft
 
             store.mutate("intakes", key, change)
@@ -305,6 +479,7 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             item = photo_id(draft["photos"], photo)
             draft["photos"].remove(item)
             draft["revision"] += 1
+            draft.update(updatedAt=now(), updatedBy=actor["name"])
             return draft
 
         store.mutate("intakes", key, change)
@@ -342,6 +517,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         draft = own_intake(key, actor)
         ensure_draft(draft)
         final = body.final
+        if actor.get("workspaceId") and body.draftVersion != draft.get("draftVersion", 0):
+            raise ApiError(409, "VERSION_CONFLICT", "A teammate saved this draft. Reload before publishing.")
         cover = final.coverPhotoId
         if cover:
             photo_id(draft["photos"], cover)
@@ -363,10 +540,10 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             "isMixed": final.isMixed, "ageGroup": final.ageGroup,
             "ageGroupSource": "staff" if final.ageGroup else None,
             "profile": final.profile.model_dump(exclude={"name"}),
-            "description": {"text": final.description, "sourceInfo": {"source": final.descriptionSource, "updatedAt": stamp}},
+            "description": public_description(actor, final.description, final.descriptionSource, final.descriptionProof),
             "photos": photos, "coverPhotoId": cover,
             "predictions": {"photoScore": cover_score, "breed": breed}, "suggestions": [], "actionHistory": [],
-            "createdAt": stamp, "updatedAt": stamp, "revision": 0,
+            "createdAt": stamp, "updatedAt": stamp, "revision": 0, "updatedBy": actor["name"],
         }
         run_austin(animal)
         store.publish(key, draft["revision"], animal,
@@ -376,17 +553,20 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
     def save_animal(store, key, new, revision):
         def commit(current):
             if current is None or current["revision"] != revision:
-                raise ApiError(409, "VALIDATION_ERROR", "The record changed. Reload and retry.")
+                raise ApiError(409, "VERSION_CONFLICT", "The record changed. Reload and retry.")
             return {**new, "revision": revision + 1, "updatedAt": now()}
         return store.mutate("animals", key, commit)
 
-    @api.patch(f"{API}/animals/{{key}}", dependencies=access)
-    def update(key: str, body: Update):
+    @api.patch(f"{API}/animals/{{key}}")
+    def update(key: str, body: Update, actor=Depends(staff)):
         store = get_store()
         a = fetch_record(store, "animals", key)
         if a["status"] == "exited":
             raise ApiError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.")
         revision = a["revision"]
+        if actor.get("workspaceId") and body.revision != revision:
+            raise ApiError(409, "VERSION_CONFLICT", "A teammate changed this profile. Reload before saving.")
+        a["updatedBy"] = actor["name"]
         patch = body.model_dump(mode="json", exclude_unset=True)
         if any(field in patch and patch[field] is None for field in ("name", "intakeDate", "isMixed", "status")):
             raise invalid("An edited required field cannot be empty.")
@@ -409,7 +589,9 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         if patch.get("profile") is not None:
             a["profile"].update(patch["profile"])
         if patch.get("description") is not None:
-            a["description"] = {**patch["description"], "sourceInfo": {"source": "staff", "updatedAt": now()}}
+            change = body.description
+            if change.text != a["description"]["text"] or verified_draft(actor, change.text, change.descriptionProof):
+                a["description"] = public_description(actor, change.text, change.source, change.descriptionProof)
         if "coverPhotoId" in patch and patch["coverPhotoId"] != a["coverPhotoId"]:
             cover = patch["coverPhotoId"]
             if cover:
@@ -419,12 +601,15 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             a["predictions"]["breed"] = breed_score(cover, run_image("breed", cover) if cover else None)
         a["daysInShelter"], a["intakeMonth"] = shelter_days(a["intakeDate"], a["exitDate"]), day.month
         run_austin(a)
-        return render(save_animal(store, key, a, revision))
+        saved = render(save_animal(store, key, a, revision))
+        return {**saved, **({"revision": revision + 1} if actor.get("workspaceId") else {})}
 
-    @api.post(f"{API}/animals/{{key}}/photo", dependencies=access)
-    def replace_photo(key: str, file: UploadFile = File(...)):
+    @api.post(f"{API}/animals/{{key}}/photo")
+    def replace_photo(key: str, file: UploadFile = File(...), revision: int | None = None, actor=Depends(staff)):
         store = get_store()
         a = fetch_record(store, "animals", key)
+        if actor.get("workspaceId") and revision != a["revision"]:
+            raise ApiError(409, "VERSION_CONFLICT", "A teammate changed this profile. Reload before adding a photo.")
         if a["status"] == "exited":
             raise ApiError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.")
         if len(a["photos"]) >= MAX_PHOTOS:
@@ -432,17 +617,44 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         data, mime = photo_data(file)
         uid = uuid4().hex
         score = photo_score(uid, model("pawpularity", files={"file": ("photo", data, mime)}))
-        breed = breed_score(uid, model("breed", files={"file": ("photo", data, mime)}))
         store.add_photo(uid, data, mime)
         a["photos"].append({"photoId": uid, "uploadedAt": now(), "photoScore": score})
-        a["coverPhotoId"] = uid
-        a["predictions"].update({"photoScore": score, "breed": breed})
+        # Contract §5.4: the cover is unchanged unless the animal has none
+        if not a["coverPhotoId"]:
+            a["coverPhotoId"] = uid
+            breed = breed_score(uid, model("breed", files={"file": ("photo", data, mime)}))
+            a["predictions"].update({"photoScore": score, "breed": breed})
+        a["updatedBy"] = actor["name"]
         try:
             save_animal(store, key, a, a["revision"])
         except ApiError:
             store.remove_photo(uid)
             raise
-        return {"photoId": uid, "photoUrl": url_for(uid), "photoScore": score}
+        return {"photoId": uid, "photoUrl": url_for(uid), "photoScore": score,
+                **({"revision": a["revision"] + 1} if actor.get("workspaceId") else {})}
+
+    @api.delete(f"{API}/animals/{{key}}/photos/{{photo}}")
+    def delete_animal_photo(key: str, photo: str, revision: int | None = None, actor=Depends(staff)):
+        store = get_store()
+        a = fetch_record(store, "animals", key)
+        if actor.get("workspaceId") and revision != a["revision"]:
+            raise ApiError(409, "VERSION_CONFLICT", "A teammate changed this profile. Reload before removing a photo.")
+        if a["status"] == "exited":
+            raise ApiError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.")
+        a["photos"].remove(photo_id(a["photos"], photo))
+        if a["coverPhotoId"] == photo:
+            # Same rule as the intake cover suggestion: the highest-scoring remaining photo
+            scored = [p for p in a["photos"] if (p.get("photoScore") or {}).get("status") == "ok"]
+            best = max(scored, key=lambda p: p["photoScore"]["displayScore"], default=None)
+            cover = best["photoId"] if best else (a["photos"][0]["photoId"] if a["photos"] else None)
+            a["coverPhotoId"] = cover
+            a["predictions"]["photoScore"] = photo_score(cover, run_image("pawpularity", cover) if cover else None)
+            a["predictions"]["breed"] = breed_score(cover, run_image("breed", cover) if cover else None)
+        a["updatedBy"] = actor["name"]
+        save_animal(store, key, a, a["revision"])
+        store.remove_photo(photo)
+        return {"coverPhotoId": a["coverPhotoId"],
+                **({"revision": a["revision"] + 1} if actor.get("workspaceId") else {})}
 
     @api.post(f"{API}/animals/{{key}}/suggestions", dependencies=access, status_code=201)
     def suggest(key: str, body: Suggestion):
@@ -478,9 +690,11 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
     def catalog():
         return json.loads(CATALOG.read_text(encoding="utf-8"))
 
-    @api.get(f"{API}/shelter", dependencies=access)
-    def get_shelter():
-        return get_store().get("config", "shelter") or dict.fromkeys(SHELTER_FIELDS)
+    @api.get(f"{API}/shelter")
+    def get_shelter(actor=Depends(staff)):
+        return get_store().get("config", "shelter") or {
+            **dict.fromkeys(SHELTER_FIELDS), "name": actor.get("organizationName"),
+        }
 
     @api.put(f"{API}/shelter", dependencies=access)
     def save_shelter(body: Shelter):

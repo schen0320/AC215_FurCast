@@ -1,7 +1,8 @@
 // src/components/intake/formFields.tsx
 // Small reusable form parts: field label and the shared input style
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 
 // Style shared by all inputs, selects and textareas
 export const inputClass =
@@ -9,7 +10,7 @@ export const inputClass =
   "placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20";
 
 interface FieldProps {
-  label: string;
+  label: ReactNode; // text, optionally followed by a source badge
   error?: string; // shown below the input when present
   children: ReactNode;
 }
@@ -18,7 +19,7 @@ interface FieldProps {
 export function Field({ label, error, children }: FieldProps) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-medium text-slate-700">{label}</span>
+      <span className="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">{label}</span>
       {children}
       {error && <span className="mt-1 block text-xs text-red-600">{error}</span>}
     </label>
@@ -32,6 +33,16 @@ export function FieldGroup({ label, children }: { label: string; children: React
     <div>
       <span className="mb-1.5 block text-sm font-medium text-slate-700">{label}</span>
       {children}
+    </div>
+  );
+}
+
+// Select with its own arrow, inset from the right edge (the native arrow sits against the border)
+export function Select({ className = "", wrapperClassName = "", ...props }: ComponentProps<"select"> & { wrapperClassName?: string }) {
+  return (
+    <div className={"relative " + wrapperClassName}>
+      <select {...props} className={inputClass + " appearance-none pr-9 " + className} />
+      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
     </div>
   );
 }

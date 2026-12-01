@@ -65,6 +65,8 @@ export function createEmptyDraft(): IntakeDraft {
       behaviorNotes: "",
     },
     templateDescription: null,
+    generatedDescriptionSource: null,
+    descriptionProof: null,
     description: "",
     completedStep: 0,
     publishedAnimalId: null,

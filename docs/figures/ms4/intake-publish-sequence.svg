@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1008" viewBox="0 0 1000 1008" role="img" aria-labelledby="seq-title seq-desc">
+<title id="seq-title">Publishing an intake: runtime sequence</title><desc id="seq-desc">Time runs downward through four participants: staff web app, Firebase BFF, Firestore and the inference gateway with model services. A signed-in staff member submits a reviewed draft. Conflicting versions stop publication. With a current draft, applicable photo and Austin models are called before Firestore atomically creates the animal and marks the draft published. A model outage records an unavailable status and need not block publication.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="0.5" y="0.5" width="999" height="1007" rx="16" fill="#F8F7F2" stroke="#D6DCD5"/>
+<text x="40" y="40" fill="#176755" font-size="14" font-weight="700" text-anchor="start" letter-spacing="1.9">FURCAST  /  APPLICATION DESIGN</text>
+<text x="960" y="40" fill="#52665F" font-size="14" font-weight="700" text-anchor="end" letter-spacing="1.9">FIG. 02  /  SEQUENCE</text>
+<text x="40" y="98" fill="#193B32" font-size="43" font-weight="700" text-anchor="start" letter-spacing="-1.2">Publishing an intake</text>
+<text x="41" y="132" fill="#52665F" font-size="19" font-weight="400" text-anchor="start">What happens after shelter staff select Review &amp; Publish.</text>
+<path d="M40 157 L960 157" fill="none" stroke="#D6DCD5" stroke-width="1"/>
+<rect x="26" y="173" width="200" height="61" rx="7" fill="#EAF0EA" stroke="#D6DCD5"/>
+<text x="126" y="198" fill="#193B32" font-size="19" font-weight="700" text-anchor="middle">Staff web app</text>
+<text x="126" y="220" fill="#52665F" font-size="15" font-weight="400" text-anchor="middle">Browser</text>
+<path d="M126 234 L126 951" fill="none" stroke="#ACB9B1" stroke-width="1.3" stroke-dasharray="3 5"/>
+<rect x="261" y="173" width="200" height="61" rx="7" fill="#193B32"/>
+<text x="361" y="198" fill="#FFFFFF" font-size="19" font-weight="700" text-anchor="middle">Firebase BFF</text>
+<text x="361" y="220" fill="#D5E6DE" font-size="15" font-weight="400" text-anchor="middle">Application API</text>
+<path d="M361 234 L361 951" fill="none" stroke="#ACB9B1" stroke-width="1.3" stroke-dasharray="3 5"/>
+<rect x="504" y="173" width="200" height="61" rx="7" fill="#EAF0EA" stroke="#D6DCD5"/>
+<text x="604" y="198" fill="#193B32" font-size="19" font-weight="700" text-anchor="middle">Firestore</text>
+<text x="604" y="220" fill="#52665F" font-size="15" font-weight="400" text-anchor="middle">Workspace records</text>
+<path d="M604 234 L604 951" fill="none" stroke="#ACB9B1" stroke-width="1.3" stroke-dasharray="3 5"/>
+<rect x="755" y="173" width="200" height="61" rx="7" fill="#E8EFEF" stroke="#D6DCD5"/>
+<text x="855" y="198" fill="#193B32" font-size="19" font-weight="700" text-anchor="middle">Inference gateway</text>
+<text x="855" y="220" fill="#52665F" font-size="15" font-weight="400" text-anchor="middle">and model services</text>
+<path d="M855 234 L855 951" fill="none" stroke="#ACB9B1" stroke-width="1.3" stroke-dasharray="3 5"/>
+<rect x="41" y="249" width="918" height="37" rx="6" fill="#EBF0EB"/>
+<rect x="54" y="255" width="37" height="25" rx="4" fill="#D9E6DB"/>
+<text x="72.5" y="272" fill="#176755" font-size="15" font-weight="700" text-anchor="middle" letter-spacing="1">01</text>
+<text x="104" y="274" fill="#193B32" font-size="21" font-weight="700" text-anchor="start">Authenticate staff and validate the draft</text>
+<rect x="142.5" y="294" width="201" height="23" rx="3" fill="#F8F7F2"/>
+<text x="243" y="312" fill="#176755" font-size="18" font-weight="600" text-anchor="middle">Publish + draft version</text>
+<path d="M126 326 L355 326" fill="none" stroke="#176755" stroke-width="1.8"/>
+<path d="M361 326 l-8 -4.2 v8.4 Z" fill="#176755"/>
+<rect x="387.5" y="333" width="189" height="23" rx="3" fill="#F8F7F2"/>
+<text x="482" y="351" fill="#176755" font-size="18" font-weight="600" text-anchor="middle">Read workspace draft</text>
+<path d="M361 365 L598 365" fill="none" stroke="#176755" stroke-width="1.8"/>
+<path d="M604 365 l-8 -4.2 v8.4 Z" fill="#176755"/>
+<rect x="382.5" y="372" width="199" height="23" rx="3" fill="#F8F7F2"/>
+<text x="482" y="390" fill="#52665F" font-size="18" font-weight="400" text-anchor="middle">Draft + stored version</text>
+<path d="M604 404 L367 404" fill="none" stroke="#52665F" stroke-width="1.8" stroke-dasharray="5 4"/>
+<path d="M361 404 l8 -4.2 v8.4 Z" fill="#52665F"/>
+<rect x="65" y="420" width="870" height="37" rx="6" fill="#F4EBDB"/>
+<text x="80" y="444" fill="#764816" font-size="14" font-weight="700" text-anchor="start" letter-spacing="1.0">409  CONFLICT</text>
+<path d="M219 428 L219 449" fill="none" stroke="#D9C7A8" stroke-width="1"/>
+<text x="233" y="445" fill="#193B32" font-size="17" font-weight="400" text-anchor="start">A stale version stops publication. Staff must reload the draft.</text>
+<rect x="41" y="472" width="918" height="37" rx="6" fill="#EBF0EB"/>
+<rect x="54" y="478" width="37" height="25" rx="4" fill="#D9E6DB"/>
+<text x="72.5" y="495" fill="#176755" font-size="15" font-weight="700" text-anchor="middle" letter-spacing="1">02</text>
+<text x="104" y="497" fill="#193B32" font-size="21" font-weight="700" text-anchor="start">Run applicable models</text>
+<rect x="432.0" y="515" width="352" height="23" rx="3" fill="#F8F7F2"/>
+<text x="608" y="533" fill="#176755" font-size="18" font-weight="600" text-anchor="middle">If cover selected: Pawpularity, then Breed</text>
+<path d="M361 547 L849 547" fill="none" stroke="#176755" stroke-width="1.8"/>
+<path d="M855 547 l-8 -4.2 v8.4 Z" fill="#176755"/>
+<rect x="470.0" y="554" width="276" height="23" rx="3" fill="#F8F7F2"/>
+<text x="608" y="572" fill="#52665F" font-size="18" font-weight="400" text-anchor="middle">Photo score + breed candidates</text>
+<path d="M855 586 L367 586" fill="none" stroke="#52665F" stroke-width="1.8" stroke-dasharray="5 4"/>
+<path d="M361 586 l8 -4.2 v8.4 Z" fill="#52665F"/>
+<rect x="437.0" y="605" width="342" height="23" rx="3" fill="#F8F7F2"/>
+<text x="608" y="623" fill="#176755" font-size="18" font-weight="600" text-anchor="middle">If in care, days 0–60: Austin prediction</text>
+<path d="M361 637 L849 637" fill="none" stroke="#176755" stroke-width="1.8"/>
+<path d="M855 637 l-8 -4.2 v8.4 Z" fill="#176755"/>
+<rect x="424.0" y="644" width="368" height="23" rx="3" fill="#F8F7F2"/>
+<text x="608" y="662" fill="#52665F" font-size="18" font-weight="400" text-anchor="middle">Adoption chance + median remaining stay</text>
+<path d="M855 676 L367 676" fill="none" stroke="#52665F" stroke-width="1.8" stroke-dasharray="5 4"/>
+<path d="M361 676 l8 -4.2 v8.4 Z" fill="#52665F"/>
+<rect x="65" y="692" width="870" height="37" rx="6" fill="#F4EBDB"/>
+<text x="80" y="716" fill="#764816" font-size="14" font-weight="700" text-anchor="start" letter-spacing="1.0">STATUS ONLY</text>
+<path d="M200 700 L200 721" fill="none" stroke="#D9C7A8" stroke-width="1"/>
+<text x="214" y="717" fill="#193B32" font-size="17" font-weight="400" text-anchor="start">Beyond day 60, skip Austin. If it fails, record a model error. Both paths continue.</text>
+<rect x="41" y="747" width="918" height="37" rx="6" fill="#EBF0EB"/>
+<rect x="54" y="753" width="37" height="25" rx="4" fill="#D9E6DB"/>
+<text x="72.5" y="770" fill="#176755" font-size="15" font-weight="700" text-anchor="middle" letter-spacing="1">03</text>
+<text x="104" y="772" fill="#193B32" font-size="21" font-weight="700" text-anchor="start">Save and confirm</text>
+<rect x="369.0" y="794" width="226" height="23" rx="3" fill="#F8F7F2"/>
+<text x="482" y="812" fill="#176755" font-size="18" font-weight="600" text-anchor="middle">Publish in one transaction</text>
+<path d="M361 826 L598 826" fill="none" stroke="#176755" stroke-width="1.8"/>
+<path d="M604 826 l-8 -4.2 v8.4 Z" fill="#176755"/>
+<rect x="355.5" y="834" width="253" height="23" rx="3" fill="#F8F7F2"/>
+<text x="482" y="852" fill="#52665F" font-size="18" font-weight="400" text-anchor="middle">Animal saved; draft published</text>
+<path d="M604 866 L367 866" fill="none" stroke="#52665F" stroke-width="1.8" stroke-dasharray="5 4"/>
+<path d="M361 866 l8 -4.2 v8.4 Z" fill="#52665F"/>
+<rect x="150.5" y="877" width="185" height="23" rx="3" fill="#F8F7F2"/>
+<text x="243" y="895" fill="#52665F" font-size="18" font-weight="400" text-anchor="middle">201 Created + animal</text>
+<path d="M361 909 L132 909" fill="none" stroke="#52665F" stroke-width="1.8" stroke-dasharray="5 4"/>
+<path d="M126 909 l8 -4.2 v8.4 Z" fill="#52665F"/>
+<circle cx="126" cy="949" r="3" fill="#92A69A"/>
+<circle cx="361" cy="949" r="3" fill="#92A69A"/>
+<circle cx="604" cy="949" r="3" fill="#92A69A"/>
+<circle cx="855" cy="949" r="3" fill="#92A69A"/>
+<path d="M40 965 L960 965" fill="none" stroke="#D6DCD5" stroke-width="1"/>
+<path d="M42 986 L77 986" fill="none" stroke="#176755" stroke-width="1.8"/>
+<path d="M80 986 l-6 -3.5 v7 Z" fill="#176755"/>
+<text x="88" y="991" fill="#52665F" font-size="15" font-weight="600" text-anchor="start">Request</text>
+<path d="M178 986 L213 986" fill="none" stroke="#52665F" stroke-width="1.8" stroke-dasharray="5 4"/>
+<path d="M216 986 l-6 -3.5 v7 Z" fill="#52665F"/>
+<text x="224" y="991" fill="#52665F" font-size="15" font-weight="600" text-anchor="start">Return</text>
+<text x="960" y="991" fill="#52665F" font-size="15" font-weight="400" text-anchor="end">Time runs from top to bottom</text>
+</g></svg>

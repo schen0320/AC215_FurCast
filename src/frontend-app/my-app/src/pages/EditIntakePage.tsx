@@ -20,7 +20,7 @@ export default function EditIntakePage() {
         <p role="alert" className="text-slate-700">
           {notFound ? "Animal not found." : `Could not load this animal: ${q.error.message}`}
         </p>
-        <Link to="/" className="text-sm font-medium text-teal-700 underline underline-offset-2">
+        <Link to="/dashboard" className="text-sm font-medium text-teal-700 underline underline-offset-2">
           Back to Dashboard
         </Link>
       </main>

@@ -7,7 +7,7 @@ export type IsoDateTime = string;
 
 // ---------- provenance (contract §3.2) ----------
 
-export type SourceType = "model" | "rule" | "staff" | "template";
+export type SourceType = "model" | "rule" | "staff" | "template" | "llm";
 export type Population = "austin_animal_center" | "petfinder_my" | "oxford_iiit_pet";
 
 export interface SourceInfo {
@@ -27,6 +27,10 @@ export type ErrorCode =
   | "INVALID_PARAMETER"
   | "BAD_IMAGE"
   | "UNAUTHORIZED"
+  | "WORKSPACE_REQUIRED"
+  | "OWNER_REQUIRED"
+  | "INVITE_UNAVAILABLE"
+  | "VERSION_CONFLICT"
   | "INVALID_CREDENTIALS"
   | "ANIMAL_NOT_FOUND"
   | "SUGGESTION_NOT_FOUND"
@@ -195,6 +199,7 @@ export interface FieldEdit {
 }
 
 export interface IntakeSubmission {
+  draftVersion?: number;
   intakeId: string;
   submittedAt: IsoDateTime;
   ai: {
@@ -213,7 +218,8 @@ export interface IntakeSubmission {
     ageGroup: AgeGroup | null; // staff-chosen; null = derive from ageDaysApprox
     profile: PublishProfile;
     description: string;
-    descriptionSource: "template" | "staff";
+    descriptionSource: "template" | "staff" | "llm";
+    descriptionProof?: string;
   };
   edits: FieldEdit[];
 }
@@ -252,6 +258,8 @@ export interface AnimalPhoto {
 }
 
 export interface Animal {
+  revision?: number;
+  updatedBy?: string;
   id: string;
   episodeId: string;
   name: string;
@@ -334,13 +342,19 @@ export interface AnimalUpdate {
   isMixed?: boolean;
   ageGroup?: AgeGroup | null; // staff-chosen; null = derive from ageDaysApprox
   profile?: Profile;
-  description?: { text: string };
+  description?: { text: string; source?: "template" | "staff" | "llm"; descriptionProof?: string };
 }
 
 export interface AnimalPhotoUploadResponse {
+  revision?: number;
   photoId: string;
   photoUrl: string;
   photoScore: PhotoScore;
+}
+
+export interface AnimalPhotoDeleteResponse {
+  revision?: number;
+  coverPhotoId: string | null;
 }
 
 // ---------- health / monitoring (contract §7) ----------
@@ -443,5 +457,5 @@ export interface LoginRequest {
 export interface LoginResponse {
   token: string;
   expiresAt: IsoDateTime;
-  staff: { name: string; role: string; uid?: string };
+  staff: { name: string; role: string; uid?: string; organizationName?: string | null; workspaceId?: string };
 }

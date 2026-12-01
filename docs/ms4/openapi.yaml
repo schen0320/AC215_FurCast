@@ -1,18 +1,17 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.3.7-firebase
+  version: 0.3.7-draft
   description: >
-    Backend-for-frontend for the FurCast shelter dashboard. Staff routes require a Firebase ID token
-    from a verified email account with the staff claim. Rules and implementation notes are in backend_api_contract.md.
+    Backend-for-frontend for the FurCast shelter dashboard. Draft v0.3 (rev. 2, reconciled with v0.1
+    src/frontend-app/docs/api-contract.md). The Firebase integration requires authenticated workspace access for staff operations. Prose, changelog,
+    rule tables (Appendix A-F) and open questions are in backend_api_contract.md — keep both identical.
     JSON keys are camelCase; enum values are snake_case. Every displayed value carries SourceInfo.
-    The inference Gateway supplies Austin, breed and Pawpularity results.
-    Pawpularity is a PetFinder.my photo-engagement score.
+    Models: Austin Cloud Run (lgbm, cox_cs) and the local module API (breed, pawpularity).
+    Adoption Speed is out of scope. Pawpularity is a PetFinder.my photo-engagement score, not an adoption probability.
 servers:
-  - url: http://localhost:3000/api/v1
-    description: Local Compose frontend reverse proxy
-security:
-  - FirebaseBearer: []
+  - url: http://localhost:8000/api/v1
+    description: Local compose (port TBD, contract T12)
 tags:
   - name: intake
   - name: dashboard
@@ -23,26 +22,40 @@ tags:
   - name: auth
 
 paths:
-  /auth/session:
-    get:
+  /auth/login:
+    post:
       tags: [auth]
-      operationId: getStaffSession
-      summary: Verify the staff ID token and return the staff display identity
+      operationId: login
+      summary: DRAFT (contract §3.3, TBD T15) — staff sign-in; returns a Bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
       responses:
         "200":
-          description: Verified staff identity
+          description: Signed in
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/StaffSession" }
+              schema: { $ref: "#/components/schemas/LoginResponse" }
         "401": { $ref: "#/components/responses/Error" }
-        "403": { $ref: "#/components/responses/Error" }
-        "503": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: DRAFT (contract §3.3) — ends the session of the token sent; always 204
+      responses:
+        "204": { description: Signed out }
+        "500": { $ref: "#/components/responses/Error" }
 
   /health:
     get:
       tags: [monitoring]
       operationId: getBffHealth
-      security: []
       summary: BFF liveness for the compose healthcheck; does not call any dependency
       responses:
         "200":
@@ -70,24 +83,34 @@ paths:
               schema: { $ref: "#/components/schemas/IntakeCreated" }
         "500": { $ref: "#/components/responses/Error" }
 
-  /intakes/{intakeId}/photos:
-    parameters: [{ $ref: "#/components/parameters/IntakeId" }]
-    get:
+  /intakes/description-draft:
+    post:
       tags: [intake]
-      operationId: getIntakePhotos
-      summary: Refresh the draft owner's photo preview links
+      operationId: generateIntakeDescription
+      summary: Prepare an editable adoption bio from staff-reviewed fields
+      description: Accepts unsaved fields from intake or edit. Does not publish, update a record, or require an intake ID.
+      security: [{ FirebaseIDToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BioDraftInput" }
       responses:
         "200":
-          description: Current draft photos
+          description: Completed, including when the provider is unavailable and a template is returned.
           content:
             application/json:
-              schema:
-                type: object
-                required: [photos]
-                properties:
-                  photos: { type: array, items: { $ref: "#/components/schemas/UploadedPhoto" } }
-        "404": { $ref: "#/components/responses/Error" }
-        "409": { $ref: "#/components/responses/Error" }
+              schema: { $ref: "#/components/schemas/BioDraftOutput" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /intakes/{intakeId}/photos:
+    parameters: [{ $ref: "#/components/parameters/IntakeId" }]
     post:
       tags: [intake]
       operationId: uploadIntakePhotos
@@ -297,6 +320,34 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
 
+  /animals/{animalId}/explain-estimates:
+    post:
+      tags: [animals]
+      operationId: explainAustinEstimates
+      summary: Explain the current Austin estimates for one animal
+      description: Reads the workspace record. No new predictions are requested or saved. The caller cannot submit prediction values.
+      security: [{ FirebaseIDToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+        - { $ref: "#/components/parameters/AnimalId" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmptyExplanationInput" }
+      responses:
+        "200":
+          description: Completed, including when the provider is unavailable and a template is returned.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AustinExplanation" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
   /animals/{animalId}/photo:
     parameters: [{ $ref: "#/components/parameters/AnimalId" }]
     post:
@@ -327,6 +378,31 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "415": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  /animals/{animalId}/photos/{photoId}:
+    parameters:
+      - { $ref: "#/components/parameters/AnimalId" }
+      - { name: photoId, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [animals]
+      operationId: deleteAnimalPhoto
+      summary: Remove a photo; if it was the cover, the highest-scoring remaining photo becomes the cover
+      parameters:
+        - { name: revision, in: query, required: false, schema: { type: integer }, description: Required for workspace accounts }
+      responses:
+        "200":
+          description: Photo removed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [coverPhotoId]
+                properties:
+                  coverPhotoId: { type: [string, "null"] }
+                  revision: { type: integer }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
 
   /animals/{animalId}/suggestions:
@@ -390,16 +466,11 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
 
-  /media/{photoId}:
+  /photos/{photoId}:
     parameters: [{ $ref: "#/components/parameters/PhotoId" }]
     get:
       tags: [animals]
       operationId: getPhoto
-      summary: Read a photo via its short-lived signed link
-      security: []
-      parameters:
-        - { name: expires, in: query, required: true, schema: { type: integer } }
-        - { name: sig, in: query, required: true, schema: { type: string, pattern: "^[a-f0-9]{64}$" } }
       responses:
         "200":
           description: Image bytes
@@ -493,8 +564,17 @@ paths:
 
 components:
   securitySchemes:
-    FirebaseBearer: { type: http, scheme: bearer, bearerFormat: JWT }
+    FirebaseIDToken:
+      type: http
+      scheme: bearer
+      bearerFormat: Firebase ID token
   parameters:
+    SelectedWorkspace:
+      name: X-FurCast-Workspace
+      in: header
+      required: false
+      schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$" }
+      description: Authorized workspace when selected; the existing Firebase workspace resolution applies.
     IntakeId: { name: intakeId, in: path, required: true, schema: { type: string } }
     AnimalId: { name: animalId, in: path, required: true, schema: { type: string } }
     PhotoId: { name: photoId, in: path, required: true, schema: { type: string } }
@@ -523,7 +603,7 @@ components:
               enum: [INVALID_PARAMETER, BAD_IMAGE, UNAUTHORIZED, ANIMAL_NOT_FOUND, SUGGESTION_NOT_FOUND, INTAKE_NOT_FOUND,
                      PHOTO_NOT_FOUND, SUGGESTION_CONFLICT, INTAKE_ALREADY_PUBLISHED, ANIMAL_ALREADY_EXITED,
                      PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_ERROR, INTERNAL_ERROR,
-                     INVALID_CREDENTIALS, TOO_MANY_ATTEMPTS]
+                     INVALID_CREDENTIALS, TOO_MANY_ATTEMPTS, WORKSPACE_REQUIRED]
             message: { type: string }
             fields: { type: array, items: { type: string } }
 
@@ -540,7 +620,7 @@ components:
       additionalProperties: false
       required: [source]
       properties:
-        source: { type: string, enum: [model, rule, staff, template] }
+        source: { type: string, enum: [model, rule, staff, template, llm] }
         model: { type: [string, "null"] }
         modelVersion: { type: [string, "null"] }
         population:
@@ -560,6 +640,57 @@ components:
     PredictionStatus:
       type: string
       enum: [ok, not_available, outside_model_window, no_photo, model_error]
+
+    BioDraftInput:
+      type: object
+      additionalProperties: false
+      required: [profile]
+      properties:
+        profile:
+          type: object
+          required: [name]
+          additionalProperties: false
+          properties:
+            name: { type: string, minLength: 1, maxLength: 120 }
+            sexAtIntake: { type: string, enum: ["", Unknown, Male, Female], default: "" }
+            goodWithKids: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+            goodWithDogs: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+            goodWithCats: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+        attributes:
+          type: [object, "null"]
+          additionalProperties: false
+          properties:
+            species: { type: [string, "null"], enum: [Dog, Cat, null] }
+            breedAtIntake: { type: string, maxLength: 160, default: "" }
+            isMixed: { type: boolean, default: false }
+            colorAtIntake: { type: string, maxLength: 160, default: "" }
+        ageGroup: { oneOf: [{ $ref: "#/components/schemas/AgeGroup" }, { type: "null" }] }
+
+    BioDraftOutput:
+      type: object
+      additionalProperties: false
+      required: [description, source]
+      properties:
+        description: { type: string }
+        source: { type: string, enum: [llm, template] }
+        descriptionProof: { type: string, pattern: "^[a-f0-9]{64}$" }
+      if: { properties: { source: { const: llm } } }
+      then: { required: [descriptionProof] }
+      else: { not: { required: [descriptionProof] } }
+
+    EmptyExplanationInput:
+      type: [object, "null"]
+      additionalProperties: false
+
+    AustinExplanation:
+      type: object
+      additionalProperties: false
+      required: [explanation, source, animalRevision, daysInShelter]
+      properties:
+        explanation: { type: string }
+        source: { type: string, enum: [llm, template] }
+        animalRevision: { type: integer, minimum: 0 }
+        daysInShelter: { type: integer, minimum: 0 }
 
     # ---------- intake ----------
     IntakeCreated:
@@ -761,8 +892,9 @@ components:
                 - { $ref: "#/components/schemas/AgeGroup" }
                 - { type: "null" }
             profile: { $ref: "#/components/schemas/PublishProfile" }
-            description: { type: string, maxLength: 5000 }
-            descriptionSource: { type: string, enum: [template, staff] }
+            description: { type: string, maxLength: 4000 }
+            descriptionSource: { type: string, enum: [template, llm, staff] }
+            descriptionProof: { type: [string, "null"], maxLength: 128 }
         edits:
           type: array
           items:
@@ -991,7 +1123,9 @@ components:
           additionalProperties: false
           required: [text]
           properties:
-            text: { type: string, maxLength: 5000 }
+            text: { type: string, maxLength: 4000 }
+            source: { type: string, enum: [template, llm, staff], default: staff }
+            descriptionProof: { type: [string, "null"], maxLength: 128 }
       dependentRequired:
         status: [exitDate]
 
@@ -1016,13 +1150,28 @@ components:
         latestPredictionAt: { $ref: "#/components/schemas/NullableDateTime" }
 
     # ---------- monitoring ----------
-    StaffSession:
+    LoginRequest:
       type: object
       additionalProperties: false
-      required: [name, role]
+      required: [email, password]
       properties:
-        name: { type: string }
-        role: { type: string }
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 256 }
+
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required: [token, expiresAt, staff]
+      properties:
+        token: { type: string, description: "Opaque Bearer token; send as Authorization: Bearer <token>" }
+        expiresAt: { type: string, format: date-time }
+        staff:
+          type: object
+          additionalProperties: false
+          required: [name, role]
+          properties:
+            name: { type: string }
+            role: { type: string }
 
     BffHealth:
       type: object

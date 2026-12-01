@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="951" viewBox="0 0 1000 951" role="img" aria-labelledby="title desc" xml:lang="en">
+<title id="title">From shelter records to estimates — Austin data flow</title>
+<desc id="desc">Four Austin Animal Center intake and outcome tables are paired into episodes. Current data train the Cox model for time remaining until any shelter exit; combined current and legacy data train LightGBM for the chance of adoption in the next 30 days. One model is trained per run and serving artifacts are staged separately, with the matching preprocessor. For a live intake, staff confirm fields, the Firebase BFF adds days in shelter and the gateway forwards the input to Austin. Austin returns both estimates through the gateway to the BFF. Firestore stores the animal and estimates; the dashboard reads the record through the BFF.</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L8 5L1 9" fill="none" stroke="#52736A" stroke-width="2" stroke-linejoin="round"/></marker><marker id="stage" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L8 5L1 9" fill="none" stroke="#8A5319" stroke-width="2" stroke-linejoin="round"/></marker></defs>
+<rect x="1" y="1" width="998" height="949" rx="16" fill="#F8F7F2" stroke="#D6DCD5" stroke-width="2"/>
+<text x="40" y="42" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#176755" text-anchor="start" letter-spacing="1.5">FURCAST  /  APPLICATION DESIGN</text>
+<text x="960" y="42" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#52665F" text-anchor="end" letter-spacing="1.5">FIG. 01  /  DATA FLOW</text>
+<text x="40" y="101" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="700" fill="#193B32" text-anchor="start">From shelter records to estimates</text>
+<text x="40" y="135" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" fill="#52665F" text-anchor="start">Austin trains on shelter history, then scores eligible animals at intake.</text>
+<path d="M40 157H960" fill="none" stroke="#D6DCD5" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="47" y="199" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#176755" text-anchor="start" letter-spacing="1.3">A  /  OFFLINE TRAINING</text>
+<text x="951" y="199" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#52665F" text-anchor="end">One model is trained per run</text>
+<rect x="47" y="224" width="359" height="85" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
+<text x="66" y="255" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#193B32" text-anchor="start">Austin Animal Center records</text>
+<text x="66" y="285" font-family="Arial, Helvetica, sans-serif" font-size="17.5" font-weight="400" fill="#455F54" text-anchor="start">Current and legacy intakes and outcomes</text>
+<rect x="535" y="224" width="417" height="85" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
+<text x="554" y="255" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#193B32" text-anchor="start">Prepare shelter episodes</text>
+<text x="554" y="285" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Pair records and build features and labels.</text>
+<path d="M407 273H531" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="471" y="257" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#52665F" text-anchor="middle">raw.zip</text>
+<path d="M743 310V333H253" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M253 333V353" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M743 333V353" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="47" y="356" width="413" height="99" rx="12" fill="#EAF1EA" stroke="#C9D8CE" stroke-width="1.5"/>
+<text x="66" y="381" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#176755" text-anchor="start" letter-spacing="1">CURRENT DATA</text>
+<text x="66" y="410" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#193B32" text-anchor="start">Cox</text>
+<text x="66" y="437" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Median time remaining until any exit</text>
+<rect x="510" y="356" width="442" height="99" rx="12" fill="#EAF1EA" stroke="#C9D8CE" stroke-width="1.5"/>
+<text x="529" y="381" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#176755" text-anchor="start" letter-spacing="1">CURRENT + LEGACY DATA</text>
+<text x="529" y="410" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="700" fill="#193B32" text-anchor="start">LightGBM</text>
+<text x="529" y="437" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Chance of adoption in the next 30 days</text>
+<path d="M253 456V473H731V456" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M493 473V492" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="47" y="496" width="798" height="64" rx="11" fill="#F4EADB" stroke="#DEC7AA" stroke-width="1.3"/>
+<rect x="65" y="511" width="7" height="34" rx="3" fill="#AE7633" stroke="none" stroke-width="1"/>
+<text x="87" y="523" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#66451E" text-anchor="start">Stage the selected model and its matching preprocessor</text>
+<text x="87" y="546" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#69563F" text-anchor="start">A separate release step controls what the Austin service loads.</text>
+<path d="M40 585H960" fill="none" stroke="#D6DCD5" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="47" y="624" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#176755" text-anchor="start" letter-spacing="1.3">B  /  LIVE INFERENCE</text>
+<path d="M846 528H966V644H818V662" fill="none" stroke="#8A5319" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#stage)" stroke-dasharray="6 5"/>
+<rect x="47" y="666" width="255" height="98" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
+<text x="64" y="695" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#193B32" text-anchor="start">Staff web app</text>
+<text x="64" y="722" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Staff confirm intake fields</text>
+<text x="64" y="745" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">and the intake date.</text>
+<rect x="345" y="666" width="290" height="98" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
+<text x="362" y="695" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#193B32" text-anchor="start">BFF and gateway</text>
+<text x="362" y="722" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">The BFF adds shelter day;</text>
+<text x="362" y="745" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">the gateway forwards input.</text>
+<rect x="687" y="666" width="265" height="98" rx="12" fill="#176755" stroke="#176755" stroke-width="1.5"/>
+<text x="704" y="695" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#FFFFFF" text-anchor="start">Austin inference</text>
+<text x="704" y="722" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#F4F9F5" text-anchor="start">Each model applies its</text>
+<text x="704" y="745" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#F4F9F5" text-anchor="start">matching preprocessor.</text>
+<path d="M303 716H341" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M636 716H683" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M818 765V814" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="799" y="793" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="600" fill="#52665F" text-anchor="end">via gateway</text>
+<rect x="687" y="818" width="265" height="98" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
+<text x="704" y="847" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#193B32" text-anchor="start">BFF receives results</text>
+<text x="704" y="874" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Adoption probability and</text>
+<text x="704" y="897" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">remaining-stay estimate.</text>
+<rect x="345" y="818" width="290" height="98" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
+<text x="362" y="847" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#193B32" text-anchor="start">Firestore</text>
+<text x="362" y="874" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Stores the animal record</text>
+<text x="362" y="897" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">and its predictions.</text>
+<rect x="47" y="818" width="255" height="98" rx="12" fill="#FFFFFF" stroke="#CDD8D1" stroke-width="1.5"/>
+<text x="64" y="847" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#193B32" text-anchor="start">Staff dashboard</text>
+<text x="64" y="874" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">Reads the saved estimates</text>
+<text x="64" y="897" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="400" fill="#455F54" text-anchor="start">through the BFF.</text>
+<path d="M686 866H639" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<path d="M344 866H306" fill="none" stroke="#52736A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+</svg>

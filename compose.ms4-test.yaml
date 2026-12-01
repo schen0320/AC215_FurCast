@@ -76,4 +76,3 @@ services:
     environment:
       <<: *worker-env
       FIXTURE_MODEL: austin
-      FIXTURE_AUSTIN_TIMEOUT_AGE_DAYS: "731"

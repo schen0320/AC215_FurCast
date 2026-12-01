@@ -13,10 +13,10 @@ export default function AppLayout() {
   // Signed out: go to the login page and come back here afterwards
   if (!session) {
     const next = location.pathname + location.search;
-    return <Navigate to={next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`} replace />;
+    return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />;
   }
   return (
-    <div className="flex h-screen overflow-hidden bg-white">
+    <div className="flex h-screen overflow-hidden bg-[#faf9f5]">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {USE_MOCK && (

@@ -4,9 +4,11 @@
 // (ageGroup / coatColor are no longer AI estimates). Sent with publish; the BFF stores each edit
 // as a feedback event (contract §4.5, §5.5).
 
+import { publicationOrigin } from "@/lib/descriptionDraft";
 import type { FieldEdit, IntakeSubmission } from "@/types/api";
 import type { IntakeDraft } from "@/types/intake";
 import { draftToPredictionInput } from "@/lib/intake";
+import { modelBreed } from "@/lib/rules";
 
 export function buildEditLog(draft: IntakeDraft): FieldEdit[] {
   const edits: FieldEdit[] = [];
@@ -23,8 +25,8 @@ export function buildEditLog(draft: IntakeDraft): FieldEdit[] {
     if (aiSpecies && aiSpecies !== a.species) {
       edits.push({ field: "species", model: "breed_identification", aiValue: aiSpecies, finalValue: a.species });
     }
-    // breed: compared with the mapped Austin value (prefilled or shown as a hint)
-    const aiBreed = e.austinBreedSuggestion?.value ?? null;
+    // breed: compared with the prefilled model breed
+    const aiBreed = modelBreed(e);
     const finalBreed = a.breedAtIntake.trim() || null;
     if (aiBreed && aiBreed !== finalBreed) {
       edits.push({ field: "breed", model: "breed_identification", aiValue: aiBreed, finalValue: finalBreed });
@@ -42,8 +44,6 @@ export function buildIntakeSubmission(draft: IntakeDraft): IntakeSubmission {
   if (!draft.intakeId) throw new Error("This draft has no server intake yet.");
   const e = draft.estimate;
   const p = draft.profile;
-  const descriptionSource =
-    draft.templateDescription !== null && draft.description.trim() === draft.templateDescription.trim() ? "template" : "staff";
   return {
     intakeId: draft.intakeId,
     submittedAt: new Date().toISOString(),
@@ -52,7 +52,8 @@ export function buildIntakeSubmission(draft: IntakeDraft): IntakeSubmission {
       breedModelPhotoId: e?.breedModel.photoId ?? null,
       speciesFromBreed: e?.speciesFromBreed.value === "Dog" || e?.speciesFromBreed.value === "Cat" ? e.speciesFromBreed.value : null,
       austinBreedSuggestion: e?.austinBreedSuggestion?.value ?? null,
-      austinBreedPrefilled: e?.austinBreedSuggestion?.prefill ?? false,
+      // The top-1 breed is always prefilled now; true when it was an Austin category
+      austinBreedPrefilled: !!e?.austinBreedSuggestion,
       isUncertain: e?.breedModel.assessment?.isUncertain ?? null,
     },
     final: {
@@ -72,7 +73,7 @@ export function buildIntakeSubmission(draft: IntakeDraft): IntakeSubmission {
         behaviorNotes: p.behaviorNotes,
       },
       description: draft.description,
-      descriptionSource,
+      ...publicationOrigin(draft),
     },
     edits: buildEditLog(draft),
   };

@@ -6,9 +6,6 @@ Use Python 3.12 and run from the repository root:
 uv sync --locked --project src/module-api
 uv sync --locked --project src/model-training/austin_los
 uv sync --locked --project src/firebase-bff
-uv pip install --python src/module-api/.venv/bin/python coverage==7.10.6
-uv pip install --python src/model-training/austin_los/.venv/bin/python coverage==7.10.6
-uv pip install --python src/firebase-bff/.venv/bin/python coverage==7.10.6
 bash scripts/run_ms4_backend_tests.sh
 ```
 
@@ -20,7 +17,7 @@ bash scripts/run_ms4_backend_tests.sh
 
 Coverage combines the gateway and serving adapters, the existing module API, and
 Austin's HTTP and inference code, and the Firebase BFF. The runner fails below 50% line coverage and
-writes `build/coverage/ms4-backend/coverage.xml`. GitHub Actions uploads the
+writes `reports/ci/backend/coverage.xml`. GitHub Actions uploads the
 report. Test data and model fixture outputs are deterministic and require no GCP
 credentials.
 

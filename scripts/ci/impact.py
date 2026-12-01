@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 
-JOBS = ("frontend", "backend", "infrastructure", "austin-model", "images", "training")
+JOBS = ("frontend", "backend", "infrastructure", "austin-model", "images", "training", "application")
 TARGETS = ("gateway", "breed", "pawpularity", "austin")
 TRAINING = ("preprocessing", "photo-training")
 FINAL_BRANCHES = {"milestone4", "main"}
@@ -28,6 +28,10 @@ def select(paths, full=False, reason="changed paths"):
         elif path.startswith("src/frontend-app/"):
             selected.add("backend")
             images.add("gateway")
+        elif path.startswith(("src/firebase-bff/", "infrastructure/firebase/", "tests/ms4/")):
+            selected.update(("backend", "frontend", "application", "infrastructure"))
+        elif path.startswith("ops/monitoring/"):
+            selected.add("backend")
         elif path.startswith("infrastructure/"):
             selected.add("infrastructure")
         elif path.startswith("src/module-api/"):
@@ -67,6 +71,8 @@ def select(paths, full=False, reason="changed paths"):
         selected.update(JOBS)
         images.update(TARGETS)
         training.update(TRAINING)
+    if selected.intersection({"frontend", "backend", "austin-model"}):
+        selected.add("application")
     if images:
         selected.add("images")
     if training:

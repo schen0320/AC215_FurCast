@@ -26,3 +26,5 @@ recovered*
 .firebase-admin
 **/.firebase-admin
 **/node_modules
+
+reports/ci

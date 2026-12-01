@@ -16,7 +16,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-"${compose[@]}" up --build -d
+# All fixture workers share the gateway image. Build it once to avoid concurrent
+# BuildKit exporters racing to create the same tag (containerd image store).
+"${compose[@]}" build gateway firebase-bff frontend
+"${compose[@]}" up --no-build --pull never -d
 curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 --max-time 5 \
     "$FURCAST_FRONTEND_URL/api/v1/health" > /dev/null
 "${compose[@]}" exec -T gateway python -c 'import time, urllib.request

@@ -1,75 +1,8 @@
-name: MS4 live application acceptance (BFF required)
+name: MS4 application checks (use M4 CI)
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  frontend-mock:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: src/frontend-app/my-app
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: src/frontend-app/my-app/.nvmrc
-          cache: npm
-          cache-dependency-path: src/frontend-app/my-app/package-lock.json
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - name: Build with mock responses enabled
-        run: npm run build
-        env:
-          VITE_USE_MOCK: "true"
-          VITE_API_BASE_URL: /api/v1
-      - name: Install browser test dependencies
-        run: |
-          python -m pip install playwright==1.62.0
-          python -m playwright install --with-deps chromium
-      - name: Run browser smoke tests in mock mode
-        run: |
-          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > frontend-preview.log 2>&1 &
-          preview_pid=$!
-          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
-          curl --fail --silent --show-error --retry 25 --retry-connrefused --retry-delay 1 --max-time 3 http://127.0.0.1:4173/ > /dev/null
-          python -m unittest discover -s tests/browser -p test_mock_browser.py -v
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: frontend-preview-log
-          path: src/frontend-app/my-app/frontend-preview.log
-          if-no-files-found: ignore
-
-  frontend-local-app:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Require an implemented BFF (never replace with MSW)
-        shell: bash
-        run: |
-          docker compose config --services | grep -qx bff || {
-            echo '::error::BFF service is absent. ms4-test and ms4-FE contain only a contract and placeholder. Implement BFF, proxy, model artifacts and seed animal first.'
-            exit 1
-          }
-      - uses: astral-sh/setup-uv@v6
-        with:
-          version: '0.12.9'
-      - name: Install locked browser
-        run: |
-          python -m pip install playwright==1.62.0
-          python -m playwright install --with-deps chromium
-      - name: Run staff intake through local Compose
-        run: bash tests/ms4/run_compose_test.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ms4-local-browser-evidence
-          path: build/ms4-browser/
-          if-no-files-found: warn
+  current-checks:
+    uses: ./.github/workflows/m4-ci.yml

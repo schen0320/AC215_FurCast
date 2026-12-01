@@ -8,7 +8,7 @@ from impact import JOBS, event_diff, select
 class ImpactTests(unittest.TestCase):
     def test_frontend_does_not_build_models(self):
         plan = select(["src/frontend-app/my-app/src/App.tsx"])
-        self.assertEqual([key for key, value in plan["jobs"].items() if value], ["frontend"])
+        self.assertEqual([key for key, value in plan["jobs"].items() if value], ["frontend", "application"])
         self.assertEqual(plan["images"], [])
 
     def test_backend_shared_environment_rebuilds_all_targets(self):
@@ -16,6 +16,12 @@ class ImpactTests(unittest.TestCase):
         self.assertTrue(plan["jobs"]["backend"])
         self.assertTrue(plan["jobs"]["frontend"])
         self.assertEqual(len(plan["images"]), 4)
+
+    def test_bff_and_identity_changes_require_application(self):
+        for path in ("src/firebase-bff/app.py", "tests/ms4/identity.py", "infrastructure/firebase/firestore.rules"):
+            plan = select([path])
+            self.assertTrue(plan["jobs"]["backend"])
+            self.assertTrue(plan["jobs"]["application"])
 
     def test_austin_upstream_includes_downstream(self):
         plan = select(["src/data-processor/austin_los/clean.py"])

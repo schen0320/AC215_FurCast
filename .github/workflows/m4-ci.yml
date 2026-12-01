@@ -18,6 +18,7 @@ jobs:
     name: Select affected checks
     runs-on: ubuntu-latest
     outputs:
+      application: ${{ steps.plan.outputs.application }}
       frontend: ${{ steps.plan.outputs.frontend }}
       backend: ${{ steps.plan.outputs.backend }}
       infrastructure: ${{ steps.plan.outputs.infrastructure }}
@@ -95,11 +96,14 @@ jobs:
           mkdir -p reports/ci/backend
           uv sync --locked --project src/module-api --python 3.12
           uv sync --locked --project src/model-training/austin_los --python 3.12
+          uv sync --locked --project src/firebase-bff --python 3.12
       - name: Lint serving code and CI scripts
         run: |
           uv run --locked --project src/module-api ruff check --config src/module-api/pyproject.toml \
-            src/module-api src/distributed-inference scripts/ci 2>&1 | tee reports/ci/backend/lint.log
+            src/module-api src/distributed-inference src/firebase-bff infrastructure/firebase ops/monitoring scripts/ci 2>&1 | tee reports/ci/backend/lint.log
           for script in scripts/ci/*.sh; do bash -n "$script"; done
+      - name: Monitoring configuration regressions (offline)
+        run: python3 -m unittest discover -s ops/monitoring -p 'test_*.py' -v
       - run: bash scripts/run_ms4_backend_tests.sh
       - uses: actions/upload-artifact@v4
         if: always()
@@ -108,6 +112,33 @@ jobs:
           path: |
             reports/ci/backend/
             reports/ci/module-api/http-server.log
+          retention-days: 14
+  application:
+    name: Staff workflow through Compose (fixture services)
+    needs: changes
+    if: needs.changes.outputs.application == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.9'
+      - name: Install locked browser tools
+        run: |
+          uv sync --locked --project src/module-api --python 3.12 --group browser
+          uv run --locked --project src/module-api --group browser playwright install --with-deps chromium
+      - name: Login, photo upload, publishing and Austin timeout recovery
+        run: |
+          mkdir -p reports/ci/application
+          PATH="$PWD/src/module-api/.venv/bin:$PATH" bash tests/ms4/run_compose_test.sh 2>&1 | tee reports/ci/application/tests.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: application-reports
+          path: |
+            reports/ci/application/
+            build/ms4-browser/
           retention-days: 14
   infrastructure:
     name: Offline infrastructure and Compose
@@ -129,6 +160,17 @@ jobs:
           for script in infrastructure/gcp/*.sh; do bash -n "$script"; done
           docker compose -f compose.inference.yaml config -q
           docker compose -f compose.yaml config -q
+          docker compose -f compose.ms4-test.yaml config -q
+      - name: Validate production Firebase Compose with placeholder configuration
+        env:
+          VITE_FIREBASE_PROJECT_ID: fixture-project
+          VITE_FIREBASE_AUTH_DOMAIN: fixture-project.firebaseapp.com
+          VITE_FIREBASE_API_KEY: fixture-key
+          VITE_FIREBASE_APP_ID: fixture-app
+          FURCAST_GCS_BUCKET: fixture-private-photos
+          FURCAST_MEDIA_SIGNING_KEY: fixture-only-media-key-for-compose-validation
+          FURCAST_ADC_FILE: /tmp/furcast-fixture-adc.json
+        run: docker compose -f compose.inference.yaml -f compose.firebase.yaml config -q
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -210,7 +252,7 @@ jobs:
   gate:
     name: M4 CI Gate
     if: always()
-    needs: [changes, policy, frontend, backend, infrastructure, austin-model, images, training]
+    needs: [changes, policy, frontend, backend, infrastructure, austin-model, images, training, application]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -26,6 +26,12 @@ class MockBrowserTest(unittest.TestCase):
         context = self.browser.new_context(viewport={"width": 1440, "height": 1000})
         self.addCleanup(context.close)
         self.page = context.new_page()
+        if report := os.getenv("FURCAST_BROWSER_REPORT_DIR"):
+            destination = Path(report)
+            destination.mkdir(parents=True, exist_ok=True)
+            context.tracing.start(screenshots=True, snapshots=True, sources=True)
+            self.addCleanup(lambda: context.tracing.stop(path=destination / f"{self._testMethodName}.zip"))
+            self.addCleanup(lambda: self.page.screenshot(path=destination / f"{self._testMethodName}.png", full_page=True))
         self.open_page("/")
         self.page.get_by_label("Email", exact=True).fill("staff@example.test")
         self.page.get_by_label("Password", exact=True).fill("mock-password")

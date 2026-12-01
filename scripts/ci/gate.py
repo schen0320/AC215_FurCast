@@ -26,9 +26,9 @@ def main():
     lines = ["## M4 CI Gate", "", "| Job | Planned | Result |", "| --- | --- | --- |"]
     for name, item in results.items():
         lines.append(f'| {name} | {expected.get(name, True)} | {item["result"]} |')
-    lines.extend(["", "Full means all implemented automated suites, not BFF/live-model acceptance.",
+    lines.extend(["", "Full includes the isolated Compose application suite, not production cloud/model acceptance.",
                   "React browser tests use MSW. Backend TCP tests use fixture workers.",
-                  "Live BFF E2E remains an explicit manual acceptance check until its service is implemented."])
+                  "Application E2E uses the production BFF with fixture identity, memory storage and model workers."])
     if summary := os.getenv("GITHUB_STEP_SUMMARY"):
         with Path(summary).open("a") as stream:
             stream.write("\n".join(lines) + "\n")

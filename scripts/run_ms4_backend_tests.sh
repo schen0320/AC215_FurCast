@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 module_python="${FURCAST_MODULE_TEST_PYTHON:-src/module-api/.venv/bin/python}"
 austin_python="${FURCAST_AUSTIN_TEST_PYTHON:-src/model-training/austin_los/.venv/bin/python}"
 bff_python="${FURCAST_BFF_TEST_PYTHON:-src/firebase-bff/.venv/bin/python}"
-report_dir="$PWD/build/coverage/ms4-backend"
+report_dir="${FURCAST_CI_REPORT_DIR:-$PWD/reports/ci/backend}"
 mkdir -p "$report_dir"
 export COVERAGE_RCFILE="$PWD/src/distributed-inference/coverage.ini"
 export COVERAGE_FILE="$report_dir/.coverage"
@@ -16,13 +16,14 @@ status=0
 PYTHONPATH="src/distributed-inference:src/distributed-inference/tests:src/module-api:src/model-deploy/austin_los${PYTHONPATH:+:$PYTHONPATH}" \
   "$module_python" -m coverage run -m unittest discover -s src/distributed-inference/tests -v 2>&1 | tee "$report_dir/distributed-tests.log" || status=1
 PYTHONPATH="src/module-api${PYTHONPATH:+:$PYTHONPATH}" \
-  "$module_python" -m coverage run -m unittest discover -s src/module-api/tests -v || status=1
-"$austin_python" -m coverage run -m unittest discover -s src/deploy/cloud-run/austin -v || status=1
+  "$module_python" -m coverage run -m pytest src/module-api/tests --junitxml="$report_dir/module-api.xml" -v 2>&1 | tee "$report_dir/module-api-tests.log" || status=1
+"$austin_python" -m coverage run -m unittest discover -s src/deploy/cloud-run/austin -v 2>&1 | tee "$report_dir/austin-tests.log" || status=1
 PYTHONPATH="src/firebase-bff${PYTHONPATH:+:$PYTHONPATH}" \
-  "$bff_python" -m coverage run -m unittest discover -s src/firebase-bff/tests -v || status=1
-"$module_python" -m coverage combine
+  "$bff_python" -m coverage run -m unittest discover -s src/firebase-bff/tests -v 2>&1 | tee "$report_dir/bff-tests.log" || status=1
+"$module_python" -m coverage combine || status=1
 # Keep repository-relative paths so both BFF and module API app.py appear in XML.
 printf '[run]\nrelative_files = True\n' > "$report_dir/xml.ini"
 "$module_python" -m coverage xml --rcfile="$report_dir/xml.ini" -o "$report_dir/coverage.xml" || status=1
-"$module_python" -m coverage report || status=1
+"$module_python" -m coverage html -d "$report_dir/html" || status=1
+"$module_python" -m coverage report 2>&1 | tee "$report_dir/coverage.txt" || status=1
 exit "$status"

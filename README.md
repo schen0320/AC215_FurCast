@@ -746,3 +746,8 @@ Handoff for testing, CI and the BFF: [`docs/ms4/frontend_handoff.md`](docs/ms4/f
 ### Part 4 — Product
 - **Adopter homepage recommendations** (optional feature 5 in the original project outline). The prototype had a staff-side "Feature on homepage" checkbox but no adopter-facing page; it was removed in BFF contract v0.3 rev. 6 until that page exists.
 - **Prediction snapshots compared with outcomes.** The Model Monitoring charts show only today's predictions; nothing is stored over time. Store a daily snapshot of each in-care animal's predictions, then, once animals leave, compare them with what actually happened (for example: of the animals given about a 25% chance, how many were adopted within 30 days). A plain quarter-to-quarter comparison of the charts is not planned: the mix of animals changes by season, so a shift would mostly reflect different animals, not a better or worse model. Needs recorded exit outcomes (contract T6) and a storage decision (T1).
+
+### M4 CI integration
+
+[CI commands and scope](docs/M4_CI_GUIDE_ZH.md) · [Coordination checklist](docs/M4_CI_COORDINATION_ZH.md).
+The unified M4 CI gate includes the isolated staff workflow through React, nginx, Firebase BFF and gateway; external identity, storage and model workers use fixtures.

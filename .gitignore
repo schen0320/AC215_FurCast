@@ -286,3 +286,5 @@ wandb/
 
 /.furcast-serving/
 /.firebase-admin/
+
+/reports/ci/

@@ -1,84 +1,8 @@
-# Compatibility entry point; automatic checks are owned by m4-ci.yml.
 name: MS4 full CI (manual)
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: uv sync --locked --project src/module-api
-      - run: uv sync --locked --project src/model-training/austin_los
-      - run: uv sync --locked --project infrastructure/gcp
-      - run: uv sync --locked --project src/firebase-bff
-      - name: Lint and shell syntax
-        run: |
-          uvx --from ruff==0.14.10 ruff check src/distributed-inference infrastructure/gcp src/model-deploy/adoption_prediction/predict.py src/firebase-bff infrastructure/firebase
-          for script in infrastructure/gcp/*.sh; do bash -n "$script"; done
-      - name: Install coverage runner
-        run: |
-          uv pip install --python src/module-api/.venv/bin/python coverage==7.10.6
-          uv pip install --python src/model-training/austin_los/.venv/bin/python coverage==7.10.6
-          uv pip install --python src/firebase-bff/.venv/bin/python coverage==7.10.6
-      - name: Run backend unit, integration, and HTTP system tests
-        run: bash scripts/run_ms4_backend_tests.sh
-      - name: Upload backend coverage
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ms4-backend-coverage
-          path: build/coverage/ms4-backend/coverage.xml
-          if-no-files-found: ignore
-      - name: Offline infrastructure topology
-        run: infrastructure/gcp/.venv/bin/python -m unittest discover -s infrastructure/gcp/tests -v
-      - name: Validate Compose
-        run: docker compose -f compose.inference.yaml config -q
-      - name: Validate Firebase application Compose
-        env:
-          VITE_FIREBASE_PROJECT_ID: fixture-project
-          VITE_FIREBASE_AUTH_DOMAIN: fixture-project.firebaseapp.com
-          VITE_FIREBASE_API_KEY: fixture-key
-          VITE_FIREBASE_APP_ID: fixture-app
-          FURCAST_GCS_BUCKET: fixture-private-photos
-          FURCAST_MEDIA_SIGNING_KEY: fixture-only-media-key-for-compose-validation
-          FURCAST_ADC_FILE: /tmp/furcast-fixture-adc.json
-        run: docker compose -f compose.inference.yaml -f compose.firebase.yaml config --quiet
-
-  images:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: gateway
-            smoke: from furcast_serving.gateway import app
-          - target: breed
-            smoke: from breed_identification.predict import BreedPredictor
-          - target: pawpularity
-            smoke: from pawpularity_baseline import PhotoPredictor
-          - target: adoption-speed
-            smoke: from adoption_prediction.predict import PreparedPredictor
-          - target: austin
-            smoke: from server import make_predictor; from los_cox_deploy.scripts.predict_sample import predict_animals
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: src/distributed-inference/Dockerfile
-          target: ${{ matrix.target }}
-          platforms: linux/amd64
-          load: true
-          tags: furcast-ci:${{ matrix.target }}
-      - name: Verify runtime imports and user
-        env:
-          IMAGE: furcast-ci:${{ matrix.target }}
-          SMOKE: ${{ matrix.smoke }}
-        run: docker run --rm --entrypoint python "$IMAGE" -c "import os, pwd; assert os.getuid() == 65532; assert pwd.getpwuid(os.getuid()).pw_name == 'furcast'; $SMOKE"
+  current-checks:
+    uses: ./.github/workflows/m4-ci.yml

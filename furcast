@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Run the full FurCast application locally with one command.
+#
+#   ./furcast up      build and start frontend, BFF, Gateway and the four model services
+#   ./furcast down    stop and remove the containers (weights and signing key are kept)
+#   ./furcast logs    follow the logs
+#   ./furcast ps      show container status
+#
+# Prerequisites: Docker, and `gcloud auth application-default login` once per machine with a
+# Google account that has access to the ac215-508611 and furcast-3ccfe projects.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+export FURCAST_ADC_FILE="${FURCAST_ADC_FILE:-$HOME/.config/gcloud/application_default_credentials.json}"
+export FURCAST_RUN_UID="${FURCAST_RUN_UID:-$(id -u)}"
+export FURCAST_RUN_GID="${FURCAST_RUN_GID:-$(id -g)}"
+export FRONTEND_PORT="${FRONTEND_PORT:-3000}"
+LOCAL_ENV=.furcast-local.env
+SERVING=.furcast-serving
+
+app_compose() {
+  docker compose -p furcast-app --env-file "$LOCAL_ENV" \
+    -f compose.inference.yaml -f compose.firebase.yaml "$@"
+}
+
+check_adc() {
+  if [[ ! -f "$FURCAST_ADC_FILE" ]]; then
+    echo "Google credentials not found at $FURCAST_ADC_FILE." >&2
+    echo "Run once: gcloud auth application-default login" >&2
+    exit 1
+  fi
+}
+
+# Per-machine secret for signed photo links; generated once, never committed.
+ensure_local_env() {
+  if [[ ! -f "$LOCAL_ENV" ]]; then
+    (umask 077 && printf 'FURCAST_MEDIA_SIGNING_KEY=%s\n' "$(openssl rand -hex 32)" > "$LOCAL_ENV")
+    echo "Generated $LOCAL_ENV"
+  fi
+}
+
+# Download and stage the released model weights on first run.
+ensure_models() {
+  if [[ -f "$SERVING/sha256.json" ]]; then
+    return
+  fi
+  echo "Downloading model weights (first run only)..."
+  mkdir -p .furcast-cache
+  docker compose -f compose.models.yaml run --rm --build models-fetch
+  if [[ -d "$SERVING" ]]; then
+    rm -r -- "$SERVING"
+  fi
+  mv .furcast-cache/serving "$SERVING"
+}
+
+case "${1:-}" in
+  up)
+    check_adc
+    ensure_models
+    ensure_local_env
+    app_compose up --build -d
+    echo "FurCast is starting at http://localhost:$FRONTEND_PORT"
+    echo "Models take a minute to load; './furcast ps' shows them as healthy when ready."
+    ;;
+  down) ensure_local_env; app_compose down ;;
+  logs) ensure_local_env; app_compose logs -f ;;
+  ps) ensure_local_env; app_compose ps ;;
+  *)
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    exit 2
+    ;;
+esac

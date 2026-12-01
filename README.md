@@ -147,21 +147,36 @@ Use the [Firebase integration checklist](docs/ms4/firebase-integration-checklist
 
 ### 2.3 Full stack with containers
 
-Prerequisites: Docker and the Google Cloud CLI. Sign in once per machine with an account that can read `gs://ac215-furcast`:
+Prerequisites:
 
-```sh
-gcloud auth application-default login
-```
+- Docker and the Google Cloud CLI.
+- A Google account with access to both GCP projects: `ac215-508611` (model weights and the photo bucket `gs://ac215-furcast`) and `furcast-3ccfe` (Firebase Authentication and Firestore). Ask a project owner to add the exact account you sign in with below.
+- Sign in once per machine with that account:
+
+  ```sh
+  gcloud auth application-default login
+  ```
 
 Then start all seven services (frontend, BFF, Gateway, and four model services) from the repository root:
 
 ```sh
-make up
+./furcast up
 ```
 
-No configuration file is needed. On the first run, `make up` downloads the released model weights into `.furcast-serving/` with a one-off container ([`compose.models.yaml`](compose.models.yaml)) and generates a local photo-link signing key in `.furcast-local.env`. The public Firebase Web config, the Firebase project, and the photo bucket are defaults in [`compose.firebase.yaml`](compose.firebase.yaml). Later runs reuse the weights and the key.
+No configuration file is needed. On the first run, `./furcast up` downloads the released model weights into `.furcast-serving/` with a one-off container ([`compose.models.yaml`](compose.models.yaml)) and generates a local photo-link signing key in `.furcast-local.env`. The public Firebase Web config, the Firebase project, and the photo bucket are defaults in [`compose.firebase.yaml`](compose.firebase.yaml). Later runs reuse the weights and the key. The first run takes several minutes while images build.
 
-The staff app is served at **http://localhost:3000**, the BFF at **http://localhost:3000/api/v1**, and the Gateway at **http://localhost:8080**. Use `make logs` to follow the logs, `make ps` to show status, and `make down` to stop. Set `FRONTEND_PORT=3001 make up` if port 3000 is taken. On Apple Silicon the four model services run as `linux/amd64` under emulation, because their lockfiles target x86-64.
+The staff app is served at **http://localhost:3000**, the BFF at **http://localhost:3000/api/v1**, and the Gateway at **http://localhost:8080**. The models take about a minute to load after startup.
+
+| Command | Action |
+|---|---|
+| `./furcast up` | Build and start (run again after code changes) |
+| `./furcast ps` | Show container status; models show `healthy` when ready |
+| `./furcast logs` | Follow the logs |
+| `./furcast down` | Stop and remove the containers; weights and key are kept |
+
+`make up`, `make ps`, `make logs` and `make down` are equivalent. Set `FRONTEND_PORT=3001 ./furcast up` if port 3000 is taken. On Apple Silicon the four model services run as `linux/amd64` under emulation, because their lockfiles target x86-64.
+
+If `/api/v1/auth/session` returns 503, the signed-in Google account lacks access to `furcast-3ccfe`. IAM changes can take a few minutes to apply.
 
 ---
 

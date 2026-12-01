@@ -7,25 +7,12 @@ import type { Animal, AnimalUpdate, EstimateResponse, PredictionInput } from "@/
 import type { IntakeDraft } from "@/types/intake";
 import { createEmptyDraft, draftAgeDays } from "@/lib/intake";
 import { bestPhotoId } from "@/lib/intakeReducer";
-import { ageValueFromDays, austinBreedFor, speciesFromOxfordClass } from "@/lib/rules";
-import { AUSTIN_BREED_RULE_ID, OXFORD_SPECIES_RULE_ID } from "@/config/rules";
+import { ageValueFromDays, estimateFromBreedModel } from "@/lib/rules";
 
 // The stored breed result, with the species / Austin-breed rules applied as in /estimate
 function estimateFromAnimal(a: Animal): EstimateResponse | null {
   const breed = a.predictions.breed;
-  if (!breed.predictions?.length) return null;
-  const top = breed.predictions[0].breed;
-  const mapped = austinBreedFor(top, breed.assessment);
-  return {
-    breedModel: breed,
-    speciesFromBreed: {
-      value: speciesFromOxfordClass(top),
-      sourceInfo: { source: "rule", ruleId: OXFORD_SPECIES_RULE_ID, basedOn: "breedModel.predictions[0].breed" },
-    },
-    austinBreedSuggestion: mapped
-      ? { ...mapped, sourceInfo: { source: "rule", ruleId: AUSTIN_BREED_RULE_ID, basedOn: "breedModel.predictions[0].breed" } }
-      : null,
-  };
+  return breed.predictions?.length ? estimateFromBreedModel(breed) : null;
 }
 
 export function animalToDraft(a: Animal): IntakeDraft {

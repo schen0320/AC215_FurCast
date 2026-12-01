@@ -1,7 +1,7 @@
 // src/lib/rules.ts
 // Pure functions over src/config/rules.ts. Used by the UI and by the mock BFF.
 
-import type { AgeGroup, BreedAssessment, Species } from "@/types/api";
+import type { AgeGroup, BreedAssessment, BreedModelResult, EstimateResponse, Species } from "@/types/api";
 import {
   AGE_GROUP_CUTOFFS,
   DAYS_PER_AGE_UNIT,
@@ -11,8 +11,11 @@ import {
   OXFORD_CAT_CLASSES,
   OXFORD_DOG_CLASSES,
   OXFORD_TO_AUSTIN_BREED,
+  AUSTIN_BREED_RULE_ID,
+  OXFORD_SPECIES_RULE_ID,
   babyGroup,
 } from "@/config/rules";
+import { formatOxfordBreed } from "@/lib/predictionDisplay";
 
 // A. species from the breed model's top-1 Oxford class (null if the class is not in the table)
 export function speciesFromOxfordClass(oxfordClass: string | null | undefined): Species | null {
@@ -31,6 +34,28 @@ export function austinBreedFor(
   const value = OXFORD_TO_AUSTIN_BREED[oxfordClass];
   if (!value) return null;
   return { value, prefill: assessment?.status === "candidate" };
+}
+
+// A + B applied to a breed model result. The BFF's /estimate leaves speciesFromBreed and
+// austinBreedSuggestion empty, so the frontend derives them from the top-1 class (same rules as the mock).
+export function estimateFromBreedModel(breedModel: BreedModelResult): EstimateResponse {
+  const top = breedModel.predictions?.[0]?.breed ?? null;
+  const mapped = austinBreedFor(top, breedModel.assessment);
+  const basedOn = "breedModel.predictions[0].breed";
+  return {
+    breedModel,
+    speciesFromBreed: { value: speciesFromOxfordClass(top), sourceInfo: { source: "rule", ruleId: OXFORD_SPECIES_RULE_ID, basedOn } },
+    austinBreedSuggestion: mapped ? { ...mapped, sourceInfo: { source: "rule", ruleId: AUSTIN_BREED_RULE_ID, basedOn } } : null,
+  };
+}
+
+// Breed prefilled in step 2: the breed model's top-1 class, as its exact Austin name when one exists
+// (e.g. "Beagle") and otherwise as a readable Oxford name (e.g. "Ragdoll"). Prefilled even when the
+// model is uncertain; staff confirm or change it.
+export function modelBreed(e: EstimateResponse | null): string | null {
+  const top = e?.breedModel.predictions?.[0]?.breed;
+  if (!top) return null;
+  return e.austinBreedSuggestion?.value ?? formatOxfordBreed(top);
 }
 
 // D. one number + unit → approximate age in days (blank → null; invalid → NaN)

@@ -2,7 +2,7 @@
 // Step 2: breed model result (reference) + attributes prefilled by rules and confirmed by staff.
 // The attributes are editable right away; "Looks good" finishes the step.
 //   Species: rule (from the breed model's top-1 Oxford class), editable
-//   Austin breed: prefilled from the D2 map only when the model is confident ("candidate")
+//   Breed: prefilled with the model's most likely breed (Austin name when one exists); editable
 //   Mixed / age group / age / coat color: staff
 
 import { useState, type Dispatch } from "react";
@@ -11,6 +11,7 @@ import type { IntakeAttributes, IntakeDraft } from "@/types/intake";
 import type { IntakeAction } from "@/lib/intakeReducer";
 import type { AgeGroup, SourceInfo, Species } from "@/types/api";
 import { draftAgeDays, draftAgeGroup } from "@/lib/intake";
+import { modelBreed } from "@/lib/rules";
 import { formatOxfordBreed, formatPercent, statusDisplay } from "@/lib/predictionDisplay";
 import {
   AGE_DAYS_RULE_ID,
@@ -67,14 +68,16 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
   const update = (patch: Partial<IntakeAttributes>) => dispatch({ type: "attributes/update", patch });
 
   const bm = e?.breedModel ?? null;
-  const top = bm?.predictions?.[0];
   const suggestion = e?.austinBreedSuggestion ?? null;
+  const topBreed = modelBreed(e);
   const ageDays = draftAgeDays(draft);
   const ageInvalid = ageDays !== null && Number.isNaN(ageDays);
   const ageGroup = draftAgeGroup(draft);
   const speciesSource: SourceInfo = attrs.speciesSource === "rule" && e ? e.speciesFromBreed.sourceInfo : STAFF;
   const breedSource: SourceInfo | null =
-    attrs.breedSource === "rule" && suggestion ? suggestion.sourceInfo : attrs.breedSource === "staff" ? STAFF : null;
+    attrs.breedSource === "rule" && topBreed
+      ? (suggestion?.sourceInfo ?? { source: "rule", ruleId: AUSTIN_BREED_RULE_ID, basedOn: "breedModel.predictions[0].breed" })
+      : attrs.breedSource === "staff" ? STAFF : null;
   const ageGroupSource: SourceInfo | null =
     attrs.ageGroupSource === "staff" ? STAFF : ageGroup ? { source: "rule", ruleId: AGE_GROUP_RULE_ID, basedOn: "approximate age" } : null;
   const colorSelect = otherColor ? OTHER : attrs.colorAtIntake;
@@ -131,7 +134,7 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
             </Select>
           </Field>
           <Field
-            label={<>Breed (Austin vocabulary){breedSource && <SourceBadge info={breedSource} label="breed" note={attrs.breedSource === "rule" ? "Exact name match from the breed model's top class; prefilled because the model was confident." : undefined} />}</>}
+            label={<>Breed (Austin vocabulary){breedSource && <SourceBadge info={breedSource} label="breed" note={attrs.breedSource === "rule" ? "The breed model's most likely breed. Please check it, especially when the model is uncertain." : undefined} />}</>}
           >
             <input
               list="austin-breeds"
@@ -223,19 +226,13 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
           </label>
         </div>
 
-        {/* Mapping hint: when the model is uncertain, show the mapped breed but do not prefill */}
-        {suggestion && !suggestion.prefill && attrs.breedAtIntake !== suggestion.value && (
+        {/* Staff changed the prefilled breed: offer the model's breed again */}
+        {topBreed && attrs.breedAtIntake.trim() !== topBreed && (
           <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-            The model's top candidate maps to <strong>{suggestion.value}</strong> (uncertain, so not filled in).
-            <SourceBadge info={{ source: "rule", ruleId: AUSTIN_BREED_RULE_ID }} label="breed hint" />
-            <button type="button" onClick={() => update({ breedAtIntake: suggestion.value })} className="font-medium text-teal-700 underline underline-offset-2">
+            The breed model's most likely breed is <strong>{topBreed}</strong>.
+            <button type="button" onClick={() => update({ breedAtIntake: topBreed })} className="font-medium text-teal-700 underline underline-offset-2">
               Use this
             </button>
-          </p>
-        )}
-        {!suggestion && top && (
-          <p className="mt-3 text-sm text-slate-500">
-            {formatOxfordBreed(top.breed)} is not an Austin model category, so it was not filled in. You can still choose it from the breed list.
           </p>
         )}
         {bm && (

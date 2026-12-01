@@ -7,6 +7,7 @@ import type { Animal, EstimateResponse, RatePhotosResponse, UploadedPhoto } from
 import type { IntakeAttributes, ProfileDetails } from "@/types/intake";
 import { createIntake, estimateIntake, publishIntake, rateIntakePhotos, uploadIntakePhotos } from "@/services/api";
 import { buildIntakeSubmission } from "@/lib/modelFeedback";
+import { estimateFromBreedModel } from "@/lib/rules";
 import type { IntakeDraft } from "@/types/intake";
 
 // ======================================================
@@ -41,8 +42,10 @@ export interface EstimateAttributesRequest {
   coverPhotoId: string;
 }
 
-export function estimateAttributes(req: EstimateAttributesRequest): Promise<EstimateResponse> {
-  return estimateIntake(req.intakeId, req.coverPhotoId);
+export async function estimateAttributes(req: EstimateAttributesRequest): Promise<EstimateResponse> {
+  const result = await estimateIntake(req.intakeId, req.coverPhotoId);
+  // Species and the Austin breed come from the rules, applied to the model's top-1 class
+  return estimateFromBreedModel(result.breedModel);
 }
 
 // ======================================================

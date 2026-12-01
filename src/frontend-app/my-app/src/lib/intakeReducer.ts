@@ -5,7 +5,7 @@
 import type { EstimateResponse, PhotoScore } from "@/types/api";
 import type { CompletedStep, IntakeAttributes, IntakeDraft, IntakePhoto, ProfileDetails } from "@/types/intake";
 import { createEmptyDraft } from "@/lib/intake";
-import { ageDaysFromValue, ageGroupFromDays, highestScoringPhoto } from "@/lib/rules";
+import { ageDaysFromValue, ageGroupFromDays, highestScoringPhoto, modelBreed } from "@/lib/rules";
 
 // Highest-scoring rated photo (cover suggestion rule)
 export const bestPhotoId = (photos: IntakePhoto[]) =>
@@ -41,9 +41,10 @@ export type IntakeAction =
   | { type: "step/toggle"; step: number }
   | { type: "step/open"; step: number };
 
-// Attributes pre-filled from the estimate (rules), all editable by staff
+// Attributes pre-filled from the estimate (rules), all editable by staff.
+// Species and breed come from the breed model's most likely class.
 function attributesFromEstimate(e: EstimateResponse, previous: IntakeAttributes | null): IntakeAttributes {
-  const prefill = e.austinBreedSuggestion?.prefill ? e.austinBreedSuggestion.value : null;
+  const prefill = modelBreed(e);
   return {
     species: e.speciesFromBreed.value === "Dog" || e.speciesFromBreed.value === "Cat" ? e.speciesFromBreed.value : previous?.species ?? null,
     speciesSource: "rule",

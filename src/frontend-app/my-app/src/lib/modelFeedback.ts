@@ -7,6 +7,7 @@
 import type { FieldEdit, IntakeSubmission } from "@/types/api";
 import type { IntakeDraft } from "@/types/intake";
 import { draftToPredictionInput } from "@/lib/intake";
+import { modelBreed } from "@/lib/rules";
 
 export function buildEditLog(draft: IntakeDraft): FieldEdit[] {
   const edits: FieldEdit[] = [];
@@ -23,8 +24,8 @@ export function buildEditLog(draft: IntakeDraft): FieldEdit[] {
     if (aiSpecies && aiSpecies !== a.species) {
       edits.push({ field: "species", model: "breed_identification", aiValue: aiSpecies, finalValue: a.species });
     }
-    // breed: compared with the mapped Austin value (prefilled or shown as a hint)
-    const aiBreed = e.austinBreedSuggestion?.value ?? null;
+    // breed: compared with the prefilled model breed
+    const aiBreed = modelBreed(e);
     const finalBreed = a.breedAtIntake.trim() || null;
     if (aiBreed && aiBreed !== finalBreed) {
       edits.push({ field: "breed", model: "breed_identification", aiValue: aiBreed, finalValue: finalBreed });
@@ -52,7 +53,8 @@ export function buildIntakeSubmission(draft: IntakeDraft): IntakeSubmission {
       breedModelPhotoId: e?.breedModel.photoId ?? null,
       speciesFromBreed: e?.speciesFromBreed.value === "Dog" || e?.speciesFromBreed.value === "Cat" ? e.speciesFromBreed.value : null,
       austinBreedSuggestion: e?.austinBreedSuggestion?.value ?? null,
-      austinBreedPrefilled: e?.austinBreedSuggestion?.prefill ?? false,
+      // The top-1 breed is always prefilled now; true when it was an Austin category
+      austinBreedPrefilled: !!e?.austinBreedSuggestion,
       isUncertain: e?.breedModel.assessment?.isUncertain ?? null,
     },
     final: {

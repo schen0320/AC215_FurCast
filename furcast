@@ -15,6 +15,7 @@ export FURCAST_ADC_FILE="${FURCAST_ADC_FILE:-$HOME/.config/gcloud/application_de
 export FURCAST_RUN_UID="${FURCAST_RUN_UID:-$(id -u)}"
 export FURCAST_RUN_GID="${FURCAST_RUN_GID:-$(id -g)}"
 export FRONTEND_PORT="${FRONTEND_PORT:-3000}"
+export BFF_PORT="${BFF_PORT:-9000}"
 LOCAL_ENV=.furcast-local.env
 SERVING=.furcast-serving
 
@@ -59,7 +60,7 @@ case "${1:-}" in
     ensure_models
     ensure_local_env
     app_compose up --build -d
-    echo "FurCast is starting at http://localhost:$FRONTEND_PORT"
+    echo "FurCast is starting at http://localhost:$FRONTEND_PORT (API: http://localhost:$BFF_PORT/api/v1)"
     echo "Models take a minute to load; './furcast ps' shows them as healthy when ready."
     ;;
   down) ensure_local_env; app_compose down ;;

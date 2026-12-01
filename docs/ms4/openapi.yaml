@@ -1,62 +1,160 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.3.7-draft
+  version: 0.4.0
   description: >
-    Backend-for-frontend for the FurCast shelter dashboard. Draft v0.3 (rev. 2, reconciled with v0.1
-    src/frontend-app/docs/api-contract.md). The Firebase integration requires authenticated workspace access for staff operations. Prose, changelog,
-    rule tables (Appendix A-F) and open questions are in backend_api_contract.md — keep both identical.
+    Backend-for-frontend for the FurCast staff app (src/firebase-bff/app.py). v0.4 matches the Firebase BFF:
+    the browser signs in with Firebase Authentication and sends the Firebase ID token as a Bearer token on every
+    call except /health and /media. Data is scoped to the caller's organization workspace (Firestore), photos are
+    stored in a private Cloud Storage bucket, and predictions come from the inference Gateway.
+    Prose, rule tables (Appendix A-F) and the changelog are in backend_api_contract.md; keep both in sync.
     JSON keys are camelCase; enum values are snake_case. Every displayed value carries SourceInfo.
-    Models: Austin Cloud Run (lgbm, cox_cs) and the local module API (breed, pawpularity).
-    Adoption Speed is out of scope. Pawpularity is a PetFinder.my photo-engagement score, not an adoption probability.
+    Models: Austin (lgbm, cox_cs), breed and Pawpularity, all behind the Gateway.
+    Pawpularity is a PetFinder.my photo-engagement score, not an adoption probability.
 servers:
-  - url: http://localhost:8000/api/v1
-    description: Local compose (port TBD, contract T12)
+  - url: http://localhost:9000/api/v1
+    description: Local stack (./furcast up), BFF published directly
+  - url: http://localhost:3000/api/v1
+    description: Local stack, through the frontend's nginx proxy (what the browser uses)
+security:
+  - FirebaseIDToken: []
 tags:
+  - name: auth
+  - name: workspace
   - name: intake
   - name: dashboard
   - name: animals
   - name: monitoring
   - name: models
   - name: shelter
-  - name: auth
 
 paths:
-  /auth/login:
+  # ---------------- Auth and workspaces ----------------
+  /auth/register:
     post:
       tags: [auth]
-      operationId: login
-      summary: DRAFT (contract §3.3, TBD T15) — staff sign-in; returns a Bearer token
+      operationId: registerOrganization
+      summary: Create an organization workspace owned by the signed-in, email-verified Firebase user
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/LoginRequest" }
+            schema: { $ref: "#/components/schemas/RegistrationRequest" }
+      responses:
+        "204": { description: Workspace created (or already exists for this user) }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /auth/session:
+    get:
+      tags: [auth]
+      operationId: getSession
+      summary: The signed-in staff member and the workspace the request resolves to
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
       responses:
         "200":
-          description: Signed in
+          description: Current session
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/LoginResponse" }
+              schema: { $ref: "#/components/schemas/Session" }
         "401": { $ref: "#/components/responses/Error" }
-        "422": { $ref: "#/components/responses/Error" }
-        "429": { $ref: "#/components/responses/Error" }
-        "500": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
 
-  /auth/logout:
+  /auth/workspaces:
+    get:
+      tags: [auth]
+      operationId: listWorkspaces
+      summary: Workspaces the signed-in user owns or belongs to
+      responses:
+        "200":
+          description: Workspaces
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/WorkspaceRef" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /auth/accept-invitation:
     post:
       tags: [auth]
-      operationId: logout
-      summary: DRAFT (contract §3.3) — ends the session of the token sent; always 204
+      operationId: acceptInvitation
+      summary: Join a workspace with an invitation code sent to the signed-in user's verified email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationAcceptance" }
       responses:
-        "204": { description: Signed out }
-        "500": { $ref: "#/components/responses/Error" }
+        "204": { description: Joined the workspace as Staff }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /workspace/invitations:
+    post:
+      tags: [workspace]
+      operationId: inviteMember
+      summary: Owner only. Create a 7-day, single-use invitation for an email address
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationRequest" }
+      responses:
+        "201":
+          description: Invitation created; the frontend builds the /invite link from these values
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvitationCreated" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+
+  /workspace/members:
+    get:
+      tags: [workspace]
+      operationId: listMembers
+      summary: Owner only. Staff members of the workspace (the owner is not listed)
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/WorkspaceMember" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+
+  /workspace/members/{uid}:
+    delete:
+      tags: [workspace]
+      operationId: removeMember
+      summary: Owner only. Remove a staff member; the owner cannot be removed
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+        - { name: uid, in: path, required: true, schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$" } }
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
 
   /health:
     get:
       tags: [monitoring]
       operationId: getBffHealth
-      summary: BFF liveness for the compose healthcheck; does not call any dependency
+      summary: BFF liveness; does not call any dependency. No authentication.
+      security: []
       responses:
         "200":
           description: Alive
@@ -67,6 +165,22 @@ paths:
 
   # ---------------- Intake ----------------
   /intakes:
+    get:
+      tags: [intake]
+      operationId: listIntakeDrafts
+      summary: Unpublished intake drafts shared in the workspace, most recently updated first
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Drafts
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/IntakeDraftSummary" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
     post:
       tags: [intake]
       operationId: createIntake
@@ -109,8 +223,65 @@ paths:
         "500": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
 
+  /intakes/{intakeId}:
+    parameters: [{ $ref: "#/components/parameters/IntakeId" }]
+    get:
+      tags: [intake]
+      operationId: getIntakeDraft
+      summary: Load a shared draft so a teammate can continue it
+      responses:
+        "200":
+          description: Draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeDraft" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [intake]
+      operationId: saveIntakeDraft
+      summary: Save draft fields with optimistic locking on version (Save Draft)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntakeDraftUpdate" }
+      responses:
+        "200":
+          description: Saved; send the returned version on the next save
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [version]
+                properties:
+                  version: { type: integer, minimum: 1 }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+
   /intakes/{intakeId}/photos:
     parameters: [{ $ref: "#/components/parameters/IntakeId" }]
+    get:
+      tags: [intake]
+      operationId: listIntakePhotos
+      responses:
+        "200":
+          description: Photos already uploaded to the draft, with fresh signed URLs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [photos]
+                properties:
+                  photos: { type: array, items: { $ref: "#/components/schemas/UploadedPhoto" } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
     post:
       tags: [intake]
       operationId: uploadIntakePhotos
@@ -354,6 +525,8 @@ paths:
       tags: [animals]
       operationId: uploadAnimalPhoto
       summary: Add a photo and run Pawpularity (timeout 150 s); cover unchanged unless none (v0.1 response shape)
+      parameters:
+        - { name: revision, in: query, required: false, schema: { type: integer }, description: Required for workspace accounts }
       requestBody:
         required: true
         content:
@@ -466,11 +639,19 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/Error" }
 
-  /photos/{photoId}:
+  /media/{photoId}:
     parameters: [{ $ref: "#/components/parameters/PhotoId" }]
     get:
       tags: [animals]
       operationId: getPhoto
+      summary: Photo bytes through a signed link that expires within 10 minutes
+      description: >
+        Photo URLs in API responses (photoUrl, photos[].url) already carry expires and sig, so an <img> tag can load
+        them without an Authorization header. An invalid or expired link returns 404.
+      security: []
+      parameters:
+        - { name: expires, in: query, required: true, schema: { type: integer }, description: Unix time; at most 600 s ahead }
+        - { name: sig, in: query, required: true, schema: { type: string, pattern: "^[a-f0-9]{64}$" }, description: HMAC-SHA256 of photoId and expires }
       responses:
         "200":
           description: Image bytes
@@ -603,7 +784,7 @@ components:
               enum: [INVALID_PARAMETER, BAD_IMAGE, UNAUTHORIZED, ANIMAL_NOT_FOUND, SUGGESTION_NOT_FOUND, INTAKE_NOT_FOUND,
                      PHOTO_NOT_FOUND, SUGGESTION_CONFLICT, INTAKE_ALREADY_PUBLISHED, ANIMAL_ALREADY_EXITED,
                      PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_ERROR, INTERNAL_ERROR,
-                     INVALID_CREDENTIALS, TOO_MANY_ATTEMPTS, WORKSPACE_REQUIRED]
+                     WORKSPACE_REQUIRED, OWNER_REQUIRED, INVITE_UNAVAILABLE, VERSION_CONFLICT]
             message: { type: string }
             fields: { type: array, items: { type: string } }
 
@@ -691,6 +872,107 @@ components:
         source: { type: string, enum: [llm, template] }
         animalRevision: { type: integer, minimum: 0 }
         daysInShelter: { type: integer, minimum: 0 }
+
+    # ---------- auth and workspaces ----------
+    RegistrationRequest:
+      type: object
+      additionalProperties: false
+      required: [organizationName]
+      properties:
+        organizationName: { type: string, minLength: 1, maxLength: 120 }
+
+    Session:
+      type: object
+      additionalProperties: false
+      required: [name, role, workspaceId, organizationName]
+      properties:
+        name: { type: string, description: Firebase display name, or the email address }
+        role: { type: string, enum: [Owner, Staff] }
+        workspaceId: { type: string, description: "The owner's Firebase UID, or legacy for accounts with the staff custom claim" }
+        organizationName: { type: [string, "null"] }
+
+    WorkspaceRef:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: [string, "null"] }
+
+    InvitationRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { type: string, minLength: 3, maxLength: 254 }
+
+    InvitationCreated:
+      type: object
+      additionalProperties: false
+      required: [workspaceId, code, expiresAt]
+      properties:
+        workspaceId: { type: string }
+        code: { type: string, pattern: "^[a-f0-9]{32}$" }
+        expiresAt: { type: integer, description: Unix time, 7 days after creation }
+
+    InvitationAcceptance:
+      type: object
+      additionalProperties: false
+      required: [workspaceId, code]
+      properties:
+        workspaceId: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$" }
+        code: { type: string, pattern: "^[a-f0-9]{32}$" }
+
+    WorkspaceMember:
+      type: object
+      required: [uid, email, role]
+      properties:
+        uid: { type: string }
+        email: { type: string }
+        role: { const: Staff }
+
+    # ---------- shared intake drafts ----------
+    IntakeDraftSummary:
+      type: object
+      additionalProperties: false
+      required: [intakeId, name, updatedAt, updatedBy]
+      properties:
+        intakeId: { type: string }
+        name: { type: string, description: "Profile name, or Untitled intake" }
+        updatedAt: { type: string, format: date-time }
+        updatedBy: { type: [string, "null"] }
+
+    IntakeDraftFields:
+      description: The intake form state saved by Save Draft (src/firebase-bff/models.py DraftFields)
+      type: object
+      additionalProperties: false
+      required: [profile]
+      properties:
+        profile: { type: object, description: Partially filled profile (name, sex, intake date, type, condition, compatibility, notes) }
+        attributes: { type: [object, "null"], description: Species, breed, mixed, age and color with their sources }
+        description: { type: string, maxLength: 5000 }
+        templateDescription: { type: [string, "null"], maxLength: 5000 }
+        generatedDescriptionSource: { type: [string, "null"], enum: [template, llm, null] }
+        descriptionProof: { type: [string, "null"], maxLength: 128 }
+        completedStep: { type: integer, minimum: 0, maximum: 4 }
+        coverPhotoId: { type: [string, "null"], pattern: "^[a-f0-9]{32}$" }
+
+    IntakeDraft:
+      type: object
+      additionalProperties: false
+      required: [version, fields, photos]
+      properties:
+        version: { type: integer, minimum: 0 }
+        fields: { oneOf: [{ $ref: "#/components/schemas/IntakeDraftFields" }, { type: object, maxProperties: 0 }] }
+        photos: { type: array, items: { $ref: "#/components/schemas/UploadedPhoto" } }
+
+    IntakeDraftUpdate:
+      type: object
+      additionalProperties: false
+      required: [version, fields]
+      properties:
+        version: { type: integer, minimum: 0, description: The version last read or saved }
+        fields: { $ref: "#/components/schemas/IntakeDraftFields" }
 
     # ---------- intake ----------
     IntakeCreated:
@@ -864,6 +1146,7 @@ components:
       additionalProperties: false
       required: [intakeId, submittedAt, ai, final, edits]
       properties:
+        draftVersion: { type: [integer, "null"], minimum: 0, description: "Workspace accounts: the version from GET/PUT /intakes/{id}; 409 VERSION_CONFLICT if a teammate saved since" }
         intakeId: { type: string }
         submittedAt: { type: string, format: date-time }
         ai:
@@ -999,6 +1282,7 @@ components:
         photoId: { type: string }
         photoUrl: { type: string }
         photoScore: { $ref: "#/components/schemas/PhotoScore" }
+        revision: { type: integer, description: Workspace accounts only }
 
     AnimalPhoto:
       type: object
@@ -1051,6 +1335,8 @@ components:
         actionHistory: { type: array, items: { $ref: "#/components/schemas/ActionLog" } }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+        updatedBy: { type: [string, "null"], description: Display name of the staff member who last saved the record }
+        revision: { type: integer, minimum: 0, description: "Workspace accounts only: send back in PATCH and photo calls" }
 
     AnimalSummary:
       type: object
@@ -1094,6 +1380,7 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
+        revision: { type: integer, minimum: 0, description: "Workspace accounts: the revision from GET /animals/{id}; 409 VERSION_CONFLICT if it changed" }
         name: { type: string, minLength: 1, maxLength: 100 }
         coverPhotoId: { type: string }
         status: { const: exited }
@@ -1150,29 +1437,6 @@ components:
         latestPredictionAt: { $ref: "#/components/schemas/NullableDateTime" }
 
     # ---------- monitoring ----------
-    LoginRequest:
-      type: object
-      additionalProperties: false
-      required: [email, password]
-      properties:
-        email: { type: string, format: email, maxLength: 254 }
-        password: { type: string, minLength: 1, maxLength: 256 }
-
-    LoginResponse:
-      type: object
-      additionalProperties: false
-      required: [token, expiresAt, staff]
-      properties:
-        token: { type: string, description: "Opaque Bearer token; send as Authorization: Bearer <token>" }
-        expiresAt: { type: string, format: date-time }
-        staff:
-          type: object
-          additionalProperties: false
-          required: [name, role]
-          properties:
-            name: { type: string }
-            role: { type: string }
-
     BffHealth:
       type: object
       additionalProperties: false

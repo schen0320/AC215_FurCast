@@ -1,7 +1,7 @@
-# FurCast BFF — Backend API Contract (MS4, draft v0.3)
+# FurCast BFF — Backend API Contract (MS4, v0.4)
 
-> **Status:** draft v0.3 for review. Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1); the two must stay identical.
-> **Firebase integration:** authenticated workspace operations for the two text features are defined in §4.4a and §5.4a. The historical local prototype authentication in §3.3 does not grant access to the Firebase BFF.
+> **Status:** v0.4, matches the Firebase BFF in [`src/firebase-bff/app.py`](../../src/firebase-bff/app.py). Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1, 0.4.0); keep the two in sync.
+> **Authentication:** every endpoint except `GET /health` and the signed `GET /media/{photoId}` link requires a Firebase ID token and resolves to one organization workspace (§3.3).
 >
 > **Audience:** the teammate implementing the BFF (Python + FastAPI, run in Docker Compose) and the frontend (`src/frontend-app/my-app`).
 > **Sources:** model fields are copied from code: `src/model-deploy/austin_los/prediction_schema.py`, `src/deploy/cloud-run/austin/server.py`, `src/module-api/app.py`, `src/model-deploy/breed_identification/predict.py`, `src/model-training/pawpularity/pawpularity_baseline.py`. Metrics are copied from MS3 README §1.5, `docs/reports/pawpularity/2026-10-19/metrics.json` and `results/breed_identification/experiments/product_v1/test_metrics.json`. Inventory: [`frontend_inventory.md`](frontend_inventory.md).
@@ -13,6 +13,7 @@
 |---|---|---|
 | 0.1 | — | Dashboard contract for the prototype: [`src/frontend-app/docs/api-contract.md`](../../src/frontend-app/docs/api-contract.md). It covers summary, animals list/detail, PATCH suggestion, photo upload, Bearer auth and UPPER_SNAKE error codes. |
 | 0.2 | 2026-11-28 | First BFF draft: snake_case, `{"error","code","fields"}`, `/animals` CRUD, `predictions` object with five statuses, Austin call rules. |
+| **0.4** | 2026-12-01 | Synced with the Firebase BFF. **Auth:** Firebase Authentication replaces the draft `POST /auth/login` / `logout` (removed with `INVALID_CREDENTIALS` and `TOO_MANY_ATTEMPTS`). **New (§3.3):** `POST /auth/register`, `GET /auth/session`, `GET /auth/workspaces`, `POST /auth/accept-invitation`, `POST /workspace/invitations`, `GET /workspace/members`, `DELETE /workspace/members/{uid}`. **Shared drafts (§4.1a):** `GET /intakes`, `GET`/`PUT /intakes/{id}`, `GET /intakes/{id}/photos`. **Photos:** `GET /photos/{id}` is replaced by signed, expiring `GET /media/{id}` links (§5.4). **Locking:** `revision` / `draftVersion` and `409 VERSION_CONFLICT` for workspace accounts. New error codes `OWNER_REQUIRED`, `INVITE_UNAVAILABLE`, `VERSION_CONFLICT`, `WORKSPACE_REQUIRED`. Local ports fixed (T12): frontend 3000, BFF 9000. Architecture and configuration (§2) describe the Gateway, Firestore and Cloud Storage. openapi.yaml 0.4.0. |
 | **0.3 (rev. 10)** | 2026-12-01 | Two optional language features: an editable intake bio and a read-only explanation of Austin estimates. Adds an explicit text source, a workspace-bound proof for generated bios, and corresponding OpenAPI schemas (0.3.7-draft). |
 | **0.3** | 2026-11-28 | Follows plan v2.1 — the prototype's pages and flows are kept and the API is shaped around them. **(1) Naming:** all JSON keys are now camelCase; enum *values* stay snake_case (e.g. `outside_model_window`). **(2) Errors:** unified as `{"error":{"code","message","fields"}}`; the BFF converts Austin `{"error",...}` and module-API `{"detail",...}` into this. **(3) Intake flow** uses the prototype's endpoints: `POST /intakes`, `/intakes/{id}/photos`, `/photos/rate`, `/estimate`, `/publish`. **(4) Dashboard:** `GET /dashboard/summary`, `GET /animals` (no tiers), `GET/PATCH /animals/{id}`, `POST /animals/{id}/photo`, suggestion endpoints. **(5) New:** `GET /models`, `GET /monitoring/{services,predictions,feedback}`, `GET/PUT /shelter`. **(6) Provenance:** every returned value carries `source` (`model` \| `rule` \| `staff` \| `template`). **(7) Rule tables** moved to the appendix. **(8) Removed:** v0.2's `POST /animals` (replaced by `/intakes/{id}/publish`), `DELETE …/photos/{id}` on animals, `POST /animals/{id}/rescore`, `GET /health` (replaced by `/monitoring/services`). Prediction statuses, Austin call rules and the `"__MISSING__"` convention are unchanged. |
 | **0.3 (rev. 2)** | 2026-11-28 | After owner review and reconciliation with v0.1. **Restored** `GET /health` as BFF liveness (§7.0). **Auth:** none for MS4 local runs; Bearer per v0.1 later (§3). **Errors:** v0.1's UPPER_SNAKE codes (§3.1). **List** (v0.1): comma-separated filters, `pageSize` 6, `order` default `asc`, `pageCount`, list-level `openSuggestionCount`, out-of-range page → last page (§5.3). **Suggestions** (v0.1): PATCH returns `{suggestion, actionLog}`, optional `reason`, new `expectedStatus`, allowed transitions, 409 cases, feedback events (§5.5); `resolvedBy` distinguishes system auto-close. **Photo upload** (v0.1): returns `{photoId, photoUrl, photoScore}` (§5.4). **D2:** prefill only when `assessment.status == "candidate"` (§4.4); all 7 mapped breeds exist in the lgbm schema (Appendix B). **D3:** `missing_model_inputs_v1` added, `not_featured_v1` dropped (Appendix C). **Appendix A, D, F** approved. Metric keys carry their split (§8.1). |
@@ -30,10 +31,10 @@
 
 | Output | Model | Served by | `source` |
 |---|---|---|---|
-| Probability of adoption in the next 30 days, given still in care on day *d* | `lgbm` (W&B `dgc7360k`) | Austin Cloud Run `POST /predict` | `model` |
-| Median remaining stay **until any exit** (not until adoption), given still in care on day *d* | `cox_cs` (`M1.joblib` = W&B `jdimt3hz`) | Austin Cloud Run `POST /predict` | `model` |
-| Photo score: photo/profile engagement, 1–100 — **not** adoption probability | Pawpularity `baseline_v1` (frozen EfficientNet-B0 + Ridge) | Module API `POST /predict/pawpularity` | `model` |
-| Breed candidates (top 3) + uncertainty assessment | `efficientnet_b3` (`oxford_b3_v1`) | Module API `POST /predict/breed` | `model` |
+| Probability of adoption in the next 30 days, given still in care on day *d* | `lgbm` (W&B `dgc7360k`) | Gateway `POST /api/predict/austin` | `model` |
+| Median remaining stay **until any exit** (not until adoption), given still in care on day *d* | `cox_cs` (`M1.joblib` = W&B `jdimt3hz`) | Gateway `POST /api/predict/austin` | `model` |
+| Photo score: photo/profile engagement, 1–100 — **not** adoption probability | Pawpularity `baseline_v1` (frozen EfficientNet-B0 + Ridge) | Gateway `POST /api/predict/pawpularity` | `model` |
+| Breed candidates (top 3) + uncertainty assessment | `efficientnet_b3` (`oxford_b3_v1`) | Gateway `POST /api/predict/breed` | `model` |
 
 **Out of scope (decided):** Adoption Speed. The BFF never calls `/predict/adoption-speed`.
 
@@ -42,27 +43,31 @@
 ## 2. Architecture
 
 ```text
-Browser (React dashboard) ──> FurCast BFF (FastAPI, compose)
-                                 ├──> Austin model API  ── env AUSTIN_API_BASE_URL (deployed Cloud Run)
-                                 ├──> Module API        ── env MODULE_API_BASE_URL (compose service, local only)
-                                 └──> Storage           ── Firestore or SQLite (API owner decides)
+Browser (React, nginx :3000) ──/api/v1──> FurCast BFF (FastAPI, :9000 on the host)
+   │                                        ├──> Firebase Authentication  (verify ID token, check revocation)
+   └── Firebase Auth sign-in                ├──> Firestore                (workspaces, intakes, animals, shelter)
+       (email/password or Google)           ├──> Cloud Storage            (private photo bucket, furcast/ prefix)
+                                            └──> Inference Gateway :8080  ──> breed, pawpularity, adoption-speed, austin
 ```
 
-The browser never calls the model services: neither sends CORS headers (Austin has no `OPTIONS` handler, so preflight gets 501). Austin runs at concurrency 1 with 0–2 instances. The module API reloads a model per request (up to 120 s).
+The browser never calls the model services or Google APIs other than Firebase sign-in. nginx in the frontend container proxies `/api/v1/` to the BFF, so the browser uses one origin and no CORS is needed. The BFF calls the Gateway with an 85 s timeout; a failed model call becomes `model_error` on the affected value (§3.1).
 
 ### 2.1 BFF configuration
 
-| Variable | Example | Notes |
-|---|---|---|
-| `AUSTIN_API_BASE_URL` | `https://furcast-austin-los-kfdpaun62a-uc.a.run.app` | Not hard-coded |
-| `MODULE_API_BASE_URL` | `http://module-api:8001` | Compose service name. The module API must bind `0.0.0.0` in its container (it has no Dockerfile yet, T9). |
-| `SHELTER_TIMEZONE` | `America/Chicago` | Training-data timezone (`TZ` in `src/data-processor/austin_los/furcast_data.py`) |
-| `AUSTIN_TIMEOUT_SECONDS` | `70` | Cloud Run timeout is 60 s; a cold start was measured at 30.6 s on 2026-11-28 |
-| `MODULE_API_TIMEOUT_SECONDS` | `150` | Module API worker timeout is 120 s |
-| `CORS_ALLOW_ORIGINS` | `http://localhost:3000` | Frontend origin (port TBD, T12) |
-| `MODELS_CATALOG_PATH` | `config/models.json` | Committed file served by `GET /models` (§9.1); no runtime W&B calls |
+Set in [`compose.firebase.yaml`](../../compose.firebase.yaml); `./furcast up` supplies every value, so no manual configuration is needed locally.
 
-Frontend: `VITE_API_BASE_URL` (e.g. `http://localhost:8000/api/v1`) and `VITE_USE_MOCK=true|false` (MSW).
+| Variable | Local default | Notes |
+|---|---|---|
+| `FURCAST_FIREBASE_PROJECT_ID` | `furcast-3ccfe` | Firebase project for Auth and Firestore |
+| `FURCAST_GCS_BUCKET` | `ac215-furcast` | Private photo bucket; objects under `furcast/` |
+| `FURCAST_GCS_PROJECT_ID` | `ac215-508611` | Bucket's project, when it differs from the Firebase project |
+| `FURCAST_GATEWAY_URL` | `http://gateway:8080` | Inference Gateway (compose service name) |
+| `FURCAST_MEDIA_SIGNING_KEY` | generated in `.furcast-local.env` | ≥ 32 characters; signs photo links and LLM description proofs |
+| `GOOGLE_APPLICATION_CREDENTIALS` | the user's ADC file, mounted read-only | Identity for Firebase Admin, Firestore and Cloud Storage |
+| `GOOGLE_CLOUD_QUOTA_PROJECT` | `furcast-3ccfe` | Bills Firebase calls to the Firebase project |
+| `FURCAST_LLM_*` | disabled | Optional Vertex AI text features ([guide](staff_text_assistance.md)) |
+
+Frontend build arguments: `VITE_API_BASE_URL=/api/v1`, `VITE_USE_MOCK=true|false` (MSW) and the public Firebase Web config (`VITE_FIREBASE_*`).
 
 ---
 
@@ -77,7 +82,8 @@ Frontend: `VITE_API_BASE_URL` (e.g. `http://localhost:8000/api/v1`) and `VITE_US
 | Probabilities | Floats in [0, 1]; the frontend shows percentages |
 | IDs | Opaque strings generated by the BFF |
 | Unknown values | `null` in this API. Only the BFF converts to model markers (§6.2). |
-| Authentication (prototype only) | **None for the historical local prototype.** v0.1 specifies `Authorization: Bearer <token>`, with staff and shelter derived from the token. That is deferred: the frontend still never sends `staff` or `shelterId`, and the BFF records the staff name from env `BFF_DEFAULT_STAFF` (e.g. `Shelter staff`). Adding Bearer auth later only adds `401 UNAUTHORIZED`; no request or response bodies change. |
+| Authentication | `Authorization: Bearer <Firebase ID token>` on every endpoint except `GET /health` and `GET /media/{photoId}` (§3.3). Optional header `X-FurCast-Workspace: <workspaceId>` selects one of the caller's workspaces. Staff and workspace come from the token; request bodies never carry them. |
+| Concurrency | Workspace accounts send `revision` (animals) or `version` / `draftVersion` (drafts); a stale value returns `409 VERSION_CONFLICT`. |
 
 ### 3.1 Errors
 
@@ -93,35 +99,39 @@ All non-2xx responses use v0.1's format, with an optional `fields`:
 |---|---|---|
 | 400 | `INVALID_PARAMETER` | Invalid query parameter, e.g. `sort` not allowed (v0.1) |
 | 400 | `BAD_IMAGE` | Image bytes cannot be read |
-| 401 | `UNAUTHORIZED` | In the Firebase integration: missing, expired or invalid ID token. The older local prototype does not enforce this. The frontend signs the user out when it gets this. |
-| 401 | `INVALID_CREDENTIALS` | `POST /auth/login`: email and password do not match (draft, §3.3). Same message whether or not the email exists. |
-| 429 | `TOO_MANY_ATTEMPTS` | `POST /auth/login`: too many failed attempts (draft, §3.3) |
-| 404 | `ANIMAL_NOT_FOUND`, `SUGGESTION_NOT_FOUND`, `INTAKE_NOT_FOUND`, `PHOTO_NOT_FOUND` | Unknown ID |
-| 409 | `SUGGESTION_CONFLICT`, `INTAKE_ALREADY_PUBLISHED`, `ANIMAL_ALREADY_EXITED` | State conflict (§5.5) |
+| 401 | `UNAUTHORIZED` | Missing, expired, revoked or invalid ID token. The frontend signs the user out when it gets this. |
+| 403 | `UNAUTHORIZED` | The token is valid but the email address is not verified |
+| 403 | `WORKSPACE_REQUIRED` | The user has no workspace yet, or `X-FurCast-Workspace` names one they cannot access |
+| 403 | `OWNER_REQUIRED` | A `/workspace/*` call by a non-owner |
+| 404 | `ANIMAL_NOT_FOUND`, `SUGGESTION_NOT_FOUND`, `INTAKE_NOT_FOUND`, `PHOTO_NOT_FOUND` | Unknown ID, or a record outside the caller's workspace. An invalid or expired photo link also returns `PHOTO_NOT_FOUND`. |
+| 404 | `INVITE_UNAVAILABLE` | Invitation code unknown, expired, used, or for a different email |
+| 409 | `SUGGESTION_CONFLICT`, `INTAKE_ALREADY_PUBLISHED`, `ANIMAL_ALREADY_EXITED`, `VERSION_CONFLICT` | State conflict (§5.5) or a teammate saved first |
 | 413 | `PAYLOAD_TOO_LARGE` | Image > 8 MiB or > 20,000,000 pixels |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Image not JPEG/PNG |
 | 422 | `VALIDATION_ERROR` | Body validation failed; `fields` lists dotted camelCase paths; values are not echoed |
-| 500 | `INTERNAL_ERROR` | Unexpected BFF failure; no internal details. Any endpoint can return it (declared on every operation in openapi.yaml). |
+| 500 | `INTERNAL_ERROR` | Unexpected BFF failure; no internal details. Any endpoint can return it. |
+| 503 | `INTERNAL_ERROR` | Firebase Authentication could not be reached or refused the BFF's credentials ("Identity verification is temporarily unavailable"), or a workspace exceeded the pilot's 500-record limit |
 
 Upstream mapping: Austin 422 `{"error","fields"}` and module-API 4xx `{"detail"}` indicate a BFF bug and become a `model_error` status on the affected value (§5), not an HTTP error. Module API 503/504, timeouts and connection errors also become `model_error`. FastAPI's default `{"detail": ...}` must be overridden with exception handlers.
 
-### 3.3 Staff sign-in (DRAFT — T15, to be confirmed with the BFF owner)
+### 3.3 Sign-in, workspaces and invitations
 
-The frontend has a sign-in page (rev. 9). Until the BFF owner confirms how accounts work, this section is a draft; this applied to the historical local prototype (§3). For a live Firebase workspace, use Firebase sign-in and its ID token.
+Staff sign in in the browser with Firebase Authentication (email and password, or Google) and must verify their email address. The frontend sends the Firebase ID token as `Authorization: Bearer <token>`; the BFF verifies it with the Firebase Admin SDK, including revocation. There is no BFF login or logout endpoint: signing out is a Firebase client call.
+
+Each organization is a **workspace** whose ID is the owner's Firebase UID. Records (intakes, animals, shelter profile) live under that workspace in Firestore, so staff of one organization never see another's data. Accounts with the legacy `staff: true` custom claim use the shared `legacy` workspace.
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| POST | `/api/v1/auth/login` | `{"email", "password"}` | `200 {"token", "expiresAt", "staff": {"name", "role"}}`; `401 INVALID_CREDENTIALS`; `422 VALIDATION_ERROR` (`fields`: `email`, `password`); `429 TOO_MANY_ATTEMPTS` |
-| POST | `/api/v1/auth/logout` | none (the token in `Authorization`) | `204`, also for an unknown or expired token |
+| POST | `/api/v1/auth/register` | `{"organizationName"}` (1–120 chars) | `204`. Creates a workspace owned by the caller. `403` if the email is unverified. |
+| GET | `/api/v1/auth/session` | — | `200 {"name", "role": "Owner"\|"Staff", "workspaceId", "organizationName"}`. `403 WORKSPACE_REQUIRED` before registering or joining. |
+| GET | `/api/v1/auth/workspaces` | — | `200 [{"id", "name"}]`, every workspace the caller owns or belongs to |
+| POST | `/api/v1/workspace/invitations` | `{"email"}` | Owner only. `201 {"workspaceId", "code", "expiresAt"}`; single use, valid 7 days. The frontend turns these into an `/invite` link. |
+| POST | `/api/v1/auth/accept-invitation` | `{"workspaceId", "code"}` | `204`. The caller's verified email must match the invitation; else `404 INVITE_UNAVAILABLE`. Joins as `Staff`. |
+| GET | `/api/v1/workspace/members` | — | Owner only. `200 [{"uid", "email", "role": "Staff"}]` |
+| DELETE | `/api/v1/workspace/members/{uid}` | — | Owner only. `204`. The owner cannot remove themselves (`422`). |
 
-- The token is opaque. The frontend keeps it in `sessionStorage` (cleared when the tab closes) and sends `Authorization: Bearer <token>` on every request. In MS4 the BFF may ignore the header.
-- Once auth is enforced, any endpoint returns `401 UNAUTHORIZED` for a missing or expired token, and the frontend returns to the sign-in page. `staff.name` then replaces `BFF_DEFAULT_STAFF` in `actionHistory` and feedback events.
-- The BFF never logs passwords and stores only salted password hashes. Account creation, password reset and roles are out of scope for this draft (T15).
-- Mock mode: any well-formed email with a non-empty password signs in as "Jessica Martinez, Staff Intake Lead".
-
-```json
-{"token": "opaque-token", "expiresAt": "2026-11-30T23:00:00Z", "staff": {"name": "Jessica Martinez", "role": "Staff Intake Lead"}}
-```
+- `staff.name` in `actionHistory`, `updatedBy` and feedback events is the Firebase display name, or the email address.
+- Mock mode: any well-formed email with a non-empty password signs in as "Jessica Martinez, Staff Intake Lead"; MSW answers the endpoints above.
 
 ### 3.2 Provenance: `source` on every value
 
@@ -162,6 +172,19 @@ Creates an empty server-side intake draft. Request body: `{}`.
 {"intakeId": "in_0001", "createdAt": "2026-11-28T20:00:00Z", "status": "draft"}
 ```
 
+### 4.1a Shared drafts (Save Draft)
+
+Workspace accounts can save an unpublished intake and let a teammate continue it.
+
+| Method | Path | Request | Response |
+|---|---|---|---|
+| GET | `/api/v1/intakes` | — | `200 [{"intakeId", "name", "updatedAt", "updatedBy"}]`, unpublished drafts, most recent first |
+| GET | `/api/v1/intakes/{intakeId}` | — | `200 {"version", "fields", "photos"}`; `409 INTAKE_ALREADY_PUBLISHED` once published |
+| PUT | `/api/v1/intakes/{intakeId}` | `{"version", "fields"}` | `200 {"version"}` (incremented). `409 VERSION_CONFLICT` if a teammate saved since `version`. `fields` is the form state: `profile`, `attributes`, `description`, `templateDescription`, `generatedDescriptionSource`, `descriptionProof`, `completedStep` (0–4), `coverPhotoId`. A `generatedDescriptionSource` of `llm` must carry a valid `descriptionProof`. |
+| GET | `/api/v1/intakes/{intakeId}/photos` | — | `200 {"photos": [...]}`, as in §4.2, with fresh photo links |
+
+Publishing a shared draft sends `draftVersion` (§4.5); a stale value returns `409 VERSION_CONFLICT`.
+
 ### 4.2 `POST /api/v1/intakes/{intakeId}/photos`
 
 `multipart/form-data`, field `files` (one or more). Each file must be JPEG/PNG, ≤ 8 MiB and ≤ 20 MP (the module-API limits). The BFF validates every file before storing any of them.
@@ -169,7 +192,7 @@ Creates an empty server-side intake draft. Request body: `{}`.
 `201`:
 
 ```json
-{"photos": [{"photoId": "ph_01", "fileName": "luna1.jpg", "url": "/api/v1/photos/ph_01", "contentType": "image/jpeg", "uploadedAt": "2026-11-28T20:01:00Z"}]}
+{"photos": [{"photoId": "ph_01", "fileName": "luna1.jpg", "url": "/api/v1/media/3f2a…?expires=1764360060&sig=9c1e…", "contentType": "image/jpeg", "uploadedAt": "2026-11-28T20:01:00Z"}]}
 ```
 
 `DELETE /api/v1/intakes/{intakeId}/photos/{photoId}` → `204` (the prototype lets staff remove a photo).
@@ -461,9 +484,9 @@ There is no `tier` parameter.
 | POST | `/api/v1/animals/{id}/suggestions` | `{"message", "actionLabel"?}` | `201 {"suggestion", "actionLog"}` with `source: "staff"` |
 | PATCH | `/api/v1/animals/{id}/suggestions/{sid}` | `{"status", "reason"?, "expectedStatus"?}` | `200 {"suggestion", "actionLog"}` (v0.1). `actionLog` is `null` when re-opening (unchecking). `409` cases are in §5.5. |
 
-`photoUrl` in the photo response is the new photo's URL.
+`photoUrl` in the photo response is the new photo's URL. `POST …/photo` takes query `revision` for workspace accounts and also returns the new `revision`.
 
-`GET /api/v1/photos/{photoId}` serves photo bytes; storage is TBD (T1).
+Photos are stored in the private Cloud Storage bucket. Every photo URL in a response is a signed link, `GET /api/v1/media/{photoId}?expires=…&sig=…`, valid for up to 10 minutes and usable in an `<img>` tag without the Bearer token. An invalid or expired link returns `404 PHOTO_NOT_FOUND`; re-fetch the record for a fresh link.
 
 ### 5.4a `POST /api/v1/animals/{id}/explain-estimates`
 
@@ -513,7 +536,7 @@ Other `409` cases:
 | `animalId`, `suggestionId` | `suggestionId` only for `suggestion_status` |
 | `status`, `reason` | For `suggestion_status` |
 | `field`, `aiValue`, `finalValue` | For `intake_edit` |
-| `staffId` | From `BFF_DEFAULT_STAFF` in MS4; from the token once auth exists |
+| `staffId` | The signed-in staff member, from the Firebase ID token |
 | `suggestionSource`, `ruleId` | Whether the suggestion was rule- or staff-made |
 | `modelVersion` | Versions of the models whose outputs the rule or edit used (e.g. `oxford_b3_v1` for breed); `null` for staff suggestions |
 | `timestamp` | ISO 8601 |
@@ -747,8 +770,13 @@ The BFF serves a committed JSON file (`MODELS_CATALOG_PATH`) and never calls W&B
 
 | Method | Path | § |
 |---|---|---|
-| POST | `/api/v1/intakes` | 4.1 |
-| POST / DELETE | `/api/v1/intakes/{id}/photos[/{photoId}]` | 4.2 |
+| POST | `/api/v1/auth/register`, `/api/v1/auth/accept-invitation` | 3.3 |
+| GET | `/api/v1/auth/session`, `/api/v1/auth/workspaces` | 3.3 |
+| POST | `/api/v1/workspace/invitations` | 3.3 |
+| GET / DELETE | `/api/v1/workspace/members[/{uid}]` | 3.3 |
+| GET / POST | `/api/v1/intakes` | 4.1a, 4.1 |
+| GET / PUT | `/api/v1/intakes/{id}` | 4.1a |
+| GET / POST / DELETE | `/api/v1/intakes/{id}/photos[/{photoId}]` | 4.1a, 4.2 |
 | POST | `/api/v1/intakes/{id}/photos/rate` | 4.3 |
 | POST | `/api/v1/intakes/{id}/estimate` | 4.4 |
 | POST | `/api/v1/intakes/description-draft` | 4.4a |
@@ -760,9 +788,8 @@ The BFF serves a committed JSON file (`MODELS_CATALOG_PATH`) and never calls W&B
 | POST | `/api/v1/animals/{id}/photo` | 5.4 |
 | DELETE | `/api/v1/animals/{id}/photos/{photoId}` | 5.4 |
 | POST / PATCH | `/api/v1/animals/{id}/suggestions[/{sid}]` | 5.4 |
-| GET | `/api/v1/photos/{photoId}` | 5.4 |
-| GET | `/api/v1/health` (BFF liveness, compose healthcheck) | 7.0 |
-| POST | `/api/v1/auth/login`, `/api/v1/auth/logout` (draft) | 3.3 |
+| GET | `/api/v1/media/{photoId}?expires&sig` (signed, no token) | 5.4 |
+| GET | `/api/v1/health` (BFF liveness, no token) | 7.0 |
 | GET | `/api/v1/monitoring/services`, `/predictions`, `/feedback` | 7.1–7.3 |
 | GET | `/api/v1/models` | 8.1 |
 | GET / PUT | `/api/v1/shelter` | 8.2 |
@@ -784,19 +811,17 @@ The BFF serves a committed JSON file (`MODELS_CATALOG_PATH`) and never calls W&B
 
 ## 11. Open questions (TBD)
 
+Resolved in v0.4: T1 (Firestore for records, Cloud Storage for photos), T9 (models run as Gateway containers), T12 (frontend 3000, BFF 9000) and T15 (Firebase Authentication with owner-managed workspaces).
+
 | # | Question | Owner |
 |---|---|---|
-| T1 | Storage (Firestore or SQLite); where photo bytes live | API owner |
 | T4 | Prediction refresh: background on read vs nightly job | API owner |
 | T5 | Slow model calls: synchronous (150 s timeout) vs `202` + polling; if async, only §4.3, §4.4 and §5.4 change | API owner |
 | T6 | Exit reason field | Team |
 | T8 | `lgbm` missing-value handling. Its `schema.json` (read 2026-11-28) shows categories Cox does not have (§6.1). Which value should the BFF send for an unknown `intakeCondition`, `breedAtIntake` or `colorAtIntake`? `"__MISSING__"` is a learned category only for `intake_condition`, while lgbm also learned `"Unknown"` for condition, breed and color. | Model owner |
-| T9 | Module API container (Dockerfile, bind `0.0.0.0`, model environments); image reference for `/models` | API owner |
 | T11 | Animals outside the training cohort (Euthanasia Request, DOA) | Team |
-| T12 | Ports in compose: frontend (rubric example `3000`) and BFF (`8000`?) | Team |
 | T13 | ~~Reconcile with v0.1~~ — done in v0.3 (see changelog). Open from v0.1: whether a dismiss `reason` should be a required dropdown (v0.1 Q4), and whether staff identity will come from the shelter's own account system (v0.1 Q3, after MS4). | Owner |
 | T14 | Should the dropdowns offer the lgbm-only values `intake_type = "Other"` and `"Unknown"` for condition, breed and color? Cox encodes them as infrequent. See T8. | Model owner / owner |
-| T15 | Staff sign-in (§3.3 draft): who creates accounts, how passwords are stored and reset, session length, whether roles limit pages, and when other endpoints start requiring the token | BFF owner / team |
 
 ---
 

@@ -19,6 +19,32 @@ FurCast helps animal shelter staff register animals at intake and see each anima
 
 ## Part 1 — Application components
 
+```text
+Browser ──> frontend (React + nginx, :3000) ──/api/v1──> firebase-bff (FastAPI, :9000)
+                                                            ├──> Firebase Auth + Firestore
+                                                            ├──> Cloud Storage (photos)
+                                                            └──> gateway (:8080) ──> breed, pawpularity, adoption-speed, austin
+```
+
+### Repository layout
+
+| Path | Contents |
+|---|---|
+| [`furcast`](furcast) | One-command local runner: `./furcast up` / `down` / `ps` / `logs` ([2.3](#23-full-stack-with-containers)) |
+| [`src/frontend-app/my-app/`](src/frontend-app/my-app/) | Staff web app (React, TypeScript, Vite), served by nginx ([1.1](#11-frontend)) |
+| [`src/firebase-bff/`](src/firebase-bff/) | BFF API (FastAPI) between the browser, Firebase and the models ([1.2](#12-bff-api)) |
+| [`src/distributed-inference/`](src/distributed-inference/) | Gateway and the four model-serving containers ([1.3](#13-model-services)) |
+| [`src/module-api/`](src/module-api/), [`src/model-deploy/`](src/model-deploy/) | Model prediction code reused by the serving containers (MS3) |
+| [`src/data-collector/`](src/data-collector/), [`src/data-processor/`](src/data-processor/), [`src/model-training/`](src/model-training/), [`src/ml-workflow/`](src/ml-workflow/) | Data pipeline and model training (MS2–MS3) |
+| `compose.inference.yaml`, `compose.firebase.yaml`, `compose.models.yaml` | Full application stack; `./furcast up` combines them |
+| `compose.ms4-test.yaml` | Same stack with deterministic fixture models, for CI system tests |
+| `compose.yaml`, `compose.photo.yaml` | MS2 data and training pipelines |
+| [`containers/`](containers/) | Shared images: DVC restore, model-weight fetch, end-to-end test runner |
+| [`infrastructure/`](infrastructure/) | Firestore rules and staff-claim tool (`firebase/`), Pulumi infrastructure code (`gcp/`) |
+| [`tests/ms4/`](tests/ms4/), [`.github/workflows/`](.github/workflows/) | System tests and CI ([testing guide](docs/ms4/testing.md)) |
+| [`docs/`](docs/) | Design, API contract, runbooks, model reports and evidence |
+| `results/`, `raw/`, `.dvc/` | DVC pointers to versioned data and model artifacts |
+
 ### 1.1 Frontend
 
 The frontend is a single-page web app for shelter staff. Staff use it to register animals at intake, see each animal's predicted adoption chances, act on suggestions, and check how the models are doing. Source: [`src/frontend-app/my-app/`](src/frontend-app/my-app/).
@@ -82,7 +108,26 @@ The app runs in one of two modes, chosen at build time:
 
 ### 1.2 BFF API
 
-The authenticated Firebase BFF has two optional text operations: draft a description from confirmed intake fields and explain an animal’s existing Austin estimates. The browser never calls the text provider. [Setup, demo and fallback behavior](docs/ms4/staff_text_assistance.md).
+The backend-for-frontend (BFF) is the only service the browser calls. It is a FastAPI app under `/api/v1` that:
+
+- **Authenticates staff.** It verifies the Firebase ID token on every request (including revocation and a verified email) and resolves the caller's organization workspace. Owners invite staff by email; invited staff join with a single-use code.
+- **Stores records.** Intakes, shared drafts, animals, suggestions and the shelter profile live in Firestore, scoped to the workspace. Photos go to a private Cloud Storage bucket and are served through signed links that expire within 10 minutes.
+- **Runs the models.** It calls the Gateway for photo scores (Pawpularity), breed candidates (breed) and Austin's 30-day adoption probability and remaining stay, then returns display-ready values, each with a source badge (`model`, `rule`, `template`, `staff` or `llm`). A failed model call becomes a `model_error` value, not an HTTP error.
+- **Drafts text (optional).** It can draft an adoption description from confirmed intake fields and explain an animal's saved Austin estimates. With Vertex AI disabled it uses labeled templates; the browser never calls the text provider. [Setup, demo and fallback behavior](docs/ms4/staff_text_assistance.md).
+
+It has 35 operations in eight groups: auth and workspaces, intake, shared drafts, animals, suggestions, dashboard, monitoring, and models and shelter. The [API contract](docs/ms4/backend_api_contract.md) explains them; [`openapi.yaml`](docs/ms4/openapi.yaml) is the machine-readable specification.
+
+```
+src/firebase-bff/
+├── Dockerfile               # uv-locked Python image, runs uvicorn on :8000
+├── app.py                   # all /api/v1 routes, auth dependency, Gateway calls, signed photo links
+├── models.py                # Pydantic request bodies (validation limits)
+├── domain.py                # prediction shaping: Austin inputs/outputs, photo and breed scores, staleness
+├── store.py                 # Firebase Admin: token checks, workspaces, invitations, Firestore and Cloud Storage
+├── llm_text.py              # optional Vertex AI description and explanation, with template fallback
+├── model_catalog.json       # static model descriptions served by GET /models
+└── tests/                   # unit and route tests with an in-memory store and fake Gateway
+```
 
 ### 1.3 Model services
 
@@ -137,13 +182,16 @@ Run `npm test` for the frontend unit tests. The [local testing guide](docs/ms4/t
 
 [M4 CI](.github/workflows/m4-ci.yml) builds and lints the application, runs the unit, integration, and system tests, and enforces a minimum of 50% backend line coverage. The recorded run passed 68 backend tests, 18 frontend unit tests, four browser tests, and the seven-container staff intake test. Backend line coverage was 76%. [CI results and reports](docs/evidence/ms4/tests/ci-results.md)
 
-#### Deploying to the shared test VM
-
-Team members can update the frontend on the course test VM with [`scripts/deploy-vm-frontend.sh`](scripts/deploy-vm-frontend.sh). The script deploys the latest commit; add `--with-bff` to rebuild the BFF too. Run `scripts/deploy-vm-frontend.sh --help` for details.
-
 ### 2.2 BFF API and model services
 
-Use the [Firebase integration checklist](docs/ms4/firebase-integration-checklist.md#run-and-verify) to provision staff identity and photo storage, then stage released weights following the [inference runbook](docs/distributed-inference.md#local-runbook). The [staff text assistance guide](docs/ms4/staff_text_assistance.md) documents optional Vertex AI configuration and the template fallback.
+The BFF and the model services run as part of the full stack in [2.3](#23-full-stack-with-containers); they need no separate setup. The team's Firebase project (`furcast-3ccfe`), Firestore database, photo bucket and released model weights already exist, and `./furcast up` configures the containers to use them.
+
+Only for a different environment:
+
+- **A new Firebase project or bucket:** follow the [Firebase integration checklist](docs/ms4/firebase-integration-checklist.md), then override the defaults with environment variables or an `--env-file` (template: [`.env.firebase.example`](.env.firebase.example)).
+- **New model weights:** stage a release with the [inference runbook](docs/distributed-inference.md#local-runbook), or delete `.furcast-serving/` so the next `./furcast up` fetches the released weights again.
+- **Vertex AI text features:** see the [staff text assistance guide](docs/ms4/staff_text_assistance.md). They are off by default, and the app uses labeled templates.
+- **Backend tests without cloud access:** `bash scripts/run_ms4_backend_tests.sh` and the fixture stack in the [testing guide](docs/ms4/testing.md#run-the-tests-locally).
 
 ### 2.3 Full stack with containers
 
@@ -165,7 +213,13 @@ Then start all seven services (frontend, BFF, Gateway, and four model services) 
 
 No configuration file is needed. On the first run, `./furcast up` downloads the released model weights into `.furcast-serving/` with a one-off container ([`compose.models.yaml`](compose.models.yaml)) and generates a local photo-link signing key in `.furcast-local.env`. The public Firebase Web config, the Firebase project, and the photo bucket are defaults in [`compose.firebase.yaml`](compose.firebase.yaml). Later runs reuse the weights and the key. The first run takes several minutes while images build.
 
-The staff app is served at **http://localhost:3000**, the BFF at **http://localhost:3000/api/v1**, and the Gateway at **http://localhost:8080**. The models take about a minute to load after startup.
+| Service | Local URL |
+|---|---|
+| Staff app (frontend) | **http://localhost:3000** |
+| BFF API | **http://localhost:9000/api/v1**, also proxied at http://localhost:3000/api/v1 (the browser uses the proxy) |
+| Inference Gateway | **http://localhost:8080** (interactive model docs at `/docs`) |
+
+The models take about a minute to load after startup.
 
 | Command | Action |
 |---|---|
@@ -174,9 +228,14 @@ The staff app is served at **http://localhost:3000**, the BFF at **http://localh
 | `./furcast logs` | Follow the logs |
 | `./furcast down` | Stop and remove the containers; weights and key are kept |
 
-`make up`, `make ps`, `make logs` and `make down` are equivalent. Set `FRONTEND_PORT=3001 ./furcast up` if port 3000 is taken. On Apple Silicon the four model services run as `linux/amd64` under emulation, because their lockfiles target x86-64.
+`make up`, `make ps`, `make logs` and `make down` are equivalent. Set `FRONTEND_PORT=3001` or `BFF_PORT=9001` if a port is taken. On Apple Silicon the four model services run as `linux/amd64` under emulation, because their lockfiles target x86-64.
 
 If `/api/v1/auth/session` returns 503, the signed-in Google account lacks access to `furcast-3ccfe`. IAM changes can take a few minutes to apply.
+
+**Without access to the team's GCP projects** (for example, as a reviewer), either ask the team to add your Google account, or use one of these. Neither needs cloud credentials:
+
+- **The complete UI with built-in data:** `docker compose up --build frontend`, then open http://localhost:3000. This is mock mode ([1.1](#mock-mode-and-live-mode)). Any email and password sign in.
+- **The full seven-container stack with deterministic fixture models:** `bash tests/ms4/run_compose_test.sh` runs the staff intake workflow end to end through the frontend, BFF and Gateway in a browser. It uses port 3000, so run `./furcast down` first. Browser test prerequisites are in the [testing guide](docs/ms4/testing.md#run-the-tests-locally).
 
 ---
 
@@ -202,4 +261,28 @@ If `/api/v1/auth/session` returns 503, the signed-in Google account lacks access
 
 ### 3.2 API
 
-Read the [BFF API contract](docs/ms4/backend_api_contract.md) and [OpenAPI specification](docs/ms4/openapi.yaml) for authentication, routes and response shapes. Verify the running services at `/api/v1/health` on port 3000 and `/api/ready` on port 8080.
+The BFF API is at **http://localhost:9000/api/v1** once the stack is up. The [API contract](docs/ms4/backend_api_contract.md) explains every endpoint, and the [OpenAPI specification](docs/ms4/openapi.yaml) gives the request and response schemas. You can open the spec in any OpenAPI viewer, such as [Swagger Editor](https://editor.swagger.io/).
+
+Check that the services are up. Neither call needs a token:
+
+```sh
+curl http://localhost:9000/api/v1/health   # BFF: {"status":"ok",...}
+curl http://localhost:8080/api/ready       # Gateway: {"status":"ready","models":{"breed":true,...}}
+```
+
+All other BFF endpoints need a Firebase ID token for a signed-in, email-verified staff account. Without one they return `401 UNAUTHORIZED`:
+
+```sh
+curl http://localhost:9000/api/v1/auth/session
+# {"error":{"code":"UNAUTHORIZED","message":"Sign in to continue."}}
+```
+
+To call them by hand, sign in to the app, copy the `Authorization: Bearer …` header from any `/api/v1` request in the browser's developer tools (Network tab), and send it:
+
+```sh
+TOKEN=...   # the part after "Bearer "
+curl -H "Authorization: Bearer $TOKEN" http://localhost:9000/api/v1/auth/session
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:9000/api/v1/animals?sort=pAdoptNext30&order=desc&pageSize=5"
+```
+
+Every value from a model carries a `sourceInfo` object with the model name, version and computation time. A model that is down returns `"status": "model_error"` on that value, and the rest of the response still succeeds. The Gateway's interactive docs at http://localhost:8080/docs let you call the four models directly with a photo or JSON input.

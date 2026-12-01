@@ -156,4 +156,35 @@ _To be written._
 
 ## 7. Code Organization
 
-_To be written._
+FurCast uses one repository organized by responsibility. Under `src/`, the staff frontend, application API, inference services, and data science stages each have their own directories. The data science stages are further organized by model track. HTTP contracts connect the running services, and versioned artifacts connect training to serving.
+
+### Frontend and backend
+
+| Repository path | Responsibility |
+| --- | --- |
+| [`src/frontend-app/my-app/`](src/frontend-app/my-app) | The React and TypeScript staff app. `src/pages/` contains route-level screens, `src/components/` contains shared interface elements, and `src/hooks/` and `src/lib/` hold reusable client logic. `src/services/` handles API calls and Firebase sign-in, `src/types/` describes response shapes, and `src/mocks/` provides development fixtures. The Dockerfile builds the app, and nginx serves it and proxies `/api/v1` to the application API. |
+| [`src/firebase-bff/`](src/firebase-bff) | The FastAPI backend-for-frontend owns the staff-facing API. `app.py` handles routes and coordinates intake and workspace operations. `models.py` defines request models, `store.py` handles identity and persistence through Firebase and Google Cloud Storage, and `domain.py` maps model results into the app's prediction format. `llm_text.py` handles optional staff text assistance. |
+| [`src/distributed-inference/`](src/distributed-inference) | The inference runtime. `furcast_serving/gateway.py` routes model requests, and `service.py`, `schemas.py`, and `predictors.py` expose and load the workers. Breed, Pawpularity, Austin, and PetFinder Adoption Speed run as separate services. The staff flow uses Breed, Pawpularity, and Austin. PetFinder Adoption Speed has a separate prepared-row endpoint. |
+| [`src/module-api/`](src/module-api) and [`src/deploy/cloud-run/austin/`](src/deploy/cloud-run/austin) | The earlier module API and the standalone Austin Cloud Run entry point retain their own entry points and checks. The distributed Austin worker reuses the Austin predictor. |
+
+The browser uses the BFF contract for profiles, photos, and display-ready predictions. The BFF uses the gateway's model-specific contracts for inference. The [BFF OpenAPI specification](docs/ms4/openapi.yaml) and the [inference API reference](docs/distributed-inference.md) describe these two boundaries.
+
+### Data science and model handoff
+
+| Repository path | Responsibility |
+| --- | --- |
+| [`src/data-collector/`](src/data-collector) | Source acquisition, including the Austin data collector and public dataset fetch utilities. |
+| [`src/data-processor/`](src/data-processor) | Model-specific cleaning and feature preparation for Austin shelter episodes, Oxford-IIIT Pet images, and Pawpularity data. |
+| [`src/model-training/`](src/model-training) | Training, evaluation, and experiment code for Austin length of stay and adoption probability, breed identification, Pawpularity, and PetFinder Adoption Speed. |
+| [`src/model-deploy/`](src/model-deploy) | Model-specific inference code and serving helpers. The serving layer adapts these entry points and their released artifacts to HTTP. [`src/common/`](src/common) contains shared helpers such as Austin artifact handling. |
+| [`src/ml-workflow/`](src/ml-workflow) | Model-specific workflows that compose preparation, training, and evaluation steps. The Austin workflow, for example, defines the collection-to-training pipeline. |
+
+DVC pointers under [`raw/`](raw) and [`results/`](results) track dataset and experiment outputs. The [artifact staging script](src/distributed-inference/stage_artifacts.py) prepares the serving files, and the workers load the released artifacts and their associated preprocessing at startup. Staff requests use those fitted models during inference.
+
+### Runtime configuration, infrastructure, and tests
+
+| Repository path | Responsibility |
+| --- | --- |
+| [`compose.inference.yaml`](compose.inference.yaml), [`compose.firebase.yaml`](compose.firebase.yaml), and [`compose.ms4-test.yaml`](compose.ms4-test.yaml) | The inference stack, the Firebase BFF and staff frontend, and the fixture stack for end-to-end tests. The separate [`compose.yaml`](compose.yaml) and [`compose.photo.yaml`](compose.photo.yaml) retain data pipeline entry points. |
+| [`infrastructure/firebase/`](infrastructure/firebase), [`infrastructure/gcp/`](infrastructure/gcp), and [`ops/monitoring/`](ops/monitoring) | Firebase setup utilities, Pulumi infrastructure and release scripts, and monitoring configuration. [`scripts/`](scripts) provides local run, deployment, and CI entry points. Environment templates document settings. Runtime credentials are supplied outside version control. |
+| Component test directories, [`tests/ms4/`](tests/ms4), and [`.github/workflows/`](.github/workflows) | Unit and integration tests live alongside the components they exercise. Browser tests live with the React app, and `tests/ms4/` provides the Compose system-test runner and fixtures. GitHub Actions runs the checks and publishes results. See the [Milestone 4 test documentation](docs/ms4/testing.md) for commands and report locations. |

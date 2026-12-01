@@ -27,6 +27,10 @@ export type ErrorCode =
   | "INVALID_PARAMETER"
   | "BAD_IMAGE"
   | "UNAUTHORIZED"
+  | "WORKSPACE_REQUIRED"
+  | "OWNER_REQUIRED"
+  | "INVITE_UNAVAILABLE"
+  | "VERSION_CONFLICT"
   | "INVALID_CREDENTIALS"
   | "ANIMAL_NOT_FOUND"
   | "SUGGESTION_NOT_FOUND"
@@ -195,6 +199,7 @@ export interface FieldEdit {
 }
 
 export interface IntakeSubmission {
+  draftVersion?: number;
   intakeId: string;
   submittedAt: IsoDateTime;
   ai: {
@@ -252,6 +257,8 @@ export interface AnimalPhoto {
 }
 
 export interface Animal {
+  revision?: number;
+  updatedBy?: string;
   id: string;
   episodeId: string;
   name: string;
@@ -338,6 +345,7 @@ export interface AnimalUpdate {
 }
 
 export interface AnimalPhotoUploadResponse {
+  revision?: number;
   photoId: string;
   photoUrl: string;
   photoScore: PhotoScore;
@@ -443,5 +451,5 @@ export interface LoginRequest {
 export interface LoginResponse {
   token: string;
   expiresAt: IsoDateTime;
-  staff: { name: string; role: string; uid?: string };
+  staff: { name: string; role: string; uid?: string; organizationName?: string | null; workspaceId?: string };
 }

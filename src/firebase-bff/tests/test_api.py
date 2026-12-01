@@ -17,13 +17,51 @@ class MemoryStore:
     def __init__(self):
         self.documents = {}
         self.images = {}
+        self.workspaces = {}
+        self.invited_members = {}
+        self.invitations = {}
 
-    def staff(self, token):
+    def staff(self, token, selected=None):
         if token == "invalid":
             raise ApiError(401, "UNAUTHORIZED", "Invalid token.")
         if token == "ordinary":
             raise ApiError(403, "UNAUTHORIZED", "Staff access required.")
+        if token.startswith("owner-"):
+            if token not in self.workspaces:
+                raise ApiError(403, "WORKSPACE_REQUIRED", "Workspace required.")
+            workspace, name = self.workspaces[token]
+            return {"uid": token, "name": token, "role": "Owner", "workspaceId": token, "organizationName": name}
+        if token.startswith("member-"):
+            workspace = self.invited_members.get(token)
+            if not workspace or selected and selected != workspace:
+                raise ApiError(403, "WORKSPACE_REQUIRED", "Workspace required.")
+            return {"uid": token, "name": token, "role": "Staff", "workspaceId": workspace}
         return {"uid": token, "name": token, "role": "Staff"}
+
+    def register(self, token, name):
+        if token.startswith("owner-"):
+            self.workspaces.setdefault(token, (MemoryStore(), name))
+
+    def scoped(self, key):
+        return self.workspaces[key][0]
+
+    def invite(self, workspace, email):
+        code = "a" * 32
+        self.invitations[workspace, code] = email
+        return {"code": code, "expiresAt": 1}
+
+    def accept_invite(self, token, workspace, code):
+        if self.invitations.get((workspace, code)) != f"{token}@example.org":
+            raise ApiError(404, "INVITE_UNAVAILABLE", "Email differs.")
+        self.invited_members[token] = workspace
+
+    def members(self, workspace):
+        return [{"uid": uid, "email": f"{uid}@example.org", "role": "Staff"}
+                for uid, key in self.invited_members.items() if key == workspace]
+
+    def remove_member(self, workspace, uid):
+        if self.invited_members.get(uid) == workspace:
+            self.invited_members.pop(uid)
 
     def create(self, collection, key, record):
         self.documents[collection, key] = copy.deepcopy(record)
@@ -33,6 +71,10 @@ class MemoryStore:
 
     def list(self, collection, limit):
         return [copy.deepcopy(value) for (group, _), value in self.documents.items() if group == collection][:limit]
+
+    def list_drafts(self, limit):
+        return [record for (group, _), record in self.documents.items()
+                if group == "intakes" and record["status"] == "draft"][:limit]
 
     def mutate(self, collection, key, change):
         result = change(self.get(collection, key))
@@ -157,3 +199,61 @@ class BffTests(unittest.TestCase):
         self.assertEqual(saved.status_code, 200)
         fetched = self.client.get("/api/v1/shelter", **args)
         self.assertEqual(fetched.json()["name"], "FurCast")
+
+    def test_registration_scopes_workspace_data_and_preserves_legacy_workspace(self):
+        register = "/api/v1/auth/register"
+        profile = "/api/v1/shelter"
+        first = {"Authorization": "Bearer owner-first"}
+        second = {"Authorization": "Bearer owner-second"}
+        pending = self.client.get("/api/v1/auth/session", headers=first)
+        self.assertEqual(pending.status_code, 403)
+        self.assertEqual(pending.json()["error"]["code"], "WORKSPACE_REQUIRED")
+        self.assertEqual(self.client.post(register, headers=first, json={"organizationName": "  "}).status_code, 422)
+        for owner in (first, second):
+            response = self.client.post(register, headers=owner, json={"organizationName": "Same Shelter"})
+            self.assertEqual(response.status_code, 204)
+            self.assertEqual(self.client.get(profile, headers=owner).json()["name"], "Same Shelter")
+        self.assertEqual(self.client.post(register, headers=first, json={"organizationName": "Retry"}).status_code, 204)
+        self.assertEqual(self.client.get(profile, headers=first).json()["name"], "Same Shelter")
+        self.assertEqual(self.client.put(profile, headers=first, json={"name": "First Shelter"}).status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/auth/session", headers=first).json()["organizationName"], "First Shelter")
+        self.assertEqual(self.client.get(profile, headers=second).json()["name"], "Same Shelter")
+        self.assertIsNone(self.client.get(profile, headers=self.staff).json()["name"])
+        self.client.post("/api/v1/intakes", headers=first)
+        self.assertEqual(len(self.store.scoped("owner-first").list("intakes", 10)), 1)
+        self.assertFalse(self.store.scoped("owner-second").list("intakes", 10))
+        self.assertFalse(self.store.list("intakes", 10))
+
+    def test_invited_staff_shares_drafts_and_cannot_overwrite_newer_edits(self):
+        owner = {"Authorization": "Bearer owner-first"}
+        member = {"Authorization": "Bearer member-one", "X-FurCast-Workspace": "owner-first"}
+        stranger = {"Authorization": "Bearer member-other"}
+        self.client.post("/api/v1/auth/register", headers=owner, json={"organizationName": "Shared shelter"})
+        invite = self.client.post("/api/v1/workspace/invitations", headers=owner, json={"email": "Member-One@example.org"})
+        self.assertEqual(invite.status_code, 201, invite.text)
+        link = {"workspaceId": invite.json()["workspaceId"], "code": invite.json()["code"]}
+        accept = "/api/v1/auth/accept-invitation"
+        self.assertEqual(self.client.post(accept, headers=stranger, json=link).status_code, 404)
+        self.assertEqual(self.client.post(accept, headers=member, json=link).status_code, 204)
+        self.assertEqual(self.client.get("/api/v1/workspace/members", headers=member).status_code, 403)
+        path = "/api/v1/intakes"
+        key = self.client.post(path, headers=owner).json()["intakeId"]
+        draft = f"{path}/{key}"
+        first_save = {"version": 0, "fields": {"profile": {"name": "River"}}}
+        self.assertEqual(self.client.put(draft, headers=member, json=first_save).json(), {"version": 1})
+        self.assertEqual(self.client.get(draft, headers=owner).json()["fields"]["profile"]["name"], "River")
+        conflict = self.client.put(draft, headers=owner, json=first_save)
+        self.assertEqual(conflict.status_code, 409)
+        self.assertEqual(conflict.json()["error"]["code"], "VERSION_CONFLICT")
+        self.assertEqual(self.client.get(path, headers=owner).json()[0]["updatedBy"], "member-one")
+        profile = {"intakeId": key, "draftVersion": 1, "submittedAt": "2026-11-30T00:00:00Z", "ai": {}, "edits": [],
+                   "final": {"coverPhotoId": None, "intakeDate": today().isoformat(), "predictionInput": {"species": "Dog"},
+                             "isMixed": False, "profile": {"name": "River"}, "description": "", "descriptionSource": "staff"}}
+        result = self.client.post(draft + "/publish", headers=owner, json=profile)
+        self.assertEqual(result.status_code, 201, result.text)
+        animal = f"/api/v1/animals/{key}"
+        revision = self.client.get(animal, headers=member).json()["revision"]
+        self.assertEqual(self.client.patch(animal, headers=member, json={"revision": revision, "name": "River II"}).status_code, 200)
+        self.assertEqual(self.client.patch(animal, headers=owner, json={"revision": revision, "name": "Stale"}).status_code, 409)
+        self.assertEqual(self.client.delete("/api/v1/workspace/members/member-one", headers=owner).status_code, 204)
+        self.assertEqual(self.client.get(animal, headers=member).status_code, 403)

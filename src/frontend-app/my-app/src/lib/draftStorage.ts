@@ -18,9 +18,12 @@ const STORAGE_KEY = "furcast:intake-draft:v2";
 
 function draftStorage() {
   if (USE_MOCK) return { storage: localStorage, key: STORAGE_KEY };
-  const uid = getSession()?.staff.uid;
+  const staff = getSession()?.staff;
+  const uid = staff?.uid;
   if (!uid) throw new Error("Staff session is unavailable.");
-  return { storage: sessionStorage, key: `${STORAGE_KEY}:${uid}` };
+  const workspace = staff.workspaceId;
+  const scope = !workspace || workspace === "legacy" || workspace === uid ? uid : `${uid}:${workspace}`;
+  return { storage: sessionStorage, key: `${STORAGE_KEY}:${scope}` };
 }
 
 const DEFAULT_ATTRIBUTES: IntakeAttributes = {

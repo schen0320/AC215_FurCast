@@ -29,6 +29,36 @@ class PublishProfile(Profile):
     name: str = Field(min_length=1, max_length=120)
 
 
+class DraftProfile(Profile):
+    name: str = Field("", max_length=120)
+    sexAtIntake: Literal["", "Male", "Female", "Unknown"] = ""
+    intakeDate: str = Field("", max_length=10)
+    intakeType: str = Field("", max_length=120)
+    intakeCondition: str = Field("", max_length=120)
+
+
+class DraftAttributes(Body):
+    species: Species | None
+    speciesSource: Literal["rule", "staff"]
+    breedAtIntake: str = Field(max_length=160)
+    breedSource: Literal["rule", "staff"] | None
+    isMixed: bool
+    ageValue: str = Field(max_length=32)
+    ageUnit: Literal["years", "months", "days"]
+    ageGroup: AgeGroup | Literal[""]
+    ageGroupSource: Literal["rule", "staff"] | None
+    colorAtIntake: str = Field(max_length=160)
+
+
+class DraftFields(Body):
+    profile: DraftProfile
+    attributes: DraftAttributes | None = None
+    description: str = Field("", max_length=5000)
+    templateDescription: str | None = Field(None, max_length=5000)
+    completedStep: int = Field(0, ge=0, le=4)
+    coverPhotoId: str | None = Field(None, pattern=r"^[a-f0-9]{32}$")
+
+
 class PartialInput(Body):
     species: Species | None = None
     intakeType: str | None = Field(None, max_length=120)
@@ -71,6 +101,7 @@ class Edit(Body):
 
 
 class Publish(Body):
+    draftVersion: int | None = Field(default=None, ge=0)
     intakeId: DocId
     submittedAt: datetime
     ai: IntakeAI
@@ -83,6 +114,7 @@ class Text(Body):
 
 
 class Update(Body):
+    revision: int | None = Field(default=None, ge=0)
     name: str | None = Field(None, min_length=1, max_length=120)
     coverPhotoId: DocId | None = None
     status: Literal["exited"] | None = None

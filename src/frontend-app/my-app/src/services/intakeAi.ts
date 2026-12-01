@@ -94,6 +94,6 @@ export async function generateDescription(req: GenerateDescriptionRequest): Prom
 // 4. Publish: the BFF calls the Austin models and returns the animal with predictions
 //    POST /api/v1/intakes/{id}/publish
 // ======================================================
-export function publish(draft: IntakeDraft): Promise<Animal> {
-  return publishIntake(buildIntakeSubmission(draft));
+export function publish(draft: IntakeDraft, draftVersion?: number): Promise<Animal> {
+  return publishIntake({ ...buildIntakeSubmission(draft), draftVersion });
 }

@@ -152,7 +152,7 @@ function PanelBody({
               disabled={busy || ph.photoId === animal.coverPhotoId}
               onClick={() =>
                 run(async () => {
-                  setAnimal(await updateAnimal(animal.id, { coverPhotoId: ph.photoId }));
+                  setAnimal(await updateAnimal(animal.id, { coverPhotoId: ph.photoId }, animal.revision));
                   onChanged();
                 })
               }

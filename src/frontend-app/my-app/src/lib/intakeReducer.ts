@@ -63,7 +63,7 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
 
   switch (action.type) {
     case "intake/set":
-      return withDraft({ intakeId: action.intakeId });
+      return { ...state, draft: { ...draft, intakeId: action.intakeId } };
 
     // ===== Photos =====
     case "photos/add":

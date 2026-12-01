@@ -19,9 +19,11 @@ const MAX_BYTES = 8 * 1024 * 1024;
 interface UploadPhotosStepProps {
   draft: IntakeDraft;
   dispatch: Dispatch<IntakeAction>;
+  animalRevision?: number;
+  onAnimalRevision: (revision?: number) => void;
 }
 
-export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepProps) {
+export default function UploadPhotosStep({ draft, dispatch, animalRevision, onAnimalRevision }: UploadPhotosStepProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<null | "uploading" | "rating" | "estimating">(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,8 +59,11 @@ export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepPr
     // Editing an existing animal: each photo is added to the animal and scored right away
     if (draft.editingAnimalId) {
       try {
+        let revision = animalRevision;
         for (const f of files) {
-          const r = await uploadAnimalPhoto(draft.editingAnimalId, f);
+          const r = await uploadAnimalPhoto(draft.editingAnimalId, f, revision);
+          revision = r.revision;
+          onAnimalRevision(revision);
           dispatch({ type: "photos/add", photos: [{ id: r.photoId, fileName: f.name, previewUrl: r.photoUrl, rating: r.photoScore }] });
         }
       } catch (err) {

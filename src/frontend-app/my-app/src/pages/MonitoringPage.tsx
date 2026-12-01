@@ -90,7 +90,7 @@ function StatusCards({ dist }: { dist: QueryLike<PredictionDistribution> }) {
   return (
     <section aria-label="Today at a glance">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatusCard to="/" label="Animals in care" value={value(d?.inCare)} />
+        <StatusCard to="/dashboard" label="Animals in care" value={value(d?.inCare)} />
         <StatusCard to="/?predictionStatus=ok" label="Predictions available" value={value(a?.ok)} />
         <StatusCard
           to="/?predictionStatus=outside_model_window,model_error"

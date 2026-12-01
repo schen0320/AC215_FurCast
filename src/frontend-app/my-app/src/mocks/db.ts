@@ -807,6 +807,6 @@ export function login(body: { email?: unknown; password?: unknown }): LoginRespo
   return {
     token: `mock-${crypto.randomUUID()}`,
     expiresAt: new Date(Date.now() + SESSION_HOURS * 3600_000).toISOString(),
-    staff: { name: "Jessica Martinez", role: "Staff Intake Lead" },
+    staff: { name: "Jessica Martinez", role: "Staff Intake Lead", organizationName: getShelter().name },
   };
 }

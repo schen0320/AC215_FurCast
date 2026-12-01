@@ -167,7 +167,7 @@ To run the production build in a container instead, from the repository root:
 docker compose up --build frontend
 ```
 
-Open **http://localhost:3000**. [`compose.yaml`](compose.yaml) builds this image in mock mode by default (`FRONTEND_USE_MOCK=true`). To run the frontend in live mode with the BFF and the model services, see [2.3](#23-full-stack-with-containers).
+Open **http://localhost:3001**. [`compose.yaml`](compose.yaml) builds this image in mock mode by default (`FRONTEND_USE_MOCK=true`). It uses port 3001 so it can run next to the full stack on 3000; set `MOCK_FRONTEND_PORT` to change it. Stop it with `docker compose stop frontend`. To run the frontend in live mode with the BFF and the model services, see [2.3](#23-full-stack-with-containers).
 
 #### Checks
 
@@ -234,7 +234,7 @@ If `/api/v1/auth/session` returns 503, the signed-in Google account lacks access
 
 **Without access to the team's GCP projects** (for example, as a reviewer), either ask the team to add your Google account, or use one of these. Neither needs cloud credentials:
 
-- **The complete UI with built-in data:** `docker compose up --build frontend`, then open http://localhost:3000. This is mock mode ([1.1](#mock-mode-and-live-mode)). Any email and password sign in.
+- **The complete UI with built-in data:** `docker compose up --build frontend`, then open http://localhost:3001. This is mock mode ([1.1](#mock-mode-and-live-mode)). Any email and password sign in.
 - **The full seven-container stack with deterministic fixture models:** `bash tests/ms4/run_compose_test.sh` runs the staff intake workflow end to end through the frontend, BFF and Gateway in a browser. It uses port 3000, so run `./furcast down` first. Browser test prerequisites are in the [testing guide](docs/ms4/testing.md#run-the-tests-locally).
 
 ---

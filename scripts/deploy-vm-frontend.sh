@@ -7,7 +7,8 @@
 #   scripts/deploy-vm-frontend.sh --with-bff # also rebuild src/firebase-bff
 #
 # Only committed code is deployed (git archive HEAD). The code goes to ~/furcast-ms4-<commit> on
-# the VM. The env file and model artifacts are reused from the existing deployment (ENV_DIR).
+# the VM; after a healthy deploy, older ~/furcast-ms4-* directories are removed. The env file and
+# model artifacts are reused from the existing deployment (ENV_DIR).
 # Override any setting below with an environment variable, e.g. VM_ZONE=us-east1-b.
 set -euo pipefail
 
@@ -22,7 +23,7 @@ services="frontend"
 case "${1:-}" in
   "") ;;
   --with-bff) services="frontend firebase-bff" ;;
-  -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
   *) echo "Unknown option: $1 (use --with-bff or --help)" >&2; exit 2 ;;
 esac
 
@@ -66,6 +67,11 @@ done
 curl -fsS -o /dev/null -w 'frontend: HTTP %{http_code}\n' http://127.0.0.1:3000/
 curl -fsS http://127.0.0.1:3000/api/v1/health && echo
 echo \"Deployed $commit from \$D\"
+# Reached only when the checks above pass (set -e). Running containers do not need their source
+# directory, so older deploy directories in this user's home can go.
+for old in \$HOME/furcast-ms4-*; do
+  if [ -d \"\$old\" ] && [ \"\$old\" != \"\$D\" ]; then rm -rf \"\$old\" && echo \"Removed old deploy \$old\"; fi
+done
 "
 
 echo "Done. Open http://localhost:3000 through the SSH tunnel and hard-refresh (Cmd+Shift+R)."

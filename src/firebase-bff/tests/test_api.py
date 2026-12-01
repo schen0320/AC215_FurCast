@@ -91,6 +91,22 @@ class BffTests(unittest.TestCase):
         self.assertEqual(self.client.get(path, headers={"Authorization": "Bearer colleague"}).status_code, 404)
         self.assertEqual(self.client.get(path, headers=self.staff).json(), {"photos": []})
 
+    def test_gcs_bucket_can_use_separate_project(self):
+        with (
+            patch.dict(os.environ, {"FURCAST_FIREBASE_PROJECT_ID": "identity-project",
+                                    "FURCAST_GCS_PROJECT_ID": "photo-project",
+                                    "FURCAST_GCS_BUCKET": "furcast-private-photos"}),
+            patch("store.firebase_admin.initialize_app") as init,
+            patch("store.firestore.client") as firestore,
+            patch("store.storage.Client") as gcs,
+        ):
+            store = FirebaseStore()
+        init.assert_called_once_with(options={"projectId": "identity-project"})
+        firestore.assert_called_once_with(init.return_value)
+        gcs.assert_called_once_with(project="photo-project")
+        gcs.return_value.bucket.assert_called_once_with("furcast-private-photos")
+        self.assertIs(store.bucket, gcs.return_value.bucket.return_value)
+
     def test_real_id_token_verification_boundary(self):
         store = FirebaseStore.__new__(FirebaseStore)
         store.app = None

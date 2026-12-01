@@ -1,6 +1,6 @@
 # MS4 Firebase and distributed inference checklist
 
-React uses the Firebase-backed BFF at `/api/v1`. It verifies Firebase Email/Password ID tokens, checks revocation, and requires a verified email and the `staff: true` claim. Firestore stores animals, intake photo metadata, suggestions, and shelter settings. A private Firebase Storage bucket holds photos. The existing Gateway supplies Breed, Pawpularity, and Austin results. PetFinder Adoption Speed stays available through its prepared-row API.
+React uses the Firebase-backed BFF at `/api/v1`. It verifies Firebase Email/Password ID tokens, checks revocation, and requires a verified email and the `staff: true` claim. Firestore stores animals, intake photo metadata, suggestions, and shelter settings. An ordinary private Google Cloud Storage bucket holds photos. The existing Gateway supplies Breed, Pawpularity, and Austin results. PetFinder Adoption Speed stays available through its prepared-row API.
 
 ## Implemented
 
@@ -13,12 +13,12 @@ React uses the Firebase-backed BFF at `/api/v1`. It verifies Firebase Email/Pass
 ## Project setup
 
 - [ ] Select or create a **dedicated Firebase project** under your team's account. Register a Web app, enable Email/Password, and add your demo host to authorized domains where needed. Copy the Web app's `apiKey`, `authDomain`, `projectId`, and `appId`. [Web setup](https://firebase.google.com/docs/web/setup) · [Password auth](https://firebase.google.com/docs/auth/web/password-auth)
-- [ ] Create the default Firestore database in Native mode and a private Firebase Storage bucket. Check billing before provisioning Storage. Record the bucket name. [Firestore](https://firebase.google.com/docs/firestore/quickstart) · [Storage](https://firebase.google.com/docs/storage/web/start)
-- [ ] Deploy the server-only rules to the dedicated or explicitly approved project. These rules deny all Firebase client reads and writes and would block other Firebase clients if used on a shared project. The BFF uses the Admin SDK and IAM. [Server-only rules](https://firebase.google.com/docs/rules/insecure-rules)
+- [ ] Create the default Firestore database in Native mode. Choose a private Google Cloud Storage bucket for photos, with uniform bucket-level access and public access prevention. A dedicated photo bucket keeps its IAM separate from the model artifact bucket. The bucket can be in a different GCP project. Confirm costs in the bucket's GCP project. [Firestore](https://firebase.google.com/docs/firestore/quickstart) · [Cloud Storage](https://cloud.google.com/storage/docs/access-control)
+- [ ] Deploy the server-only rules to the dedicated or explicitly approved project. These rules deny direct Firestore client access and would block existing Firestore clients on a shared project. The BFF uses the Admin SDK for Firestore and Cloud IAM for the bucket. [Server-only rules](https://firebase.google.com/docs/rules/insecure-rules)
 
   ```bash
   firebase deploy --config infrastructure/firebase/firebase.json \
-    --only firestore:rules,storage --project YOUR_FIREBASE_PROJECT_ID
+    --only firestore:rules --project YOUR_FIREBASE_PROJECT_ID
   ```
 
 - [ ] Create staff users in Firebase Authentication and copy their UIDs. Verify their email addresses, then grant the custom claim with an operator identity that has Firebase Auth admin access. Use `--confirm-verified-email` only after independently verifying an account owner's email. Staff sign in again after access changes. [Custom claims](https://firebase.google.com/docs/auth/admin/custom-claims)
@@ -34,7 +34,7 @@ React uses the Firebase-backed BFF at `/api/v1`. It verifies Firebase Email/Pass
 
 ## Run and verify
 
-- [ ] Copy `.env.firebase.example` to `.env.firebase`. Fill in the four Web config values and bucket name. Generate `FURCAST_MEDIA_SIGNING_KEY` with `openssl rand -hex 32`. Set `FURCAST_ADC_FILE` to the absolute path to the local ADC JSON outside the repository. Set `FURCAST_RUN_UID` and `FURCAST_RUN_GID` to the values from `id -u` and `id -g`. Keep the ADC file and signing key private.
+- [ ] Copy `.env.firebase.example` to `.env.firebase`. Fill in the four Web config values and set `FURCAST_GCS_BUCKET` to the bucket name without `gs://`. Set `FURCAST_GCS_PROJECT_ID` if the bucket is in a separate GCP project. Generate `FURCAST_MEDIA_SIGNING_KEY` with `openssl rand -hex 32`. Set `FURCAST_ADC_FILE` to the absolute path to the local ADC JSON outside the repository. Set `FURCAST_RUN_UID` and `FURCAST_RUN_GID` to the values from `id -u` and `id -g`. Keep the ADC file and signing key private.
 - [ ] Stage real model artifacts as described in the [distributed inference runbook](../distributed-inference.md#local-runbook). Start the stack and check liveness and model readiness.
 
   ```bash
@@ -44,7 +44,7 @@ React uses the Firebase-backed BFF at `/api/v1`. It verifies Firebase Email/Pass
   ```
 
 - [ ] Open `http://localhost:3000` and sign in as verified staff. Confirm `/api/v1/animals` returns 401 without a token and 403 for a verified user without the staff claim.
-- [ ] Start an intake, upload a JPEG/PNG, rate it, estimate breed, and publish. Confirm the Austin values appear in the dashboard. Edit the record, restart the BFF, and confirm the record and photo still load. Check Firestore under `furcast/staff` and Storage under `furcast/`.
+- [ ] Start an intake, upload a JPEG/PNG, rate it, estimate breed, and publish. Confirm the Austin values appear in the dashboard. Edit the record, restart the BFF, and confirm the record and photo still load. Check Firestore under `furcast/staff` and objects under `gs://YOUR_BUCKET/furcast/`.
 - [ ] Verify a second staff account can read the published animal but cannot read the first user's unpublished intake. Test logout and account revocation.
 - [ ] Before a shared deployment, run React and the BFF behind HTTPS. Attach the runtime identity to the BFF, keep the signing key in a managed secret, and give the BFF private access to the Gateway. The existing Pulumi stack covers inference VMs. The frontend and BFF require their own edge runtime.
 

@@ -8,7 +8,8 @@ services:
     security_opt: [no-new-privileges:true]
     environment:
       FURCAST_FIREBASE_PROJECT_ID: "${VITE_FIREBASE_PROJECT_ID:?Set the Firebase project ID}"
-      FURCAST_FIREBASE_STORAGE_BUCKET: "${FURCAST_FIREBASE_STORAGE_BUCKET:?Set the Firebase Storage bucket name}"
+      FURCAST_GCS_BUCKET: "${FURCAST_GCS_BUCKET:?Set the private GCS bucket name}"
+      FURCAST_GCS_PROJECT_ID: "${FURCAST_GCS_PROJECT_ID:-}"
       FURCAST_MEDIA_SIGNING_KEY: "${FURCAST_MEDIA_SIGNING_KEY:?Generate a secret for photo links}"
       FURCAST_GATEWAY_URL: "${FURCAST_GATEWAY_URL:-http://gateway:8080}"
       GOOGLE_APPLICATION_CREDENTIALS: /run/furcast/application_default_credentials.json

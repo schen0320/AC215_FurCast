@@ -43,7 +43,7 @@ jobs:
           VITE_FIREBASE_AUTH_DOMAIN: fixture-project.firebaseapp.com
           VITE_FIREBASE_API_KEY: fixture-key
           VITE_FIREBASE_APP_ID: fixture-app
-          FURCAST_FIREBASE_STORAGE_BUCKET: fixture-project.firebasestorage.app
+          FURCAST_GCS_BUCKET: fixture-private-photos
           FURCAST_MEDIA_SIGNING_KEY: local-validation-only
           FURCAST_ADC_FILE: /tmp/adc.json
         run: docker compose -f compose.inference.yaml -f compose.firebase.yaml config --quiet

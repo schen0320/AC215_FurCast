@@ -3,8 +3,9 @@
 import os
 
 import firebase_admin
-from firebase_admin import auth, firestore, storage
+from firebase_admin import auth, firestore
 from firebase_admin.exceptions import FirebaseError
+from google.cloud import storage
 
 
 class ApiError(Exception):
@@ -16,11 +17,11 @@ class ApiError(Exception):
 class FirebaseStore:
     def __init__(self):
         project = os.environ["FURCAST_FIREBASE_PROJECT_ID"]
-        self.app = firebase_admin.initialize_app(options={
-            "projectId": project, "storageBucket": os.environ["FURCAST_FIREBASE_STORAGE_BUCKET"],
-        })
+        bucket_name = os.environ["FURCAST_GCS_BUCKET"]
+        storage_project = os.getenv("FURCAST_GCS_PROJECT_ID") or project
+        self.app = firebase_admin.initialize_app(options={"projectId": project})
         self.db = firestore.client(self.app)
-        self.bucket = storage.bucket(app=self.app)
+        self.bucket = storage.Client(project=storage_project).bucket(bucket_name)
         self.root = self.db.collection("furcast").document("staff")
 
     def staff(self, token):

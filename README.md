@@ -14,7 +14,7 @@ FurCast helps animal shelter staff register animals at intake and see each anima
 
 - [Application design and staff workflow](APPLICATION_DESIGN.md)
 - [API contract](docs/ms4/backend_api_contract.md) and [OpenAPI](docs/ms4/openapi.yaml)
-- [Frontend and Compose system tests](docs/ms4/frontend_testing.md) and [backend tests and coverage](docs/ms4_backend_testing.md)
+- [Milestone 4 test documentation](docs/ms4/testing.md)
 - [CI guide](docs/M4_CI_GUIDE_ZH.md) and [presentation](docs/ms4/FurCast_MS4_Presentation.pptx)
 
 ## Part 1 — Application components

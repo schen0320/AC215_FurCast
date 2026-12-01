@@ -222,8 +222,10 @@ class BffTests(unittest.TestCase):
         # Uploading to an animal keeps its cover; only an animal without a cover gets the new photo
         buf = io.BytesIO()
         Image.new("RGB", (20, 20)).save(buf, "PNG")
-        upload = lambda: self.client.post(f"{animal}/photo", headers=self.staff,
-                                          files={"file": ("c.png", buf.getvalue(), "image/png")})
+        def upload():
+            return self.client.post(f"{animal}/photo", headers=self.staff,
+                                    files={"file": ("c.png", buf.getvalue(), "image/png")})
+
         new_cover = upload().json()["photoId"]
         self.assertEqual(self.client.get(animal, headers=self.staff).json()["coverPhotoId"], new_cover)
         extra = upload()

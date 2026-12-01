@@ -69,7 +69,8 @@ class TextTests(unittest.TestCase):
                 self.assertEqual(out, {"description": "Meet Buddy! This is an adult dog.", "source": "template"})
 
     def test_valid_explanation_and_no_data_egress(self):
-        record = animal(); unchanged = copy.deepcopy(record)
+        record = animal()
+        unchanged = copy.deepcopy(record)
         with patch.dict(os.environ, {**ENV, "FURCAST_LLM_LOCATION": "us-central1"}, clear=True), patch.object(llm, "_provider_result") as remote:
             remote.return_value = response({"sentences": ["stay_1", "adoption_1", "limits_1"]})
             output = llm.explain_predictions(record)

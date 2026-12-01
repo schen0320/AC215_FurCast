@@ -1,0 +1,39 @@
+minimum_pre_commit_version: '4.3.0'
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-yaml
+        files: ^(\.github/|\.pre-commit-config\.yaml$|compose[^/]*\.ya?ml$)
+      - id: check-json
+        files: ^src/frontend-app/my-app/(package(-lock)?\.json|src/mocks/fixtures/.*\.json)$
+      - id: trailing-whitespace
+        files: ^(scripts/ci/|\.pre-commit-config\.yaml$)
+      - id: end-of-file-fixer
+        files: ^(scripts/ci/|\.pre-commit-config\.yaml$)
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.10
+    hooks:
+      - id: ruff-check
+        args: [--config, src/module-api/pyproject.toml]
+        files: ^(src/(module-api|distributed-inference|firebase-bff)/|infrastructure/firebase/|ops/monitoring/|scripts/ci/).*\.py$
+      - id: ruff-format
+        args: [--config, src/module-api/pyproject.toml, --check]
+        files: ^scripts/ci/.*\.py$
+  - repo: local
+    hooks:
+      - id: frontend-eslint
+        name: Frontend ESLint (Node 24 and npm ci required)
+        language: system
+        entry: npm --prefix src/frontend-app/my-app run lint
+        files: ^src/frontend-app/my-app/.*\.(ts|tsx|js|mjs|json)$
+        pass_filenames: false
+      - id: shell-syntax
+        name: Shell syntax
+        language: system
+        entry: python3 scripts/ci/check_shell.py
+        types: [shell]
+        files: ^(scripts/ci/|tests/ms4/|scripts/run_ms4_backend_tests\.sh$)
+        require_serial: true
+        pass_filenames: true

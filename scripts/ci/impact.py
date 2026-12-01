@@ -2,13 +2,14 @@
 
 No third-party dependency. Unknown paths/diff failures select everything.
 """
+
 import argparse
 import json
 import os
 from pathlib import Path
 import subprocess
 
-JOBS = ("frontend", "backend", "infrastructure", "austin-model", "images", "training", "application")
+JOBS = ("frontend", "backend", "infrastructure", "austin-model", "images", "training", "application", "breed-model")
 TARGETS = ("gateway", "breed", "pawpularity", "austin")
 TRAINING = ("preprocessing", "photo-training")
 FINAL_BRANCHES = {"milestone4", "main"}
@@ -32,8 +33,12 @@ def select(paths, full=False, reason="changed paths"):
             selected.update(("backend", "frontend", "application", "infrastructure"))
         elif path.startswith("ops/monitoring/"):
             selected.add("backend")
+        elif path.startswith(("src/data-collector/", "src/common/")):
+            selected.add("austin-model")
         elif path.startswith("infrastructure/"):
             selected.add("infrastructure")
+        elif path.startswith("containers/e2e/breed"):
+            selected.add("breed-model")
         elif path.startswith("src/module-api/"):
             selected.add("backend")
             if path in {"src/module-api/pyproject.toml", "src/module-api/uv.lock"}:
@@ -43,6 +48,7 @@ def select(paths, full=False, reason="changed paths"):
             selected.add("backend")
             if path.startswith("src/distributed-inference/breed-runtime/"):
                 images.add("breed")
+                selected.add("breed-model")
             else:
                 images.update(TARGETS)
         elif path.startswith("src/deploy/cloud-run/austin/") or any(
@@ -51,17 +57,24 @@ def select(paths, full=False, reason="changed paths"):
         ):
             selected.update(("backend", "austin-model"))
             images.add("austin")
-        elif any(path.startswith(f"src/{stage}/breed_identification/")
-                 for stage in ("data-processor", "model-training", "model-deploy", "ml-workflow")):
+        elif any(
+            path.startswith(f"src/{stage}/breed_identification/")
+            for stage in ("data-processor", "model-training", "model-deploy", "ml-workflow")
+        ):
             selected.add("backend")
             images.add("breed")
-        elif any(path.startswith(f"src/{stage}/pawpularity/")
-                 for stage in ("data-processor", "model-training", "model-deploy", "ml-workflow")):
+            selected.add("breed-model")
+        elif any(
+            path.startswith(f"src/{stage}/pawpularity/")
+            for stage in ("data-processor", "model-training", "model-deploy", "ml-workflow")
+        ):
             selected.add("backend")
             images.add("pawpularity")
             training.update(("preprocessing", "photo-training"))
-        elif any(path.startswith(f"src/{stage}/adoption_prediction/")
-                 for stage in ("data-processor", "model-training", "model-deploy", "ml-workflow")):
+        elif any(
+            path.startswith(f"src/{stage}/adoption_prediction/")
+            for stage in ("data-processor", "model-training", "model-deploy", "ml-workflow")
+        ):
             continue  # Retired PetFinder workstream; shared legacy adapter tests remain.
         else:
             # Shared Compose, configs, CI, collectors, unknown files: fail safe.
@@ -78,7 +91,10 @@ def select(paths, full=False, reason="changed paths"):
     if training:
         selected.add("training")
     return {
-        "full": full, "reason": reason, "details": reasons, "paths": paths,
+        "full": full,
+        "reason": reason,
+        "details": reasons,
+        "paths": paths,
         "jobs": {job: job in selected for job in JOBS},
         "images": [name for name in TARGETS if name in images],
         "training": [name for name in TRAINING if name in training],
@@ -130,12 +146,12 @@ def main():
         with Path(output).open("a") as stream:
             for job, enabled in plan["jobs"].items():
                 stream.write(f"{job}={str(enabled).lower()}\n")
-            stream.write('image-matrix=' + json.dumps({"target": plan["images"] or ["gateway"]}) + '\n')
-            stream.write('training-matrix=' + json.dumps({"component": plan["training"] or ["preprocessing"]}) + '\n')
-            stream.write('expected=' + json.dumps(plan["jobs"]) + '\n')
+            stream.write("image-matrix=" + json.dumps({"target": plan["images"] or ["gateway"]}) + "\n")
+            stream.write("training-matrix=" + json.dumps({"component": plan["training"] or ["preprocessing"]}) + "\n")
+            stream.write("expected=" + json.dumps(plan["jobs"]) + "\n")
     if summary := os.getenv("GITHUB_STEP_SUMMARY"):
         with Path(summary).open("a") as stream:
-            stream.write('## CI selection\n\n```json\n' + json.dumps(plan, indent=2) + '\n```\n')
+            stream.write("## CI selection\n\n```json\n" + json.dumps(plan, indent=2) + "\n```\n")
 
 
 if __name__ == "__main__":

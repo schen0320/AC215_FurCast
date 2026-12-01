@@ -108,43 +108,47 @@ _To be written._
 
 ## 4. Data Flow Diagram
 
-Austin uses historical shelter records to train two models. When staff publish a new intake, the app sends that animal’s confirmed fields and days in care to the models already selected for serving.
+A staff intake uses three kinds of predictions. The two photo models read images; Austin reads the animal’s staff-confirmed intake fields and time in care. The diagram follows each input through inference to the result staff see.
 
-[![Austin data flow: current records train Cox; current and legacy records train LightGBM. At intake, the BFF sends the animal’s fields through the gateway to Austin, saves the predictions in Firestore, and serves them to the dashboard.](docs/figures/ms4/austin-data-flow.svg)](docs/figures/ms4/austin-data-flow.svg)
+[![FurCast data flow. Uploaded photos go to private Cloud Storage. Pawpularity scores the photos to suggest a cover; Breed Identification returns candidates from the selected cover. Austin uses confirmed fields to estimate adoption and remaining stay. The published record in Firestore supplies the dashboard.](docs/figures/ms4/austin-data-flow.svg)](docs/figures/ms4/austin-data-flow.svg)
 
-**Reading the estimates.** LightGBM predicts the chance of adoption in the *next 30 days*, given that the animal is still in care. Cox estimates the *median remaining time until any exit*, which can include adoption or transfer. The two numbers answer different questions.
+| Model | What goes in | How staff use the result |
+|---|---|---|
+| **Photo Attractiveness (Pawpularity)** | One uploaded photo per scoring request | Compare engagement scores (1–100) across photos. The highest successful score suggests a cover; staff can choose another. This score is not an adoption probability. |
+| **Breed Identification** | The selected cover photo | Review up to three breed candidates and their uncertainty before confirming the animal’s profile. Austin uses the confirmed intake fields, not the raw breed scores. |
+| **Austin** | Confirmed intake fields and days in care | LightGBM estimates the chance of adoption in the **next 30 days**, given the animal is still in care. Cox estimates the **median time remaining until any exit**, including adoption or transfer. |
 
 <details>
-<summary>Training data, model handoff and photos</summary>
+<summary>Training data and model handoff</summary>
 
-- **Training:** The pipeline collects four Austin Animal Center intake and outcome tables, pairs records into shelter episodes, and prepares the current and combined datasets. The workflow trains one selected model per run. Legacy episodes are added only to the training split; validation and test use current records.
-- **Serving:** Each selected model is staged with its own preprocessor. Finishing a training run does not automatically replace the model serving staff requests.
-- **Photos:** The BFF stores uploaded images in private Cloud Storage. Pawpularity scores the photos, and the breed model checks the selected cover. Austin takes the staff-confirmed intake fields, not the photo itself.
+- **Pawpularity:** PetFinder.my photos and engagement scores train a Ridge regressor on frozen EfficientNet-B0 image features. The scaler is fitted on training data.
+- **Breed Identification:** The served EfficientNet-B3 ranks 37 Oxford-IIIT Pet breeds. Its candidates support staff review; even a high score does not establish pedigree.
+- **Austin:** Intake and outcome records are paired into shelter episodes. Current records train the Cox reference; eligible legacy episodes supplement only LightGBM training. Validation and test remain current. Each selected model is staged with its matching preprocessing; a training run does not automatically replace the serving model.
 
 </details>
 
-Implementation: [data and training workflow](src/ml-workflow/austin_los/README.md) · [artifact staging](src/distributed-inference/stage_artifacts.py) · [inference gateway](src/distributed-inference/furcast_serving/gateway.py).
+Implementation: [Pawpularity handoff](docs/pawpularity_handoff.md) · [Breed Identification](src/model-training/breed_identification/README.md) · [Austin workflow](src/ml-workflow/austin_los/README.md) · [inference gateway](src/distributed-inference/furcast_serving/gateway.py).
 
 ---
 
 ## 5. Sequence Diagram
 
-When a signed-in staff member selects **Review & Publish**, the frontend sends the final fields and draft version to `POST /api/v1/intakes/{id}/publish`. The BFF checks access and draft state before requesting predictions.
+During intake, staff can rate the uploaded photos, choose a cover, and review breed suggestions. The sequence below starts at **Review & Publish**: it shows which models run again, in what order, and when the dashboard can read their results.
 
-[![Intake publish sequence: the app submits the draft, the BFF checks it, calls the applicable models, then atomically creates the animal and marks the draft published. A stale draft returns 409 instead.](docs/figures/ms4/intake-publish-sequence.svg)](docs/figures/ms4/intake-publish-sequence.svg)
+[![Intake publish sequence. The BFF checks the draft version, scores the selected cover with Pawpularity, asks Breed Identification for candidates, and calls Austin with confirmed fields when eligible. Firestore saves the animal and marks the draft published before the app receives 201 Created.](docs/figures/ms4/intake-publish-sequence.svg)](docs/figures/ms4/intake-publish-sequence.svg)
 
-**What counts as published?** The app receives `201 Created` only after Firestore saves the animal and marks the draft as published in the same transaction. The dashboard then reads the saved predictions through the BFF.
+**Draft vs. publish.** During photo review, `POST /api/v1/intakes/{id}/photos/rate` compares the requested photos and suggests a cover; `POST /api/v1/intakes/{id}/estimate` checks the cover staff select. At publish, the backend calls Pawpularity and then Breed Identification on **that cover only**. The published record stores its photo score and breed result alongside Austin’s estimates or their availability status.
 
 <details>
-<summary>Optional calls and failure cases</summary>
+<summary>What if a step is skipped or fails?</summary>
 
-- **A teammate edited the draft:** A stale version returns `409 Conflict`. The BFF checks the revision again inside the write transaction to catch edits made while the models were running.
-- **A cover photo was selected:** The BFF reads the image from private storage, then calls Pawpularity and Breed through the inference gateway, in that order.
-- **Austin cannot supply a prediction:** After shelter day 60, the BFF skips the Austin call and saves `outside_model_window`. If the service fails on an eligible day, it saves `model_error`. Neither status means a zero chance of adoption, and the profile can still be published.
+- **No cover:** The publish handler skips both image calls. It still evaluates Austin eligibility.
+- **No Austin estimate:** For a new in-care animal, the backend calls Austin through shelter day 60. After that it saves `outside_model_window`; if an eligible model request fails, it records `model_error`. An unavailable prediction is not a zero probability.
+- **Concurrent edit:** A stale draft returns `409 Conflict`. Firestore checks the revision again when writing. The app receives `201 Created` only after the animal is created and its intake marked published in the same transaction.
 
 </details>
 
-Implementation: [publish handler and dashboard reads](src/firebase-bff/app.py) · [Firestore transaction](src/firebase-bff/store.py) · [gateway routes](src/distributed-inference/furcast_serving/gateway.py).
+Implementation: [intake and publish handlers](src/firebase-bff/app.py) · [Firestore transaction](src/firebase-bff/store.py) · [gateway routes](src/distributed-inference/furcast_serving/gateway.py).
 
 ---
 
@@ -156,4 +160,35 @@ _To be written._
 
 ## 7. Code Organization
 
-_To be written._
+FurCast uses one repository organized by responsibility. Under `src/`, the staff frontend, application API, inference services, and data science stages each have their own directories. The data science stages are further organized by model track. HTTP contracts connect the running services, and versioned artifacts connect training to serving.
+
+### Frontend and backend
+
+| Repository path | Responsibility |
+| --- | --- |
+| [`src/frontend-app/my-app/`](src/frontend-app/my-app) | The React and TypeScript staff app. `src/pages/` contains route-level screens, `src/components/` contains shared interface elements, and `src/hooks/` and `src/lib/` hold reusable client logic. `src/services/` handles API calls and Firebase sign-in, `src/types/` describes response shapes, and `src/mocks/` provides development fixtures. The Dockerfile builds the app, and nginx serves it and proxies `/api/v1` to the application API. |
+| [`src/firebase-bff/`](src/firebase-bff) | The FastAPI backend-for-frontend owns the staff-facing API. `app.py` handles routes and coordinates intake and workspace operations. `models.py` defines request models, `store.py` handles identity and persistence through Firebase and Google Cloud Storage, and `domain.py` maps model results into the app's prediction format. `llm_text.py` handles optional staff text assistance. |
+| [`src/distributed-inference/`](src/distributed-inference) | The inference runtime. `furcast_serving/gateway.py` routes model requests, and `service.py`, `schemas.py`, and `predictors.py` expose and load the workers. Breed, Pawpularity, Austin, and PetFinder Adoption Speed run as separate services. The staff flow uses Breed, Pawpularity, and Austin. PetFinder Adoption Speed has a separate prepared-row endpoint. |
+| [`src/module-api/`](src/module-api) and [`src/deploy/cloud-run/austin/`](src/deploy/cloud-run/austin) | The earlier module API and the standalone Austin Cloud Run entry point retain their own entry points and checks. The distributed Austin worker reuses the Austin predictor. |
+
+The browser uses the BFF contract for profiles, photos, and display-ready predictions. The BFF uses the gateway's model-specific contracts for inference. The [BFF OpenAPI specification](docs/ms4/openapi.yaml) and the [inference API reference](docs/distributed-inference.md) describe these two boundaries.
+
+### Data science and model handoff
+
+| Repository path | Responsibility |
+| --- | --- |
+| [`src/data-collector/`](src/data-collector) | Source acquisition, including the Austin data collector and public dataset fetch utilities. |
+| [`src/data-processor/`](src/data-processor) | Model-specific cleaning and feature preparation for Austin shelter episodes, Oxford-IIIT Pet images, and Pawpularity data. |
+| [`src/model-training/`](src/model-training) | Training, evaluation, and experiment code for Austin length of stay and adoption probability, breed identification, Pawpularity, and PetFinder Adoption Speed. |
+| [`src/model-deploy/`](src/model-deploy) | Model-specific inference code and serving helpers. The serving layer adapts these entry points and their released artifacts to HTTP. [`src/common/`](src/common) contains shared helpers such as Austin artifact handling. |
+| [`src/ml-workflow/`](src/ml-workflow) | Model-specific workflows that compose preparation, training, and evaluation steps. The Austin workflow, for example, defines the collection-to-training pipeline. |
+
+DVC pointers under [`raw/`](raw) and [`results/`](results) track dataset and experiment outputs. The [artifact staging script](src/distributed-inference/stage_artifacts.py) prepares the serving files, and the workers load the released artifacts and their associated preprocessing at startup. Staff requests use those fitted models during inference.
+
+### Runtime configuration, infrastructure, and tests
+
+| Repository path | Responsibility |
+| --- | --- |
+| [`compose.inference.yaml`](compose.inference.yaml), [`compose.firebase.yaml`](compose.firebase.yaml), and [`compose.ms4-test.yaml`](compose.ms4-test.yaml) | The inference stack, the Firebase BFF and staff frontend, and the fixture stack for end-to-end tests. The separate [`compose.yaml`](compose.yaml) and [`compose.photo.yaml`](compose.photo.yaml) retain data pipeline entry points. |
+| [`infrastructure/firebase/`](infrastructure/firebase), [`infrastructure/gcp/`](infrastructure/gcp), and [`ops/monitoring/`](ops/monitoring) | Firebase setup utilities, Pulumi infrastructure and release scripts, and monitoring configuration. [`scripts/`](scripts) provides local run, deployment, and CI entry points. Environment templates document settings. Runtime credentials are supplied outside version control. |
+| Component test directories, [`tests/ms4/`](tests/ms4), and [`.github/workflows/`](.github/workflows) | Unit and integration tests live alongside the components they exercise. Browser tests live with the React app, and `tests/ms4/` provides the Compose system-test runner and fixtures. GitHub Actions runs the checks and publishes results. See the [Milestone 4 test documentation](docs/ms4/testing.md) for commands and report locations. |

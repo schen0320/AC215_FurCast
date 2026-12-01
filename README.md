@@ -14,7 +14,7 @@ FurCast helps animal shelter staff register animals at intake and see each anima
 
 - [Application design and staff workflow](APPLICATION_DESIGN.md)
 - [API contract](docs/ms4/backend_api_contract.md) and [OpenAPI](docs/ms4/openapi.yaml)
-- [Frontend and Compose system tests](docs/ms4/frontend_testing.md) and [backend tests and coverage](docs/ms4_backend_testing.md)
+- [Milestone 4 test documentation](docs/ms4/testing.md) and [CI evidence](docs/evidence/ms4/tests/ci-results.md)
 - [CI guide](docs/M4_CI_GUIDE_ZH.md) and [presentation](docs/ms4/FurCast_MS4_Presentation.pptx)
 
 ## Part 1 — Application components
@@ -133,7 +133,9 @@ npm run typecheck  # TypeScript
 npm run build      # type-check, then production build into dist/
 ```
 
-[M4 CI](.github/workflows/m4-ci.yml) runs builds, lint, unit tests, and browser suites. Run `npm test` for the frontend tests.
+Run `npm test` for the frontend unit tests. The [local testing guide](docs/ms4/testing.md#run-the-tests-locally) includes commands for the backend suite, Chromium browser checks, and the end-to-end Compose test.
+
+[M4 CI](.github/workflows/m4-ci.yml) builds and lints the application, runs the unit, integration, and system tests, and enforces a minimum of 50% backend line coverage. The recorded run passed 68 backend tests, 18 frontend unit tests, four browser tests, and the seven-container staff intake test. Backend line coverage was 76%. [CI results and reports](docs/evidence/ms4/tests/ci-results.md)
 
 #### Deploying to the shared test VM
 

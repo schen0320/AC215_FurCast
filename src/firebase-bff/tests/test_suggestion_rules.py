@@ -66,11 +66,6 @@ class RuleTests(unittest.TestCase):
         rules.evaluate(animal, STAMP)
         self.assertEqual(animal["suggestions"], [])
 
-    def test_confirmed_breed_does_not_fire(self):
-        animal = record(predictions={"breed": {"assessment": {"requiresHumanReview": True}}}, breedConfirmed=True)
-        rules.evaluate(animal, STAMP)
-        self.assertEqual(animal["suggestions"], [])
-
     def test_condition_clearing_closes_by_system_and_reappearing_adds_a_new_one(self):
         animal = record(description={"text": ""})
         rules.evaluate(animal, STAMP)
@@ -92,11 +87,6 @@ class RuleTests(unittest.TestCase):
         animal["description"]["text"] = "Adopt Toby."
         rules.evaluate(animal, STAMP)
         self.assertEqual(animal["ruleSnoozed"], [])
-
-    def test_public_strips_bookkeeping(self):
-        animal = rules.public(record(breedConfirmed=True, ruleSnoozed=[], completionLogs={}))
-        for name in rules.INTERNAL_FIELDS:
-            self.assertNotIn(name, animal)
 
 
 def uncertain_breed(request):

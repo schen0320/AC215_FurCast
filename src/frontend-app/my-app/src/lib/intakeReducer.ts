@@ -30,7 +30,7 @@ export type IntakeAction =
   | { type: "photos/remove"; id: string }
   | { type: "photos/clear" }
   | { type: "photos/setCover"; id: string }
-  | { type: "photos/applyRatings"; ratings: Record<string, PhotoScore>; suggestedCoverId: string | null }
+  | { type: "photos/applyRatings"; ratings: Record<string, PhotoScore> }
   | { type: "estimate/set"; estimate: EstimateResponse }
   | { type: "attributes/update"; patch: Partial<IntakeAttributes> }
   | { type: "profile/update"; patch: Partial<ProfileDetails> }
@@ -100,10 +100,14 @@ export function intakeReducer(state: IntakeState, action: IntakeAction): IntakeS
       const photos = draft.photos
         .map((p) => ({ ...p, rating: action.ratings[p.id] ?? p.rating }))
         .sort((a, b) => (b.rating?.displayScore ?? -1) - (a.rating?.displayScore ?? -1));
+      // The server compares only the photos in this request (often just the new upload), so pick
+      // the suggestion across all rated photos. Move the cover only when the suggestion changes,
+      // so a cover staff chose is kept when a lower-scoring photo is added.
+      const best = bestPhotoId(photos);
       return withDraft({
         photos,
-        coverPhotoId: action.suggestedCoverId ?? draft.coverPhotoId,
-        aiSuggestedCoverId: action.suggestedCoverId,
+        coverPhotoId: best && best !== draft.aiSuggestedCoverId ? best : draft.coverPhotoId,
+        aiSuggestedCoverId: best,
       });
     }
 

@@ -7,7 +7,7 @@
 import { useRef, useState, type ChangeEvent, type Dispatch } from "react";
 import { ChevronDown, ChevronUp, LoaderCircle, Plus, Sparkles } from "lucide-react";
 import type { IntakeDraft, IntakePhoto } from "@/types/intake";
-import type { IntakeAction } from "@/lib/intakeReducer";
+import { bestPhotoId, type IntakeAction } from "@/lib/intakeReducer";
 import { estimateAttributes, ratePhotos, uploadPhotos } from "@/services/intakeAi";
 import { ApiError, deleteAnimalPhoto, deleteIntakePhoto, uploadAnimalPhoto } from "@/services/api";
 import { PHOTO_TIPS } from "@/config/rules";
@@ -134,8 +134,13 @@ export default function UploadPhotosStep({ draft, dispatch, animalRevision, onAn
       if (photoIds.length) {
         setPhase("rating");
         const rating = await ratePhotos({ intakeId, photos: photoIds.map((id) => ({ id, fileName: id })) });
-        dispatch({ type: "photos/applyRatings", ratings: rating.ratings, suggestedCoverId: rating.suggestedCoverId });
-        cover = coverId ?? rating.suggestedCoverId ?? cover;
+        dispatch({ type: "photos/applyRatings", ratings: rating.ratings });
+        // Best photo across all rated photos, not just this request. `draft` is from before this
+        // upload, so add the new photo ids too.
+        const known = new Map(draft.photos.map((p) => [p.id, p.rating]));
+        const ids = [...new Set([...known.keys(), ...photoIds])];
+        const best = bestPhotoId(ids.map((id) => ({ id, fileName: id, previewUrl: "", rating: rating.ratings[id] ?? known.get(id) ?? null })));
+        cover = coverId ?? best ?? cover;
       }
       if (withEstimate && cover) {
         setPhase("estimating");

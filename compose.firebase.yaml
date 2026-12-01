@@ -1,0 +1,39 @@
+services:
+  firebase-bff:
+    build:
+      context: src/firebase-bff
+    user: "${FURCAST_RUN_UID:-1000}:${FURCAST_RUN_GID:-1000}"
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      FURCAST_FIREBASE_PROJECT_ID: "${VITE_FIREBASE_PROJECT_ID:?Set the Firebase project ID}"
+      FURCAST_FIREBASE_STORAGE_BUCKET: "${FURCAST_FIREBASE_STORAGE_BUCKET:?Set the Firebase Storage bucket name}"
+      FURCAST_MEDIA_SIGNING_KEY: "${FURCAST_MEDIA_SIGNING_KEY:?Generate a secret for photo links}"
+      FURCAST_GATEWAY_URL: "${FURCAST_GATEWAY_URL:-http://gateway:8080}"
+      GOOGLE_APPLICATION_CREDENTIALS: /run/furcast/application_default_credentials.json
+    volumes:
+      - type: bind
+        source: "${FURCAST_ADC_FILE:?Set the absolute path to your local Google ADC file}"
+        target: /run/furcast/application_default_credentials.json
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+  frontend:
+    build:
+      context: src/frontend-app/my-app
+      args:
+        VITE_USE_MOCK: "false"
+        VITE_API_BASE_URL: /api/v1
+        VITE_FIREBASE_PROJECT_ID: "${VITE_FIREBASE_PROJECT_ID:?Set the Firebase project ID}"
+        VITE_FIREBASE_AUTH_DOMAIN: "${VITE_FIREBASE_AUTH_DOMAIN:?Set the Firebase auth domain}"
+        VITE_FIREBASE_API_KEY: "${VITE_FIREBASE_API_KEY:?Set the Firebase web API key}"
+        VITE_FIREBASE_APP_ID: "${VITE_FIREBASE_APP_ID:?Set the Firebase web app ID}"
+    depends_on:
+      - firebase-bff
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+    volumes:
+      - ./src/frontend-app/my-app/nginx.firebase.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped

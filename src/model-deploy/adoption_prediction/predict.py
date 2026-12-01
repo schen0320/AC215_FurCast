@@ -20,35 +20,52 @@ def main():
     parser.add_argument("--row", type=int, default=0)
     args = parser.parse_args()
 
-    # Load learned weights and the saved classification threshold; do not fit again.
-    bundle = joblib.load(args.model)
-    model = bundle["model"]
-    threshold = float(bundle["threshold"])
+    predictor = PreparedPredictor(args.model, args.data_dir)
+    print(json.dumps(predictor.predict(args.split, args.row), indent=2))
 
-    # Inputs must use the same preprocessing and feature order as training.
-    feature_names = json.loads((args.data_dir / "feature_names.json").read_text())
-    if feature_names != bundle["feature_names"]:
-        raise ValueError("Input feature order does not match the saved model.")
-    matrix = load_npz(args.data_dir / f"X_{args.split}.npz").tocsr()
-    if matrix.shape[1] != len(feature_names) or not 0 <= args.row < matrix.shape[0]:
-        raise ValueError("Invalid feature count or row index.")
-    x = matrix[args.row:args.row + 1]  # Keep the input two-dimensional: (1, 290).
 
-    # Reject invalid values before calling the estimator.
-    if not np.isfinite(x.data).all():
-        raise ValueError("Input features must be finite.")
+class InvalidPreparedRow(ValueError):
+    pass
 
-    # Extract the probability of class 1, then apply the saved threshold.
-    positive_column = list(model.classes_).index(1)
-    p_slow = float(model.predict_proba(x)[0, positive_column])
-    result = {
-        "split": args.split,
-        "matrix_row": args.row,
-        "p_slow": round(p_slow, 6),
-        "threshold": round(threshold, 6),
-        "predicted_slow": int(p_slow >= threshold),
-    }
-    print(json.dumps(result, indent=2))
+
+class PreparedPredictor:
+    """Apply the fitted estimator to rows in saved preprocessing matrices."""
+
+    def __init__(self, model_path, data_dir):
+        bundle = joblib.load(model_path)
+        self.model = bundle["model"]
+        self.threshold = float(bundle["threshold"])
+        self.data_dir = Path(data_dir)
+        self.feature_names = json.loads((self.data_dir / "feature_names.json").read_text())
+        if self.feature_names != bundle["feature_names"]:
+            raise ValueError("Input feature order does not match the saved model.")
+        self.positive_column = list(self.model.classes_).index(1)
+        self.matrices = {}
+
+    def load_split(self, split):
+        matrix = load_npz(self.data_dir / f"X_{split}.npz").tocsr()
+        if matrix.shape[1] != len(self.feature_names):
+            raise ValueError("Invalid feature count or row index.")
+        self.matrices[split] = matrix
+
+    def predict(self, split, row):
+        if split not in self.matrices:
+            self.load_split(split)
+        matrix = self.matrices[split]
+        if not 0 <= row < matrix.shape[0]:
+            raise InvalidPreparedRow("Invalid feature count or row index.")
+        x = matrix[row:row + 1]  # Keep the input two-dimensional.
+        if not np.isfinite(x.data).all():
+            raise ValueError("Input features must be finite.")
+        p_slow = float(self.model.predict_proba(x)[0, self.positive_column])
+        return {
+            "split": split,
+            "matrix_row": row,
+            "p_slow": round(p_slow, 6),
+            "threshold": round(self.threshold, 6),
+            "predicted_slow": int(p_slow >= self.threshold),
+        }
+
 
 
 if __name__ == "__main__":

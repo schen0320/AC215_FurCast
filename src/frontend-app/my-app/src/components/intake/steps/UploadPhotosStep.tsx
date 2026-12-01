@@ -43,6 +43,10 @@ export default function UploadPhotosStep({ draft, dispatch }: UploadPhotosStepPr
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
     if (files.length === 0) return;
+    if (draft.photos.length + files.length > 5) {
+      setError("An intake can contain up to five photos.");
+      return;
+    }
     const bad = files.find((f) => !["image/jpeg", "image/png"].includes(f.type) || f.size > MAX_BYTES);
     if (bad) {
       setError(`${bad.name}: use a JPEG or PNG up to 8 MB.`);

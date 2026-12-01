@@ -443,5 +443,5 @@ export interface LoginRequest {
 export interface LoginResponse {
   token: string;
   expiresAt: IsoDateTime;
-  staff: { name: string; role: string };
+  staff: { name: string; role: string; uid?: string };
 }

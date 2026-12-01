@@ -1,0 +1,67 @@
+name: Distributed inference
+on:
+  pull_request:
+  push:
+    branches: [main, milestone3, ms4-FE, feature/distributed-gcp-inference]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked --project src/module-api
+      - run: uv sync --locked --project infrastructure/gcp
+      - name: Lint and shell syntax
+        run: |
+          uvx --from ruff==0.14.10 ruff check src/distributed-inference infrastructure/gcp src/model-deploy/adoption_prediction/predict.py
+          for script in infrastructure/gcp/*.sh; do bash -n "$script"; done
+      - name: Distributed HTTP, model adapters, and frontend contract
+        env:
+          PYTHONPATH: src/distributed-inference:src/distributed-inference/tests:src/module-api:src/model-deploy/austin_los
+        run: src/module-api/.venv/bin/python -m unittest discover -s src/distributed-inference/tests -v
+      - name: Milestone 3 API regressions
+        env:
+          PYTHONPATH: src/module-api
+        run: src/module-api/.venv/bin/python -m unittest discover -s src/module-api/tests -v
+      - name: Offline infrastructure topology
+        run: infrastructure/gcp/.venv/bin/python -m unittest discover -s infrastructure/gcp/tests -v
+      - name: Validate Compose
+        run: docker compose -f compose.inference.yaml config -q
+
+  images:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: gateway
+            smoke: from furcast_serving.gateway import app
+          - target: breed
+            smoke: from breed_identification.predict import BreedPredictor
+          - target: pawpularity
+            smoke: from pawpularity_baseline import PhotoPredictor
+          - target: adoption-speed
+            smoke: from adoption_prediction.predict import PreparedPredictor
+          - target: austin
+            smoke: from server import make_predictor; from los_cox_deploy.scripts.predict_sample import predict_animals
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/distributed-inference/Dockerfile
+          target: ${{ matrix.target }}
+          platforms: linux/amd64
+          load: true
+          tags: furcast-ci:${{ matrix.target }}
+      - name: Verify runtime imports and user
+        env:
+          IMAGE: furcast-ci:${{ matrix.target }}
+          SMOKE: ${{ matrix.smoke }}
+        run: docker run --rm --entrypoint python "$IMAGE" -c "import os, pwd; assert os.getuid() == 65532; assert pwd.getpwuid(os.getuid()).pw_name == 'furcast'; $SMOKE"

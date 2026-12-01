@@ -1,0 +1,6 @@
+name: furcast-inference
+runtime:
+  name: python
+  options:
+    virtualenv: .venv
+description: Private Compute Engine inference for FurCast

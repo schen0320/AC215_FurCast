@@ -21,3 +21,8 @@ recovered*
 **/.pytest_cache
 **/*.pyc
 **/*.egg-info
+
+.furcast-serving
+.firebase-admin
+**/.firebase-admin
+**/node_modules

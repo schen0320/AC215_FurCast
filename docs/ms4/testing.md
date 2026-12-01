@@ -15,6 +15,14 @@ The Compose suite runs seven containers (frontend, Firebase BFF, inference gatew
 
 See the [backend suite details](../ms4_backend_testing.md) and [browser suite details](frontend_testing.md) for individual entry points.
 
+## Test locations
+
+| Suite | Repository entry points |
+| --- | --- |
+| Backend unit and integration tests | [Module API](../../src/module-api/tests), [distributed inference](../../src/distributed-inference/tests), [Austin API](../../src/deploy/cloud-run/austin), and [Firebase BFF](../../src/firebase-bff/tests). [Backend runner](../../scripts/run_ms4_backend_tests.sh) |
+| Frontend unit and browser tests | [React tests](../../src/frontend-app/my-app/tests) and the [frontend runner](../../scripts/ci/frontend.sh). |
+| Browser system test | [System runner and fixtures](../../tests/ms4) and [test Compose configuration](../../compose.ms4-test.yaml). |
+
 ## Run the tests locally
 
 Run the commands from the repository root. Use Bash, Python 3.12, uv, Node.js 24 (see [.nvmrc](../../src/frontend-app/my-app/.nvmrc)), npm, curl, and Docker with the Compose plugin. Docker is needed for the system suite. On Linux, Playwright can install missing browser system libraries with `playwright install --with-deps chromium`.
@@ -63,4 +71,4 @@ Coverage.py measures backend line coverage across the legacy module API, distrib
 | `react-reports` | `reports/ci/frontend/` | Lint, test, and build logs and browser artifacts. |
 | `application-reports` | `build/ms4-browser/` | Compose logs and `dashboard-predictions.png`. CI also includes the system test log under `reports/ci/application/`. |
 
-The [integrated test run](https://github.com/schen0320/AC215_FurCast/actions/runs/46677659577) recorded 68 passing backend tests, 76% backend line coverage, 18 passing React unit tests, four passing MSW browser tests, and a passing seven-container system test.
+See the [CI evidence index](../evidence/ms4/tests/README.md) for the tested commit, job results, downloadable artifacts, and the recorded coverage report.

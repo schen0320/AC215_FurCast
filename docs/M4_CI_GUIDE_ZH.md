@@ -1,5 +1,7 @@
 # M4 CI：最新测试接入与操作
 
+2026-12-01 更新：以 [逐组件测试审计与 pre-commit 操作](M4_COMPONENT_TEST_AUDIT_ZH.md) 为当前完整说明。已合并 ms4-test 8fcb46d 与 onboarding e38cb6a，新增 Breed job、扩展 Austin 四目录测试和本地/远程 hooks。下方原集成说明中的历史结果不可用作新 SHA 的验证证据。
+
 ## 提交来源
 
 2026-11-30 从 `origin/ms4-test` 的 `38fe89d` 合并，merge commit 为 `d1ae680`，保留所有源提交及作者。此前 `9135915`、`ae79c71` 的历史仍在；CI 适配在 merge 后独立提交。
@@ -20,8 +22,8 @@ git show -s --format='%H%n%P%n%s' d1ae680
 | React | 前端 lint、unit、MSW browser、生产镜像 + Compose application |
 | module-api / distributed | 后端、对应运行镜像 + application；共享 Python lock 还触发前端 |
 | Firebase BFF / Firebase 基础设施 / tests/ms4 | 后端、前端、基础设施 + application |
-| Austin | 后端、九组模型回归、Austin 镜像 + application |
-| Breed / Pawpularity | 后端、对应镜像 + application；Pawpularity 另检查两个训练组件 |
+| Austin | 后端、四目录数据/模型/部署/工作流回归、Austin 镜像 + application |
+| Breed / Pawpularity | 后端、对应镜像 + application；Breed 新增 breed-model；Pawpularity 另检查两个训练组件 |
 | ops/monitoring | 后端（含离线监控配置回归）+ application |
 | 普通文档 | 策略测试 + Gate；API 契约文档仍触发前后端/application |
 | 未映射文件、共享配置、CI | 保守全量 |
@@ -76,7 +78,7 @@ Linux CI 安装浏览器时还使用 `--with-deps`。macOS LightGBM 需要 libom
 | React | npm ci、npm run lint/test/build；`scripts/ci/frontend.sh` |
 | BFF | `docker build src/firebase-bff`；统一 backend runner |
 | Gateway/Breed/Pawpularity/Austin | `src/distributed-inference/Dockerfile` 对应 target；`scripts/ci/runtime-import.sh TARGET` |
-| Austin 模型 | `scripts/ci/austin-model.sh`，九个显式 synthetic suite；不运行真实 final-test 数据评分 |
+| Austin 模型 | `scripts/ci/austin-model.sh`，四个组件 tests 目录（真实数据检查在无数据时显式 skip）；不运行真实 final-test 数据评分 |
 | Pawpularity preprocessing/training | `scripts/ci/training.sh preprocessing` / `photo-training` |
 | Pulumi | `infrastructure/gcp/.venv/bin/python -m unittest discover -s infrastructure/gcp/tests -v` |
 | 监控 | `python3 -m unittest discover -s ops/monitoring -v`；不执行 configure apply |

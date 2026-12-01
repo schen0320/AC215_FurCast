@@ -180,3 +180,7 @@ The staff app is served at **http://localhost:3000**. The BFF is reached through
 ### 3.2 API
 
 Read the [BFF API contract](docs/ms4/backend_api_contract.md) and [OpenAPI specification](docs/ms4/openapi.yaml) for authentication, routes and response shapes. Verify the running services at `/api/v1/health` on port 3000 and `/api/ready` on port 8080.
+
+### CI development and test inventory
+
+[Component test audit, local commands, pre-commit setup and coverage gaps](docs/M4_COMPONENT_TEST_AUDIT_ZH.md).

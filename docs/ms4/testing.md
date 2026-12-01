@@ -33,8 +33,6 @@ Run the commands from the repository root. Use Bash, Python 3.12, uv, Node.js 24
 uv sync --locked --project src/module-api --python 3.12
 uv sync --locked --project src/model-training/austin_los --python 3.12
 uv sync --locked --project src/firebase-bff --python 3.12
-uv pip install --python src/firebase-bff/.venv/bin/python \
-  --index-url https://pypi.org/simple --no-deps coverage==7.10.6
 bash scripts/run_ms4_backend_tests.sh
 ```
 
@@ -72,3 +70,7 @@ Coverage.py measures backend line coverage across the legacy module API, distrib
 | `application-reports` | `build/ms4-browser/` | Compose logs and `dashboard-predictions.png`. CI also includes the system test log under `reports/ci/application/`. |
 
 See the [CI evidence index](../evidence/ms4/tests/ci-results.md) for the tested commit, job results, downloadable artifacts, and the recorded coverage report.
+
+## Component audit and commit hooks
+
+See [the detailed component audit](../M4_COMPONENT_TEST_AUDIT_ZH.md) for data collection, preprocessing, all three models, deployment, API and frontend test classifications, commands and gaps. The latest CI also runs the existing Breed suite and all four Austin test directories. Install local hooks with `uv tool install pre-commit==4.3.0` then `pre-commit install --install-hooks`; the same checks run in CI.

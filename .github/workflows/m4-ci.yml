@@ -18,6 +18,7 @@ jobs:
     name: Select affected checks
     runs-on: ubuntu-latest
     outputs:
+      breed-model: ${{ steps.plan.outputs.breed-model }}
       application: ${{ steps.plan.outputs.application }}
       frontend: ${{ steps.plan.outputs.frontend }}
       backend: ${{ steps.plan.outputs.backend }}
@@ -44,6 +45,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: src/frontend-app/my-app/.nvmrc
+          cache: npm
+          cache-dependency-path: src/frontend-app/my-app/package-lock.json
+      - name: Run the same hooks required before local commits
+        run: |
+          python -m pip install pre-commit==4.3.0
+          npm ci --prefix src/frontend-app/my-app
+          pre-commit run --all-files --show-diff-on-failure
       - run: PYTHONPATH=scripts/ci python3 -m unittest discover -s scripts/ci/tests -v
   frontend:
     name: React lint, unit, browser and image
@@ -97,7 +111,6 @@ jobs:
           uv sync --locked --project src/module-api --python 3.12
           uv sync --locked --project src/model-training/austin_los --python 3.12
           uv sync --locked --project src/firebase-bff --python 3.12
-          uv pip install --python src/firebase-bff/.venv/bin/python --index-url https://pypi.org/simple --no-deps coverage==7.10.6
       - name: Lint serving code and CI scripts
         run: |
           uv run --locked --project src/module-api ruff check --config src/module-api/pyproject.toml \
@@ -178,7 +191,7 @@ jobs:
           name: infrastructure-reports
           path: reports/ci/infrastructure/
   austin-model:
-    name: Austin MS4 model regressions
+    name: Austin data, model, deployment and workflow regressions
     needs: changes
     if: needs.changes.outputs.austin-model == 'true'
     runs-on: ubuntu-latest
@@ -189,13 +202,27 @@ jobs:
         with:
           version: '0.12.9'
           enable-cache: true
-      - run: uv sync --locked --project src/model-training/austin_los --python 3.12
+      - run: uv sync --locked --project src/model-training/austin_los --python 3.12 --group ci
       - run: bash scripts/ci/austin-model.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: austin-model-reports
           path: reports/ci/austin-model/
+  breed-model:
+    name: Breed preprocessing, inference and API regressions
+    needs: changes
+    if: needs.changes.outputs.breed-model == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/ci/breed-model.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: breed-model-reports
+          path: reports/ci/breed-model/
   images:
     name: Runtime image (${{ matrix.target }})
     needs: changes
@@ -253,7 +280,7 @@ jobs:
   gate:
     name: M4 CI Gate
     if: always()
-    needs: [changes, policy, frontend, backend, infrastructure, austin-model, images, training, application]
+    needs: [changes, policy, frontend, backend, infrastructure, austin-model, images, training, application, breed-model]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

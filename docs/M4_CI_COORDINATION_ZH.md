@@ -1,5 +1,7 @@
 # M4 CI 更新后的协调清单
 
+2026-12-01：新增工作区和辅助文案测试、Breed 回归、Austin 四目录回归及 pre-commit；当前逐项缺口和职责见 [完整组件审计](M4_COMPONENT_TEST_AUDIT_ZH.md)。旧超时 UI 场景已被上游移除，不能按历史两场景报告验收。
+
 2026-11-30：最新 ms4-test 已包含 Firebase BFF、React 登录和 Compose 员工流程。原先“BFF 未实现”的阻塞已解除。自动 application suite 使用真实业务代码与测试身份/存储/模型替身；真实云环境验收仍需以下交接。
 
 | 与谁协调 | 具体决定/交付 | 验收 |

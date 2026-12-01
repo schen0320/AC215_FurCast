@@ -23,6 +23,11 @@ class ImpactTests(unittest.TestCase):
             self.assertTrue(plan["jobs"]["backend"])
             self.assertTrue(plan["jobs"]["application"])
 
+    def test_breed_and_collector_tests_are_selected(self):
+        for path in ("src/model-training/breed_identification/predict.py", "containers/e2e/breed-env/uv.lock"):
+            self.assertTrue(select([path])["jobs"]["breed-model"])
+        self.assertTrue(select(["src/data-collector/fetch_public.py"])["jobs"]["austin-model"])
+
     def test_austin_upstream_includes_downstream(self):
         plan = select(["src/data-processor/austin_los/clean.py"])
         self.assertTrue(plan["jobs"]["backend"])
@@ -52,15 +57,19 @@ class ImpactTests(unittest.TestCase):
 
     def test_new_branch_and_unavailable_diff_force_full(self):
         self.assertTrue(event_diff("push", {"before": "0" * 40, "after": "a" * 40}, "")[1])
+
         def failed(*args, **kwargs):
             raise subprocess.CalledProcessError(128, "git")
+
         self.assertTrue(event_diff("push", {"before": "abc", "after": "def"}, "", failed)[1])
 
     def test_pr_uses_merge_base_and_preserves_deleted_paths(self):
         calls = []
+
         def fake_git(command, **kwargs):
             calls.append(command)
             return "ancestor\n" if command[1] == "merge-base" else b"src/frontend-app/my-app/deleted.ts\0"
+
         event = {"pull_request": {"base": {"ref": "feature", "sha": "base"}, "head": {"sha": "head"}}}
         paths, full, _ = event_diff("pull_request", event, "", fake_git)
         self.assertFalse(full)

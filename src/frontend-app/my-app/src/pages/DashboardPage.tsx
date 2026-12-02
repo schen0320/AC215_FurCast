@@ -45,11 +45,12 @@ export default function DashboardPage() {
   const [breedAge, setBreedAge] = useState<BreedAgeFilter>({ species: [], ageGroups: [] });
   const [sort, setSort] = useState<SortState | null>(null);
   const [page, setPage] = useState(1);
+  const [view, setView] = useState<"in_care" | "exited">("in_care"); // In care / Past animals
   const [aboutOpen, setAboutOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0); // bump after changes in the detail panel
 
   const params: ListAnimalsParams = {
-    status: "in_care",
+    status: view,
     search: search.trim() || undefined,
     species: breedAge.species,
     ageGroup: breedAge.ageGroups,
@@ -76,6 +77,11 @@ export default function DashboardPage() {
     next.delete("predictionStatus");
     next.delete("hasPhoto");
     setSearchParams(next);
+    setPage(1);
+  }
+
+  function handleView(next: "in_care" | "exited") {
+    setView(next);
     setPage(1);
   }
 
@@ -120,6 +126,28 @@ export default function DashboardPage() {
               </button>
             </p>
           )}
+
+          <div className="-mb-2 flex gap-2 text-sm" role="group" aria-label="Animals to show">
+            {(
+              [
+                ["in_care", "In care"],
+                ["exited", "Past animals"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={view === value}
+                onClick={() => handleView(value)}
+                className={
+                  "rounded-full border px-3 py-0.5 transition " +
+                  (view === value ? "border-teal-300 bg-teal-50 font-medium text-teal-800" : "border-slate-200 text-slate-600 hover:bg-slate-50")
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
           {statusFilterLabel && (
             <div className="-mb-2 flex items-center gap-2 text-sm">

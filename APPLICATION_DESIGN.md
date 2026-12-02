@@ -45,7 +45,7 @@ Every signed-in page shares a sidebar with Dashboard, New Intake, Model Monitori
 | Screen | URL | Purpose |
 |---|---|---|
 | Landing, Sign in, Register, Accept invitation | `/`, `/login`, `/register`, `/invite` | Account and workspace access (Firebase: email and password, or Google) |
-| Dashboard ("Today's Priorities") | `/dashboard` | Animals in care with their predictions, and a detail panel per animal |
+| Dashboard ("Today's Priorities") | `/dashboard` | Animals in care with their predictions (or past animals), and a detail panel per animal |
 | New Intake ("New Friend Profile") | `/intake/new` | Register a new animal in five steps |
 | Edit profile | `/animals/:animalId/edit` | The same five steps, prefilled from the saved animal |
 | Model Monitoring | `/monitoring` | Prediction status, distributions, and plain-language model descriptions |
@@ -87,11 +87,11 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ### 1.4 Primary user flow: daily review on the dashboard
 
-**Dashboard.** "Today's Priorities" lists the animals in care with two predictions: adoption in the next 30 days and estimated remaining stay. The photo score is shown in each animal's detail panel. Staff can search by name or breed, filter by species and age group, and sort by name, days in shelter, or either prediction. Animals outside the adoption model's range (more than 60 days in the shelter) say so instead of showing a number. The predictions are recomputed every day for the current days in shelter, and again right after a profile edit.
+**Dashboard.** "Today's Priorities" lists the animals in care with two predictions: adoption in the next 30 days and estimated remaining stay. The photo score is shown in each animal's detail panel. Staff can search by name or breed, filter by species and age group, and sort by name, days in shelter, or either prediction. A toggle switches between **In care** and **Past animals**, which shows each past animal's outcome and date. Animals outside the adoption model's range (more than 60 days in the shelter) say so instead of showing a number. The predictions are recomputed every day for the current days in shelter, and again right after a profile edit.
 
 ![Dashboard](docs/evidence/ms4/frontend/flow/01-dashboard.png)
 
-**Animal detail.** Clicking an animal opens a side panel with its photos, photo score, predictions, breed result and suggestions (for example, "Another photo scored higher than the current cover."). Staff mark suggestions done or dismiss them. The pencil icon opens the Edit profile page.
+**Animal detail.** Clicking an animal opens a side panel with its photos, photo score, predictions, breed result and suggestions (for example, "Another photo scored higher than the current cover."). Staff mark suggestions done or dismiss them. The pencil icon opens the Edit profile page. **Put on hold** marks an animal that is still in care but temporarily not open for adoption (medical, behavior, stray hold, foster or other): it gets a badge on the dashboard, is not counted as available and gets no suggestions, while its predictions keep updating. **Record outcome** records the exit reason (adopted, transferred, returned to owner, died, euthanized or other) and date, which closes the record.
 
 ![Animal detail panel](docs/evidence/ms4/frontend/flow/02-animal-detail.png)
 
@@ -223,7 +223,7 @@ Protected BFF requests carry `Authorization: Bearer <Firebase ID token>`. Worksp
 | `POST` | `/intakes/{intakeId}/publish` | `IntakeSubmission`, including `draftVersion` for a shared workspace | `201` · Published `Animal` with predictions or availability statuses |
 | `GET` | `/animals` | Optional filters, sorting and pagination | `200` · Paginated `AnimalList` |
 | `GET` | `/animals/{animalId}` | Animal ID in the path | `200` · Animal profile, photos and predictions |
-| `PATCH` | `/animals/{animalId}` | `AnimalUpdate` and `revision` for workspace edits | `200` · Updated animal record |
+| `PATCH` | `/animals/{animalId}` | `AnimalUpdate` (profile edits, `hold`, or `status: "exited"` with `exitReason`) and `revision` for workspace edits | `200` · Updated animal record |
 | `GET` | `/monitoring/predictions` | No request body | `200` · Prediction status counts and histograms |
 
 **Errors.** BFF errors use `{error: {code, message}}`. A `422 VALIDATION_ERROR` can include field paths, and a stale shared draft returns `409 VERSION_CONFLICT`.

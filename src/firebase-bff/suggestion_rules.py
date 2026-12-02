@@ -66,6 +66,8 @@ def condition(animal: dict, rule_id: str) -> list[str] | bool:
 def evaluate(animal: dict, stamp: str) -> None:
     """Add or system-close rule suggestions in place. `stamp` becomes createdAt of new ones."""
     suggestions = animal.setdefault("suggestions", [])
+    if animal.get("status") == "exited" or animal.get("hold"):
+        return  # closed record, or not open for adoption: no new promotion suggestions
     snoozed = set(animal.get("ruleSnoozed") or [])
     for rule_id, (message, action) in RULES.items():
         holds = condition(animal, rule_id)

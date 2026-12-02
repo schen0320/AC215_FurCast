@@ -257,6 +257,16 @@ export interface AnimalPhoto {
   photoScore: PhotoScore;
 }
 
+export type ExitReason = "adopted" | "transferred" | "returned_to_owner" | "died" | "euthanized" | "other";
+export type HoldReason = "medical" | "behavior" | "stray_hold" | "foster" | "other";
+// Still in care but temporarily not open for adoption
+export interface Hold {
+  reason: HoldReason;
+  note: string | null;
+  since: IsoDate;
+  setBy: string;
+}
+
 export interface Animal {
   revision?: number;
   updatedBy?: string;
@@ -266,6 +276,8 @@ export interface Animal {
   status: "in_care" | "exited";
   intakeDate: IsoDate;
   exitDate: IsoDate | null;
+  exitReason: ExitReason | null;
+  hold: Hold | null;
   daysInShelter: number;
   intakeMonth: number;
   predictionInput: PredictionInput;
@@ -294,6 +306,10 @@ export interface AnimalSummary {
   ageGroup: AgeGroup | null;
   daysInShelter: number;
   photoUrl: string | null;
+  status: "in_care" | "exited";
+  exitDate: IsoDate | null;
+  exitReason: ExitReason | null;
+  hold: Hold | null;
   predictions: Pick<Predictions, "adoption30d" | "remainingStay" | "photoScore">;
 }
 
@@ -326,7 +342,8 @@ export type ModelKey = "adoption30d" | "remainingStay" | "photoScore" | "breed";
 
 export interface DashboardSummary {
   date: IsoDate;
-  availableForAdoption: number;
+  availableForAdoption: number; // in care and not on hold
+  onHold: number;
   suggestionsActedThisWeek: number;
   models: { key: ModelKey; model: string; modelVersion: string }[];
   latestPredictionAt: IsoDateTime | null;
@@ -335,8 +352,10 @@ export interface DashboardSummary {
 export interface AnimalUpdate {
   name?: string;
   coverPhotoId?: string;
-  status?: "exited";
+  status?: "exited"; // sent together with exitReason
   exitDate?: IsoDate;
+  exitReason?: ExitReason;
+  hold?: { reason: HoldReason; note?: string | null } | null; // null releases the hold
   intakeDate?: IsoDate;
   predictionInput?: Partial<PredictionInput>;
   isMixed?: boolean;

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.4.5
+  version: 0.4.6
   description: >
     Backend-for-frontend for the FurCast staff app (src/firebase-bff/app.py). v0.4 matches the Firebase BFF:
     the browser signs in with Firebase Authentication and sends the Firebase ID token as a Bearer token on every
@@ -1417,7 +1417,7 @@ components:
       type: object
       additionalProperties: false
       required:
-        [id, episodeId, name, status, intakeDate, exitDate, daysInShelter, intakeMonth, predictionInput, species, breed,
+        [id, episodeId, name, status, intakeDate, exitDate, exitReason, hold, daysInShelter, intakeMonth, predictionInput, species, breed,
          isMixed, ageGroup, ageGroupSource, profile, description, photos, coverPhotoId, photoUrl, predictions,
          suggestions, actionHistory, createdAt, updatedAt]
       properties:
@@ -1427,6 +1427,8 @@ components:
         status: { type: string, enum: [in_care, exited] }
         intakeDate: { type: string, format: date }
         exitDate: { type: [string, "null"], format: date }
+        exitReason: { $ref: "#/components/schemas/ExitReasonOrNull" }
+        hold: { $ref: "#/components/schemas/HoldOrNull" }
         daysInShelter: { type: integer, minimum: 0 }
         intakeMonth: { type: integer, minimum: 1, maximum: 12 }
         predictionInput: { $ref: "#/components/schemas/PredictionInput" }
@@ -1460,10 +1462,29 @@ components:
         updatedBy: { type: [string, "null"], description: Display name of the staff member who last saved the record }
         revision: { type: integer, minimum: 0, description: "Workspace accounts only: send back in PATCH and photo calls" }
 
+    ExitReasonOrNull:
+      type: [string, "null"]
+      enum: [adopted, transferred, returned_to_owner, died, euthanized, other, null]
+    HoldReason:
+      type: string
+      enum: [medical, behavior, stray_hold, foster, other]
+    HoldOrNull:
+      description: Still in care but temporarily not open for adoption
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [reason, note, since, setBy]
+          properties:
+            reason: { $ref: "#/components/schemas/HoldReason" }
+            note: { type: [string, "null"], maxLength: 600 }
+            since: { type: string, format: date }
+            setBy: { type: string }
+        - { type: "null" }
+
     AnimalSummary:
       type: object
       additionalProperties: false
-      required: [id, name, species, breed, ageGroup, daysInShelter, photoUrl, predictions]
+      required: [id, name, species, breed, ageGroup, daysInShelter, photoUrl, status, exitDate, exitReason, hold, predictions]
       properties:
         id: { type: string }
         name: { type: string }
@@ -1475,6 +1496,10 @@ components:
             - { type: "null" }
         daysInShelter: { type: integer, minimum: 0 }
         photoUrl: { type: [string, "null"] }
+        status: { type: string, enum: [in_care, exited] }
+        exitDate: { type: [string, "null"], format: date }
+        exitReason: { $ref: "#/components/schemas/ExitReasonOrNull" }
+        hold: { $ref: "#/components/schemas/HoldOrNull" }
         predictions:
           type: object
           additionalProperties: false
@@ -1507,8 +1532,17 @@ components:
         revision: { type: [integer, "null"], minimum: 0, description: "Workspace accounts: the revision from GET /animals/{id}; 409 VERSION_CONFLICT if it changed" }
         name: { type: string, minLength: 1, maxLength: 120, description: "null returns 422" }
         coverPhotoId: { type: [string, "null"], description: "null removes the cover" }
-        status: { const: exited, description: "null returns 422" }
-        exitDate: { type: [string, "null"], format: date, description: "Used with status exited; omitted or null means today" }
+        status: { const: exited, description: "Sent together with exitReason (otherwise 422); null returns 422" }
+        exitReason: { type: string, enum: [adopted, transferred, returned_to_owner, died, euthanized, other], description: "Sent together with status exited" }
+        exitDate: { type: [string, "null"], format: date, description: "Only with status exited; between intakeDate and today; omitted or null means today" }
+        hold:
+          description: "Put the animal on an adoption hold (still in care); null releases it. Setting a hold, like an exit, dismisses open suggestions."
+          type: [object, "null"]
+          additionalProperties: false
+          required: [reason]
+          properties:
+            reason: { $ref: "#/components/schemas/HoldReason" }
+            note: { type: [string, "null"], maxLength: 600 }
         intakeDate: { type: string, format: date, description: "null returns 422" }
         predictionInput:
           type: [object, "null"]
@@ -1540,10 +1574,11 @@ components:
     DashboardSummary:
       type: object
       additionalProperties: false
-      required: [date, availableForAdoption, suggestionsActedThisWeek, models, latestPredictionAt]
+      required: [date, availableForAdoption, onHold, suggestionsActedThisWeek, models, latestPredictionAt]
       properties:
         date: { type: string, format: date }
-        availableForAdoption: { type: integer, minimum: 0 }
+        availableForAdoption: { type: integer, minimum: 0, description: "In care and not on hold" }
+        onHold: { type: integer, minimum: 0, description: "In care with a hold" }
         suggestionsActedThisWeek: { type: integer, minimum: 0, description: "actionHistory entries dated within the last 7 days (today - 7 through today, America/Chicago)" }
         models:
           type: array

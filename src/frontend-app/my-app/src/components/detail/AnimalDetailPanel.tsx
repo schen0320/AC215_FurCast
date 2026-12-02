@@ -1,11 +1,12 @@
 // src/components/detail/AnimalDetailPanel.tsx
 // Right-hand detail panel: GET /animals/{id}. Suggestions (check / dismiss / add) and the cover
-// photo call the BFF; editing and photo changes happen on the Edit profile page.
+// photo call the BFF; editing and photo changes happen on the Edit profile page. Outcome and
+// hold are recorded through AnimalStatusDialog.
 
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { History, LoaderCircle, Pencil, Plus, X } from "lucide-react";
-import type { Animal, Suggestion, SuggestionStatus } from "@/types/api";
+import type { Animal, AnimalUpdate, Suggestion, SuggestionStatus } from "@/types/api";
 import {
   ApiError,
   addSuggestion,
@@ -18,6 +19,8 @@ import { formatShortDate } from "@/lib/format";
 import { displayAdoption, displayPhotoScore, displayRemaining, formatOxfordBreed, formatPercent } from "@/lib/predictionDisplay";
 import { highestScoringPhoto } from "@/lib/rules";
 import { AGE_GROUP_NOTE, AGE_GROUP_RULE_ID } from "@/config/rules";
+import { EXIT_REASON_LABELS, HOLD_REASON_LABELS } from "@/lib/animalStatus";
+import AnimalStatusDialog from "@/components/detail/AnimalStatusDialog";
 import AnimalPhoto from "@/components/common/AnimalPhoto";
 import PredictionValue from "@/components/common/PredictionValue";
 import SourceBadge from "@/components/common/SourceBadge";
@@ -75,6 +78,8 @@ function PanelBody({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newSuggestion, setNewSuggestion] = useState("");
+  const [dialog, setDialog] = useState<"outcome" | "hold" | null>(null);
+  const exited = animal.status === "exited";
   const p = animal.predictions;
   const d = animal.daysInShelter;
 
@@ -111,19 +116,26 @@ function PanelBody({
     }
   }
 
+  // Outcome / hold: same PATCH as other edits; errors are shown by the caller (dialog or panel)
+  async function saveStatus(body: AnimalUpdate) {
+    setAnimal(await updateAnimal(animal.id, body, animal.revision));
+    onChanged();
+  }
+
   return (
     <div>
+      {dialog && <AnimalStatusDialog mode={dialog} animal={animal} onSubmit={saveStatus} onClose={() => setDialog(null)} />}
       {/* ---------- Header ---------- */}
       <div className="flex items-center gap-1.5 pr-10">
         <h2 className="text-2xl font-bold text-slate-900">{animal.name}</h2>
-        <Link
+        {!exited && <Link
           to={`/animals/${encodeURIComponent(animal.id)}/edit`}
           aria-label={`Edit ${animal.name}`}
           title="Edit profile"
           className="shrink-0 rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
         >
           <Pencil className="size-4" />
-        </Link>
+        </Link>}
       </div>
       <p className="mt-0.5 text-sm text-slate-500">
         ID: #{animal.id} • {d} days in shelter
@@ -140,6 +152,47 @@ function PanelBody({
         )}
       </p>
 
+      {/* ---------- Outcome / adoption hold ---------- */}
+      {exited ? (
+        <p className="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-sm text-slate-700">
+          <span className="font-semibold">{animal.exitReason ? EXIT_REASON_LABELS[animal.exitReason] : "Left the shelter"}</span>
+          {animal.exitDate && ` on ${formatShortDate(animal.exitDate)}`}
+        </p>
+      ) : (
+        <>
+          {animal.hold && (
+            <div className="mt-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <div className="flex items-start justify-between gap-2">
+                <span>
+                  <span className="font-semibold">On hold: {HOLD_REASON_LABELS[animal.hold.reason]}</span> · since {formatShortDate(animal.hold.since)}
+                </span>
+                <button
+                  disabled={busy}
+                  onClick={() => run(() => saveStatus({ hold: null }))}
+                  className="shrink-0 text-xs font-semibold text-amber-800 underline underline-offset-2 hover:text-amber-950"
+                >
+                  Release hold
+                </button>
+              </div>
+              {animal.hold.note && <p className="mt-1 text-amber-800">{animal.hold.note}</p>}
+            </div>
+          )}
+          <div className="mt-3 flex gap-2">
+            <button
+              onClick={() => setDialog("outcome")}
+              className="rounded-lg bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-teal-700"
+            >
+              Record outcome
+            </button>
+            {!animal.hold && (
+              <button onClick={() => setDialog("hold")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+                Put on hold
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
       {/* ---------- Photo ---------- */}
       <div className="mt-5">
         <AnimalPhoto key={animal.photoUrl ?? "none"} src={animal.photoUrl} name={animal.name} className="aspect-[4/3] w-full rounded-2xl text-5xl" />
@@ -149,7 +202,7 @@ function PanelBody({
           {animal.photos.map((ph) => (
             <button
               key={ph.photoId}
-              disabled={busy || ph.photoId === animal.coverPhotoId}
+              disabled={busy || exited || ph.photoId === animal.coverPhotoId}
               onClick={() =>
                 run(async () => {
                   setAnimal(await updateAnimal(animal.id, { coverPhotoId: ph.photoId }, animal.revision));
@@ -245,7 +298,7 @@ function PanelBody({
             <p className="text-sm text-slate-500">No suggestions right now.</p>
           )}
         </div>
-        <form
+        {!exited && <form
           className="mt-2 flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
@@ -270,7 +323,7 @@ function PanelBody({
           <button type="submit" disabled={busy || !newSuggestion.trim()} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-40">
             <Plus className="size-4" /> Add
           </button>
-        </form>
+        </form>}
       </div>
 
       {error && (

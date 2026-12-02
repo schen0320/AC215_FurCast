@@ -48,6 +48,31 @@ class MockBrowserTest(unittest.TestCase):
         self.page.get_by_role("button", name="Close panel").click()
         expect(self.page.get_by_role("heading", name="Luna", exact=True)).to_have_count(0)
 
+    def test_hold_and_recorded_outcome_move_the_animal_between_views(self):
+        self.open_page("/dashboard?animal=4810")
+        panel = self.page.get_by_role("complementary")
+        expect(panel.get_by_role("heading", name="Luna", exact=True)).to_be_visible()
+
+        panel.get_by_role("button", name="Put on hold", exact=True).click()
+        dialog = self.page.get_by_role("dialog")
+        dialog.get_by_label("Reason").select_option("medical")
+        dialog.get_by_role("button", name="Put on hold", exact=True).click()
+        expect(panel.get_by_text("On hold: Medical")).to_be_visible()
+        expect(self.page.get_by_role("row").filter(has_text="Luna").get_by_text("On hold · Medical")).to_be_visible()
+        panel.get_by_role("button", name="Release hold", exact=True).click()
+        expect(panel.get_by_text("On hold: Medical")).to_have_count(0)
+
+        panel.get_by_role("button", name="Record outcome", exact=True).click()
+        dialog = self.page.get_by_role("dialog")
+        dialog.get_by_label("Outcome").select_option("adopted")
+        dialog.get_by_role("button", name="Record outcome", exact=True).click()
+        expect(panel.get_by_text("Adopted", exact=True)).to_be_visible()
+        expect(panel.get_by_role("button", name="Record outcome", exact=True)).to_have_count(0)
+        expect(self.page.get_by_role("button", name="Open details for Luna")).to_have_count(0)
+
+        self.page.get_by_role("button", name="Past animals", exact=True).click()
+        expect(self.page.get_by_role("row").filter(has_text="Luna").get_by_text(re.compile(r"^Adopted · "))).to_be_visible()
+
     def test_monitoring_link_selects_dashboard_review_filter(self):
         self.open_page("/monitoring")
         expect(self.page.get_by_role("heading", name="Model Monitoring")).to_be_visible()

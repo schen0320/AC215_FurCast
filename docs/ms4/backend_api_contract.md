@@ -1,6 +1,6 @@
 # FurCast BFF — Backend API Contract (MS4, v0.4)
 
-> **Status:** v0.4, matches the Firebase BFF in [`src/firebase-bff/app.py`](../../src/firebase-bff/app.py). Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1, 0.4.5); keep the two in sync.
+> **Status:** v0.4, matches the Firebase BFF in [`src/firebase-bff/app.py`](../../src/firebase-bff/app.py). Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1, 0.4.6); keep the two in sync.
 > **Authentication:** every endpoint except `GET /health` and the signed `GET /media/{photoId}` link requires a Firebase ID token and resolves to one organization workspace (§3.3).
 >
 > **Audience:** the teammate implementing the BFF (Python + FastAPI, run in Docker Compose) and the frontend (`src/frontend-app/my-app`).
@@ -13,6 +13,7 @@
 |---|---|---|
 | 0.1 | — | Dashboard contract for the prototype: [`src/frontend-app/docs/api-contract.md`](../../src/frontend-app/docs/api-contract.md). It covers summary, animals list/detail, PATCH suggestion, photo upload, Bearer auth and UPPER_SNAKE error codes. |
 | 0.2 | 2026-11-28 | First BFF draft: snake_case, `{"error","code","fields"}`, `/animals` CRUD, `predictions` object with five statuses, Austin call rules. |
+| **0.4.6** | 2026-12-02 | **Outcome and hold:** PATCH records an exit with `status:"exited"` + `exitReason` (required together) and sets or releases an adoption `hold`; both close open suggestions, and no new rule suggestions are made while either applies (§5.4, Appendix C). `exitReason` and `hold` added to `Animal` and `AnimalSummary` (with `status`, `exitDate`); summary adds `onHold` and no longer counts held animals as available (§5.1). T6 resolved. openapi.yaml 0.4.6. |
 | **0.4.5** | 2026-12-02 | **Predictions:** a daily BFF job recomputes Austin values from earlier days for in-care animals (§6.2, `FURCAST_PREDICTION_REFRESH`); T4 resolved. **Errors:** framework validation failures (`422 VALIDATION_ERROR`) again include `fields`, the dotted paths of the invalid fields, so the staff app can mark them (§3.1). Business-rule `422` errors have none. openapi.yaml 0.4.5. |
 | **0.4.4** | 2026-12-01 | Documentation aligned with the running BFF; no code change. **Errors:** invalid query parameters, record IDs and undecodable images return `422` (`VALIDATION_ERROR` / `BAD_IMAGE`); `400 INVALID_PARAMETER` and the `fields` list are gone (§3.1). **Requests:** the real length limits (§4.5, §5.4, §8.2); `reason` removed from the suggestion PATCH (§5.5); `/photos/rate` needs a JSON body (§4.3); `POST /intakes` takes no body (§4.1); only `name` is required for `PUT /shelter`, without email or URL checks (§8.2). **Behaviour:** `/estimate` returns only the breed result and the frontend applies Appendix A/B (§4.4); `GET /animals` defaults to `sort=name`, `pageSize=20` and returns an empty page past the end (§5.3); `actionHistory` holds only suggestion changes, newest first, ≤ 100 (§5.2); this week = last 7 days (§5.1); histogram bins and the service check (§7, Appendix F); Austin call rules (§6). **OpenAPI:** fixed four YAML descriptions that broke parsing, declared 401/403/422/503 and `X-FurCast-Workspace` on every authenticated operation, removed the unused `202`. openapi.yaml 0.4.4. |
 | **0.4.3** | 2026-12-01 | Description drafts (§4.4a) now give Gemini the staff-entered profile as JSON, adding `spayedNeutered`, `vaccination`, `specialNeeds` and `behaviorNotes` to the request, instead of placeholder names only. openapi.yaml 0.4.3. |
@@ -363,6 +364,7 @@ Behaviour:
 {
   "date": "2026-11-28",
   "availableForAdoption": 64,
+  "onHold": 3,
   "suggestionsActedThisWeek": 9,
   "latestPredictionAt": "2026-11-28T06:00:12Z",
   "models": [
@@ -375,7 +377,7 @@ Behaviour:
 ```
 
 - Counts cover **all** animals in the workspace and ignore table filters (v0.1).
-- `availableForAdoption` is the number of animals with status `in_care`.
+- `availableForAdoption` is the number of animals with status `in_care` and no `hold`; `onHold` is the number in care with a `hold`.
 - `suggestionsActedThisWeek` counts `actionHistory` entries (staff `done` / `dismissed` changes) dated from today − 7 days through today, America/Chicago. Unchecking a `done` removes its entry, so it no longer counts (§5.5).
 - `latestPredictionAt` is the newest `computedAt` among `ok` predictions; `null` if there are none.
 - `modelVersion` is currently always `"configured"`.
@@ -419,6 +421,8 @@ predictions: {
 | `name` | string | staff | |
 | `status` | `in_care` \| `exited` | staff | |
 | `intakeDate`, `exitDate` | date, date \| null | staff | |
+| `exitReason` | `adopted` \| `transferred` \| `returned_to_owner` \| `died` \| `euthanized` \| `other` \| null | staff | Set together with `status: exited` |
+| `hold` | `{reason, note, since, setBy}` \| null | staff | Still in care but temporarily not open for adoption. `reason`: `medical` \| `behavior` \| `stray_hold` \| `foster` \| `other`; `note` ≤ 600 chars or null; `since` is the Chicago date it was set. Austin predictions keep updating. |
 | `daysInShelter` | int ≥ 0 | rule | Chicago calendar days since intake (to `exitDate` if exited); not capped |
 | `intakeMonth` | 1–12 | rule | Month of `intakeDate` |
 | `predictionInput` | object | staff | §6.1 |
@@ -451,6 +455,7 @@ Removed from the prototype: `priorityTier`, `estimatedRemainingDays`, `photoScor
 - Rule-generated suggestions come from Appendix C. The BFF re-evaluates the rules when data or predictions change:
   - If a condition holds and there is no open suggestion for that rule, it adds one, unless staff marked that rule's suggestion `done` or `dismissed` while the condition still holds (the rule stays quiet until the condition clears; unchecking a `done` lifts this).
   - If an `open` rule suggestion's condition no longer holds, it sets `status: "done"` and `resolvedBy: "system"`, and writes no action log.
+  - No rule suggestions are added while the animal has exited or is on `hold` (Appendix C); staff can still add their own.
   - Rule suggestion IDs are `rule-{ruleId}-{n}`, derived from the record, so records saved before the rules existed show the same suggestions on read as after their next write.
 - When staff change a suggestion, `resolvedBy` becomes `"staff"`. The monitoring feedback (§7.3) counts only staff-resolved changes.
 
@@ -485,14 +490,14 @@ There is no `tier` parameter.
 
 - `total` is the count after filtering; `pageCount` is 0 when nothing matches.
 - `openSuggestionCount` is the number of `open` suggestions across all animals matching the current filters, not just the current page (v0.1; used in the info banner).
-- `AnimalSummary` = `id, name, species, breed, ageGroup, daysInShelter, photoUrl, predictions{adoption30d, remainingStay, photoScore}`.
+- `AnimalSummary` = `id, name, species, breed, ageGroup, daysInShelter, photoUrl, status, exitDate, exitReason, hold, predictions{adoption30d, remainingStay, photoScore}`. The dashboard switches between `status=in_care` (In care) and `status=exited` (Past animals).
 
 ### 5.4 Other animal endpoints
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/v1/animals/{id}` | — | `200 Animal` |
-| PATCH | `/api/v1/animals/{id}` | Any of `revision` (workspace accounts), `name`, `intakeDate`, `coverPhotoId` (null removes the cover), `status:"exited"` + optional `exitDate` (default today), `predictionInput` (partial), `isMixed`, `ageGroup` (staff choice; null = derive again), `profile` (partial), `description: {text, source?, descriptionProof?}` (source defaults to `staff`; pass the proof to claim new unchanged LLM wording). Same length limits as §4.5; `name` ≤ 120. Sending `null` for `name`, `intakeDate`, `isMixed`, `status` or `predictionInput.species` returns `422`. | `200 Animal`. Every successful PATCH recomputes the Austin predictions synchronously (in care and *d* ≤ 60); a cover change also re-runs Pawpularity and breed. Any PATCH on an exited animal returns `409 ANIMAL_ALREADY_EXITED`. PATCH does not add `actionHistory` entries. |
+| PATCH | `/api/v1/animals/{id}` | Any of `revision` (workspace accounts), `name`, `intakeDate`, `coverPhotoId` (null removes the cover), `status:"exited"` + `exitReason` (sent together, otherwise `422`) + optional `exitDate` (default today; only with `status`; between `intakeDate` and today), `hold: {reason, note?}` (null releases it), `predictionInput` (partial), `isMixed`, `ageGroup` (staff choice; null = derive again), `profile` (partial), `description: {text, source?, descriptionProof?}` (source defaults to `staff`; pass the proof to claim new unchanged LLM wording). Same length limits as §4.5; `name` ≤ 120. Sending `null` for `name`, `intakeDate`, `isMixed`, `status` or `predictionInput.species` returns `422`. | `200 Animal`. Every successful PATCH recomputes the Austin predictions synchronously (in care and *d* ≤ 60); a cover change also re-runs Pawpularity and breed. Any PATCH on an exited animal returns `409 ANIMAL_ALREADY_EXITED`. Recording an exit clears any `hold`. An exit or a new hold sets open suggestions to `dismissed` with `resolvedBy: "system"`. PATCH does not add `actionHistory` entries. |
 | POST | `/api/v1/animals/{id}/photo` | multipart `file` | `200 {"photoId", "photoUrl", "photoScore"}`: the v0.1 shape, minus `photoFeedback` (decision D1). Adds the photo, runs Pawpularity synchronously (Gateway timeout 85 s) and re-evaluates the rule suggestions. The cover is unchanged unless the animal has none (then breed also runs on it); the frontend re-fetches `GET /animals/{id}` for suggestion changes. At most 5 photos per animal (`422`); `409` for `VERSION_CONFLICT` or an exited animal. |
 | DELETE | `/api/v1/animals/{id}/photos/{photoId}` | query `revision` (workspace accounts) | `200 {"coverPhotoId", "revision"?}`. Removes the photo from the profile and storage (Edit profile page). If it was the cover, the highest-scoring remaining photo becomes the cover and Pawpularity + breed run on it; with no photos left the cover is `null`. `404 PHOTO_NOT_FOUND`, `409 VERSION_CONFLICT` / `ANIMAL_ALREADY_EXITED`. Re-adds the v0.2 delete, which v0.3 had dropped. |
 | POST | `/api/v1/animals/{id}/suggestions` | `{"message", "actionLabel"?}` (message 1–600, actionLabel ≤ 120 characters; at most 100 suggestions per animal) | `201 {"suggestion", "actionLog": null}` with `source: "staff"` |
@@ -802,12 +807,11 @@ The BFF serves the committed file [`src/firebase-bff/model_catalog.json`](../../
 
 ## 11. Open questions (TBD)
 
-Resolved in v0.4: T1 (Firestore for records, Cloud Storage for photos), T4 (daily refresh job, §6.2), T9 (models run as Gateway containers), T12 (frontend 3000, BFF 9000) and T15 (Firebase Authentication with owner-managed workspaces).
+Resolved in v0.4: T1 (Firestore for records, Cloud Storage for photos), T4 (daily refresh job, §6.2), T6 (`exitReason` on PATCH, §5.4), T9 (models run as Gateway containers), T12 (frontend 3000, BFF 9000) and T15 (Firebase Authentication with owner-managed workspaces).
 
 | # | Question | Owner |
 |---|---|---|
 | T5 | Slow model calls: currently synchronous (85 s Gateway timeout per call); `202` + polling would change only §4.3, §4.4 and §5.4 | API owner |
-| T6 | Exit reason field | Team |
 | T8 | `lgbm` missing-value handling. Its `schema.json` (read 2026-11-28) shows categories Cox does not have (§6.1). Which value should the BFF send for an unknown `intakeCondition`, `breedAtIntake` or `colorAtIntake`? It currently sends `null` for every unknown input (§6.1). `"__MISSING__"` is a learned category only for `intake_condition`, while lgbm also learned `"Unknown"` for condition, breed and color. | Model owner |
 | T11 | Animals outside the training cohort (Euthanasia Request, DOA) | Team |
 | T13 | ~~Reconcile with v0.1~~ — done in v0.3 (see changelog). Open from v0.1: whether a dismiss `reason` should be a required dropdown (v0.1 Q4), and whether staff identity will come from the shelter's own account system (v0.1 Q3, after MS4). | Owner |
@@ -883,6 +887,8 @@ Added after review:
 | `ruleId` | Condition | `message` | `actionLabel` | Closed when |
 |---|---|---|---|---|
 | `missing_model_inputs_v1` | Any of `ageDaysApprox`, `intakeType`, `intakeCondition`, `sexAtIntake`, `breedAtIntake`, `colorAtIntake` is `null` or `"__MISSING__"`. Real values are **not** missing — including `sexAtIntake = "Unknown"`, which is a valid category in both models' training data. | "Some intake details are unknown ({fields}); adding them can make predictions more specific." | Complete intake details | No field is missing |
+
+No rule suggestions are created for an animal that has exited or is on `hold`. Recording the exit or setting the hold dismisses the suggestions that are open at that moment (`resolvedBy: "system"`, §5.4); staff suggestions added during a hold stay open. They come back when a hold is released and the condition still holds.
 
 Decided not to include:
 - `not_featured_v1` (the homepage feature was removed in rev. 6).

@@ -15,6 +15,7 @@ import type {
   DashboardSummary,
   EditField,
   EstimateResponse,
+  Hold,
   IntakeSubmission,
   ListAnimalsParams,
   PhotoScore,
@@ -200,7 +201,7 @@ function seed(): State {
       rs = remaining("model_error", a.austin.reason, null, null, null);
     }
     const animal: Animal & { breedConfirmed: boolean } = {
-      id: a.id, episodeId: `ep_${a.id}`, name: a.name, status: "in_care", intakeDate, exitDate: null,
+      id: a.id, episodeId: `ep_${a.id}`, name: a.name, status: "in_care", intakeDate, exitDate: null, exitReason: null, hold: null,
       daysInShelter: a.d, intakeMonth: monthOf(intakeDate), predictionInput: { ...a.intake },
       species: a.intake.species, breed: a.intake.breedAtIntake, isMixed: a.isMixed, ageGroup: null, ageGroupSource: null,
       profile: a.profile, description: { text: a.description, sourceInfo: { source: "staff" } },
@@ -287,6 +288,8 @@ function ruleCondition(a: Animal & { breedConfirmed: boolean }, id: SuggestionRu
 }
 
 function evaluateRules(a: Animal & { breedConfirmed: boolean }) {
+  // Closed record, or not open for adoption: no new promotion suggestions
+  if (a.status === "exited" || a.hold) return;
   for (const id of Object.keys(SUGGESTION_RULES) as SuggestionRuleId[]) {
     const cond = ruleCondition(a, id);
     const holds = Array.isArray(cond) ? cond.length > 0 : cond;
@@ -340,7 +343,8 @@ export function getSummary(): DashboardSummary {
   const times = all.map((a) => a.predictions.adoption30d.sourceInfo.computedAt).filter((t): t is string => !!t).sort();
   return {
     date: todayInChicago(),
-    availableForAdoption: all.filter((a) => a.status === "in_care").length,
+    availableForAdoption: all.filter((a) => a.status === "in_care" && !a.hold).length,
+    onHold: all.filter((a) => a.status === "in_care" && a.hold).length,
     suggestionsActedThisWeek: acted,
     models: [
       { key: "adoption30d", model: "lgbm", modelVersion: "dgc7360k" },
@@ -394,7 +398,7 @@ export function listAnimals(params: ListAnimalsParams): AnimalList {
   const page = Math.min(Math.max(1, params.page ?? 1), pageCount);
   const items: AnimalSummary[] = rows.slice((page - 1) * pageSize, page * pageSize).map((a) => ({
     id: a.id, name: a.name, species: a.species, breed: a.breed, ageGroup: a.ageGroup, daysInShelter: a.daysInShelter,
-    photoUrl: a.photoUrl,
+    photoUrl: a.photoUrl, status: a.status, exitDate: a.exitDate, exitReason: a.exitReason, hold: a.hold && { ...a.hold },
     predictions: structuredClone({ adoption30d: a.predictions.adoption30d, remainingStay: a.predictions.remainingStay, photoScore: a.predictions.photoScore }),
   }));
   const openSuggestionCount = rows.flatMap((a) => a.suggestions).filter((s) => s.status === "open").length;
@@ -419,7 +423,9 @@ function recomputeAustin(a: Animal & { breedConfirmed: boolean }) {
 
 const TEXT_INPUTS = ["intakeType", "intakeCondition", "breedAtIntake", "colorAtIntake"] as const;
 
-const UPDATE_KEYS = ["name", "intakeDate", "coverPhotoId", "status", "exitDate", "predictionInput", "isMixed", "ageGroup", "profile", "description"];
+const EXIT_REASONS = ["adopted", "transferred", "returned_to_owner", "died", "euthanized", "other"];
+const HOLD_REASONS = ["medical", "behavior", "stray_hold", "foster", "other"];
+const UPDATE_KEYS = ["name", "intakeDate", "coverPhotoId", "status", "exitDate", "exitReason", "hold", "predictionInput", "isMixed", "ageGroup", "profile", "description"];
 
 function validateUpdate(body: Record<string, unknown>): string[] {
   const out: string[] = [];
@@ -430,6 +436,13 @@ function validateUpdate(body: Record<string, unknown>): string[] {
   if ("intakeDate" in body && (typeof body.intakeDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.intakeDate) || body.intakeDate > todayInChicago())) {
     out.push("intakeDate");
   }
+  // Same rules as the BFF: an exit needs status and reason together; the date only comes with them
+  if ((body.status === "exited") !== EXIT_REASONS.includes(body.exitReason as string) || ("status" in body && body.status !== "exited")) {
+    out.push("exitReason");
+  }
+  if ("exitDate" in body && (body.status !== "exited" || typeof body.exitDate !== "string" || body.exitDate > todayInChicago())) out.push("exitDate");
+  const hold = body.hold as { reason?: string } | null | undefined;
+  if (hold !== undefined && hold !== null && !HOLD_REASONS.includes(hold.reason as string)) out.push("hold.reason");
   const pi = body.predictionInput as Record<string, unknown> | undefined;
   if (pi) {
     if ("species" in pi && !["Dog", "Cat"].includes(pi.species as string)) out.push("predictionInput.species");
@@ -446,6 +459,7 @@ function validateUpdate(body: Record<string, unknown>): string[] {
 
 export function updateAnimal(id: string, body: Record<string, unknown>): Animal {
   const a = getAnimalRecord(id);
+  if (a.status === "exited") throw new MockHttpError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.");
   const fields = validateUpdate(body);
   if (fields.length) throw new MockHttpError(422, "VALIDATION_ERROR", "Invalid request.", fields);
 
@@ -489,11 +503,23 @@ export function updateAnimal(id: string, body: Record<string, unknown>): Animal 
     a.coverPhotoId = body.coverPhotoId;
     log(a, "Cover photo changed");
   }
+  if ("hold" in body) {
+    const hold = body.hold as { reason: Hold["reason"]; note?: string | null } | null;
+    a.hold = hold && { reason: hold.reason, note: hold.note?.trim() || null, since: todayInChicago(), setBy: "You" };
+    log(a, hold ? "Put on hold" : "Hold released");
+  }
+  // Same as the BFF: an exit or a new hold closes the open suggestions once
+  if (body.status === "exited" || body.hold) {
+    for (const s of a.suggestions) if (s.status === "open") Object.assign(s, { status: "dismissed", resolvedBy: "system" });
+  }
   if (body.status === "exited") {
-    if (a.status === "exited") throw new MockHttpError(409, "ANIMAL_ALREADY_EXITED", "Animal has already exited.");
+    const exitDate = (body.exitDate as string) ?? todayInChicago();
+    if (exitDate < a.intakeDate) throw new MockHttpError(422, "VALIDATION_ERROR", "Invalid request.", ["exitDate"]);
     a.status = "exited";
-    a.exitDate = (body.exitDate as string) ?? todayInChicago();
-    log(a, "Marked as exited");
+    a.exitDate = exitDate;
+    a.exitReason = body.exitReason as Animal["exitReason"];
+    a.hold = null;
+    log(a, "Outcome recorded");
   }
   const desc = body.description as { text?: string; source?: string } | undefined;
   if (desc?.text !== undefined) {
@@ -701,7 +727,7 @@ export function publish(id: string, sub: IntakeSubmission): Animal {
     photoScore: p.score ?? photoScore(p.photoId, null, "not_available", "not_rated", null),
   }));
   const animal: Animal & { breedConfirmed: boolean } = {
-    id: animalId, episodeId: `ep_${animalId}`, name: f.profile.name.trim(), status: "in_care", intakeDate: f.intakeDate, exitDate: null,
+    id: animalId, episodeId: `ep_${animalId}`, name: f.profile.name.trim(), status: "in_care", intakeDate: f.intakeDate, exitDate: null, exitReason: null, hold: null,
     daysInShelter: d, intakeMonth: monthOf(f.intakeDate), predictionInput: { ...f.predictionInput },
     species: f.predictionInput.species, breed: f.predictionInput.breedAtIntake, isMixed: f.isMixed,
     ageGroup: f.ageGroup ?? null, ageGroupSource: f.ageGroup ? "staff" : null,

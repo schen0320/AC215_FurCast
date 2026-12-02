@@ -303,6 +303,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         return f"{API}/media/{key}?expires={expires}&sig={signature(key, expires)}"
 
     def render(animal):
+        animal.setdefault("exitReason", None)  # records saved before exits and holds existed
+        animal.setdefault("hold", None)
         unavailable_if_stale(animal)
         rules.evaluate(animal, animal.get("updatedAt") or now())
         rules.public(animal)
@@ -390,7 +392,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         week = today() - timedelta(days=7)
         computed = [p["sourceInfo"]["computedAt"] for a in animals for p in a["predictions"].values()
                     if isinstance(p, dict) and p["status"] == "ok"]
-        return {"date": today().isoformat(), "availableForAdoption": sum(a["status"] == "in_care" for a in animals),
+        return {"date": today().isoformat(), "availableForAdoption": sum(a["status"] == "in_care" and not a["hold"] for a in animals),
+                "onHold": sum(a["status"] == "in_care" and bool(a["hold"]) for a in animals),
                 "suggestionsActedThisWeek": sum(
                     date.fromisoformat(log["date"]) >= week for a in animals for log in a["actionHistory"]),
                 "latestPredictionAt": max(computed, default=None),
@@ -421,7 +424,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         ordered += [a for a in matched if key(a) is None]
         items = []
         for item in ordered[(page - 1) * pageSize:page * pageSize]:
-            row = {k: item[k] for k in ("id", "name", "species", "breed", "ageGroup", "daysInShelter", "photoUrl")}
+            row = {k: item[k] for k in ("id", "name", "species", "breed", "ageGroup", "daysInShelter", "photoUrl",
+                                        "status", "exitDate", "exitReason", "hold")}
             row["predictions"] = {k: item["predictions"][k] for k in ("adoption30d", "remainingStay", "photoScore")}
             items.append(row)
         return {"items": items, "total": len(matched), "page": page, "pageSize": pageSize,
@@ -605,7 +609,7 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         values = final.predictionInput.model_dump()
         animal = {
             "id": key, "episodeId": key, "name": final.profile.name, "status": "in_care",
-            "intakeDate": final.intakeDate.isoformat(), "exitDate": None,
+            "intakeDate": final.intakeDate.isoformat(), "exitDate": None, "exitReason": None, "hold": None,
             "daysInShelter": shelter_days(final.intakeDate.isoformat()), "intakeMonth": final.intakeDate.month,
             "predictionInput": values, "species": values["species"], "breed": values["breedAtIntake"],
             "isMixed": final.isMixed, "ageGroup": final.ageGroup,
@@ -644,11 +648,24 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         patch = body.model_dump(mode="json", exclude_unset=True)
         if any(field in patch and patch[field] is None for field in ("name", "intakeDate", "isMixed", "status")):
             raise invalid("An edited required field cannot be empty.")
+        if (patch.get("status") == "exited") != bool(patch.get("exitReason")):
+            raise invalid("Recording an exit needs both status \"exited\" and an exit reason.")
+        if "exitDate" in patch and patch.get("status") != "exited":
+            raise invalid("An exit date can only be sent with status \"exited\".")
         for keyname in ("name", "intakeDate", "isMixed", "ageGroup", "status"):
             if keyname in patch:
                 a[keyname] = patch[keyname]
+        if "hold" in patch:
+            hold = patch["hold"]
+            a["hold"] = hold and {"reason": hold["reason"], "note": (hold.get("note") or "").strip() or None,
+                                  "since": today().isoformat(), "setBy": actor["name"]}
         if a["status"] == "exited":
             a["exitDate"] = patch.get("exitDate") or today().isoformat()
+            a["exitReason"], a["hold"] = patch["exitReason"], None
+        if a["status"] == "exited" or patch.get("hold"):
+            for item in a["suggestions"]:
+                if item["status"] == "open":  # close the to-do list when the animal leaves or goes on hold
+                    item.update(status="dismissed", resolvedBy="system")
         endpoint = date.fromisoformat(a["exitDate"]) if a["exitDate"] else today()
         day = date.fromisoformat(a["intakeDate"])
         if not day <= endpoint <= today():

@@ -220,7 +220,8 @@ class BffTests(unittest.TestCase):
 
         recent, old = publish("Toby", 3), publish("Rex", 61)
         exited = publish("Gone", 2)
-        self.client.patch(f"/api/v1/animals/{exited}", headers=self.staff, json={"status": "exited"})
+        self.client.patch(f"/api/v1/animals/{exited}", headers=self.staff,
+                          json={"status": "exited", "exitReason": "adopted"})
 
         def age_record(key):
             # Pretend the stored predictions were computed yesterday
@@ -244,6 +245,72 @@ class BffTests(unittest.TestCase):
         outside = self.client.get(f"/api/v1/animals/{old}", headers=self.staff).json()["predictions"]
         self.assertEqual(outside["adoption30d"]["status"], "outside_model_window")
         self.assertEqual(self.client.app.state.refresh_predictions(), 0)
+
+    def publish_simple(self, name, days_ago=0, description=""):
+        key = self.client.post("/api/v1/intakes", headers=self.staff).json()["intakeId"]
+        payload = {"intakeId": key, "submittedAt": "2026-11-30T00:00:00Z", "ai": {}, "edits": [],
+                   "final": {"coverPhotoId": None, "intakeDate": (today() - timedelta(days=days_ago)).isoformat(),
+                             "predictionInput": {"species": "Dog", "ageDaysApprox": 370},
+                             "isMixed": False, "profile": {"name": name}, "description": description,
+                             "descriptionSource": "staff"}}
+        response = self.client.post(f"/api/v1/intakes/{key}/publish", headers=self.staff, json=payload)
+        self.assertEqual(response.status_code, 201, response.text)
+        return key
+
+    def test_hold_keeps_animal_in_care_but_not_available(self):
+        args = {"headers": self.staff}
+        key = self.publish_simple("Milo", days_ago=2)
+        self.publish_simple("Nala")
+        url = f"/api/v1/animals/{key}"
+        held = self.client.patch(url, json={"hold": {"reason": "medical", "note": " Recovering "}}, **args).json()
+        self.assertEqual(held["status"], "in_care")
+        self.assertEqual({k: held["hold"][k] for k in ("reason", "note", "since")},
+                         {"reason": "medical", "note": "Recovering", "since": today().isoformat()})
+        self.assertEqual(held["predictions"]["adoption30d"]["status"], "ok")  # still predicted
+        summary = self.client.get("/api/v1/dashboard/summary", **args).json()
+        self.assertEqual((summary["availableForAdoption"], summary["onHold"]), (1, 1))
+        row = next(r for r in self.client.get("/api/v1/animals", **args).json()["items"] if r["id"] == key)
+        self.assertEqual(row["hold"]["reason"], "medical")
+        bad = self.client.patch(url, json={"hold": {"reason": "vacation"}}, **args)
+        self.assertEqual(bad.json()["error"]["fields"], ["hold.reason"])
+        self.assertFalse(any(s["status"] == "open" for s in held["suggestions"]))  # no promotion work on hold
+        note = self.client.post(f"{url}/suggestions", json={"message": "Recheck with the vet"}, **args).json()
+        renamed = self.client.patch(url, json={"name": "Milo B"}, **args).json()  # later edits keep staff notes
+        self.assertEqual([s["status"] for s in renamed["suggestions"] if s["id"] == note["suggestion"]["id"]], ["open"])
+        released = self.client.patch(url, json={"hold": None}, **args).json()
+        self.assertIsNone(released["hold"])
+        self.assertTrue(any(s["status"] == "open" for s in released["suggestions"]))
+
+    def test_exit_records_reason_and_closes_the_record(self):
+        args = {"headers": self.staff}
+        key = self.publish_simple("Bella", days_ago=5)  # no photo or description: open suggestions
+        url = f"/api/v1/animals/{key}"
+        self.client.patch(url, json={"hold": {"reason": "foster"}}, **args)
+        for body in ({"status": "exited"}, {"exitReason": "adopted"},
+                     {"exitDate": today().isoformat()}, {"status": "exited", "exitReason": "sold"}):
+            self.assertEqual(self.client.patch(url, json=body, **args).status_code, 422, body)
+        exit_day = (today() - timedelta(days=1)).isoformat()
+        left = self.client.patch(url, json={"status": "exited", "exitReason": "adopted", "exitDate": exit_day},
+                                 **args).json()
+        self.assertEqual((left["status"], left["exitReason"], left["exitDate"], left["daysInShelter"]),
+                         ("exited", "adopted", exit_day, 4))
+        self.assertIsNone(left["hold"])
+        self.assertEqual(left["predictions"]["adoption30d"]["status"], "not_available")
+        self.assertFalse(any(s["status"] == "open" for s in left["suggestions"]))
+        self.assertEqual(self.client.patch(url, json={"name": "B"}, **args).status_code, 409)
+        listed = self.client.get("/api/v1/animals", params={"status": "exited"}, **args).json()
+        self.assertEqual([(r["id"], r["exitReason"]) for r in listed["items"]], [(key, "adopted")])
+        self.assertEqual(listed["openSuggestionCount"], 0)
+        self.assertEqual(self.client.get("/api/v1/animals", **args).json()["total"], 0)
+        self.assertEqual(self.client.get("/api/v1/dashboard/summary", **args).json()["availableForAdoption"], 0)
+
+    def test_records_saved_before_exit_reasons_still_render(self):
+        key = self.publish_simple("Old")
+        record = self.store.get("animals", key)
+        record.pop("exitReason"); record.pop("hold")
+        self.store.create("animals", key, record)
+        shown = self.client.get(f"/api/v1/animals/{key}", headers=self.staff).json()
+        self.assertEqual((shown["exitReason"], shown["hold"]), (None, None))
 
     def test_refresh_schedule_uses_shelter_local_time(self):
         chicago = ZoneInfo("America/Chicago")

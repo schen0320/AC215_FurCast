@@ -36,7 +36,7 @@ A single-page web app where shelter staff register animals, see their predicted 
 |---|---|
 | `/` | Landing page |
 | `/login`, `/register`, `/invite` | Sign in (email and password, or Google), create a workspace, accept a teammate's invitation |
-| `/dashboard` | Today's Priorities: animals in care with their predictions, and a detail panel per animal |
+| `/dashboard` | Today's Priorities: animals in care with their predictions (or past animals), and a detail panel per animal |
 | `/intake/new` | Register a new animal in five steps |
 | `/animals/:animalId/edit` | Edit a saved animal (same five steps) |
 | `/monitoring` | Model Monitoring: prediction status, distributions, model descriptions, staff feedback |
@@ -169,7 +169,7 @@ The guide also covers the browser and six-container system tests. The [CI guide]
 
 **Sign in.** Register at `/register` with an email and password or with Google, verify your email, and create your organization. The owner invites staff from `/workspace`; invited staff open the link and sign in with the invited email.
 
-**Dashboard (`/dashboard`).** The table lists the animals in care with two predictions: the chance of adoption in the next 30 days and the expected remaining stay. Search by name or breed, filter by species and age group, or sort by name, days in shelter or either prediction. Click an animal to open its detail panel, which shows its photos, photo score, predictions and suggestions such as "Add a description". Mark a suggestion done or dismiss it, or add your own. **About these predictions** explains what the numbers mean.
+**Dashboard (`/dashboard`).** The table lists the animals in care with two predictions: the chance of adoption in the next 30 days and the expected remaining stay. Search by name or breed, filter by species and age group, or sort by name, days in shelter or either prediction. Click an animal to open its detail panel, which shows its photos, photo score, predictions and suggestions such as "Add a description". Mark a suggestion done or dismiss it, or add your own. **Put on hold** marks an animal that is still in care but not open for adoption: it is not counted as available and gets no suggestions until the hold is released. **Record outcome** records when and why the animal left the shelter (adopted, transferred, returned to owner, died, euthanized or other); it then moves to **Past animals**. **About these predictions** explains what the numbers mean.
 
 **Register a new animal (`/intake/new`).** **Save Draft** keeps your progress if you leave the page.
 

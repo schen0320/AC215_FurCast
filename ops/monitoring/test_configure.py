@@ -40,6 +40,20 @@ class DeploymentTest(unittest.TestCase):
     def setUp(self):
         self.api = MonitoringStub()
 
+    def test_gcloud_uses_the_resolved_cli_path(self):
+        executable = "C:/Google Cloud SDK/bin/gcloud.cmd"
+        with patch.object(cfg.shutil, "which", return_value=executable), \
+             patch.object(cfg.subprocess, "check_output", return_value="result\n") as command:
+            self.assertEqual(cfg.gcloud("run", "services", "list"), "result")
+        command.assert_called_once_with([executable, "run", "services", "list"], text=True)
+
+    def test_gcloud_reports_a_missing_cli_before_running_a_command(self):
+        with patch.object(cfg.shutil, "which", return_value=None), \
+             patch.object(cfg.subprocess, "check_output") as command:
+            with self.assertRaisesRegex(OSError, "not found on PATH"):
+                cfg.gcloud("auth", "print-access-token")
+        command.assert_not_called()
+
     def run_mode(self, apply):
         with contextlib.redirect_stdout(io.StringIO()):
             return cfg.configure(self.api, "demo.run.app", "7", apply)

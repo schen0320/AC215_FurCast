@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -13,6 +14,13 @@ DIR = Path(__file__).resolve().parent
 PROJECT, REGION, SERVICE = "ac215-508611", "us-central1", "furcast-austin-los"
 PREFIX = "projects/" + PROJECT
 KINDS = (("uptimeCheckConfigs", "uptimeCheckConfigs"), ("alertPolicies", "alertPolicies"))
+
+
+def gcloud(*arguments):
+    executable = shutil.which("gcloud")
+    if executable is None:
+        raise OSError("Google Cloud CLI was not found on PATH.")
+    return subprocess.check_output([executable, *arguments], text=True).strip()
 
 
 def docs(host="__HOST__", check="__CHECK_ID__", channel="__CHANNEL__"):
@@ -62,8 +70,7 @@ def verify(goal, row):
 
 class Monitoring:
     def __init__(self):
-        self.token = subprocess.check_output(
-            ["gcloud", "auth", "print-access-token"], text=True).strip()
+        self.token = gcloud("auth", "print-access-token")
 
     def request(self, path, payload=None):
         # All credential-bearing requests are restricted to the Monitoring API.
@@ -92,8 +99,8 @@ class Monitoring:
 
 
 def live_host():
-    url = subprocess.check_output(["gcloud", "run", "services", "describe", SERVICE,
-            "--project", PROJECT, "--region", REGION, "--format=value(status.url)"], text=True).strip()
+    url = gcloud("run", "services", "describe", SERVICE,
+                 "--project", PROJECT, "--region", REGION, "--format=value(status.url)")
     p = urlparse(url)
     if p.scheme != "https" or not re.fullmatch(r"[a-z0-9.-]+\.run\.app", p.netloc) or p.path:
         raise ValueError("Cloud Run did not return the expected HTTPS service URL.")

@@ -150,12 +150,16 @@ Settings are read at build time. To change them, copy [`.env.example`](src/front
 
 ### 2.4 Tests
 
+Install the test dependencies listed in the [testing guide](docs/ms4/testing.md#run-the-tests-locally). Run these commands from the repository root.
+
 ```sh
-cd src/frontend-app/my-app && npm run lint && npm run typecheck && npm test   # frontend
-bash scripts/run_ms4_backend_tests.sh                                          # BFF, no cloud access needed
+npm --prefix src/frontend-app/my-app run lint
+npm --prefix src/frontend-app/my-app run typecheck
+npm --prefix src/frontend-app/my-app test
+bash scripts/run_ms4_backend_tests.sh
 ```
 
-The [testing guide](docs/ms4/testing.md) covers the browser and end-to-end tests. CI runs all of them in [M4 CI](.github/workflows/m4-ci.yml).
+The guide also covers the browser and six-container system tests. See [M4 CI](.github/workflows/m4-ci.yml) and the [CI evidence](docs/evidence/ms4/tests/ci-results.md) for results.
 
 ---
 

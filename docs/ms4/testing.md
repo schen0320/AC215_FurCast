@@ -11,7 +11,7 @@ FurCast tests isolated logic first, then service boundaries, then the staff inta
 | Browser with mocked API | Playwright, Chromium, and Mock Service Worker (MSW) | The browser checks animal details, navigation from monitoring to the dashboard, visible error and recovery states, and the photo score and breed results shown after upload. |
 | System | Playwright, Chromium, and Docker Compose | The browser exercises the built React app through nginx and the Firebase backend-for-frontend (BFF). It signs in, uploads a photo, checks photo and breed results, publishes an intake, reopens its details, and verifies the saved photo and Austin predictions. |
 
-The Compose suite runs six containers (frontend, Firebase BFF, inference gateway, and three inference workers). Playwright supplies test responses for the Firebase sign-in endpoints. The BFF stores records and photos in memory, and the workers return deterministic predictions. Staff application requests still cross the actual frontend, BFF, and gateway HTTP boundaries. The screenshot records the resulting dashboard. [Browser evidence](../evidence/ms4/tests/dashboard-predictions.png)
+The Compose suite runs six containers (the frontend, Firebase BFF, inference gateway, and the Breed, Pawpularity, and Austin workers). Playwright supplies test responses for the Firebase sign-in endpoints. The BFF stores records and photos in memory, and the workers return deterministic predictions. Staff application requests still cross the actual frontend, BFF, and gateway HTTP boundaries. The runner saves a dashboard screenshot with the application reports. [CI and browser evidence](../evidence/ms4/tests/ci-results.md)
 
 See the [backend suite details](../ms4_backend_testing.md) and [browser suite details](frontend_testing.md) for individual entry points.
 
@@ -172,4 +172,4 @@ Report upload steps use `if: always()` so available diagnostics are collected af
 
 A full CI pass validates the automated fixture-based suites, image construction, and offline checks. It does not certify production Firebase/GCS permissions, real checkpoint predictions, cloud deployment, or model quality. Standalone PetFinder training is excluded from this M4 workflow. See [real-service browser verification](frontend_testing.md#verify-with-firebase-gcs-and-the-released-models) for separate acceptance testing.
 
-The [CI evidence index](../evidence/ms4/tests/ci-results.md) records historical tested commits and reports. For a new change, use the Actions run matching its exact SHA.
+The [CI evidence index](../evidence/ms4/tests/ci-results.md) records the verified six-container run and its reports. For a new change, use the Actions run matching its exact SHA.

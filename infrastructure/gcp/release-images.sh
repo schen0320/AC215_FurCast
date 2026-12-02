@@ -10,7 +10,7 @@ release=$2
 manifest=$3
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-for role in gateway breed pawpularity adoption-speed austin; do
+for role in gateway breed pawpularity austin; do
   image="$registry/inference-$role"
   docker buildx build --platform linux/amd64 --target "$role" \
     --file src/distributed-inference/Dockerfile --tag "$image:$release" \

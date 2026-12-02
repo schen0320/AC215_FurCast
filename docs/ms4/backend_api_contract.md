@@ -50,7 +50,7 @@ Browser (React, nginx :3000) ──/api/v1──> FurCast BFF (FastAPI, :9000 on
    │                                        ├──> Firebase Authentication  (verify ID token, check revocation)
    └── Firebase Auth sign-in                ├──> Firestore                (workspaces, intakes, animals, shelter)
        (email/password or Google)           ├──> Cloud Storage            (private photo bucket, furcast/ prefix)
-                                            └──> Inference Gateway :8080  ──> breed, pawpularity, adoption-speed, austin
+                                            └──> Inference Gateway :8080  ──> breed, pawpularity, austin
 ```
 
 The browser never calls the model services or Google APIs other than Firebase sign-in. nginx in the frontend container proxies `/api/v1/` to the BFF, so the browser uses one origin and no CORS is needed. The BFF calls the Gateway with an 85 s timeout; a failed model call becomes `model_error` on the affected value (§3.1).

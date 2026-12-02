@@ -29,8 +29,6 @@ def main():
         for model, request, fields in [
             ("breed", upload(), {"model_sha256", "assessment", "predictions"}),
             ("pawpularity", upload(), {"pawpularity_prediction_raw", "display_score_1_100", "meaning"}),
-            ("adoption-speed", {"json": {"split": "validation", "row": 0}},
-             {"split", "matrix_row", "p_slow", "threshold", "predicted_slow"}),
             ("austin", {"json": austin}, {"episode_id", "horizon_days", "p_adopt_next30", "remaining_stay"}),
         ]:
             started = perf_counter()

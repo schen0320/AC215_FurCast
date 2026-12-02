@@ -11,7 +11,7 @@ FurCast tests isolated logic first, then service boundaries, then the staff inta
 | Browser with mocked API | Playwright, Chromium, and Mock Service Worker (MSW) | The browser checks animal details, navigation from monitoring to the dashboard, visible error and recovery states, and the photo score and breed results shown after upload. |
 | System | Playwright, Chromium, and Docker Compose | The browser exercises the built React app through nginx and the Firebase backend-for-frontend (BFF). It signs in, uploads a photo, checks photo and breed results, publishes an intake, reopens its details, and verifies the saved photo and Austin predictions. |
 
-The Compose suite runs seven containers (frontend, Firebase BFF, inference gateway, and four inference workers). Playwright supplies test responses for the Firebase sign-in endpoints. The BFF stores records and photos in memory, and the workers return deterministic predictions. Staff application requests still cross the actual frontend, BFF, and gateway HTTP boundaries. The screenshot records the resulting dashboard. [Browser evidence](../evidence/ms4/tests/dashboard-predictions.png)
+The Compose suite runs six containers (frontend, Firebase BFF, inference gateway, and three inference workers). Playwright supplies test responses for the Firebase sign-in endpoints. The BFF stores records and photos in memory, and the workers return deterministic predictions. Staff application requests still cross the actual frontend, BFF, and gateway HTTP boundaries. The screenshot records the resulting dashboard. [Browser evidence](../evidence/ms4/tests/dashboard-predictions.png)
 
 See the [backend suite details](../ms4_backend_testing.md) and [browser suite details](frontend_testing.md) for individual entry points.
 
@@ -170,6 +170,6 @@ Coverage.py measures combined backend line coverage across the legacy module API
 
 Report upload steps use `if: always()` so available diagnostics are collected after failures. An early setup/build failure may occur before a report or screenshot exists; use the Actions step log in that case. The Compose runner collects container logs and stops its test containers on exit.
 
-A full CI pass validates the automated fixture-based suites, image construction, and offline checks. It does not certify production Firebase/GCS permissions, real checkpoint predictions, cloud deployment, or model quality. The system stack still contains a legacy adoption-speed fixture; standalone PetFinder training and runtime image targets are excluded from this M4 workflow. See [real-service browser verification](frontend_testing.md#verify-with-firebase-gcs-and-the-released-models) for separate acceptance testing.
+A full CI pass validates the automated fixture-based suites, image construction, and offline checks. It does not certify production Firebase/GCS permissions, real checkpoint predictions, cloud deployment, or model quality. Standalone PetFinder training is excluded from this M4 workflow. See [real-service browser verification](frontend_testing.md#verify-with-firebase-gcs-and-the-released-models) for separate acceptance testing.
 
 The [CI evidence index](../evidence/ms4/tests/ci-results.md) records historical tested commits and reports. For a new change, use the Actions run matching its exact SHA.

@@ -49,11 +49,10 @@ services:
       - ./tests/ms4:/suite/system:ro
   gateway:
     <<: *serving
-    depends_on: [breed, pawpularity, adoption-speed, austin]
+    depends_on: [breed, pawpularity, austin]
     environment:
       BREED_BACKEND_URL: http://breed:8080
       PAWPULARITY_BACKEND_URL: http://pawpularity:8080
-      ADOPTION_SPEED_BACKEND_URL: http://adoption-speed:8080
       AUSTIN_BACKEND_URL: http://austin:8080
       GATEWAY_DEADLINE_SECONDS: "2"
   breed:
@@ -66,11 +65,6 @@ services:
     environment:
       <<: *worker-env
       FIXTURE_MODEL: pawpularity
-  adoption-speed:
-    <<: *worker
-    environment:
-      <<: *worker-env
-      FIXTURE_MODEL: adoption-speed
   austin:
     <<: *worker
     environment:

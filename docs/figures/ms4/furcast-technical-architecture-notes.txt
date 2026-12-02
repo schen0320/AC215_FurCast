@@ -31,8 +31,6 @@ DEPLOYMENT AND LEGACY LIMITS
 Compose defines the local/test-VM application topology shown. Separate Pulumi code defines
 inference VMs with private networking and IAP; this is an alternative topology, not a Kubernetes cluster.
 CI performs tests/build checks and uploads reports; it does not automatically deploy the app.
-The original adoption-speed worker remains in Compose, staging and readiness code. It is outside
-the active three-model staff flow and is intentionally described here rather than shown as a fourth model.
 The legacy module API and standalone Austin Cloud Run entry point also remain outside the main path.
 
 IMPLEMENTATION REFERENCES (paths from repository root)

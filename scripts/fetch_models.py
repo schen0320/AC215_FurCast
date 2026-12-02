@@ -1,7 +1,7 @@
 """Restore the released serving weights and stage them as a checksummed model release.
 
 Runs inside the models-fetch container started by `make models` (or `make up`). It pulls only
-the DVC snapshots the four model services read, downloads the Austin LGBM release from GCS, then
+the DVC snapshots the three model services read, downloads the Austin LGBM release from GCS, then
 reuses stage_artifacts.stage() so the output matches the documented manual runbook exactly.
 """
 import os
@@ -13,8 +13,6 @@ from pathlib import Path
 TARGETS = [
     "results/breed_identification/experiments/product_v1.dvc",
     "results/pawpularity/experiments/baseline_v1.dvc",
-    "results/petfinder_adoption/experiments/baseline_v1.dvc",
-    "results/petfinder_adoption/preprocessing.dvc",
     "results/austin_los/product_v1.dvc",
     "results/austin_los/austin_current_competing.dvc",
 ]

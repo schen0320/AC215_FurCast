@@ -11,12 +11,9 @@ from furcast_serving.artifacts import MODEL_FILES, sha256
 SOURCE_DIRECTORIES = {
     "breed": "results/breed_identification/experiments/product_v1",
     "pawpularity": "results/pawpularity/experiments/baseline_v1",
-    "adoption-speed": "results/petfinder_adoption/preprocessing",
     "austin": "results/austin_los/austin_current_competing",
 }
 SPECIAL_SOURCES = {
-    ("adoption-speed", "baseline_model.joblib"):
-        "results/petfinder_adoption/experiments/baseline_v1/models/baseline_model.joblib",
     ("austin", "M1.joblib"): "results/austin_los/product_v1/models/M1.joblib",
 }
 

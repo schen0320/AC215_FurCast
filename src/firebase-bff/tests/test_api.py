@@ -145,7 +145,7 @@ class BffTests(unittest.TestCase):
             store = FirebaseStore()
         init.assert_called_once_with(options={"projectId": "identity-project"})
         firestore.assert_called_once_with(init.return_value)
-        gcs.assert_called_once_with(project="photo-project")
+        gcs.assert_called_once_with(project="photo-project", client_options={"quota_project_id": "photo-project"})
         gcs.return_value.bucket.assert_called_once_with("furcast-private-photos")
         self.assertIs(store.bucket, gcs.return_value.bucket.return_value)
 

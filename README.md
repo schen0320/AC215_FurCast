@@ -159,7 +159,7 @@ npm --prefix src/frontend-app/my-app test
 bash scripts/run_ms4_backend_tests.sh
 ```
 
-The guide also covers the browser and six-container system tests. See [M4 CI](.github/workflows/m4-ci.yml) and the [CI evidence](docs/evidence/ms4/tests/ci-results.md) for results.
+The guide also covers the browser and six-container system tests. The [CI guide](docs/M4_CI_GUIDE.md) explains which checks [M4 CI](.github/workflows/m4-ci.yml) runs for each change and how to read a run; the [CI evidence](docs/evidence/ms4/tests/ci-results.md) records the results.
 
 ---
 

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.4.4
+  version: 0.4.5
   description: >
     Backend-for-frontend for the FurCast staff app (src/firebase-bff/app.py). v0.4 matches the Firebase BFF:
     the browser signs in with Firebase Authentication and sends the Firebase ID token as a Bearer token on every
@@ -879,6 +879,13 @@ components:
                      PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_ERROR, INTERNAL_ERROR,
                      WORKSPACE_REQUIRED, OWNER_REQUIRED, INVITE_UNAVAILABLE, VERSION_CONFLICT]
             message: { type: string }
+            fields:
+              type: array
+              items: { type: string }
+              description: >
+                Only on 422 VALIDATION_ERROR from request validation: dotted paths of the invalid body, query or
+                path fields (for example "phone" or "profile.name"), without the body/query prefix.
+                Values are not echoed.
 
     Species: { type: string, enum: [Dog, Cat] }
     SexAtIntake: { type: [string, "null"], enum: [Female, Male, Unknown, null] }

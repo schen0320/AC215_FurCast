@@ -243,6 +243,15 @@ class BffTests(unittest.TestCase):
         fetched = self.client.get("/api/v1/shelter", **args)
         self.assertEqual(fetched.json()["name"], "FurCast")
 
+    def test_validation_errors_list_invalid_fields(self):
+        args = {"headers": self.staff}
+        response = self.client.put("/api/v1/shelter", json={"name": "", "phone": "1" * 81}, **args)
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()["error"],
+                         {"code": "VALIDATION_ERROR", "message": "Invalid request.", "fields": ["name", "phone"]})
+        response = self.client.get("/api/v1/animals", params={"pageSize": "many"}, **args)
+        self.assertEqual(response.json()["error"]["fields"], ["pageSize"])
+
     def test_registration_scopes_workspace_data_and_preserves_legacy_workspace(self):
         register = "/api/v1/auth/register"
         profile = "/api/v1/shelter"

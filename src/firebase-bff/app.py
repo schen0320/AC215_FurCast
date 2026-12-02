@@ -60,6 +60,17 @@ def invalid(message):
     return ApiError(422, "VALIDATION_ERROR", message)
 
 
+def field_paths(errors):
+    """Dotted paths of invalid request fields, without the body/query/path/header prefix."""
+    paths = []
+    for error in errors:
+        loc = [str(part) for part in error.get("loc", ())]
+        path = ".".join(loc[1:]) or ".".join(loc)
+        if path and path not in paths:
+            paths.append(path)
+    return paths
+
+
 def doc_key(key):
     if not re.fullmatch(r"[a-f0-9]{32}", key):
         raise invalid("Invalid record ID.")
@@ -140,8 +151,11 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         return JSONResponse(exc.payload, exc.status)
 
     @api.exception_handler(RequestValidationError)
-    async def validation(_request, _exc):
-        return JSONResponse({"error": {"code": "VALIDATION_ERROR", "message": "Invalid request."}}, 422)
+    async def validation(_request, exc):
+        error = {"code": "VALIDATION_ERROR", "message": "Invalid request."}
+        if fields := field_paths(exc.errors()):
+            error["fields"] = fields
+        return JSONResponse({"error": error}, 422)
 
     def get_store():
         return active_store.get() or api.state.store

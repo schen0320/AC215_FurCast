@@ -50,7 +50,7 @@ PYTHONPATH=scripts/ci python3 -m unittest discover -s scripts/ci/tests -v
 | Runtime images | Build Gateway, Breed, Pawpularity, and Austin images as selected; check imports and non-root identity without model weights |
 | Training components | Pawpularity preprocessing and photo-training component tests |
 
-Backend discovery automatically includes the new BFF suggestion-rule tests and the updated description-drafting tests. Distributed inference and infrastructure tests now check the three-model topology. The removed estimate-explanation feature is no longer exercised by frontend or BFF tests. Test counts should be read from the current run rather than treated as fixed requirements.
+Backend and frontend runners discover test files rather than keep a fixed list: every BFF `test_*.py` file, including the suggestion-rule and description-drafting tests, runs under backend coverage. Distributed inference and infrastructure tests check the Gateway plus three model workers (Breed, Pawpularity, Austin). Read test counts from the current run rather than treating them as fixed requirements.
 
 Offline monitoring regressions include mocked Windows CLI resolution and missing-CLI handling. Their output is archived as `reports/ci/backend/monitoring-tests.log`. These tests run on Linux and do not provision alerts or verify real notification delivery. Infrastructure checks also parse `compose.models.yaml` without downloading weights or using real credentials.
 

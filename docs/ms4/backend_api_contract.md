@@ -1,6 +1,6 @@
 # FurCast BFF — Backend API Contract (MS4, v0.4)
 
-> **Status:** v0.4, matches the Firebase BFF in [`src/firebase-bff/app.py`](../../src/firebase-bff/app.py). Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1, 0.4.4); keep the two in sync.
+> **Status:** v0.4, matches the Firebase BFF in [`src/firebase-bff/app.py`](../../src/firebase-bff/app.py). Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1, 0.4.5); keep the two in sync.
 > **Authentication:** every endpoint except `GET /health` and the signed `GET /media/{photoId}` link requires a Firebase ID token and resolves to one organization workspace (§3.3).
 >
 > **Audience:** the teammate implementing the BFF (Python + FastAPI, run in Docker Compose) and the frontend (`src/frontend-app/my-app`).
@@ -13,6 +13,7 @@
 |---|---|---|
 | 0.1 | — | Dashboard contract for the prototype: [`src/frontend-app/docs/api-contract.md`](../../src/frontend-app/docs/api-contract.md). It covers summary, animals list/detail, PATCH suggestion, photo upload, Bearer auth and UPPER_SNAKE error codes. |
 | 0.2 | 2026-11-28 | First BFF draft: snake_case, `{"error","code","fields"}`, `/animals` CRUD, `predictions` object with five statuses, Austin call rules. |
+| **0.4.5** | 2026-12-02 | **Errors:** framework validation failures (`422 VALIDATION_ERROR`) again include `fields`, the dotted paths of the invalid fields, so the staff app can mark them (§3.1). Business-rule `422` errors have none. openapi.yaml 0.4.5. |
 | **0.4.4** | 2026-12-01 | Documentation aligned with the running BFF; no code change. **Errors:** invalid query parameters, record IDs and undecodable images return `422` (`VALIDATION_ERROR` / `BAD_IMAGE`); `400 INVALID_PARAMETER` and the `fields` list are gone (§3.1). **Requests:** the real length limits (§4.5, §5.4, §8.2); `reason` removed from the suggestion PATCH (§5.5); `/photos/rate` needs a JSON body (§4.3); `POST /intakes` takes no body (§4.1); only `name` is required for `PUT /shelter`, without email or URL checks (§8.2). **Behaviour:** `/estimate` returns only the breed result and the frontend applies Appendix A/B (§4.4); `GET /animals` defaults to `sort=name`, `pageSize=20` and returns an empty page past the end (§5.3); `actionHistory` holds only suggestion changes, newest first, ≤ 100 (§5.2); this week = last 7 days (§5.1); histogram bins and the service check (§7, Appendix F); Austin call rules (§6). **OpenAPI:** fixed four YAML descriptions that broke parsing, declared 401/403/422/503 and `X-FurCast-Workspace` on every authenticated operation, removed the unused `202`. openapi.yaml 0.4.4. |
 | **0.4.3** | 2026-12-01 | Description drafts (§4.4a) now give Gemini the staff-entered profile as JSON, adding `spayedNeutered`, `vaccination`, `specialNeeds` and `behaviorNotes` to the request, instead of placeholder names only. openapi.yaml 0.4.3. |
 | **0.4.2** | 2026-12-01 | The Firebase BFF now generates the Appendix C rule suggestions (they were only in the mock). A rule whose suggestion staff marked done or dismissed is not re-suggested until its condition clears (§5.2). No schema change. |
@@ -95,7 +96,7 @@ Frontend build arguments: `VITE_API_BASE_URL=/api/v1`, `VITE_USE_MOCK=true|false
 All non-2xx responses use v0.1's format:
 
 ```json
-{"error": {"code": "VALIDATION_ERROR", "message": "Invalid request."}}
+{"error": {"code": "VALIDATION_ERROR", "message": "Invalid request.", "fields": ["name", "phone"]}}
 ```
 
 `code` is UPPER_SNAKE_CASE (v0.1 style) and specific to the resource:
@@ -112,7 +113,7 @@ All non-2xx responses use v0.1's format:
 | 413 | `PAYLOAD_TOO_LARGE` | Image > 8 MiB or > 20,000,000 pixels |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Image not JPEG/PNG, or the file's format differs from its declared content type |
 | 422 | `BAD_IMAGE` | Image bytes cannot be decoded |
-| 422 | `VALIDATION_ERROR` | Invalid body, query parameter (e.g. `sort` not allowed) or record ID, or a business rule such as the 5-photo limit. Framework validation failures return the generic message `"Invalid request."`; no field list is returned and values are not echoed. |
+| 422 | `VALIDATION_ERROR` | Invalid body, query parameter (e.g. `sort` not allowed) or record ID, or a business rule such as the 5-photo limit. Framework validation failures return the generic message `"Invalid request."` and `fields`, the dotted paths of the invalid fields without the `body`/`query` prefix (e.g. `phone`, `profile.name`). Values are not echoed. Errors raised by business rules (such as the photo limit or an out-of-range `pageSize`) have no `fields`. |
 | 500 | `INTERNAL_ERROR` | Unexpected BFF failure; no internal details. Any endpoint can return it. |
 | 503 | `INTERNAL_ERROR` | Firebase Authentication could not be reached or refused the BFF's credentials ("Identity verification is temporarily unavailable"), or a workspace exceeded the pilot's 500-record limit (animals, intakes or open drafts) |
 

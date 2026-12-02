@@ -9,29 +9,23 @@ import { useState, type Dispatch } from "react";
 import { Check } from "lucide-react";
 import type { IntakeAttributes, IntakeDraft } from "@/types/intake";
 import type { IntakeAction } from "@/lib/intakeReducer";
-import type { AgeGroup, SourceInfo, Species } from "@/types/api";
-import { draftAgeDays, draftAgeGroup } from "@/lib/intake";
+import type { AgeGroup, Species } from "@/types/api";
+import { draftAgeDays } from "@/lib/intake";
 import { modelBreed } from "@/lib/rules";
 import { formatOxfordBreed, formatPercent, statusDisplay } from "@/lib/predictionDisplay";
 import {
-  AGE_DAYS_RULE_ID,
   AGE_GROUP_HINTS,
-  AGE_GROUP_NOTE,
-  AGE_GROUP_RULE_ID,
-  AUSTIN_BREED_RULE_ID,
   COMMON_COAT_COLORS,
   OXFORD_CAT_CLASSES,
   OXFORD_DOG_CLASSES,
   type AgeUnit,
 } from "@/config/rules";
 import { BREEDS_AT_INTAKE } from "@/config/austinVocabulary";
-import { Field, Select, inputClass } from "@/components/intake/formFields";
-import SourceBadge from "@/components/common/SourceBadge";
+import { Combobox, Field, Select, inputClass } from "@/components/intake/formFields";
 
 const SPECIES_OPTIONS: Species[] = ["Dog", "Cat"];
 const AGE_GROUPS: AgeGroup[] = ["Puppy", "Kitten", "Young", "Adult", "Senior"];
 const AGE_UNITS: AgeUnit[] = ["years", "months", "days"];
-const STAFF: SourceInfo = { source: "staff" };
 const OTHER = "__other__";
 
 // Breed choices = Austin model categories + breed-model (Oxford-IIIT) classes, without duplicates,
@@ -68,18 +62,9 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
   const update = (patch: Partial<IntakeAttributes>) => dispatch({ type: "attributes/update", patch });
 
   const bm = e?.breedModel ?? null;
-  const suggestion = e?.austinBreedSuggestion ?? null;
   const topBreed = modelBreed(e);
   const ageDays = draftAgeDays(draft);
   const ageInvalid = ageDays !== null && Number.isNaN(ageDays);
-  const ageGroup = draftAgeGroup(draft);
-  const speciesSource: SourceInfo = attrs.speciesSource === "rule" && e ? e.speciesFromBreed.sourceInfo : STAFF;
-  const breedSource: SourceInfo | null =
-    attrs.breedSource === "rule" && topBreed
-      ? (suggestion?.sourceInfo ?? { source: "rule", ruleId: AUSTIN_BREED_RULE_ID, basedOn: "breedModel.predictions[0].breed" })
-      : attrs.breedSource === "staff" ? STAFF : null;
-  const ageGroupSource: SourceInfo | null =
-    attrs.ageGroupSource === "staff" ? STAFF : ageGroup ? { source: "rule", ruleId: AGE_GROUP_RULE_ID, basedOn: "approximate age" } : null;
   const colorSelect = otherColor ? OTHER : attrs.colorAtIntake;
   const breedOptions = attrs.species ? BREED_OPTIONS[attrs.species] : ALL_BREEDS;
   const breedOutsideAustin = !!attrs.breedAtIntake.trim() && !austinBreeds.has(attrs.breedAtIntake.trim());
@@ -125,7 +110,7 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
         <h3 className="font-semibold text-slate-900">Profile attributes</h3>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label={<>Species<SourceBadge info={speciesSource} label="species" note={attrs.speciesSource === "rule" ? "Cat or dog, from the breed model's top class (Oxford-IIIT species list)." : undefined} /></>}>
+          <Field label="Species">
             <Select value={attrs.species ?? ""} onChange={(ev) => update({ species: (ev.target.value || null) as Species | null })}>
               <option value="">Select…</option>
               {SPECIES_OPTIONS.map((s) => (
@@ -133,28 +118,20 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
               ))}
             </Select>
           </Field>
-          <Field
-            label={<>Breed (Austin vocabulary){breedSource && <SourceBadge info={breedSource} label="breed" note={attrs.breedSource === "rule" ? "The breed model's most likely breed. Please check it, especially when the model is uncertain." : undefined} />}</>}
-          >
-            <input
-              list="austin-breeds"
+          <Field label="Breed">
+            <Combobox
               value={attrs.breedAtIntake}
-              onChange={(ev) => update({ breedAtIntake: ev.target.value })}
+              onChange={(value) => update({ breedAtIntake: value })}
+              options={breedOptions}
               placeholder="Search or type a breed"
               maxLength={100}
-              className={inputClass}
             />
-            <datalist id="austin-breeds">
-              {breedOptions.map((b) => (
-                <option key={b} value={b} />
-              ))}
-            </datalist>
             {breedOutsideAustin && (
               <span className="mt-1 block text-xs text-slate-500">Not an Austin model category; the Austin model treats it as an uncommon breed.</span>
             )}
           </Field>
 
-          <Field label={<>Age group{ageGroupSource && <SourceBadge info={ageGroupSource} label="age group" note={AGE_GROUP_NOTE} />}</>}>
+          <Field label="Age group">
             <Select value={attrs.ageGroup} onChange={(ev) => update({ ageGroup: ev.target.value as AgeGroup | "" })}>
               <option value="">Not set</option>
               {AGE_GROUPS.map((g) => (
@@ -166,7 +143,7 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
             <span className="mt-1 block text-xs text-slate-500">Filled in from the age until you choose one. Display only, not a model input.</span>
           </Field>
           <Field
-            label={<>Approximate age{ageDays !== null && !ageInvalid && <SourceBadge info={{ source: "rule", ruleId: AGE_DAYS_RULE_ID }} label="age in days" note="Entered by staff; converted to days for the model." />}</>}
+            label="Approximate age"
             error={ageInvalid ? "Use a number ≥ 0, or leave it blank if unknown." : undefined}>
             <div className="flex gap-2">
               <input

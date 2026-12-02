@@ -87,7 +87,7 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ### 1.4 Primary user flow: daily review on the dashboard
 
-**Dashboard.** "Today's Priorities" lists the animals in care with two predictions: adoption in the next 30 days and estimated remaining stay. The photo score is shown in each animal's detail panel. Staff can search by name or breed, filter by species and age group, and sort by name, days in shelter, or either prediction. Animals outside the adoption model's range (more than 60 days in the shelter) say so instead of showing a number.
+**Dashboard.** "Today's Priorities" lists the animals in care with two predictions: adoption in the next 30 days and estimated remaining stay. The photo score is shown in each animal's detail panel. Staff can search by name or breed, filter by species and age group, and sort by name, days in shelter, or either prediction. Animals outside the adoption model's range (more than 60 days in the shelter) say so instead of showing a number. The predictions are recomputed every day for the current days in shelter, and again right after a profile edit.
 
 ![Dashboard](docs/evidence/ms4/frontend/flow/01-dashboard.png)
 
@@ -118,6 +118,7 @@ flowchart TB
     API -->|Store and retrieve photos| Photos["Private Cloud Storage · photos"]
     API -->|Request model estimates| Gateway["Inference gateway"]
     Gateway --> Models["Breed · Pawpularity · Austin"]
+    API -.->|Optional bio drafts| LLM["Vertex AI Gemini (optional)"]
 
     classDef entry fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
     classDef application fill:#ccfbf1,stroke:#0f766e,color:#134e4a
@@ -125,7 +126,7 @@ flowchart TB
     classDef inference fill:#ede9fe,stroke:#6d28d9,color:#3b0764
     class Staff,Web entry
     class API application
-    class Auth,Records,Photos managed
+    class Auth,Records,Photos,LLM managed
     class Gateway,Models inference
 ```
 
@@ -135,7 +136,7 @@ flowchart TB
 | --- | --- |
 | **Who can access a workspace** | Firebase Authentication identifies the user. The application API checks workspace membership and role before granting access to workspace data. A workspace owner manages staff invitations and membership. |
 | **What becomes the shelter’s record** | Staff review and confirm the animal profile. The application API saves the published record and its prediction results in Firestore. Photos live in private Cloud Storage, with references kept in the record. |
-| **How estimates reach staff** | The application API requests estimates through the inference gateway. The gateway routes requests to independently running model services. The application API returns the results in the context of the animal’s profile. |
+| **How estimates reach staff** | The application API requests estimates through the inference gateway. The gateway routes requests to independently running model services. The application API returns the results in the context of the animal’s profile. It also refreshes the Austin estimates every day for animals in care, so staff see values for the current day. |
 
 See [Technical Architecture](#3-technical-architecture) for the runtime and deployment layout, [Data Flow](#4-data-flow-diagram) for model inputs and outputs, and [Sequence Diagram](#5-sequence-diagram) for publish-time interactions.
 
@@ -145,7 +146,7 @@ See [Technical Architecture](#3-technical-architecture) for the runtime and depl
 
 [![FurCast technical architecture: code and CI, the model lifecycle, and the staff application connected to managed cloud services.](docs/figures/ms4/furcast-technical-architecture.svg)](docs/figures/ms4/furcast-technical-architecture.svg)
 
-The React app is served by nginx, which forwards API requests to the FastAPI backend-for-frontend (BFF). The BFF manages workspace access, records and photos, and calls the inference gateway for Breed, Pawpularity and Austin predictions. Firebase Authentication, Firestore and GCS provide identity and storage; Gemini optionally assists with description drafts.
+The React app is served by nginx, which forwards API requests to the FastAPI backend-for-frontend (BFF). The BFF manages workspace access, records and photos, and calls the inference gateway for Breed, Pawpularity and Austin predictions at publish, after profile edits, and in a daily background job that refreshes Austin estimates. Firebase Authentication, Firestore and GCS provide identity and storage; Gemini optionally assists with description drafts.
 
 Model workflows prepare data, train and evaluate models, then hand selected artifacts to serving. Pre-commit hooks and GitHub Actions validate code, tests and container builds; deployment remains an explicit step.
 
@@ -191,7 +192,7 @@ During intake, staff can rate the uploaded photos, choose a cover, and review br
 <summary>What if a step is skipped or fails?</summary>
 
 - **No cover:** The publish handler skips both image calls. It still evaluates Austin eligibility.
-- **No Austin estimate:** For a new in-care animal, the backend calls Austin through shelter day 60. After that it saves `outside_model_window`; if an eligible model request fails, it records `model_error`. An unavailable prediction is not a zero probability.
+- **No Austin estimate:** For a new in-care animal, the backend calls Austin through shelter day 60. After that it saves `outside_model_window`; if an eligible model request fails, it records `model_error`. After publish, the BFF recomputes the estimate every day and after each profile edit until day 60; values from an earlier day that have not been refreshed yet are shown as not available. An unavailable prediction is not a zero probability.
 - **Concurrent edit:** A stale draft returns `409 Conflict`. Firestore checks the revision again when writing. The app receives `201 Created` only after the animal is created and its intake marked published in the same transaction.
 
 </details>
@@ -215,7 +216,7 @@ FurCast organizes its source by responsibility. The staff frontend, application 
 | Repository path | Responsibility |
 | --- | --- |
 | [`src/frontend-app/my-app/`](src/frontend-app/my-app) | The React and TypeScript staff app. `src/pages/` holds route-level screens, `src/components/` holds shared UI components, and `src/hooks/` and `src/lib/` hold reusable client logic. `src/services/` handles API calls and Firebase sign-in, and `src/mocks/` supports local frontend development. The Dockerfile builds the app, and nginx serves it and forwards `/api/v1` to the BFF. |
-| [`src/firebase-bff/`](src/firebase-bff) | The FastAPI backend-for-frontend owns staff-facing routes. `app.py` coordinates workspace access and intake operations, `models.py` defines request models, `store.py` handles identity and persistence, and `domain.py` maps model results to the application's prediction format. `llm_text.py` handles optional staff text assistance. |
+| [`src/firebase-bff/`](src/firebase-bff) | The FastAPI backend-for-frontend owns staff-facing routes. `app.py` coordinates workspace access and intake operations and runs the daily prediction refresh, `models.py` defines request models, `store.py` handles identity and persistence, and `domain.py` maps model results to the application's prediction format. `llm_text.py` handles optional staff text assistance. |
 | [`src/distributed-inference/`](src/distributed-inference) | The inference runtime. `furcast_serving/gateway.py` forwards prediction requests, and `service.py`, `schemas.py`, and `predictors.py` define worker endpoints, request shapes, and model loaders. The application runs separate Breed, Pawpularity, and Austin workers. |
 | [`src/module-api/`](src/module-api) and [`src/deploy/cloud-run/austin/`](src/deploy/cloud-run/austin) | Earlier API entry points with their own checks. The distributed Austin worker reuses the predictor from the Austin serving code. |
 

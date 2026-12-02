@@ -96,7 +96,41 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ## 2. Solution Architecture
 
-_To be written._
+> [!NOTE]
+> **One workspace, from intake to daily review.** FurCast gives shelter employees one place to create animal profiles, review model estimates, and manage the records their team shares.
+
+### System at a glance
+
+```mermaid
+flowchart TB
+    Staff["Shelter staff and workspace owners"] --> Web["FurCast web app"]
+    Web -->|Sign in| Auth["Firebase Authentication"]
+    Web -->|Authenticated requests| API["FurCast application API"]
+    API -->|Verify identity| Auth
+    API -->|Read and write records| Records["Firestore · workspace records"]
+    API -->|Store and retrieve photos| Photos["Private Cloud Storage · photos"]
+    API -->|Request model estimates| Gateway["Inference gateway"]
+    Gateway --> Models["Breed · Pawpularity · Austin"]
+
+    classDef entry fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
+    classDef application fill:#ccfbf1,stroke:#0f766e,color:#134e4a
+    classDef managed fill:#f1f5f9,stroke:#475569,color:#1e293b
+    classDef inference fill:#ede9fe,stroke:#6d28d9,color:#3b0764
+    class Staff,Web entry
+    class API application
+    class Auth,Records,Photos managed
+    class Gateway,Models inference
+```
+
+### Who owns each decision
+
+| Responsibility | How the components work together |
+| --- | --- |
+| **Who can access a workspace** | Firebase Authentication identifies the user. The application API checks workspace membership and role before granting access to workspace data. A workspace owner manages staff invitations and membership. |
+| **What becomes the shelter’s record** | Staff review and confirm the animal profile. The application API saves the published record and its prediction results in Firestore. Photos live in private Cloud Storage, with references kept in the record. |
+| **How estimates reach staff** | The application API requests estimates through the inference gateway. The gateway routes requests to independently running model services. The application API returns the results in the context of the animal’s profile. |
+
+See [Technical Architecture](#3-technical-architecture) for the runtime and deployment layout, [Data Flow](#4-data-flow-diagram) for model inputs and outputs, and [Sequence Diagram](#5-sequence-diagram) for publish-time interactions.
 
 ---
 

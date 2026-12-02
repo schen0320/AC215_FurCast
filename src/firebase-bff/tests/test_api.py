@@ -101,7 +101,12 @@ def fixture_prediction(request):
     if route.endswith("/breed"):
         return httpx.Response(200, json={
             "predictions": [{"breed": "pug", "probability": .91}],
-            "assessment": {"status": "candidate", "is_uncertain": False},
+            # Same shape as breed_identification/predict.py assess_uncertainty
+            "assessment": {"status": "candidate", "is_uncertain": False, "requires_human_review": False,
+                           "display_label": None, "reason_codes": [], "top1_probability": .91,
+                           "top1_margin": .91, "policy": {"version": "breed-uncertainty-v1",
+                                                          "min_top1_probability": .65,
+                                                          "min_top1_margin": .2}},
             "dataset_version": "fixture", "model_version": "fixture",
         })
     if route.endswith("/pawpularity"):

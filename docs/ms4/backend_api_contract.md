@@ -113,7 +113,7 @@ All non-2xx responses use v0.1's format:
 | 413 | `PAYLOAD_TOO_LARGE` | Image > 8 MiB or > 20,000,000 pixels |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Image not JPEG/PNG, or the file's format differs from its declared content type |
 | 422 | `BAD_IMAGE` | Image bytes cannot be decoded |
-| 422 | `VALIDATION_ERROR` | Invalid body, query parameter (e.g. `sort` not allowed) or record ID, or a business rule such as the 5-photo limit. Framework validation failures return the generic message `"Invalid request."` and `fields`, the dotted paths of the invalid fields without the `body`/`query` prefix (e.g. `phone`, `profile.name`). Values are not echoed. Errors raised by business rules (such as the photo limit or an out-of-range `pageSize`) have no `fields`. |
+| 422 | `VALIDATION_ERROR` | Invalid body, query parameter (e.g. `sort` not allowed) or record ID, or a business rule such as the 5-photo limit. Framework validation failures return the generic message `"Invalid request."` and `fields`, the dotted paths of the invalid fields without the `body`/`query` prefix (e.g. `phone`, `profile.name`); a missing request body is reported as `body`. Values are not echoed. Errors raised by business rules (such as the photo limit or an out-of-range `pageSize`) have no `fields`. |
 | 500 | `INTERNAL_ERROR` | Unexpected BFF failure; no internal details. Any endpoint can return it. |
 | 503 | `INTERNAL_ERROR` | Firebase Authentication could not be reached or refused the BFF's credentials ("Identity verification is temporarily unavailable"), or a workspace exceeded the pilot's 500-record limit (animals, intakes or open drafts) |
 

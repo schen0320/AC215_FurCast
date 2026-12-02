@@ -884,7 +884,8 @@ components:
               items: { type: string }
               description: >
                 Only on 422 VALIDATION_ERROR from request validation: dotted paths of the invalid body, query or
-                path fields (for example "phone" or "profile.name"), without the body/query prefix.
+                path fields (for example "phone" or "profile.name"), without the body/query prefix; a missing
+                request body is reported as "body".
                 Values are not echoed.
 
     Species: { type: string, enum: [Dog, Cat] }

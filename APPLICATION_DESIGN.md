@@ -203,7 +203,73 @@ Implementation: [intake and publish handlers](src/firebase-bff/app.py) · [Fires
 
 ## 6. API Contract Summary
 
-_To be written._
+> [!NOTE]
+> The staff application calls the backend-for-frontend (BFF) under `/api/v1`. The BFF calls the inference gateway under `/api/predict`.
+
+Protected BFF requests carry `Authorization: Bearer <Firebase ID token>`. Workspace-scoped requests can select a workspace with `X-FurCast-Workspace`. Requests with bodies use JSON unless marked multipart. `/health` is a liveness check, and `/media/{photoId}` uses a signed URL.
+
+### Core staff workflows
+
+| Method | Path relative to `/api/v1` | Request | Successful response |
+| --- | --- | --- | --- |
+| `GET` | `/auth/session` | Firebase ID token and optional workspace header | `200` · Staff name, role, workspace ID and organization name |
+| `GET` | `/auth/workspaces` | Firebase ID token | `200` · Array of accessible workspaces |
+| `POST` | `/intakes` | No request body | `201` · `{intakeId, createdAt, status}` |
+| `PUT` | `/intakes/{intakeId}` | `{version, fields}` | `200` · Updated draft `{version}` |
+| `POST` | `/intakes/{intakeId}/photos` | Multipart `files` with JPEG or PNG images | `201` · `{photos}` with IDs, metadata and signed preview URLs |
+| `POST` | `/intakes/{intakeId}/photos/rate` | `{photoIds}` or `{}` to rate all draft photos | `200` · Ratings by photo ID and suggested cover ID |
+| `POST` | `/intakes/{intakeId}/estimate` | `{coverPhotoId}` | `200` · Breed candidates and uncertainty in `breedModel` |
+| `POST` | `/intakes/description-draft` | `profile` and optional `attributes` and `ageGroup` | `200` · Description draft and source |
+| `POST` | `/intakes/{intakeId}/publish` | `IntakeSubmission`, including `draftVersion` for a shared workspace | `201` · Published `Animal` with predictions or availability statuses |
+| `GET` | `/animals` | Optional filters, sorting and pagination | `200` · Paginated `AnimalList` |
+| `GET` | `/animals/{animalId}` | Animal ID in the path | `200` · Animal profile, photos and predictions |
+| `PATCH` | `/animals/{animalId}` | `AnimalUpdate` and `revision` for workspace edits | `200` · Updated animal record |
+| `GET` | `/monitoring/predictions` | No request body | `200` · Prediction status counts and histograms |
+
+**Errors.** BFF errors use `{error: {code, message}}`. A `422 VALIDATION_ERROR` can include field paths, and a stale shared draft returns `409 VERSION_CONFLICT`.
+
+<details>
+<summary>Additional BFF endpoints (21 operations)</summary>
+
+| Method | Path relative to `/api/v1` | Request | Successful response |
+| --- | --- | --- | --- |
+| `POST` | `/auth/register` | `{organizationName}` and a Firebase ID token | `204` · Workspace created or already exists |
+| `POST` | `/workspace/invitations` | `{email}` and owner access | `201` · Workspace ID, invitation code and expiration |
+| `POST` | `/auth/accept-invitation` | `{workspaceId, code}` | `204` · Joined the workspace |
+| `GET` | `/workspace/members` | Owner access | `200` · Workspace member list |
+| `DELETE` | `/workspace/members/{uid}` | Member UID and owner access | `204` · Member removed |
+| `GET` | `/intakes` | No request body | `200` · Shared draft summaries |
+| `GET` | `/intakes/{intakeId}` | Intake ID in the path | `200` · Shared draft and its version |
+| `GET` | `/intakes/{intakeId}/photos` | Intake ID in the path | `200` · `{photos}` with metadata and signed preview URLs |
+| `DELETE` | `/intakes/{intakeId}/photos/{photoId}` | Intake and photo IDs in the path | `204` · Photo deleted |
+| `GET` | `/media/{photoId}` | Photo ID and signed `expires` and `sig` query parameters | `200` · Image bytes |
+| `GET` | `/dashboard/summary` | No request body | `200` · Dashboard summary |
+| `POST` | `/animals/{animalId}/photo` | Multipart `file` with an optional `revision` query parameter | `200` · `AnimalPhotoUploadResponse` |
+| `DELETE` | `/animals/{animalId}/photos/{photoId}` | Animal and photo IDs with an optional `revision` query parameter | `200` · Photo deletion result |
+| `POST` | `/animals/{animalId}/suggestions` | Suggestion payload | `201` · `SuggestionChangeResponse` |
+| `PATCH` | `/animals/{animalId}/suggestions/{suggestionId}` | New `status` and optional `expectedStatus` | `200` · `SuggestionChangeResponse` |
+| `GET` | `/shelter` | No request body | `200` · Shelter profile |
+| `PUT` | `/shelter` | `ShelterUpdate` | `200` · Updated shelter profile |
+| `GET` | `/models` | No request body | `200` · Model catalog |
+| `GET` | `/monitoring/services` | No request body | `200` · Service health and readiness summary |
+| `GET` | `/monitoring/feedback` | Optional `window` query parameter | `200` · Staff feedback aggregates |
+| `GET` | `/health` | No request body | `200` · BFF status, time and version |
+
+</details>
+
+### Inference gateway
+
+| Method | Full gateway path | Request | Response |
+| --- | --- | --- | --- |
+| `POST` | `/api/predict/breed` | Multipart `file` | Breed candidates and uncertainty assessment |
+| `POST` | `/api/predict/pawpularity` | Multipart `file` | Raw score, display score and score meaning |
+| `POST` | `/api/predict/austin` | Confirmed intake fields and days in care | 30-day adoption probability and remaining-stay estimate or bound |
+| `GET` | `/api/health` | No request body | Gateway liveness |
+| `GET` | `/api/ready` | No request body | Per-model readiness, with `503` if degraded |
+
+The gateway also exposes `GET /` for the Breed demo and `POST /predict-breed` as a compatibility alias.
+
+[MS4 OpenAPI specification](docs/ms4/openapi.yaml) · [BFF contract and examples](docs/ms4/backend_api_contract.md) · [Inference gateway reference](docs/distributed-inference.md#architecture) · [MS3 module API](src/module-api/README.md)
 
 ---
 

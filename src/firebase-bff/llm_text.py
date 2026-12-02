@@ -153,7 +153,8 @@ def _recorded_medication(sentence, facts):
     if not _MEDICATION.search(note) or _VACCINATION_TOPIC.search(note):
         return False
     claim = re.sub(r"^(?:" + re.escape(facts["name"]) + r"|this pet|they|he|she)\s+", "", sentence, flags=re.IGNORECASE)
-    normalize = lambda value: " ".join(value.casefold().strip(" .!?;").split())
+    def normalize(value):
+        return " ".join(value.casefold().strip(" .!?;").split())
     return normalize(claim) == normalize(note)
 
 

@@ -75,7 +75,7 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 **Step 4 — Description Draft.** The drafted description can be edited or regenerated. The source label identifies an AI draft, template fallback, or staff edit. The screenshot below shows an AI draft.
 
-![Step 4: template description](docs/evidence/ms4/frontend/flow/07-step4-description.png)
+![Step 4: AI description draft](docs/evidence/ms4/frontend/flow/07-step4-description.png)
 
 **Step 5 — Review & Publish.** One summary of everything entered, with an **Edit** link back to each step.
 
@@ -87,11 +87,11 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ### 1.4 Primary user flow: daily review on the dashboard
 
-**Dashboard.** "Today's Priorities" lists the animals in care with three predictions: adoption in the next 30 days, estimated remaining stay, and photo score. Staff can search, filter by breed and age, and sort by any column. Animals outside the adoption model's range (more than 60 days in the shelter) say so instead of showing a number.
+**Dashboard.** "Today's Priorities" lists the animals in care with two predictions: adoption in the next 30 days and estimated remaining stay. The photo score is shown in each animal's detail panel. Staff can search by name or breed, filter by species and age group, and sort by name, days in shelter, or either prediction. Animals outside the adoption model's range (more than 60 days in the shelter) say so instead of showing a number.
 
 ![Dashboard](docs/evidence/ms4/frontend/flow/01-dashboard.png)
 
-**Animal detail.** Clicking an animal opens a side panel with its photos, photo score, predictions, breed result and suggestions (for example, "Another photo scored higher than this cover"). Staff mark suggestions done or dismiss them. The pencil icon opens the Edit profile page.
+**Animal detail.** Clicking an animal opens a side panel with its photos, photo score, predictions, breed result and suggestions (for example, "Another photo scored higher than the current cover."). Staff mark suggestions done or dismiss them. The pencil icon opens the Edit profile page.
 
 ![Animal detail panel](docs/evidence/ms4/frontend/flow/02-animal-detail.png)
 

@@ -192,7 +192,7 @@ During intake, staff can rate the uploaded photos, choose a cover, and review br
 <summary>What if a step is skipped or fails?</summary>
 
 - **No cover:** The publish handler skips both image calls. It still evaluates Austin eligibility.
-- **No Austin estimate:** For a new in-care animal, the backend calls Austin through shelter day 60. After that it saves `outside_model_window`; if an eligible model request fails, it records `model_error`. After publish, the BFF recomputes the estimate every day and after each profile edit until day 60; values from an earlier day that have not been refreshed yet are shown as not available. An unavailable prediction is not a zero probability.
+- **No Austin estimate:** For a new in-care animal, the backend calls Austin through shelter day 60. After that it saves `outside_model_window`; if an eligible model request fails, it records `model_error`. After publish, the BFF recomputes the estimate every day and after each profile edit until day 60 or until the animal's outcome is recorded; values from an earlier day that have not been refreshed yet are shown as not available. An unavailable prediction is not a zero probability.
 - **Concurrent edit:** A stale draft returns `409 Conflict`. Firestore checks the revision again when writing. The app receives `201 Created` only after the animal is created and its intake marked published in the same transaction.
 
 </details>

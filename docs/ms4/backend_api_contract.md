@@ -68,7 +68,7 @@ Set in [`compose.firebase.yaml`](../../compose.firebase.yaml); `./furcast up` su
 | `FURCAST_GATEWAY_URL` | `http://gateway:8080` | Inference Gateway (compose service name) |
 | `FURCAST_MEDIA_SIGNING_KEY` | generated in `.furcast-local.env` | ≥ 32 characters; signs photo links and LLM description proofs |
 | `GOOGLE_APPLICATION_CREDENTIALS` | the user's ADC file, mounted read-only | Identity for Firebase Admin, Firestore and Cloud Storage |
-| `GOOGLE_CLOUD_QUOTA_PROJECT` | `furcast-3ccfe` | Bills Firebase calls to the Firebase project |
+| `GOOGLE_CLOUD_QUOTA_PROJECT` | `ac215-508611` | Bills Firebase Auth, Firestore and Vertex AI calls to the team project; `furcast-3ccfe` has no billing account. The caller needs `serviceusage.services.use` there, and the Identity Toolkit, Firestore and Vertex AI APIs must be enabled |
 | `FURCAST_LLM_*` | disabled | Optional Vertex AI text features ([guide](staff_text_assistance.md)) |
 
 Frontend build arguments: `VITE_API_BASE_URL=/api/v1`, `VITE_USE_MOCK=true|false` (MSW) and the public Firebase Web config (`VITE_FIREBASE_*`).

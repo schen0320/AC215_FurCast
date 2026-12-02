@@ -2,6 +2,8 @@ import copy
 import io
 import os
 import unittest
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from unittest.mock import patch
 
 import httpx
@@ -9,7 +11,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import build_app
-from domain import today
+from domain import seconds_until, today
 from store import ApiError, FirebaseStore
 
 
@@ -44,6 +46,9 @@ class MemoryStore:
 
     def scoped(self, key):
         return self.workspaces[key][0]
+
+    def scopes(self):
+        return [self, *(store for store, _ in self.workspaces.values())]
 
     def invite(self, workspace, email):
         code = "a" * 32
@@ -122,7 +127,8 @@ class BffTests(unittest.TestCase):
     def setUp(self):
         self.store = MemoryStore()
         env = patch.dict(os.environ, {"FURCAST_MEDIA_SIGNING_KEY": "a" * 64,
-                                      "FURCAST_GATEWAY_URL": "http://gateway"})
+                                      "FURCAST_GATEWAY_URL": "http://gateway",
+                                      "FURCAST_PREDICTION_REFRESH": "off"})
         env.start()
         self.addCleanup(env.stop)
         client = TestClient(build_app(lambda: self.store, httpx.MockTransport(fixture_prediction)))
@@ -199,6 +205,52 @@ class BffTests(unittest.TestCase):
         row = self.client.get("/api/v1/animals", headers=self.staff).json()["items"][0]
         self.assertEqual(row["name"], "Toby")
         self.assertNotIn("revision", animal)
+
+    def test_daily_refresh_recomputes_predictions_from_earlier_days(self):
+        def publish(name, days_ago):
+            key = self.client.post("/api/v1/intakes", headers=self.staff).json()["intakeId"]
+            payload = {"intakeId": key, "submittedAt": "2026-11-30T00:00:00Z", "ai": {}, "edits": [],
+                       "final": {"coverPhotoId": None, "intakeDate": (today() - timedelta(days=days_ago)).isoformat(),
+                                 "predictionInput": {"species": "Dog", "ageDaysApprox": 370},
+                                 "isMixed": False, "profile": {"name": name}, "description": "",
+                                 "descriptionSource": "staff"}}
+            response = self.client.post(f"/api/v1/intakes/{key}/publish", headers=self.staff, json=payload)
+            self.assertEqual(response.status_code, 201, response.text)
+            return key
+
+        recent, old = publish("Toby", 3), publish("Rex", 61)
+        exited = publish("Gone", 2)
+        self.client.patch(f"/api/v1/animals/{exited}", headers=self.staff, json={"status": "exited"})
+
+        def age_record(key):
+            # Pretend the stored predictions were computed yesterday
+            record = self.store.get("animals", key)
+            record["predictions"]["computedForDate"] = (today() - timedelta(days=1)).isoformat()
+            record["predictions"]["daysInShelter"] -= 1
+            self.store.create("animals", key, record)
+            return record["revision"]
+
+        revision = age_record(recent)
+        age_record(exited)
+        stale = self.client.get(f"/api/v1/animals/{recent}", headers=self.staff).json()["predictions"]
+        self.assertEqual(stale["adoption30d"]["status"], "not_available")
+
+        self.assertEqual(self.client.app.state.refresh_predictions(), 1)
+        saved = self.store.get("animals", recent)
+        self.assertEqual(saved["revision"], revision)  # no conflict with edits in progress
+        shown = self.client.get(f"/api/v1/animals/{recent}", headers=self.staff).json()["predictions"]
+        self.assertEqual((shown["computedForDate"], shown["daysInShelter"]), (today().isoformat(), 3))
+        self.assertEqual(shown["adoption30d"]["pAdoptNext30"], .42)
+        outside = self.client.get(f"/api/v1/animals/{old}", headers=self.staff).json()["predictions"]
+        self.assertEqual(outside["adoption30d"]["status"], "outside_model_window")
+        self.assertEqual(self.client.app.state.refresh_predictions(), 0)
+
+    def test_refresh_schedule_uses_shelter_local_time(self):
+        chicago = ZoneInfo("America/Chicago")
+        self.assertEqual(seconds_until(0, 5, datetime(2026, 12, 2, 23, 0, tzinfo=chicago)), 65 * 60)
+        self.assertEqual(seconds_until(0, 5, datetime(2026, 12, 2, 0, 10, tzinfo=chicago)), 86100)
+        # The night clocks go forward (2026-03-08) still runs at 00:05 local time
+        self.assertEqual(seconds_until(0, 5, datetime(2026, 3, 7, 12, 0, tzinfo=chicago)), (12 * 60 + 5) * 60)
 
     def test_delete_animal_photo_moves_cover(self):
         key = self.client.post("/api/v1/intakes", headers=self.staff).json()["intakeId"]

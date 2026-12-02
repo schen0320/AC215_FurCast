@@ -153,6 +153,11 @@ class FirebaseStore:
         scoped.root = self.organization(workspace_id)
         return scoped
 
+    def scopes(self):
+        """The legacy staff root plus every workspace, for jobs that span all records."""
+        workspaces = self.db.collection("furcast").document("organizations").collection("workspaces")
+        return [self, *(self.scoped(entry.id) for entry in workspaces.select([]).stream())]
+
     def ref(self, collection, key):
         return self.root.collection(collection).document(key)
 

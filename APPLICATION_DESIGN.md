@@ -155,15 +155,16 @@ Model workflows prepare data, train and evaluate models, then hand selected arti
 
 ## 4. Data Flow Diagram
 
-A staff intake uses three kinds of predictions. The two photo models read images; Austin reads the animal’s staff-confirmed intake fields and time in care. The diagram follows each input through inference to the result staff see.
+A staff intake uses three kinds of predictions and an optional text draft. The two photo models read images; Austin reads the animal’s staff-confirmed intake fields and time in care. Gemini, when enabled, reads only staff-entered profile facts. The diagram follows each input to the result staff see.
 
-[![FurCast data flow. Uploaded photos go to private Cloud Storage. Pawpularity scores the photos to suggest a cover; Breed Identification returns candidates from the selected cover. Austin uses confirmed fields to estimate adoption and remaining stay. The published record in Firestore supplies the dashboard.](docs/figures/ms4/austin-data-flow.svg)](docs/figures/ms4/austin-data-flow.svg)
+[![FurCast data flow. Uploaded photos go to private Cloud Storage. Pawpularity scores the photos to suggest a cover; Breed Identification returns candidates from the selected cover. Austin uses confirmed fields to estimate adoption and remaining stay. Optionally, the BFF sends staff-entered profile facts to Vertex AI Gemini for a bio draft. The published record in Firestore supplies the dashboard.](docs/figures/ms4/austin-data-flow.svg)](docs/figures/ms4/austin-data-flow.svg)
 
 | Model | What goes in | How staff use the result |
 |---|---|---|
-| **Photo Attractiveness (Pawpularity)** | One uploaded photo per scoring request | Compare engagement scores (1–100) across photos. The highest successful score suggests a cover; staff can choose another. This score is not an adoption probability. |
+| **Photo Attractiveness (Pawpularity)** | Each uploaded photo, scored one at a time | Compare engagement scores (1–100) across photos. The highest successful score suggests a cover; staff can choose another. This score is not an adoption probability. |
 | **Breed Identification** | The selected cover photo | Review up to three breed candidates and their uncertainty before confirming the animal’s profile. Austin uses the confirmed intake fields, not the raw breed scores. |
-| **Austin** | Confirmed intake fields and days in care | LightGBM estimates the chance of adoption in the **next 30 days**, given the animal is still in care. Cox estimates the **median time remaining until any exit**, including adoption or transfer. |
+| **Austin** | Confirmed intake fields and days in care | LightGBM estimates the chance of adoption in the **next 30 days**, given the animal is still in care. Cox estimates the **median time remaining until any exit**, including adoption or transfer. The BFF recomputes both every day and after each profile edit, so the dashboard shows values for the current day. |
+| **Gemini (optional text assistance)** | Staff-entered profile facts such as name, breed, sex, vaccination and compatibility; no IDs, dates, photos or model scores | Drafts a short adoption bio that staff edit or regenerate. When Gemini is disabled or fails, the BFF returns a template draft instead. |
 
 <details>
 <summary>Training data and model handoff</summary>

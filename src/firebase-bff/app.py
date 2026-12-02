@@ -1,8 +1,10 @@
 """Staff-facing /api/v1 adapter for Firebase and the private inference gateway."""
 
+import asyncio
 import hmac
 import io
 import json
+import logging
 import os
 import re
 import time
@@ -22,7 +24,7 @@ from starlette.concurrency import run_in_threadpool
 
 import llm_text
 import suggestion_rules as rules
-from domain import (MODEL, STATUSES, austin_input, austin_outputs, breed_score, now, photo_score,
+from domain import (MODEL, STATUSES, austin_input, austin_outputs, breed_score, now, photo_score, seconds_until,
                     shelter_days, today, unavailable_if_stale)
 from models import (DescriptionDraft, DraftFields, PhotoSelection, Publish, RatePhotos,
                     ResolveSuggestion, Shelter, Suggestion, Update)
@@ -34,6 +36,7 @@ MIME = {"JPEG": "image/jpeg", "PNG": "image/png"}
 MAX_PHOTOS = 5
 MAX_BYTES = 8 * 1024 * 1024
 MAX_RECORDS = 500
+LOG = logging.getLogger(__name__)
 SHELTER_FIELDS = ("name", "address", "phone", "email", "openingHours", "website", "description", "updatedAt")
 CATALOG = Path(__file__).with_name("model_catalog.json")
 
@@ -133,7 +136,17 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         with httpx.Client(base_url=os.environ["FURCAST_GATEWAY_URL"], trust_env=False,
                           timeout=httpx.Timeout(85, connect=3), transport=gateway_transport) as client:
             api.state.gateway = client
-            yield
+            job = None
+            # Daily recomputation of Austin predictions, in shelter local time; "off" disables it
+            refresh_time = os.getenv("FURCAST_PREDICTION_REFRESH", "00:05")
+            if refresh_time != "off":
+                hour, minute = (int(part) for part in refresh_time.split(":"))
+                job = asyncio.create_task(refresh_daily(hour, minute))
+            try:
+                yield
+            finally:
+                if job:
+                    job.cancel()
 
     api = FastAPI(title="FurCast Firebase BFF", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     active_store = ContextVar("active_store", default=None)
@@ -222,6 +235,47 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             "computedForDate": today().isoformat(), "daysInShelter": days,
             "adoption30d": pair[0], "remainingStay": pair[1],
         })
+
+    def refresh_predictions():
+        """Recompute Austin predictions made on an earlier day for every in-care animal.
+
+        The write keeps the record's revision, so staff edits in progress do not conflict.
+        If an edit landed after the read, that edit already recomputed the predictions.
+        """
+        refreshed = 0
+        for store in api.state.store.scopes():
+            for animal in store.list("animals", MAX_RECORDS):
+                predictions = animal["predictions"]
+                if (animal["status"] != "in_care" or predictions.get("computedForDate") == today().isoformat()
+                        or (predictions.get("adoption30d") or {}).get("status") == "outside_model_window"):
+                    continue
+                try:
+                    animal["daysInShelter"] = shelter_days(animal["intakeDate"])
+                    run_austin(animal)
+                    seen = animal["revision"]
+
+                    def commit(current, seen=seen, animal=animal):
+                        if current["revision"] != seen:
+                            return current
+                        return {**current, "daysInShelter": animal["daysInShelter"],
+                                "predictions": animal["predictions"]}
+                    store.mutate("animals", doc_key(animal["id"]), commit)
+                    refreshed += 1
+                except Exception:  # one bad record must not stop the job
+                    LOG.exception("Prediction refresh failed for one animal")
+        return refreshed
+
+    async def refresh_daily(hour, minute):
+        # Catch up once at startup, then run every day at hour:minute shelter time
+        while True:
+            try:
+                count = await run_in_threadpool(refresh_predictions)
+                LOG.info("Refreshed Austin predictions for %d animals", count)
+            except Exception:
+                LOG.exception("Daily prediction refresh failed")
+            await asyncio.sleep(seconds_until(hour, minute))
+
+    api.state.refresh_predictions = refresh_predictions
 
     def signature(key, expires):
         return hmac.digest(api.state.media_key, f"{key}:{expires}".encode(), "sha256").hex()

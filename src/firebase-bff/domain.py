@@ -1,6 +1,6 @@
 """Map distributed model responses to the existing React contract."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 STATUSES = ("ok", "not_available", "outside_model_window", "no_photo", "model_error")
@@ -18,6 +18,15 @@ def now():
 
 def today():
     return datetime.now(ZoneInfo("America/Chicago")).date()
+
+
+def seconds_until(hour, minute, current=None):
+    """Seconds until the next hour:minute in shelter local time (America/Chicago, DST-aware)."""
+    current = current or datetime.now(ZoneInfo("America/Chicago"))
+    target = current.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if target <= current:
+        target = (target + timedelta(days=1)).replace(hour=hour, minute=minute)
+    return (target - current).total_seconds()
 
 
 def provenance(key, version=None):

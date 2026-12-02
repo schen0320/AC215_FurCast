@@ -13,7 +13,7 @@
 |---|---|---|
 | 0.1 | — | Dashboard contract for the prototype: [`src/frontend-app/docs/api-contract.md`](../../src/frontend-app/docs/api-contract.md). It covers summary, animals list/detail, PATCH suggestion, photo upload, Bearer auth and UPPER_SNAKE error codes. |
 | 0.2 | 2026-11-28 | First BFF draft: snake_case, `{"error","code","fields"}`, `/animals` CRUD, `predictions` object with five statuses, Austin call rules. |
-| **0.4.5** | 2026-12-02 | **Errors:** framework validation failures (`422 VALIDATION_ERROR`) again include `fields`, the dotted paths of the invalid fields, so the staff app can mark them (§3.1). Business-rule `422` errors have none. openapi.yaml 0.4.5. |
+| **0.4.5** | 2026-12-02 | **Predictions:** a daily BFF job recomputes Austin values from earlier days for in-care animals (§6.2, `FURCAST_PREDICTION_REFRESH`); T4 resolved. **Errors:** framework validation failures (`422 VALIDATION_ERROR`) again include `fields`, the dotted paths of the invalid fields, so the staff app can mark them (§3.1). Business-rule `422` errors have none. openapi.yaml 0.4.5. |
 | **0.4.4** | 2026-12-01 | Documentation aligned with the running BFF; no code change. **Errors:** invalid query parameters, record IDs and undecodable images return `422` (`VALIDATION_ERROR` / `BAD_IMAGE`); `400 INVALID_PARAMETER` and the `fields` list are gone (§3.1). **Requests:** the real length limits (§4.5, §5.4, §8.2); `reason` removed from the suggestion PATCH (§5.5); `/photos/rate` needs a JSON body (§4.3); `POST /intakes` takes no body (§4.1); only `name` is required for `PUT /shelter`, without email or URL checks (§8.2). **Behaviour:** `/estimate` returns only the breed result and the frontend applies Appendix A/B (§4.4); `GET /animals` defaults to `sort=name`, `pageSize=20` and returns an empty page past the end (§5.3); `actionHistory` holds only suggestion changes, newest first, ≤ 100 (§5.2); this week = last 7 days (§5.1); histogram bins and the service check (§7, Appendix F); Austin call rules (§6). **OpenAPI:** fixed four YAML descriptions that broke parsing, declared 401/403/422/503 and `X-FurCast-Workspace` on every authenticated operation, removed the unused `202`. openapi.yaml 0.4.4. |
 | **0.4.3** | 2026-12-01 | Description drafts (§4.4a) now give Gemini the staff-entered profile as JSON, adding `spayedNeutered`, `vaccination`, `specialNeeds` and `behaviorNotes` to the request, instead of placeholder names only. openapi.yaml 0.4.3. |
 | **0.4.2** | 2026-12-01 | The Firebase BFF now generates the Appendix C rule suggestions (they were only in the mock). A rule whose suggestion staff marked done or dismissed is not re-suggested until its condition clears (§5.2). No schema change. |
@@ -70,6 +70,7 @@ Set in [`compose.firebase.yaml`](../../compose.firebase.yaml); `./furcast up` su
 | `FURCAST_MEDIA_SIGNING_KEY` | generated in `.furcast-local.env` | ≥ 32 characters; signs photo links and LLM description proofs |
 | `GOOGLE_APPLICATION_CREDENTIALS` | the user's ADC file, mounted read-only | Identity for Firebase Admin, Firestore and Cloud Storage |
 | `GOOGLE_CLOUD_QUOTA_PROJECT` | `ac215-508611` | Bills Firebase Auth, Firestore and Vertex AI calls to the team project; `furcast-3ccfe` has no billing account. The caller needs `serviceusage.services.use` there, and the Identity Toolkit, Firestore and Vertex AI APIs must be enabled |
+| `FURCAST_PREDICTION_REFRESH` | `00:05` | Daily Austin refresh time, America/Chicago (§6.2); `off` disables it |
 | `FURCAST_LLM_*` | disabled | Optional Vertex AI text features ([guide](staff_text_assistance.md)) |
 
 Frontend build arguments: `VITE_API_BASE_URL=/api/v1`, `VITE_USE_MOCK=true|false` (MSW) and the public Firebase Web config (`VITE_FIREBASE_*`).
@@ -575,10 +576,11 @@ Cox has no `Unknown` for condition, breed or color, so it encodes them as infreq
 ### 6.2 Austin rules
 
 - Use the Gateway's `POST /api/predict/austin` (both outputs in one call).
-- Call synchronously when an intake is published and on every successful `PATCH /animals/{id}`, for animals in care with 0 ≤ *d* ≤ 60.
+- Call synchronously when an intake is published and on every successful `PATCH /animals/{id}` (so edited model inputs take effect at once), for animals in care with 0 ≤ *d* ≤ 60.
+- A daily job in the BFF recomputes the values for every in-care animal whose values come from an earlier day, across the legacy staff space and all workspaces. It runs once at BFF startup and then daily at `FURCAST_PREDICTION_REFRESH` (default `00:05` America/Chicago; `off` disables it). Animals already past day 60 are skipped. The job writes only `daysInShelter` and `predictions`, keeps `revision`, and skips a record that was edited after it was read (that edit already recomputed it).
 - Do not call when `daysInShelter > 60` (status `outside_model_window`) or the animal has exited (status `not_available`).
 - The stored values are reused; there is no cache key, request limit or retry. A failed call gives `model_error` with null values; the last values are not kept.
-- `GET` endpoints never call models. When the Chicago day has changed since the values were computed, `GET` returns them as `not_available` (or `outside_model_window` past day 60) with null values until the next PATCH recomputes them (refresh strategy: T4).
+- `GET` endpoints never call models. If the values are still from an earlier Chicago day (for example, before the daily job has run or when the BFF was down), `GET` returns them as `not_available` (or `outside_model_window` past day 60) with null values until the job or the next PATCH recomputes them.
 
 ### 6.3 Breed and Pawpularity
 
@@ -800,11 +802,10 @@ The BFF serves the committed file [`src/firebase-bff/model_catalog.json`](../../
 
 ## 11. Open questions (TBD)
 
-Resolved in v0.4: T1 (Firestore for records, Cloud Storage for photos), T9 (models run as Gateway containers), T12 (frontend 3000, BFF 9000) and T15 (Firebase Authentication with owner-managed workspaces).
+Resolved in v0.4: T1 (Firestore for records, Cloud Storage for photos), T4 (daily refresh job, §6.2), T9 (models run as Gateway containers), T12 (frontend 3000, BFF 9000) and T15 (Firebase Authentication with owner-managed workspaces).
 
 | # | Question | Owner |
 |---|---|---|
-| T4 | Prediction refresh: background on read vs nightly job | API owner |
 | T5 | Slow model calls: currently synchronous (85 s Gateway timeout per call); `202` + polling would change only §4.3, §4.4 and §5.4 | API owner |
 | T6 | Exit reason field | Team |
 | T8 | `lgbm` missing-value handling. Its `schema.json` (read 2026-11-28) shows categories Cox does not have (§6.1). Which value should the BFF send for an unknown `intakeCondition`, `breedAtIntake` or `colorAtIntake`? It currently sends `null` for every unknown input (§6.1). `"__MISSING__"` is a learned category only for `intake_condition`, while lgbm also learned `"Unknown"` for condition, breed and color. | Model owner |

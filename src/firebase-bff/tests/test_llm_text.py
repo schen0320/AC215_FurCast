@@ -17,6 +17,54 @@ ENV = {"FURCAST_LLM_ENABLED": "true", "FURCAST_LLM_PROJECT": "ac215-test",
 
 
 class TextTests(unittest.TestCase):
+    def test_recorded_breed_wording_is_accepted_from_recorded_facts(self):
+        draft = "Meet Buddy-Test! Staff have recorded the breed as Boxer."
+        with patch.dict(os.environ, ENV, clear=True), patch.object(llm, "_provider_result", return_value=response({"draft": draft})) as remote:
+            out = llm.draft_description({"name": "Buddy-Test"}, {"species": "Dog", "breedAtIntake": "Boxer"})
+        self.assertEqual(out, {"description": draft, "source": "llm"})
+        remote.assert_called_once()
+        facts = json.loads(remote.call_args.args[1]["contents"][0]["parts"][0]["text"])
+        self.assertEqual(facts, {"name": "Buddy-Test", "species": "Dog", "breed": "Boxer"})
+
+    def test_full_vaccination_claim_without_record_falls_back(self):
+        draft = "Meet Buddy-Test! Buddy-Test is fully vaccinated."
+        with patch.dict(os.environ, ENV, clear=True), patch.object(llm, "_provider_result", return_value=response({"draft": draft})) as remote:
+            out = llm.draft_description({"name": "Buddy-Test"}, {"species": "Dog", "breedAtIntake": "Boxer"})
+        self.assertEqual(out, {"description": "Meet Buddy-Test! This is a dog. The intake profile lists the breed as Boxer.", "source": "template"})
+        remote.assert_called_once()
+        facts = json.loads(remote.call_args.args[1]["contents"][0]["parts"][0]["text"])
+        self.assertNotIn("vaccination", facts)
+
+    def test_full_vaccination_claim_with_record_is_accepted(self):
+        draft = "Meet Buddy-Test! Buddy-Test is fully vaccinated."
+        with patch.dict(os.environ, ENV, clear=True), patch.object(llm, "_provider_result", return_value=response({"draft": draft})) as remote:
+            out = llm.draft_description({"name": "Buddy-Test", "vaccination": "fully"},
+                                        {"species": "Dog", "breedAtIntake": "Boxer"})
+        self.assertEqual(out, {"description": draft, "source": "llm"})
+        remote.assert_called_once()
+        facts = json.loads(remote.call_args.args[1]["contents"][0]["parts"][0]["text"])
+        self.assertEqual(facts["vaccination"], "fully vaccinated")
+
+    def test_partial_unknown_or_notes_cannot_support_full_vaccination(self):
+        draft = "Meet Buddy-Test! Buddy-Test is FULLY-vaccinated."
+        for fields in ({"vaccination": "partial"}, {"vaccination": "none"},
+                       {"vaccination": "unknown"}, {"behaviorNotes": "Fully vaccinated."}):
+            with self.subTest(fields=fields), patch.dict(os.environ, ENV, clear=True), patch.object(llm, "_provider_result", return_value=response({"draft": draft})) as remote:
+                out = llm.draft_description({"name": "Buddy-Test", **fields},
+                                            {"species": "Dog", "breedAtIntake": "Boxer"})
+                self.assertEqual(out["source"], "template")
+                self.assertNotIn("vaccinated", out["description"].lower())
+                remote.assert_called_once()
+
+    def test_negated_full_vaccination_respects_the_record(self):
+        for status, source in (("partial", "llm"), ("none", "llm"), ("fully", "template"), ("unknown", "template")):
+            for wording in ("not fully vaccinated", "not yet fully-vaccinated"):
+                with self.subTest(status=status, wording=wording), patch.dict(os.environ, ENV, clear=True), patch.object(llm, "_provider_result", return_value=response({"draft": f"Meet Buddy-Test! Buddy-Test is {wording}."})) as remote:
+                    out = llm.draft_description({"name": "Buddy-Test", "vaccination": status},
+                                                {"species": "Dog", "breedAtIntake": "Boxer"})
+                    self.assertEqual(out["source"], source)
+                    remote.assert_called_once()
+
     def test_bio_only_confirmed_facts_and_template_when_disabled(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(llm, "_provider_result") as remote:
             out = llm.draft_description({"name": "Buddy", "goodWithKids": "unknown", "goodWithDogs": "no",

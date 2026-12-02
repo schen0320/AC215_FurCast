@@ -84,6 +84,7 @@ _BIO_SYSTEM = (
 )
 _CONTACT = re.compile(r"\S+@\S+\.\S+|https?://|www\.|\d[\d ().-]{5,}\d")
 _VACCINATION = {"fully": "fully vaccinated", "partial": "partially vaccinated", "none": "not vaccinated"}
+_FULL_VACCINATION_CLAIM = re.compile(r"\b(?P<negated>not(?:\s+yet)?\s+)?fully[\s-]+vaccinated\b", re.IGNORECASE)
 
 
 def _note(value):
@@ -127,6 +128,11 @@ def _bio(settings, facts):
         raise ValueError("bio does not mention the animal")
     if _CONTACT.search(text):
         raise ValueError("bio contains contact details")
+    # Ground this claim in the structured record, including its negated form.
+    for claim in _FULL_VACCINATION_CLAIM.finditer(text):
+        supported = (_VACCINATION["partial"], _VACCINATION["none"]) if claim.group("negated") else (_VACCINATION["fully"],)
+        if facts.get("vaccination") not in supported:
+            raise ValueError("bio contains an unsupported full-vaccination claim")
     return text
 
 

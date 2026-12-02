@@ -38,6 +38,20 @@ class ImpactTests(unittest.TestCase):
         self.assertFalse(any(select(["docs/notes.md"])["jobs"].values()))
         self.assertTrue(select(["docs/ms4/backend_api_contract.md"])["jobs"]["backend"])
 
+    def test_monitoring_evidence_does_not_skip_executable_changes(self):
+        screenshot = "ops/monitoring/evidence/alert-rehearsal-firing.png"
+        self.assertFalse(any(select([screenshot])["jobs"].values()))
+        self.assertTrue(all(select([screenshot], full=True)["jobs"].values()))
+        for path in (
+            "ops/monitoring/policy.json",
+            "ops/monitoring/test_configure.py",
+            "ops/monitoring/evidence/check.py",
+        ):
+            with self.subTest(path=path):
+                plan = select([screenshot, path])
+                self.assertTrue(plan["jobs"]["backend"])
+                self.assertTrue(plan["jobs"]["application"])
+
     def test_shared_and_unknown_paths_run_everything(self):
         for path in ("compose.yaml", ".github/workflows/m4-ci.yml", "src/new-component/app.py"):
             with self.subTest(path=path):

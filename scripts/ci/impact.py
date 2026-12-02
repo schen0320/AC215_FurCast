@@ -31,6 +31,8 @@ def select(paths, full=False, reason="changed paths"):
             images.add("gateway")
         elif path.startswith(("src/firebase-bff/", "infrastructure/firebase/", "tests/ms4/")):
             selected.update(("backend", "frontend", "application", "infrastructure"))
+        elif path.startswith("ops/monitoring/evidence/") and Path(path).suffix.lower() in {".png", ".jpg", ".jpeg"}:
+            continue  # Alert screenshots are documentation; full runs still select every job.
         elif path.startswith("ops/monitoring/"):
             selected.add("backend")
         elif path.startswith(("src/data-collector/", "src/common/")):

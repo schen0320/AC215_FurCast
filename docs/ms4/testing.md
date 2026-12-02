@@ -94,6 +94,22 @@ The [gate](../../scripts/ci/gate.py) runs even if a dependency fails. It require
 | Runtime images | Builds Gateway, Breed, Pawpularity, and Austin images; [import checks](../../scripts/ci/runtime-import.sh) verify imports and non-root execution without weights. |
 | Infrastructure | The workflow runs [offline topology tests](../../infrastructure/gcp/tests), shell syntax checks, and Compose validation, including Firebase configuration with placeholder values. It does not deploy resources. |
 
+### Current regression coverage
+
+The runners discover tests rather than maintain a fixed filename list. New BFF `test_*.py` files, including [suggestion rules](../../src/firebase-bff/tests/test_suggestion_rules.py), run automatically under backend coverage. These checks exercise suggestion decisions and their API behavior. The frontend command discovers `tests/*.test.mjs` and `tests/unit/*.test.mjs`; removed estimate-explanation tests are no longer part of the suite. Text assistance now covers description drafting, while the browser system test checks prediction display without the removed explanation action.
+
+The [distributed tests](../../src/distributed-inference/tests) and [Pulumi topology test](../../infrastructure/gcp/tests/test_topology.py) now target Gateway plus three model workers. The application system stack adds BFF and frontend, for six containers. Historical Module API compatibility tests remain separate.
+
+[Offline monitoring tests](../../ops/monitoring/test_configure.py) cover alert configuration, idempotency, notification-channel validation, and mocked Google Cloud CLI resolution, including the Windows executable path and a missing CLI. They run in the Linux backend job and write `reports/ci/backend/monitoring-tests.log`; they do not install alerts, send notifications, or prove execution on a Windows runner.
+
+The infrastructure job also validates [the model-fetch Compose configuration](../../compose.models.yaml) with placeholder credentials. This parses configuration only: CI does not fetch real model weights or access the production buckets.
+
+To reproduce the monitoring checks locally:
+
+```sh
+python3 -m unittest discover -s ops/monitoring -p 'test_*.py' -v
+```
+
 ### Install local pre-commit hooks
 
 From the repository root, with Node.js 24, Python 3.12, and uv available:
@@ -159,7 +175,7 @@ Coverage.py measures combined backend line coverage across the legacy module API
 | Actions artifact | Local output | Evidence |
 | --- | --- | --- |
 | `ci-selection-plan` | `reports/ci/plan.json` | Selected jobs, matrices, changed paths, and selection reason. |
-| `backend-reports` | `reports/ci/backend/` | Suite logs, JUnit XML, `coverage.txt`, `coverage.xml`, and HTML coverage. |
+| `backend-reports` | `reports/ci/backend/` | Suite logs (including `monitoring-tests.log`), JUnit XML, `coverage.txt`, `coverage.xml`, and HTML coverage. |
 | `react-reports` | `reports/ci/frontend/` | Lint, unit, build, image, and browser outputs. |
 | `application-reports` | `build/ms4-browser/` and `reports/ci/application/` in CI | Compose logs, dashboard screenshot, and CI system-test log. |
 | `austin-model-reports` | `reports/ci/austin-model/` | Pytest log, skip reasons, and JUnit XML. |
@@ -173,3 +189,5 @@ Report upload steps use `if: always()` so available diagnostics are collected af
 A full CI pass validates the automated fixture-based suites, image construction, and offline checks. It does not certify production Firebase/GCS permissions, real checkpoint predictions, cloud deployment, or model quality. Standalone PetFinder training is excluded from this M4 workflow. See [real-service browser verification](frontend_testing.md#verify-with-firebase-gcs-and-the-released-models) for separate acceptance testing.
 
 The [CI evidence index](../evidence/ms4/tests/ci-results.md) records the verified six-container run and its reports. For a new change, use the Actions run matching its exact SHA.
+
+Monitoring evidence images (`ops/monitoring/evidence/*.png`, `*.jpg`, and `*.jpeg`, including subdirectories) do not select backend or application jobs on ordinary branch changes. Monitoring code and configuration still select both jobs. Policy checks and the final gate still run; full validation on `main`, `milestone4`, PRs targeting either branch, and manual runs remains unchanged. See [selection rules](../../scripts/ci/impact.py) and [policy regression tests](../../scripts/ci/tests/test_policy.py).

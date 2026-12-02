@@ -30,7 +30,7 @@ The other folders under `src/` (`data-collector`, `data-processor`, `model-train
 
 A single-page web app where shelter staff register animals, see their predicted adoption chances, act on suggestions, and check how the models are doing.
 
-![Dashboard in mock mode](docs/evidence/ms4/frontend/dashboard.png)
+![Dashboard connected to the BFF and model services](docs/evidence/ms4/frontend/dashboard.png)
 
 | URL | Page |
 |---|---|

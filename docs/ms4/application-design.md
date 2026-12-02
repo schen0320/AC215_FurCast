@@ -11,7 +11,7 @@ The Milestone 4 dashboard brings that interaction into a staff intake workflow.
 
 | Milestone 2 upload prototype | Milestone 4 dashboard |
 | --- | --- |
-| ![Breed identification prototype screenshot](../figures/breed_ui_running.png) | ![Dashboard screenshot in mock mode](../evidence/ms4/frontend/dashboard.png) |
+| ![Breed identification prototype screenshot](../figures/breed_ui_running.png) | ![Dashboard screenshot with live predictions](../evidence/ms4/frontend/dashboard.png) |
 
 1. A staff member signs in, opens **New Intake**, and uploads a JPEG or PNG.
 2. The upload screen shows a loading state followed by the photo score and ranked breed suggestions. The staff member confirms species and profile details.

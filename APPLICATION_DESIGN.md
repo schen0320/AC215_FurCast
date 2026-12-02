@@ -44,7 +44,7 @@ Every signed-in page shares a sidebar with Dashboard, New Intake, Model Monitori
 | Model Monitoring | `/monitoring` | Prediction status, distributions, and plain-language model descriptions |
 | Shelter Profile, Workspace | `/shelter`, `/workspace` | Organization details; the owner manages staff members |
 
-The screenshots below were taken in **mock mode** (`npm run dev`), where the app's own seed data answers API calls instead of the backend. The breed result and photo scores are therefore fixture values, not real model outputs for these photos. The yellow banner at the top of each page marks mock mode.
+The screenshots below were taken from the full local stack (`./furcast up`): the frontend calls the Firebase BFF, which calls the Inference Gateway and the Pawpularity, breed and Austin model containers. Photo scores, breed candidates, the description draft and the adoption predictions are real outputs for these photos and fields.
 
 ### 1.3 Primary user flow: registering a new animal
 
@@ -58,7 +58,7 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ![Step 1: photos with scores and suggested cover](docs/evidence/ms4/frontend/flow/04-step1-upload-photos.png)
 
-**Step 2 — Basic Info.** The breed model's top candidates are listed with their probabilities. Species and Breed are filled in from the most likely breed, and the staff member can change either. The breed list is filtered by species and also accepts free text. The approximate age is converted to days for the adoption model, and the age group is filled in from it.
+**Step 2 — Basic Info.** The breed model's top candidates are listed with their probabilities. Species and Breed are filled in from the most likely breed, and the staff member can change either. In the screenshot the model was unsure about this puppy ("Possibly mixed breed / uncertain"), so the staff member replaced Yorkshire Terrier with German Shepherd; the page still offers the model's breed through **Use this**. The breed list is filtered by species and also accepts free text. The approximate age is converted to days for the adoption model, and the age group is filled in from it.
 
 ![Step 2: breed candidates and prefilled attributes](docs/evidence/ms4/frontend/flow/05-step2-basic-info.png)
 
@@ -66,7 +66,7 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ![Step 3: profile details](docs/evidence/ms4/frontend/flow/06-step3-profile-details.png)
 
-**Step 4 — Description Draft.** The drafted description can be edited or regenerated. The source label identifies an AI draft, template fallback, or staff edit. The screenshot below shows the template path.
+**Step 4 — Description Draft.** The drafted description can be edited or regenerated. The source label identifies an AI draft, template fallback, or staff edit. The screenshot below shows an AI draft.
 
 ![Step 4: template description](docs/evidence/ms4/frontend/flow/07-step4-description.png)
 
@@ -74,7 +74,7 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ![Step 5: review](docs/evidence/ms4/frontend/flow/08-step5-review.png)
 
-**Published.** Publishing creates the animal and computes its adoption predictions: the chance of adoption in the next 30 days and the estimated remaining stay. The new animal then appears on the dashboard. In mock mode these two predictions show "Not available", because mock mode has no model output for new records.
+**Published.** Publishing creates the animal and computes its adoption predictions: the chance of adoption in the next 30 days and the estimated remaining stay. The new animal then appears on the dashboard.
 
 ![Published confirmation](docs/evidence/ms4/frontend/flow/09-published.png)
 

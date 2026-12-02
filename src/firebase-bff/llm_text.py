@@ -98,6 +98,8 @@ _VACCINATION_TOPIC = re.compile(
     r"\b(?:vaccinated|immuni[sz]ed|" + _VACCINATION_NOUN + r"|" + _VACCINATION_DETAIL_WORDS + r")\b",
     re.IGNORECASE)
 _VACCINATION_DETAIL = re.compile(
+    # A coarse intake status does not establish what care the animal still needs.
+    r"\bneeds?\s+to\s+(?:be|get)\s+(?:(?:fully|partially)\s+)?(?:vaccinated|immuni[sz]ed)\b|"
     r"\b(?:" + _VACCINATION_DETAIL_WORDS + r"|against|including|never|ever|"
     r"monday|tuesday|wednesday|thursday|friday|saturday|sunday|yesterday|today|tomorrow|"
     r"january|february|march|april|may|june|july|august|september|october|november|december)\b|"
@@ -148,6 +150,13 @@ def _validate_vaccination(text, facts):
             before, re.IGNORECASE)
         return "this pet" if is_identifier else match.group()
     analysis = re.sub(r"(?<!\w)" + name + r"(?!\w)", identifier, text, flags=re.IGNORECASE)
+    # Rewrite only an offer of an adoption opportunity, on the analysis copy.
+    # "Got a shot at the clinic" must still be evaluated as a medical detail.
+    recipient = rf"(?:{name}|this pet|him|her|them)"
+    analysis = re.sub(
+        rf"(\b(?:give|offer)\s+{recipient}\s+(?:a|another)\s+)shot"
+        r"(?=\s+at\s+(?:finding\s+)?a\s+(?:(?:loving|new|forever)\s+home|fresh\s+start)\b)",
+        r"\1chance", analysis, flags=re.IGNORECASE)
     recorded = facts.get("vaccination")
     if any(recorded not in _VACCINATION_SUPPORT.get(claim, set()) for claim in _vaccination_claims(analysis)):
         raise ValueError("bio contains an unsupported vaccination claim")

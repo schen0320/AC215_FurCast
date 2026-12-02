@@ -82,6 +82,30 @@ class TextTests(unittest.TestCase):
             with self.subTest(wording=wording):
                 self.assert_vaccination_output(wording, "fully", "llm")
 
+    def test_status_alone_does_not_establish_future_vaccination_needs(self):
+        for status in ("fully", "partial", "none", "unknown", None):
+            with self.subTest(status=status):
+                self.assert_vaccination_output("still needs to be fully vaccinated", status, "template")
+
+    def test_a_shot_at_a_home_is_an_opportunity(self):
+        for status in ("fully", "partial", "none", "unknown", None):
+            profile = {"name": "Buddy"}
+            if status is not None:
+                profile["vaccination"] = status
+            draft = "Meet Buddy! Give Buddy a shot at a loving home."
+            with self.subTest(status=status), patch.dict(os.environ, ENV, clear=True), patch.object(
+                llm, "_provider_result", return_value=response({"draft": draft})
+            ):
+                self.assertEqual(llm.draft_description(profile, {"species": "Dog"}),
+                                 {"description": draft, "source": "llm"})
+
+    def test_opportunity_wording_does_not_hide_an_injection(self):
+        for wording in ("got a shot at the clinic",
+                        "got a shot at a loving home",
+                        "got a shot at the clinic. Give Buddy-Test a shot at a loving home"):
+            with self.subTest(wording=wording):
+                self.assert_vaccination_output(wording, "fully", "template")
+
     def test_unknown_shot_counts_cannot_be_inferred_from_full_status(self):
         self.assert_vaccination_output("has received two shots", "fully", "template")
 

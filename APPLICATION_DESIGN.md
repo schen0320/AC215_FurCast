@@ -20,7 +20,14 @@ FurCast is used by animal shelter staff. Its interface has two jobs: registering
 
 ### 1.1 Earlier prototypes (MS1 / MS2)
 
-**MS1 wireframes.** _To be added._
+**MS1 wireframes.** Milestone 1 sketched the whole staff app as static mockups with made-up data: a dashboard and a five-step intake page.
+
+| Dashboard with animal detail panel | New intake |
+|---|---|
+| ![MS1 dashboard wireframe: Today's Priorities table with priority tiers and an animal detail panel](docs/evidence/ms1/dashboard-wireframe.png) | ![MS1 intake wireframe: five step cards with photo ratings, attribute estimates, profile details and a description draft](docs/evidence/ms1/intake-wireframe.png) |
+| "Today's Priorities" lists animals with an estimated remaining stay and a colored priority tier (Attention Needed, Moderate, Likely soon). The detail panel shows a photo score with written photo feedback, suggestions such as "Retake photo" and "Feature on homepage", and the action history. | Photos are scored and tagged ("Too dark", "Blurry"), and the best one is suggested as the cover. The models then estimate species, breed and coat color with a confidence badge; staff fill in profile details and get a drafted description to review. |
+
+Several MS1 ideas were dropped once real models were connected. Priority tiers and color scales were removed because the models give no validated thresholds. Photo issue tags and the confidence badge were removed because the models do not produce them. The homepage feature was removed because there is no adopter-facing page. The single "estimated stay" became two separate predictions: the chance of adoption in the next 30 days and the median remaining stay until any exit.
 
 **MS2 prototypes.** Milestone 2 had two separate single-purpose pages, one per model:
 
@@ -29,7 +36,7 @@ FurCast is used by animal shelter staff. Its interface has two jobs: registering
 | ![MS2 Pawpularity photo assessment page](docs/evidence/ms2/pawpularity-20261022/web-success.jpg) | ![MS2 breed identification page](docs/figures/breed_ui_running.png) |
 | Upload one photo and get an engagement score out of 100. The page states that the score is not an adoption probability. | A "New Friend Profile" page: upload a photo, then **Analyze breed** fills in a profile summary with the top breed candidate. |
 
-**What carried over into MS4.** The MS2 breed page's layout became the MS4 intake page: a dark sidebar, step cards on the left, and a Profile Summary on the right. MS4 merges the two prototypes into one intake flow. Each uploaded photo gets a photo score, and the breed model runs on the best photo. MS4 also adds the dashboard, model monitoring, and workspace pages, all behind staff sign-in. MS2's habit of saying what a score does *not* mean carries over too: every model value has a source badge, and the photo score is labeled "not an adoption probability".
+**What carried over into MS4.** The MS1 layout, which the MS2 breed page reused, became the MS4 intake page: a dark sidebar, step cards on the left, and a Profile Summary on the right. The MS1 dashboard became the MS4 dashboard, with its table, detail panel and suggestions. MS4 merges the two prototypes into one intake flow. Each uploaded photo gets a photo score, and the breed model runs on the best photo. MS4 also adds the dashboard, model monitoring, and workspace pages, all behind staff sign-in. MS2's habit of saying what a score does *not* mean carries over too: every model value has a source badge, and the photo score is labeled "not an adoption probability".
 
 ### 1.2 MS4 screens
 

@@ -84,9 +84,73 @@ _BIO_SYSTEM = (
 )
 _CONTACT = re.compile(r"\S+@\S+\.\S+|https?://|www\.|\d[\d ().-]{5,}\d")
 _VACCINATION = {"fully": "fully vaccinated", "partial": "partially vaccinated", "none": "not vaccinated"}
-_FULL_VACCINATION_CLAIM = re.compile(
-    r"\b(?P<negated>(?:not(?:\s+yet)?|isn['’]t(?:\s+yet)?|has\s+not\s+been)\s+)?"
-    r"fully[\s-]+vaccinated\b", re.IGNORECASE)
+_VACCINATION_NOUN = r"(?:vaccinations?|vaccines?|immuni[sz]ations?|shots?)"
+_ALL_VACCINATIONS = r"(?:all|every)(?:\s+(?:the|recommended|required|core|routine))*\s+" + _VACCINATION_NOUN
+_VACCINATION_CLAIM = re.compile(
+    r"\b(?P<negated>not\s+(?:(?:yet|been|be|being|have|has|had|is|are|was|were|currently)\s+)*)?"
+    r"(?:(?P<complete>fully\s+(?:vaccinated|immuni[sz]ed)|"
+    r"(?:received|completed|had)\s+" + _ALL_VACCINATIONS + r"|"
+    r"up\s+to\s+date\s+(?:on|with)\s+(?:(?:all|the|recommended|required|core|routine)\s+)*" + _VACCINATION_NOUN + r")|"
+    r"(?P<partial>partially\s+(?:vaccinated|immuni[sz]ed))|(?P<vaccinated>vaccinated|immuni[sz]ed))\b",
+    re.IGNORECASE)
+_VACCINATION_DETAIL_WORDS = r"boosters?|doses?|rabies|dhpp|dapp|fvrcp|felv|distemper|parvo(?:virus)?|bordetella|leptospirosis"
+_VACCINATION_TOPIC = re.compile(
+    r"\b(?:vaccinated|immuni[sz]ed|" + _VACCINATION_NOUN + r"|" + _VACCINATION_DETAIL_WORDS + r")\b",
+    re.IGNORECASE)
+_VACCINATION_DETAIL = re.compile(
+    r"\b(?:" + _VACCINATION_DETAIL_WORDS + r"|against|including|never|ever|"
+    r"monday|tuesday|wednesday|thursday|friday|saturday|sunday|yesterday|today|tomorrow|"
+    r"january|february|march|april|may|june|july|august|september|october|november|december)\b|"
+    r"\b(?:last|next|this)\s+(?:week|month|year)\b|\d", re.IGNORECASE)
+_VACCINATION_SUPPORT = {
+    ("complete", False): {_VACCINATION["fully"]},
+    ("complete", True): {_VACCINATION["partial"], _VACCINATION["none"]},
+    ("partial", False): {_VACCINATION["partial"]},
+    ("vaccinated", False): {_VACCINATION["fully"], _VACCINATION["partial"]},
+    ("vaccinated", True): {_VACCINATION["none"]},
+}
+
+
+def _vaccination_claims(text):
+    """Classify supported coarse claims; unknown medical detail fails closed.
+
+    This is a bounded vocabulary check, not general medical language inference.
+    Normalize only this analysis copy, leaving the generated paragraph intact.
+    """
+    normalized = unicodedata.normalize("NFKC", text).casefold().replace("’", "'")
+    normalized = re.sub(r"\b(\w+)n't\b", r"\1 not", normalized)
+    normalized = re.sub(r"\bunvaccinated\b", "not vaccinated", normalized)
+    normalized = re.sub(r"[-‐‑–—]", " ", normalized)
+    for sentence in re.split(r"[.!?;]+|\b(?:and|but|however|whereas)\b", normalized):
+        matches = list(_VACCINATION_CLAIM.finditer(sentence))
+        if not matches and not _VACCINATION_TOPIC.search(sentence):
+            continue
+        if _VACCINATION_DETAIL.search(sentence):
+            yield "unsupported", False
+            continue
+        remainder = list(sentence)
+        for claim in matches:
+            kind = next(k for k in ("complete", "partial", "vaccinated") if claim.group(k))
+            yield kind, bool(claim.group("negated"))
+            remainder[claim.start():claim.end()] = " " * (claim.end() - claim.start())
+        if _VACCINATION_TOPIC.search("".join(remainder)):
+            yield "unsupported", False
+
+
+def _validate_vaccination(text, facts):
+    # A name such as Booster or May is an identifier, not a medical statement.
+    # Mask only identifier positions, not every occurrence (e.g. "in May").
+    name = re.escape(facts["name"])
+    def identifier(match):
+        before = text[:match.start()]
+        is_identifier = not before.strip() or re.search(
+            r"(?:[.!?;]|\b(?:meet|introducing|named|called|and|but)|\b(?:get to know|say hello to|this is))\s*$",
+            before, re.IGNORECASE)
+        return "this pet" if is_identifier else match.group()
+    analysis = re.sub(r"(?<!\w)" + name + r"(?!\w)", identifier, text, flags=re.IGNORECASE)
+    recorded = facts.get("vaccination")
+    if any(recorded not in _VACCINATION_SUPPORT.get(claim, set()) for claim in _vaccination_claims(analysis)):
+        raise ValueError("bio contains an unsupported vaccination claim")
 
 
 def _note(value):
@@ -130,11 +194,7 @@ def _bio(settings, facts):
         raise ValueError("bio does not mention the animal")
     if _CONTACT.search(text):
         raise ValueError("bio contains contact details")
-    # Ground this claim in the structured record, including its negated form.
-    for claim in _FULL_VACCINATION_CLAIM.finditer(text):
-        supported = (_VACCINATION["partial"], _VACCINATION["none"]) if claim.group("negated") else (_VACCINATION["fully"],)
-        if facts.get("vaccination") not in supported:
-            raise ValueError("bio contains an unsupported full-vaccination claim")
+    _validate_vaccination(text, facts)
     return text
 
 

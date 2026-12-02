@@ -17,6 +17,101 @@ ENV = {"FURCAST_LLM_ENABLED": "true", "FURCAST_LLM_PROJECT": "ac215-test",
 
 
 class TextTests(unittest.TestCase):
+    def assert_vaccination_output(self, wording, status, source, **extra_profile):
+        profile = {"name": "Buddy-Test", **extra_profile}
+        if status is not None:
+            profile["vaccination"] = status
+        draft = f"Meet Buddy-Test! Buddy-Test {wording}."
+        with patch.dict(os.environ, ENV, clear=True), patch.object(llm, "_provider_result", return_value=response({"draft": draft})) as remote:
+            out = llm.draft_description(profile, {"species": "Dog", "breedAtIntake": "Boxer"})
+        expected = draft if source == "llm" else "Meet Buddy-Test! This is a dog. The intake profile lists the breed as Boxer."
+        self.assertEqual(out, {"description": expected, "source": source})
+        remote.assert_called_once()
+        facts = json.loads(remote.call_args.args[1]["contents"][0]["parts"][0]["text"])
+        if status in (None, "unknown"):
+            self.assertNotIn("vaccination", facts)
+
+    def test_review_perfect_auxiliary_negations(self):
+        wordings = ("hasn't been fully vaccinated", "hasn’t been fully vaccinated",
+                    "has not yet been fully vaccinated")
+        for status in ("fully", "partial", "none", "unknown", None):
+            for wording in wordings:
+                with self.subTest(status=status, wording=wording):
+                    self.assert_vaccination_output(wording, status, "llm" if status in ("partial", "none") else "template")
+
+    def test_review_full_vaccination_synonyms_require_full_record(self):
+        wordings = ("has received all recommended vaccinations", "is up to date on all vaccinations")
+        for status in ("fully", "partial", "none", "unknown", None):
+            for wording in wordings:
+                with self.subTest(status=status, wording=wording):
+                    self.assert_vaccination_output(wording, status, "llm" if status == "fully" else "template")
+
+    def test_negated_vaccination_synonyms_share_the_same_polarity_rules(self):
+        wordings = ("hasn't received all recommended vaccinations", "hasn’t received all recommended vaccinations",
+                    "has not yet received all recommended vaccinations", "isn't up to date on all vaccinations",
+                    "isn’t yet up-to-date on all vaccinations")
+        for status in ("fully", "partial", "none", "unknown", None):
+            for wording in wordings:
+                with self.subTest(status=status, wording=wording):
+                    self.assert_vaccination_output(wording, status, "llm" if status in ("partial", "none") else "template")
+
+    def test_full_record_does_not_support_vaccine_dates_or_boosters(self):
+        wordings = ("is fully vaccinated against rabies", "has received a rabies vaccine",
+                    "was fully vaccinated last Tuesday", "received vaccinations on January first",
+                    "has received a booster", "is up to date on all vaccination boosters",
+                    "is fully vaccinated and has received a rabies booster last week")
+        for wording in wordings:
+            with self.subTest(wording=wording):
+                self.assert_vaccination_output(wording, "fully", "template")
+
+    def test_free_text_notes_cannot_supply_missing_vaccination_evidence(self):
+        for wording in ("has received all recommended vaccinations", "is up to date on all vaccinations"):
+            for notes in ({"behaviorNotes": "Fully vaccinated and up to date."},
+                          {"specialNeeds": "Has received all recommended vaccinations."}):
+                with self.subTest(wording=wording, notes=notes):
+                    self.assert_vaccination_output(wording, None, "template", **notes)
+
+    def test_no_vaccination_claim_keeps_natural_bio_for_every_status(self):
+        for status in ("fully", "partial", "none", "unknown", None):
+            with self.subTest(status=status):
+                self.assert_vaccination_output("is a Boxer looking for a home", status, "llm")
+
+    def test_nonmedical_clauses_do_not_become_vaccination_details(self):
+        for wording in ("is fully vaccinated and looking for a home today",
+                        "is fully vaccinated and loves toys, including balls"):
+            with self.subTest(wording=wording):
+                self.assert_vaccination_output(wording, "fully", "llm")
+
+    def test_unknown_shot_counts_cannot_be_inferred_from_full_status(self):
+        self.assert_vaccination_output("has received two shots", "fully", "template")
+
+    def test_names_do_not_erase_booster_or_date_claims(self):
+        for name, wording in (("Booster", "has received a booster"), ("May", "is fully vaccinated in May")):
+            draft = f"Meet {name}! {name} {wording}."
+            with self.subTest(name=name), patch.dict(os.environ, ENV, clear=True), patch.object(llm, "_provider_result", return_value=response({"draft": draft})):
+                self.assertEqual(llm.draft_description({"name": name, "vaccination": "fully"},
+                                                      {"species": "Dog", "breedAtIntake": "Boxer"})["source"], "template")
+
+    def test_names_that_are_medical_or_date_words_are_still_identifiers(self):
+        for name in ("Booster", "May"):
+            for status in ("fully", "partial", "none", "unknown", None):
+                profile = {"name": name}
+                if status is not None:
+                    profile["vaccination"] = status
+                draft = f"Meet {name}! {name} is a Boxer looking for a home."
+                with self.subTest(name=name, status=status), patch.dict(os.environ, ENV, clear=True), patch.object(llm, "_provider_result", return_value=response({"draft": draft})):
+                    self.assertEqual(llm.draft_description(profile, {"species": "Dog", "breedAtIntake": "Boxer"}),
+                                     {"description": draft, "source": "llm"})
+
+    def test_vaccination_negation_does_not_cross_sentences_or_ignore_other_claims(self):
+        self.assert_vaccination_output("is not timid. Buddy-Test is fully vaccinated", "fully", "llm")
+        self.assert_vaccination_output("is not only fully vaccinated but also a Boxer", "fully", "llm")
+        for status in ("fully", "partial", "none", "unknown", None):
+            for wording in ("is fully vaccinated. Buddy-Test has not received all recommended vaccinations",
+                            "has not received all recommended vaccinations. Buddy-Test is fully vaccinated"):
+                with self.subTest(status=status, wording=wording):
+                    self.assert_vaccination_output(wording, status, "template")
+
     def test_recorded_breed_wording_is_accepted_from_recorded_facts(self):
         draft = "Meet Buddy-Test! Staff have recorded the breed as Boxer."
         with patch.dict(os.environ, ENV, clear=True), patch.object(llm, "_provider_result", return_value=response({"draft": draft})) as remote:

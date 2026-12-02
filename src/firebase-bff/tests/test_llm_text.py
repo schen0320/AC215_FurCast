@@ -65,6 +65,23 @@ class TextTests(unittest.TestCase):
                     self.assertEqual(out["source"], source)
                     remote.assert_called_once()
 
+    def test_contracted_and_auxiliary_negations_respect_the_record(self):
+        wordings = ("isn't fully vaccinated", "isn’t yet fully vaccinated", "has not been fully vaccinated")
+        for status, source in (("fully", "template"), (None, "template"), ("partial", "llm"), ("none", "llm")):
+            profile = {"name": "Buddy-Test"}
+            if status is not None:
+                profile["vaccination"] = status
+            for wording in wordings:
+                draft = f"Meet Buddy-Test! Buddy-Test {wording}."
+                with self.subTest(status=status, wording=wording), patch.dict(os.environ, ENV, clear=True), patch.object(llm, "_provider_result", return_value=response({"draft": draft})) as remote:
+                    out = llm.draft_description(profile, {"species": "Dog", "breedAtIntake": "Boxer"})
+                    self.assertEqual(out["source"], source)
+                    if source == "llm":
+                        self.assertEqual(out["description"], draft)
+                    else:
+                        self.assertEqual(out["description"], "Meet Buddy-Test! This is a dog. The intake profile lists the breed as Boxer.")
+                    remote.assert_called_once()
+
     def test_bio_only_confirmed_facts_and_template_when_disabled(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(llm, "_provider_result") as remote:
             out = llm.draft_description({"name": "Buddy", "goodWithKids": "unknown", "goodWithDogs": "no",

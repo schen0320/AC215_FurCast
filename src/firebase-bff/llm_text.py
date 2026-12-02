@@ -84,7 +84,9 @@ _BIO_SYSTEM = (
 )
 _CONTACT = re.compile(r"\S+@\S+\.\S+|https?://|www\.|\d[\d ().-]{5,}\d")
 _VACCINATION = {"fully": "fully vaccinated", "partial": "partially vaccinated", "none": "not vaccinated"}
-_FULL_VACCINATION_CLAIM = re.compile(r"\b(?P<negated>not(?:\s+yet)?\s+)?fully[\s-]+vaccinated\b", re.IGNORECASE)
+_FULL_VACCINATION_CLAIM = re.compile(
+    r"\b(?P<negated>(?:not(?:\s+yet)?|isn['’]t(?:\s+yet)?|has\s+not\s+been)\s+)?"
+    r"fully[\s-]+vaccinated\b", re.IGNORECASE)
 
 
 def _note(value):

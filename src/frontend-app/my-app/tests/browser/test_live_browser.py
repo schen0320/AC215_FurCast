@@ -128,6 +128,3 @@ class LiveBrowserTest(unittest.TestCase):
         expect(panel.get_by_text(probability_label, exact=True)).to_be_visible()
         expect(panel.get_by_text(stay_label, exact=True)).to_be_visible()
         self.screenshot("FURCAST_E2E_SCREENSHOT")
-        panel.get_by_role("button", name="Explain these estimates", exact=True).click()
-        label = re.compile(r"^(Template explanation|AI-assisted explanation)$") if self.real else "Template explanation"
-        expect(panel.get_by_text(label, exact=True)).to_be_visible(timeout=self.timeout)

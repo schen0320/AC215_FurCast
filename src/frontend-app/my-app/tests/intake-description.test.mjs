@@ -15,10 +15,12 @@ function state() {
   return intakeReducer(s,{type:"profile/update",patch:{name:"Buddy", specialNeeds:"private",behaviorNotes:"internal",goodWithKids:"unknown"}});
 }
 const generated = {description:"Meet Buddy!",source:"llm",descriptionProof:"proof-for-buddy"};
-test("send current public facts only, never clinical notes or private fields; fallback is labeled", () => {
+test("send the staff-entered profile facts only, never intake dates or type; fallback is labeled", () => {
   const s = state().draft; const input = {...s,ageGroup:null};
   assert.deepEqual(Object.keys(bioFacts(input)).sort(),["ageGroup","attributes","profile"]);
-  assert.deepEqual(Object.keys(bioFacts(input).profile).sort(),["goodWithCats","goodWithDogs","goodWithKids","name"]);
+  assert.deepEqual(Object.keys(bioFacts(input).profile).sort(),
+    ["behaviorNotes","goodWithCats","goodWithDogs","goodWithKids","name","sexAtIntake","spayedNeutered","specialNeeds","vaccination"]);
+  assert.equal(bioFacts(input).profile.behaviorNotes,"internal");
   assert.deepEqual(templateBio(input),{description:"Meet Buddy!",source:"template"});
 });
 test("late AI responses cannot overwrite staff text or generate from obsolete form values", () => {

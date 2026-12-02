@@ -7,7 +7,6 @@ from pathlib import Path
 from PIL import Image
 
 from .artifacts import materialize
-from .service import InvalidRow
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -34,21 +33,6 @@ def load_pawpularity(root):
     return predict
 
 
-def load_adoption(root):
-    from adoption_prediction.predict import InvalidPreparedRow, PreparedPredictor
-
-    predictor = PreparedPredictor(root / "baseline_model.joblib", root)
-    for split in ("train", "validation"):
-        predictor.load_split(split)
-
-    def predict(body):
-        try:
-            return predictor.predict(body.split, body.row)
-        except InvalidPreparedRow as exc:
-            raise InvalidRow() from exc
-    return predict
-
-
 def load_austin(root):
     from los_cox.artifacts import load_artifact
     from los_cox_deploy.prediction_schema import PredictionInput
@@ -72,7 +56,6 @@ def loader_for(model):
     load = {
         "breed": load_breed,
         "pawpularity": load_pawpularity,
-        "adoption-speed": load_adoption,
         "austin": load_austin,
     }[model]
 

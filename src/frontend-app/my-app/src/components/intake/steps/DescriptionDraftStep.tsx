@@ -6,9 +6,7 @@ import type { IntakeAction } from "@/lib/intakeReducer";
 import { generateDescription } from "@/services/intakeAi";
 import { descriptionOrigin, descriptionSnapshot, stillMatches, type DescriptionSnapshot, type GeneratedDescription } from "@/lib/descriptionDraft";
 import { draftAgeGroup } from "@/lib/intake";
-import { DESCRIPTION_TEMPLATE_ID } from "@/config/rules";
 import { inputClass } from "@/components/intake/formFields";
-import SourceBadge from "@/components/common/SourceBadge";
 
 interface Props { draft: IntakeDraft; dispatch: Dispatch<IntakeAction> }
 type Offer = { result: GeneratedDescription; snapshot: DescriptionSnapshot };
@@ -42,9 +40,6 @@ export default function DescriptionDraftStep({ draft, dispatch }: Props) {
       <div className="mb-2 flex flex-wrap items-center gap-3 text-xs">
         <span className="flex items-center gap-1 font-semibold uppercase tracking-wide text-slate-500">
           {source === "llm" ? "AI draft" : source === "template" ? "Template draft" : isEdited ? "Edited by staff" : "Staff description"}
-          <SourceBadge info={source === "template" ? { source, ruleId: DESCRIPTION_TEMPLATE_ID } : { source }}
-            label="description" note={source === "template" ? "Written with a fixed template, without AI." :
-            source === "llm" ? "Drafted from the recorded profile. Review before publishing." : undefined} />
         </span>
         {isEdited && (
           <button type="button" onClick={() => {

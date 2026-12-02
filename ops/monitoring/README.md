@@ -9,9 +9,19 @@ Target: `ac215-508611` / `us-central1` / `furcast-austin-los`. The [service veri
 
 The policy notifies one approved channel when either condition triggers. A health check only tests readiness, not prediction accuracy. The request counter does not count requests that never reach a container; the health probe covers reachability but does not test every prediction route. Checks incur periodic requests and can incur Google Cloud charges.
 
+## Installed configuration
+
+On 2 December 2026 at 03:47 UTC, the installer created and read back these resources in `ac215-508611`. A separate `--check` completed successfully and verified the enabled notification channel and both policy conditions.
+
+- Alert policy `projects/ac215-508611/alertPolicies/13353932198008003621`.
+- HTTPS check `projects/ac215-508611/uptimeCheckConfigs/furcast-austin-https-readiness-zFaPh6slpD8`.
+- Target `https://furcast-austin-los-kfdpaun62a-uc.a.run.app/health`, verified to return `{"status": "ready"}`.
+
+The notification recipient was explicitly approved by the operator. The recipient address is stored in the Monitoring notification channel. An authorized delivery rehearsal on 2 December 2026 used a separate uptime check with a deliberately mismatched response marker. The probe interval, regions, two-checker quorum and five-minute retest window matched production. The production health endpoint remained ready throughout the checks. Monitoring opened rehearsal incident `projects/ac215-508611/alerts/0.ofq9l1xxay3l` at `2026-12-02T04:13:08Z`. The rehearsal policy and check were removed after the incident opened, and the production configuration passed `--check` again. Receipt of the notification email has not yet been acknowledged by the recipient.
+
 ## Install on GCP
 
-Run one operator at a time, with Python 3 and the team's signed-in gcloud CLI. Choose the approved incident recipient or an existing channel ID. The operator needs Cloud Run service read, Monitoring notification channel list/get (also create if adding a new email channel), alert policy and uptime check create/list/get, and quota project use. The Monitoring and Cloud Run APIs must already be enabled.
+Run one operator at a time, with Python 3 and the team's signed-in gcloud CLI available on PATH. The installer resolves the executable path, including `gcloud.cmd` on Windows. Choose the approved incident recipient or an existing channel ID. The operator needs Cloud Run service read, Monitoring notification channel list/get (also create if adding a new email channel), alert policy and uptime check create/list/get, and quota project use. The Monitoring and Cloud Run APIs must already be enabled.
 
 From the repository root:
 

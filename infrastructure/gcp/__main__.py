@@ -16,7 +16,7 @@ from furcast_serving.artifacts import MODEL_FILES  # noqa: E402
 ROLES = ("gateway", *MODEL_FILES)
 PORT = "8080"
 DEFAULT_TYPES = {"gateway": "e2-small", **dict.fromkeys(MODEL_FILES, "e2-standard-2")}
-DEFAULT_DISKS = {"gateway": 20, "breed": 40, "pawpularity": 30, "adoption-speed": 25, "austin": 30}
+DEFAULT_DISKS = {"gateway": 20, "breed": 40, "pawpularity": 30, "austin": 30}
 BOOTSTRAP = Path(__file__).with_name("start-container.sh").read_text().split("\n", 1)[1]
 
 
@@ -83,7 +83,7 @@ def provision():
         )
 
     accounts = {}
-    short_names = {"pawpularity": "paw", "adoption-speed": "adopt"}
+    short_names = {"pawpularity": "paw"}
     addresses = {}
     dependencies = {}
     for offset, role in enumerate(ROLES, start=4):

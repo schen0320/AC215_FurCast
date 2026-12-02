@@ -70,7 +70,7 @@ class LiveNetwork(unittest.TestCase):
     def setUpClass(cls):
         cls.client = httpx.Client(trust_env=False)
         cls.addClassCleanup(cls.client.close)
-        cls.backends = {model: cls.start(model) for model in ("breed", "pawpularity", "adoption-speed", "austin")}
+        cls.backends = {model: cls.start(model) for model in ("breed", "pawpularity", "austin")}
         urls = {f"{model.upper().replace('-', '_')}_BACKEND_URL": f"http://127.0.0.1:{item[1]}"
                 for model, item in cls.backends.items()}
         cls.gateway, port, cls.gateway_log = cls.start("gateway", GATEWAY_DEADLINE_SECONDS="0.8", **urls)
@@ -113,11 +113,10 @@ class LiveNetwork(unittest.TestCase):
         response = self.client.post(self.url + "/api/predict/austin", content=chunks(),
                                     headers={"Content-Type": "application/json"})
         self.assertEqual(response.status_code, 413)
-        invalid = self.client.post(self.url + "/api/predict/adoption-speed", json={"split": "test", "row": 0})
+        sample = json.loads(AUSTIN_SAMPLE.read_text())
+        invalid = self.client.post(self.url + "/api/predict/austin", json={**sample, "intake_month": 13})
         self.assertEqual(invalid.status_code, 422)
-        self.assertEqual(invalid.json()["fields"], ["body.split"])
-        row = self.client.post(self.url + "/api/predict/adoption-speed", json={"row": 1000})
-        self.assertEqual(row.status_code, 400)
+        self.assertEqual(invalid.json()["fields"], ["body.intake_month"])
 
     def test_austin_schema_proxy(self):
         result = self.client.post(self.url + "/api/predict/austin", json=json.loads(AUSTIN_SAMPLE.read_text()))
@@ -127,12 +126,13 @@ class LiveNetwork(unittest.TestCase):
     def test_concurrent_requests_overlap(self):
         with ThreadPoolExecutor() as pool:
             photo = pool.submit(self.upload, "/api/predict/pawpularity")
-            adoption = pool.submit(self.client.post, self.url + "/api/predict/adoption-speed", json={"row": 0})
-            results = [photo.result(), adoption.result()]
+            austin = pool.submit(self.client.post, self.url + "/api/predict/austin",
+                                 json=json.loads(AUSTIN_SAMPLE.read_text()))
+            results = [photo.result(), austin.result()]
         for response in results:
             self.assertEqual(response.status_code, 200, response.text)
         windows = []
-        for model in ("pawpularity", "adoption-speed"):
+        for model in ("pawpularity", "austin"):
             log = Path(self.backends[model][2].name).read_text()
             events = [json.loads(line) for line in log.splitlines() if line.startswith("{")]
             windows.append([entry for entry in events if entry["event"] == "fixture_window"][-1])

@@ -9,17 +9,13 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 
-from app import AdoptionRequest, decode_image
+from app import decode_image
 from prediction_schema import PredictionInput
 
 from .http import configure_http, event, read_photo
 from .schemas import PREDICTIONS
 
 IMAGE_SERVICES = {"breed", "pawpularity"}
-
-
-class InvalidRow(ValueError):
-    pass
 
 
 def create_app(model, load_predictor):
@@ -78,8 +74,6 @@ def create_app(model, load_predictor):
                 return await run_in_threadpool(run)
             except HTTPException:
                 raise
-            except InvalidRow as exc:
-                raise HTTPException(400, "Prepared row is out of range") from exc
             except Exception as exc:
                 event("prediction_failed", service=model, request_id=request.state.request_id,
                       error_type=type(exc).__name__)
@@ -92,10 +86,6 @@ def create_app(model, load_predictor):
         @api.post("/predict", response_model=response_model)
         async def photo(request: Request, file: UploadFile = File(...)):
             return await predict(request, await read_photo(file))
-    elif model == "adoption-speed":
-        @api.post("/predict", response_model=response_model)
-        async def adoption(request: Request, body: AdoptionRequest):
-            return await predict(request, body)
     elif model == "austin":
         @api.post("/predict", response_model=response_model)
         async def austin(request: Request, body: PredictionInput):

@@ -25,7 +25,11 @@ class FirebaseStore:
         storage_project = os.getenv("FURCAST_GCS_PROJECT_ID") or project
         self.app = firebase_admin.initialize_app(options={"projectId": project})
         self.db = firestore.client(self.app)
-        self.bucket = storage.Client(project=storage_project).bucket(bucket_name)
+        # Bill GCS to the bucket's own project; GOOGLE_CLOUD_QUOTA_PROJECT points at the
+        # Firebase project, which has no billing account, and GCS rejects that with a 403.
+        self.bucket = storage.Client(
+            project=storage_project, client_options={"quota_project_id": storage_project}
+        ).bucket(bucket_name)
         self.root = self.db.collection("furcast").document("staff")
 
     def verified_account(self, token):

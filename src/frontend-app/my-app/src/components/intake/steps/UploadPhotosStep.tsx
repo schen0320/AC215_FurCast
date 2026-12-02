@@ -12,7 +12,6 @@ import { estimateAttributes, ratePhotos, uploadPhotos } from "@/services/intakeA
 import { ApiError, deleteAnimalPhoto, deleteIntakePhoto, uploadAnimalPhoto } from "@/services/api";
 import { PHOTO_TIPS } from "@/config/rules";
 import PhotoCard from "@/components/intake/PhotoCard";
-import SourceBadge from "@/components/common/SourceBadge";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
@@ -206,7 +205,6 @@ export default function UploadPhotosStep({ draft, dispatch, animalRevision, onAn
           {draft.coverPhotoId === draft.aiSuggestedCoverId
             ? "The cover is the highest-scoring photo in this upload."
             : "Another photo in this upload scored higher than the chosen cover."}
-          <SourceBadge info={{ source: "rule", ruleId: "cover_highest_photo_score_v1", basedOn: "Pawpularity scores of this upload" }} label="cover suggestion" />
         </p>
       )}
 

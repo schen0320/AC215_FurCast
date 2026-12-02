@@ -16,6 +16,16 @@ from fastapi.testclient import TestClient
 from furcast_serving.artifacts import materialize
 from furcast_serving.gateway import SERVICES, create_app as gateway
 from furcast_serving.service import create_app as backend
+from prediction_schema import PredictionInput
+
+REPO = Path(__file__).resolve().parents[3]
+AUSTIN_SAMPLE = json.loads((REPO / "src/deploy/cloud-run/austin/sample_request.json").read_text())
+
+
+def austin_output(episode_id, **extra):
+    return {"episode_id": episode_id, "days_in_shelter": 14, "horizon_days": 30, "p_adopt_next30": 0.6,
+            "remaining_stay": {"statistic": "median", "endpoint": "any_exit", "estimated_days": 14,
+                               "exceeds_prediction_window": False, "lower_bound_days": None}, **extra}
 
 
 class ModelTests(unittest.TestCase):
@@ -34,22 +44,22 @@ class ModelTests(unittest.TestCase):
         def load():
             loads.append(True)
             def predict(body):
-                if body.row > 0:
+                if body.episode_id == "fails":
                     raise RuntimeError("internal path")
-                return {"split": body.split, "matrix_row": body.row, "p_slow": 0.5,
-                        "threshold": 0.5, "predicted_slow": 1}
+                return austin_output(body.episode_id)
             return predict
 
-        with TestClient(backend("adoption-speed", load)) as client:
+        with TestClient(backend("austin", load)) as client:
             for _ in range(20):
                 if client.get("/ready").status_code == 200:
                     break
                 time.sleep(0.01)
             for _ in range(2):
-                response = client.post("/predict", json={"row": 0})
+                response = client.post("/predict", json=AUSTIN_SAMPLE)
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response.json()["matrix_row"], 0)
-            self.assertEqual(client.post("/predict", json={"row": 1}).json(), {"detail": "Prediction failed"})
+                self.assertEqual(response.json()["episode_id"], AUSTIN_SAMPLE["episode_id"])
+            failing = client.post("/predict", json={**AUSTIN_SAMPLE, "episode_id": "fails"})
+            self.assertEqual(failing.json(), {"detail": "Prediction failed"})
         self.assertEqual(loads, [True])
 
 
@@ -57,15 +67,14 @@ class GatewayTests(unittest.TestCase):
     def test_routes_to_prepared_backend_and_maps_bad_responses(self):
         app = gateway(dict.fromkeys(SERVICES, "http://internal.test"))
         with TestClient(app) as client:
-            upstream = httpx.Response(200, json={
-                "split": "validation", "matrix_row": 3, "p_slow": 0.75, "threshold": 0.5, "predicted_slow": 1,
-                "private_debug": "discarded",
-            })
+            expected = austin_output(AUSTIN_SAMPLE["episode_id"])
+            upstream = httpx.Response(200, json=expected)
             with patch.object(app.state.client, "post", return_value=upstream) as forward:
-                response = client.post("/api/predict/adoption-speed", json={"row": 3})
-                self.assertEqual(response.json(), {k: v for k, v in upstream.json().items() if k != "private_debug"})
+                response = client.post("/api/predict/austin", json=AUSTIN_SAMPLE)
+                self.assertEqual(response.json(), expected)
                 self.assertEqual(forward.await_args.args, ("http://internal.test/predict",))
-                self.assertEqual(forward.await_args.kwargs["json"], {"split": "validation", "row": 3})
+                self.assertEqual(forward.await_args.kwargs["json"],
+                                 PredictionInput.model_validate(AUSTIN_SAMPLE).model_dump())
 
             for upstream, expected in [
                 (httpx.Response(422, json={"detail": "private backend settings"}), 422),
@@ -74,7 +83,7 @@ class GatewayTests(unittest.TestCase):
                 (httpx.Response(200, content=b'{"score":NaN}'), 502),
             ]:
                 with patch.object(app.state.client, "post", return_value=upstream):
-                    response = client.post("/api/predict/adoption-speed", json={"row": 3})
+                    response = client.post("/api/predict/austin", json=AUSTIN_SAMPLE)
                 self.assertEqual(response.status_code, expected)
                 self.assertNotIn("private", response.text)
 
@@ -105,32 +114,6 @@ class ArtifactTests(unittest.TestCase):
 
 
 class AdapterTests(unittest.TestCase):
-    def test_adoption_preloads_served_splits_and_reuses_model(self):
-        import sys
-        from types import SimpleNamespace
-        from unittest.mock import Mock
-
-        from app import AdoptionRequest
-        from furcast_serving.predictors import load_adoption
-        from furcast_serving.service import InvalidRow
-
-        class BadRow(ValueError):
-            pass
-
-        factory = Mock()
-        module = SimpleNamespace(PreparedPredictor=factory, InvalidPreparedRow=BadRow)
-        with patch.dict(sys.modules, {"adoption_prediction.predict": module}):
-            root = Path("/prepared")
-            predict = load_adoption(root)
-        factory.assert_called_once_with(root / "baseline_model.joblib", root)
-        self.assertEqual([call.args for call in factory.return_value.load_split.call_args_list],
-                         [("train",), ("validation",)])
-        predict(AdoptionRequest(row=2))
-        factory.return_value.predict.assert_called_once_with("validation", 2)
-        factory.return_value.predict.side_effect = BadRow()
-        with self.assertRaises(InvalidRow):
-            predict(AdoptionRequest(row=1000))
-
     def test_breed_adapter_reuses_checkpoint_and_requests_three_candidates(self):
         import sys
         from types import SimpleNamespace

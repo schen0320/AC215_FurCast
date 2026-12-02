@@ -51,13 +51,6 @@ COPY src/model-training/pawpularity/pawpularity_baseline.py /app/src/model-train
 ENV PYTHONPATH="/app/src/model-training/pawpularity:$PYTHONPATH" FURCAST_MODEL=pawpularity
 USER furcast:furcast
 
-FROM model-base AS adoption-speed
-COPY src/model-training/adoption_prediction/pyproject.toml src/model-training/adoption_prediction/uv.lock /build/adoption/
-RUN uv sync --locked --no-dev --project /build/adoption
-COPY src/model-deploy/adoption_prediction/predict.py /app/src/model-deploy/adoption_prediction/
-ENV PYTHONPATH="/app/src/model-deploy:$PYTHONPATH" FURCAST_MODEL=adoption-speed
-USER furcast:furcast
-
 FROM model-base AS austin
 COPY src/data-processor/austin_los/ /app/src/data-processor/austin_los/
 COPY src/model-training/austin_los/ /app/src/model-training/austin_los/

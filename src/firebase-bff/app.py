@@ -21,13 +21,15 @@ from PIL import Image
 from starlette.concurrency import run_in_threadpool
 
 import llm_text
+import suggestion_rules as rules
 from domain import (MODEL, STATUSES, austin_input, austin_outputs, breed_score, now, photo_score,
                     shelter_days, today, unavailable_if_stale)
-from models import (DescriptionDraft, DraftFields, ExplainRequest, PhotoSelection, Publish, RatePhotos,
+from models import (DescriptionDraft, DraftFields, PhotoSelection, Publish, RatePhotos,
                     ResolveSuggestion, Shelter, Suggestion, Update)
 from store import AUTH_FAILURES, ApiError, FirebaseStore, upstream_auth_error
 
 API = "/api/v1"
+ALLOWED = {"open": {"done", "dismissed"}, "done": {"open"}, "dismissed": set()}
 MIME = {"JPEG": "image/jpeg", "PNG": "image/png"}
 MAX_PHOTOS = 5
 MAX_BYTES = 8 * 1024 * 1024
@@ -70,6 +72,14 @@ def fetch_record(store, kind, key, record=None):
         code = "INTAKE_NOT_FOUND" if kind == "intakes" else "ANIMAL_NOT_FOUND"
         raise ApiError(404, code, "Record not found.")
     return found
+
+
+def load_animal(store, key):
+    # Evaluate rule suggestions on load too, so records saved before the rules existed
+    # expose the same (deterministic) suggestion IDs on read as on the next write.
+    animal = fetch_record(store, "animals", key)
+    rules.evaluate(animal, animal.get("updatedAt") or now())
+    return animal
 
 
 def ensure_draft(record):
@@ -226,6 +236,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
 
     def render(animal):
         unavailable_if_stale(animal)
+        rules.evaluate(animal, animal.get("updatedAt") or now())
+        rules.public(animal)
         for item in animal["photos"]:
             item["url"] = url_for(item["photoId"])
         cover = animal["coverPhotoId"]
@@ -353,15 +365,6 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         animal = fetch_record(get_store(), "animals", key)
         revision = animal["revision"]
         return {**render(animal), **({"revision": revision} if actor.get("workspaceId") else {})}
-
-    @api.post(f"{API}/animals/{{key}}/explain-estimates", dependencies=access)
-    def explain_estimates(key: str, body: ExplainRequest | None = None):
-        animal = fetch_record(get_store(), "animals", key)
-        # Match GET detail's current-day and outside-model-window semantics;
-        # this read must never rerun a model or update the animal.
-        unavailable_if_stale(animal)
-        return {**llm_text.explain_predictions(animal), "animalRevision": animal["revision"],
-                "daysInShelter": animal["daysInShelter"]}
 
     @api.post(f"{API}/intakes/description-draft")
     def draft_description(body: DescriptionDraft, actor=Depends(staff)):
@@ -546,11 +549,14 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             "createdAt": stamp, "updatedAt": stamp, "revision": 0, "updatedBy": actor["name"],
         }
         run_austin(animal)
+        rules.evaluate(animal, stamp)
         store.publish(key, draft["revision"], animal,
                       [edit.model_dump() for edit in body.edits], stamp)
         return render(animal)
 
     def save_animal(store, key, new, revision):
+        rules.evaluate(new, now())
+
         def commit(current):
             if current is None or current["revision"] != revision:
                 raise ApiError(409, "VERSION_CONFLICT", "The record changed. Reload and retry.")
@@ -560,7 +566,7 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
     @api.patch(f"{API}/animals/{{key}}")
     def update(key: str, body: Update, actor=Depends(staff)):
         store = get_store()
-        a = fetch_record(store, "animals", key)
+        a = load_animal(store, key)
         if a["status"] == "exited":
             raise ApiError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.")
         revision = a["revision"]
@@ -580,6 +586,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         if not day <= endpoint <= today():
             raise invalid("Invalid intake or exit date.")
         if patch.get("predictionInput"):
+            if patch["predictionInput"].get("breedAtIntake", a["breed"]) != a["breed"]:
+                a["breedConfirmed"] = True  # staff set the breed themselves (confirm_breed_v1)
             a["predictionInput"].update(patch["predictionInput"])
             if not a["predictionInput"]["species"]:
                 raise invalid("Species is required.")
@@ -607,7 +615,7 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
     @api.post(f"{API}/animals/{{key}}/photo")
     def replace_photo(key: str, file: UploadFile = File(...), revision: int | None = None, actor=Depends(staff)):
         store = get_store()
-        a = fetch_record(store, "animals", key)
+        a = load_animal(store, key)
         if actor.get("workspaceId") and revision != a["revision"]:
             raise ApiError(409, "VERSION_CONFLICT", "A teammate changed this profile. Reload before adding a photo.")
         if a["status"] == "exited":
@@ -636,7 +644,7 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
     @api.delete(f"{API}/animals/{{key}}/photos/{{photo}}")
     def delete_animal_photo(key: str, photo: str, revision: int | None = None, actor=Depends(staff)):
         store = get_store()
-        a = fetch_record(store, "animals", key)
+        a = load_animal(store, key)
         if actor.get("workspaceId") and revision != a["revision"]:
             raise ApiError(409, "VERSION_CONFLICT", "A teammate changed this profile. Reload before removing a photo.")
         if a["status"] == "exited":
@@ -659,7 +667,7 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
     @api.post(f"{API}/animals/{{key}}/suggestions", dependencies=access, status_code=201)
     def suggest(key: str, body: Suggestion):
         store = get_store()
-        a = fetch_record(store, "animals", key)
+        a = load_animal(store, key)
         if len(a["suggestions"]) >= 100:
             raise invalid("This animal has reached the suggestion limit.")
         item = {**body.model_dump(), "id": uuid4().hex, "status": "open", "resolvedBy": None,
@@ -671,7 +679,7 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
     @api.patch(f"{API}/animals/{{key}}/suggestions/{{sid}}")
     def resolve(key: str, sid: str, body: ResolveSuggestion, actor=Depends(staff)):
         store = get_store()
-        a = fetch_record(store, "animals", key)
+        a = load_animal(store, key)
         item = next((s for s in a["suggestions"] if s["id"] == sid), None)
         if item is None:
             raise ApiError(404, "SUGGESTION_NOT_FOUND", "Suggestion not found.")
@@ -679,10 +687,30 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             raise ApiError(409, "SUGGESTION_CONFLICT", "Suggestion changed.", suggestion=item)
         if body.status == item["status"]:
             return {"suggestion": item, "actionLog": None}
+        # Contract §5.5: open -> done | dismissed and done -> open only; nothing the BFF closed itself
+        if item["resolvedBy"] == "system" or body.status not in ALLOWED[item["status"]]:
+            raise ApiError(409, "SUGGESTION_CONFLICT", f'This suggestion is already {item["status"]}.', suggestion=item)
+        rule_id = item["sourceInfo"].get("ruleId")
+        snoozed, links = set(a.get("ruleSnoozed") or []), dict(a.get("completionLogs") or {})
         item.update({"status": body.status, "resolvedBy": None if body.status == "open" else "staff"})
-        log = {"id": uuid4().hex, "staff": actor["name"], "date": today().isoformat(),
-               "description": f"{body.status.title()}: {item['message']}"}
-        a["actionHistory"] = [log, *a["actionHistory"]][:100]
+        log = None
+        if body.status == "open":
+            # Unchecking reverts the check: drop its log entry and its effect
+            a["actionHistory"] = [x for x in a["actionHistory"] if x["id"] != links.pop(sid, None)]
+            snoozed.discard(rule_id)
+            if rule_id == "confirm_breed_v1":
+                a["breedConfirmed"] = False
+        else:
+            log = {"id": uuid4().hex, "staff": actor["name"], "date": today().isoformat(),
+                   "description": f"{body.status.title()}: {item['message']}"}
+            a["actionHistory"] = [log, *a["actionHistory"]][:100]
+            if body.status == "done":
+                links[sid] = log["id"]
+                if rule_id == "confirm_breed_v1":
+                    a["breedConfirmed"] = True
+            if rule_id:
+                snoozed.add(rule_id)  # do not re-suggest until the condition clears
+        a["ruleSnoozed"], a["completionLogs"] = sorted(snoozed - {None}), links
         save_animal(store, key, a, a["revision"])
         return {"suggestion": item, "actionLog": log}
 

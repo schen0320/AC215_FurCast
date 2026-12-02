@@ -33,14 +33,14 @@ class ResourceRecorder(runtime.Mocks):
 
 class InfrastructureTests(unittest.TestCase):
     @runtime.test
-    def test_private_five_vm_topology(self):
+    def test_private_four_vm_topology(self):
         stack = runpy.run_path(str(ROOT / "infrastructure/gcp/__main__.py"))
         instances = stack["provision"]()
 
         def check(_ids):
             plans = recorder.resources
-            self.assertEqual(len([t for t, _ in plans if t == "gcp:compute/instance:Instance"]), 5)
-            self.assertEqual(len([t for t, _ in plans if t == "gcp:storage/bucketIAMMember:BucketIAMMember"]), 4)
+            self.assertEqual(len([t for t, _ in plans if t == "gcp:compute/instance:Instance"]), 4)
+            self.assertEqual(len([t for t, _ in plans if t == "gcp:storage/bucketIAMMember:BucketIAMMember"]), 3)
             self.assertFalse(any(t == "gcp:compute/routerNat:RouterNat" for t, _ in plans))
             subnet = plans["gcp:compute/subnetwork:Subnetwork", "subnet"]
             self.assertTrue(subnet["privateIpGoogleAccess"])

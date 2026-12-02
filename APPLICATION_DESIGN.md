@@ -20,7 +20,14 @@ FurCast is used by animal shelter staff. Its interface has two jobs: registering
 
 ### 1.1 Earlier prototypes (MS1 / MS2)
 
-**MS1 wireframes.** _To be added._
+**MS1 wireframes.** Milestone 1 sketched the whole staff app as static mockups with made-up data: a dashboard and a five-step intake page.
+
+| Dashboard with animal detail panel | New intake |
+|---|---|
+| ![MS1 dashboard wireframe: Today's Priorities table with priority tiers and an animal detail panel](docs/evidence/ms1/dashboard-wireframe.png) | ![MS1 intake wireframe: five step cards with photo ratings, attribute estimates, profile details and a description draft](docs/evidence/ms1/intake-wireframe.png) |
+| "Today's Priorities" lists animals with an estimated remaining stay and a colored priority tier (Attention Needed, Moderate, Likely soon). The detail panel shows a photo score with written photo feedback, suggestions such as "Retake photo" and "Feature on homepage", and the action history. | Photos are scored and tagged ("Too dark", "Blurry"), and the best one is suggested as the cover. The models then estimate species, breed and coat color with a confidence badge; staff fill in profile details and get a drafted description to review. |
+
+Several MS1 ideas were dropped once real models were connected. Priority tiers and color scales were removed because the models give no validated thresholds. Photo issue tags and the confidence badge were removed because the models do not produce them. The homepage feature was removed because there is no adopter-facing page. The single "estimated stay" became two separate predictions: the chance of adoption in the next 30 days and the median remaining stay until any exit.
 
 **MS2 prototypes.** Milestone 2 had two separate single-purpose pages, one per model:
 
@@ -29,7 +36,7 @@ FurCast is used by animal shelter staff. Its interface has two jobs: registering
 | ![MS2 Pawpularity photo assessment page](docs/evidence/ms2/pawpularity-20261022/web-success.jpg) | ![MS2 breed identification page](docs/figures/breed_ui_running.png) |
 | Upload one photo and get an engagement score out of 100. The page states that the score is not an adoption probability. | A "New Friend Profile" page: upload a photo, then **Analyze breed** fills in a profile summary with the top breed candidate. |
 
-**What carried over into MS4.** The MS2 breed page's layout became the MS4 intake page: a dark sidebar, step cards on the left, and a Profile Summary on the right. MS4 merges the two prototypes into one intake flow. Each uploaded photo gets a photo score, and the breed model runs on the best photo. MS4 also adds the dashboard, model monitoring, and workspace pages, all behind staff sign-in. MS2's habit of saying what a score does *not* mean carries over too: every model value has a source badge, and the photo score is labeled "not an adoption probability".
+**What carried over into MS4.** The MS1 layout, which the MS2 breed page reused, became the MS4 intake page: a dark sidebar, step cards on the left, and a Profile Summary on the right. The MS1 dashboard became the MS4 dashboard, with its table, detail panel and suggestions. MS4 merges the two prototypes into one intake flow. Each uploaded photo gets a photo score, and the breed model runs on the best photo. MS4 also adds the dashboard, model monitoring, and workspace pages, all behind staff sign-in. MS2's habit of saying what a score does *not* mean carries over too: every model value has a source badge, and the photo score is labeled "not an adoption probability".
 
 ### 1.2 MS4 screens
 
@@ -44,7 +51,7 @@ Every signed-in page shares a sidebar with Dashboard, New Intake, Model Monitori
 | Model Monitoring | `/monitoring` | Prediction status, distributions, and plain-language model descriptions |
 | Shelter Profile, Workspace | `/shelter`, `/workspace` | Organization details; the owner manages staff members |
 
-The screenshots below were taken in **mock mode** (`npm run dev`), where the app's own seed data answers API calls instead of the backend. The breed result and photo scores are therefore fixture values, not real model outputs for these photos. The yellow banner at the top of each page marks mock mode.
+The screenshots below were taken from the full local stack (`./furcast up`): the frontend calls the Firebase BFF, which calls the Inference Gateway and the Pawpularity, breed and Austin model containers. Photo scores, breed candidates, the description draft and the adoption predictions are real outputs for these photos and fields.
 
 ### 1.3 Primary user flow: registering a new animal
 
@@ -58,7 +65,7 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ![Step 1: photos with scores and suggested cover](docs/evidence/ms4/frontend/flow/04-step1-upload-photos.png)
 
-**Step 2 — Basic Info.** The breed model's top candidates are listed with their probabilities. Species and Breed are filled in from the most likely breed, and the staff member can change either. The breed list is filtered by species and also accepts free text. The approximate age is converted to days for the adoption model, and the age group is filled in from it.
+**Step 2 — Basic Info.** The breed model's top candidates are listed with their probabilities. Species and Breed are filled in from the most likely breed, and the staff member can change either. In the screenshot the model was unsure about this puppy ("Possibly mixed breed / uncertain"), so the staff member replaced Yorkshire Terrier with German Shepherd; the page still offers the model's breed through **Use this**. The breed list is filtered by species and also accepts free text. The approximate age is converted to days for the adoption model, and the age group is filled in from it.
 
 ![Step 2: breed candidates and prefilled attributes](docs/evidence/ms4/frontend/flow/05-step2-basic-info.png)
 
@@ -66,7 +73,7 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ![Step 3: profile details](docs/evidence/ms4/frontend/flow/06-step3-profile-details.png)
 
-**Step 4 — Description Draft.** The drafted description can be edited or regenerated. The source label identifies an AI draft, template fallback, or staff edit. The screenshot below shows the template path.
+**Step 4 — Description Draft.** The drafted description can be edited or regenerated. The source label identifies an AI draft, template fallback, or staff edit. The screenshot below shows an AI draft.
 
 ![Step 4: template description](docs/evidence/ms4/frontend/flow/07-step4-description.png)
 
@@ -74,7 +81,7 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ![Step 5: review](docs/evidence/ms4/frontend/flow/08-step5-review.png)
 
-**Published.** Publishing creates the animal and computes its adoption predictions: the chance of adoption in the next 30 days and the estimated remaining stay. The new animal then appears on the dashboard. In mock mode these two predictions show "Not available", because mock mode has no model output for new records.
+**Published.** Publishing creates the animal and computes its adoption predictions: the chance of adoption in the next 30 days and the estimated remaining stay. The new animal then appears on the dashboard.
 
 ![Published confirmation](docs/evidence/ms4/frontend/flow/09-published.png)
 
@@ -84,7 +91,7 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ![Dashboard](docs/evidence/ms4/frontend/flow/01-dashboard.png)
 
-**Animal detail.** Clicking an animal opens a side panel with its photos, photo score, predictions, breed result and suggestions (for example, "Another photo scored higher than this cover"). Staff mark suggestions done or dismiss them. **Explain these estimates** underneath the Austin results gives the staff member a plain-language reading of this animal’s numbers (or why one is unavailable). The original estimates remain visible. The pencil icon opens the Edit profile page.
+**Animal detail.** Clicking an animal opens a side panel with its photos, photo score, predictions, breed result and suggestions (for example, "Another photo scored higher than this cover"). Staff mark suggestions done or dismiss them. The pencil icon opens the Edit profile page.
 
 ![Animal detail panel](docs/evidence/ms4/frontend/flow/02-animal-detail.png)
 
@@ -96,13 +103,53 @@ A staff member takes in a new dog, photographs it, and creates its profile. Each
 
 ## 2. Solution Architecture
 
-_To be written._
+> [!NOTE]
+> **One workspace, from intake to daily review.** FurCast gives shelter employees one place to create animal profiles, review model estimates, and manage the records their team shares.
+
+### System at a glance
+
+```mermaid
+flowchart TB
+    Staff["Shelter staff and workspace owners"] --> Web["FurCast web app"]
+    Web -->|Sign in| Auth["Firebase Authentication"]
+    Web -->|Authenticated requests| API["FurCast application API"]
+    API -->|Verify identity| Auth
+    API -->|Read and write records| Records["Firestore · workspace records"]
+    API -->|Store and retrieve photos| Photos["Private Cloud Storage · photos"]
+    API -->|Request model estimates| Gateway["Inference gateway"]
+    Gateway --> Models["Breed · Pawpularity · Austin"]
+
+    classDef entry fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
+    classDef application fill:#ccfbf1,stroke:#0f766e,color:#134e4a
+    classDef managed fill:#f1f5f9,stroke:#475569,color:#1e293b
+    classDef inference fill:#ede9fe,stroke:#6d28d9,color:#3b0764
+    class Staff,Web entry
+    class API application
+    class Auth,Records,Photos managed
+    class Gateway,Models inference
+```
+
+### Who owns each decision
+
+| Responsibility | How the components work together |
+| --- | --- |
+| **Who can access a workspace** | Firebase Authentication identifies the user. The application API checks workspace membership and role before granting access to workspace data. A workspace owner manages staff invitations and membership. |
+| **What becomes the shelter’s record** | Staff review and confirm the animal profile. The application API saves the published record and its prediction results in Firestore. Photos live in private Cloud Storage, with references kept in the record. |
+| **How estimates reach staff** | The application API requests estimates through the inference gateway. The gateway routes requests to independently running model services. The application API returns the results in the context of the animal’s profile. |
+
+See [Technical Architecture](#3-technical-architecture) for the runtime and deployment layout, [Data Flow](#4-data-flow-diagram) for model inputs and outputs, and [Sequence Diagram](#5-sequence-diagram) for publish-time interactions.
 
 ---
 
 ## 3. Technical Architecture
 
-_To be written._
+[![FurCast technical architecture: code and CI, the model lifecycle, and the staff application connected to managed cloud services.](docs/figures/ms4/furcast-technical-architecture.svg)](docs/figures/ms4/furcast-technical-architecture.svg)
+
+The React app is served by nginx, which forwards API requests to the FastAPI backend-for-frontend (BFF). The BFF manages workspace access, records and photos, and calls the inference gateway for Breed, Pawpularity and Austin predictions. Firebase Authentication, Firestore and GCS provide identity and storage; Gemini optionally assists with description drafts.
+
+Model workflows prepare data, train and evaluate models, then hand selected artifacts to serving. Pre-commit hooks and GitHub Actions validate code, tests and container builds; deployment remains an explicit step.
+
+[Editable diagram (.drawio)](docs/figures/ms4/furcast-technical-architecture.drawio) · [Implementation scope and references](docs/figures/ms4/furcast-technical-architecture-notes.txt)
 
 ---
 
@@ -160,35 +207,38 @@ _To be written._
 
 ## 7. Code Organization
 
-FurCast uses one repository organized by responsibility. Under `src/`, the staff frontend, application API, inference services, and data science stages each have their own directories. The data science stages are further organized by model track. HTTP contracts connect the running services, and versioned artifacts connect training to serving.
+FurCast organizes its source by responsibility. The staff frontend, application API, inference services, and data science stages have separate directories. Data science code is further grouped by model track. HTTP contracts connect the running services, while versioned datasets and model artifacts connect training to inference.
 
 ### Frontend and backend
 
 | Repository path | Responsibility |
 | --- | --- |
-| [`src/frontend-app/my-app/`](src/frontend-app/my-app) | The React and TypeScript staff app. `src/pages/` contains route-level screens, `src/components/` contains shared interface elements, and `src/hooks/` and `src/lib/` hold reusable client logic. `src/services/` handles API calls and Firebase sign-in, `src/types/` describes response shapes, and `src/mocks/` provides development fixtures. The Dockerfile builds the app, and nginx serves it and proxies `/api/v1` to the application API. |
-| [`src/firebase-bff/`](src/firebase-bff) | The FastAPI backend-for-frontend owns the staff-facing API. `app.py` handles routes and coordinates intake and workspace operations. `models.py` defines request models, `store.py` handles identity and persistence through Firebase and Google Cloud Storage, and `domain.py` maps model results into the app's prediction format. `llm_text.py` handles optional staff text assistance. |
-| [`src/distributed-inference/`](src/distributed-inference) | The inference runtime. `furcast_serving/gateway.py` routes model requests, and `service.py`, `schemas.py`, and `predictors.py` expose and load the workers. Breed, Pawpularity, Austin, and PetFinder Adoption Speed run as separate services. The staff flow uses Breed, Pawpularity, and Austin. PetFinder Adoption Speed has a separate prepared-row endpoint. |
-| [`src/module-api/`](src/module-api) and [`src/deploy/cloud-run/austin/`](src/deploy/cloud-run/austin) | The earlier module API and the standalone Austin Cloud Run entry point retain their own entry points and checks. The distributed Austin worker reuses the Austin predictor. |
+| [`src/frontend-app/my-app/`](src/frontend-app/my-app) | The React and TypeScript staff app. `src/pages/` holds route-level screens, `src/components/` holds shared UI components, and `src/hooks/` and `src/lib/` hold reusable client logic. `src/services/` handles API calls and Firebase sign-in, and `src/mocks/` supports local frontend development. The Dockerfile builds the app, and nginx serves it and forwards `/api/v1` to the BFF. |
+| [`src/firebase-bff/`](src/firebase-bff) | The FastAPI backend-for-frontend owns staff-facing routes. `app.py` coordinates workspace access and intake operations, `models.py` defines request models, `store.py` handles identity and persistence, and `domain.py` maps model results to the application's prediction format. `llm_text.py` handles optional staff text assistance. |
+| [`src/distributed-inference/`](src/distributed-inference) | The inference runtime. `furcast_serving/gateway.py` forwards prediction requests, and `service.py`, `schemas.py`, and `predictors.py` define worker endpoints, request shapes, and model loaders. The application runs separate Breed, Pawpularity, and Austin workers. |
+| [`src/module-api/`](src/module-api) and [`src/deploy/cloud-run/austin/`](src/deploy/cloud-run/austin) | Earlier API entry points with their own checks. The distributed Austin worker reuses the predictor from the Austin serving code. |
 
-The browser uses the BFF contract for profiles, photos, and display-ready predictions. The BFF uses the gateway's model-specific contracts for inference. The [BFF OpenAPI specification](docs/ms4/openapi.yaml) and the [inference API reference](docs/distributed-inference.md) describe these two boundaries.
+The browser uses the BFF contract for profiles, photos, and prediction results. The BFF uses the gateway's model-specific contracts for inference. [BFF OpenAPI specification](docs/ms4/openapi.yaml) · [Inference API reference](docs/distributed-inference.md)
 
 ### Data science and model handoff
 
 | Repository path | Responsibility |
 | --- | --- |
-| [`src/data-collector/`](src/data-collector) | Source acquisition, including the Austin data collector and public dataset fetch utilities. |
-| [`src/data-processor/`](src/data-processor) | Model-specific cleaning and feature preparation for Austin shelter episodes, Oxford-IIIT Pet images, and Pawpularity data. |
-| [`src/model-training/`](src/model-training) | Training, evaluation, and experiment code for Austin length of stay and adoption probability, breed identification, Pawpularity, and PetFinder Adoption Speed. |
-| [`src/model-deploy/`](src/model-deploy) | Model-specific inference code and serving helpers. The serving layer adapts these entry points and their released artifacts to HTTP. [`src/common/`](src/common) contains shared helpers such as Austin artifact handling. |
-| [`src/ml-workflow/`](src/ml-workflow) | Model-specific workflows that compose preparation, training, and evaluation steps. The Austin workflow, for example, defines the collection-to-training pipeline. |
+| [`src/data-collector/`](src/data-collector) | Downloads Austin shelter records and provides utilities for fetching public data. |
+| [`src/data-processor/`](src/data-processor) | Cleans data and prepares features for Austin shelter episodes, Oxford-IIIT Pet images, and Pawpularity data. |
+| [`src/model-training/`](src/model-training) | Holds training, evaluation, and experiment code for Austin adoption probability and remaining stay, Breed, and Pawpularity. It also retains the earlier PetFinder Adoption Speed experiments. |
+| [`src/model-deploy/`](src/model-deploy) and [`src/common/`](src/common) | Hold model-specific inference code and shared helpers, including Austin artifact handling. The inference workers adapt these entry points to HTTP. |
+| [`src/ml-workflow/`](src/ml-workflow) | Coordinates the stages of each model's workflow. For example, the Austin workflow connects data collection, preprocessing, and training. |
 
-DVC pointers under [`raw/`](raw) and [`results/`](results) track dataset and experiment outputs. The [artifact staging script](src/distributed-inference/stage_artifacts.py) prepares the serving files, and the workers load the released artifacts and their associated preprocessing at startup. Staff requests use those fitted models during inference.
+DVC pointers under [`raw/`](raw) and [`results/`](results) track datasets and experiment outputs. The artifact staging code prepares released models and their associated preprocessors. Workers load the staged artifacts at startup. [Artifact staging](src/distributed-inference/stage_artifacts.py)
 
 ### Runtime configuration, infrastructure, and tests
 
 | Repository path | Responsibility |
 | --- | --- |
-| [`compose.inference.yaml`](compose.inference.yaml), [`compose.firebase.yaml`](compose.firebase.yaml), and [`compose.ms4-test.yaml`](compose.ms4-test.yaml) | The inference stack, the Firebase BFF and staff frontend, and the fixture stack for end-to-end tests. The separate [`compose.yaml`](compose.yaml) and [`compose.photo.yaml`](compose.photo.yaml) retain data pipeline entry points. |
-| [`infrastructure/firebase/`](infrastructure/firebase), [`infrastructure/gcp/`](infrastructure/gcp), and [`ops/monitoring/`](ops/monitoring) | Firebase setup utilities, Pulumi infrastructure and release scripts, and monitoring configuration. [`scripts/`](scripts) provides local run, deployment, and CI entry points. Environment templates document settings. Runtime credentials are supplied outside version control. |
-| Component test directories, [`tests/ms4/`](tests/ms4), and [`.github/workflows/`](.github/workflows) | Unit and integration tests live alongside the components they exercise. Browser tests live with the React app, and `tests/ms4/` provides the Compose system-test runner and fixtures. GitHub Actions runs the checks and publishes results. See the [Milestone 4 test documentation](docs/ms4/testing.md) for commands and report locations. |
+| [`furcast`](furcast), [`compose.firebase.yaml`](compose.firebase.yaml), and [`compose.inference.yaml`](compose.inference.yaml) | `./furcast up` brings up six application containers. The Firebase Compose file defines the frontend and BFF. The inference Compose file defines the gateway and three model workers. |
+| [`compose.models.yaml`](compose.models.yaml) and [`containers/dvc/models.Dockerfile`](containers/dvc/models.Dockerfile) | Define the one-off job that downloads and stages released artifacts when they are missing. The local runner keeps the staged files in `.furcast-serving/` for later starts. |
+| [`compose.yaml`](compose.yaml) and [`compose.photo.yaml`](compose.photo.yaml) | Provide development and data pipeline entry points. The root Compose file also defines the standalone mock frontend. |
+| [`infrastructure/firebase/`](infrastructure/firebase), [`infrastructure/gcp/`](infrastructure/gcp), [`ops/monitoring/`](ops/monitoring), and [`scripts/`](scripts) | Hold Firebase setup utilities, GCP infrastructure and release scripts, monitoring configuration, and operational entry points. Runtime credentials are supplied outside version control. |
+| [`compose.ms4-test.yaml`](compose.ms4-test.yaml), [`tests/ms4/`](tests/ms4), and component test directories | Unit and integration tests sit with their owning components. The system-test runner starts the same six service roles with deterministic fixtures. Playwright runs the browser through the frontend, BFF, and gateway. |
+| [`.pre-commit-config.yaml`](.pre-commit-config.yaml), [`scripts/ci/`](scripts/ci), and [`.github/workflows/m4-ci.yml`](.github/workflows/m4-ci.yml) | Define local checks, job selection and runners, and the GitHub Actions builds, tests, coverage, and final status gate. [Test commands and reports](docs/ms4/testing.md) |

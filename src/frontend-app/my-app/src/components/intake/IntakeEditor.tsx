@@ -17,7 +17,6 @@ import AttributeEstimatesStep from "@/components/intake/steps/AttributeEstimates
 import ProfileDetailsStep from "@/components/intake/steps/ProfileDetailsStep";
 import DescriptionDraftStep from "@/components/intake/steps/DescriptionDraftStep";
 import ReviewPublishStep from "@/components/intake/steps/ReviewPublishStep";
-import SourceBadge from "@/components/common/SourceBadge";
 import { INTAKE_STEPS, getStepStatus } from "@/lib/intake";
 import { intakeReducer, type IntakeState } from "@/lib/intakeReducer";
 import { clearDraft, saveDraft } from "@/lib/draftStorage";
@@ -236,16 +235,6 @@ export default function IntakeEditor(props: IntakeEditorProps) {
     }
   }
 
-  // One photo-score badge next to "Upload Photos" instead of one per photo (both pages)
-  const firstRating = draft.photos.find((p) => p.rating)?.rating ?? null;
-  const photoScoreBadge = firstRating ? (
-    <SourceBadge
-      info={firstRating.sourceInfo}
-      label="photo scores"
-      note="Scores estimate photo appeal on PetFinder.my (Malaysia) — not an adoption probability."
-    />
-  ) : undefined;
-
   return (
     <main className="flex flex-1 flex-col overflow-hidden bg-slate-50">
       <header className="shrink-0 border-b border-slate-200 bg-white px-10 py-5">
@@ -273,7 +262,6 @@ export default function IntakeEditor(props: IntakeEditorProps) {
                 key={step}
                 step={step}
                 title={isEdit && step === 5 ? "Review & Save" : title}
-                titleExtra={step === 1 ? photoScoreBadge : undefined}
                 status={getStepStatus(step, draft.completedStep)}
                 expanded={expandedSteps.includes(step)}
                 onToggle={() => dispatch({ type: "step/toggle", step })}

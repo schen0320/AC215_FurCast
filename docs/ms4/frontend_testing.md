@@ -10,7 +10,7 @@ reports, and browser screenshots.
 | --- | --- |
 | Unit | Calendar rules, API query encoding, authenticated file uploads, and error mapping. |
 | Browser with MSW | Mock sign-in, animal details, monitoring filters, dashboard error and recovery, and photo-score and breed results. |
-| Browser with local Compose | Staff sign-in, protected API, intake upload, photo rating and breed inference requests, publishing, saved media retrieval, Austin results and their explanation, and template-assisted intake descriptions. |
+| Browser with local Compose | Staff sign-in, protected API, intake upload, photo rating and breed inference requests, publishing, saved media retrieval, Austin results, and template-assisted intake descriptions. |
 
 ## Run the browser tests against local Compose
 
@@ -27,11 +27,10 @@ for the BFF and inference Gateway, runs Chromium, and collects the screenshot an
 Compose logs under `build/ms4-browser/`. The `application-reports` CI artifact
 contains the same files. Set `FURCAST_MS4_TEST_PORT` if the port is already in use.
 
-[Chromium screenshot of the local staff intake result](../evidence/ms4/tests/dashboard-predictions.png).
-The screenshot shows deterministic test predictions after the browser published an intake.
+[CI evidence](../evidence/ms4/tests/ci-results.md) links to the current run's screenshot and logs. The earlier repository screenshot also shows deterministic predictions after a browser published an intake.
 
-This stack runs the real React bundle, nginx reverse proxy, Firebase BFF HTTP
-routes, and Gateway over local HTTP. A test-only BFF entry point supplies
+The six-container stack runs the React bundle and nginx reverse proxy, the
+Firebase BFF, the Gateway, and the Breed, Pawpularity, and Austin fixture workers. A test-only BFF entry point supplies
 in-memory data and photo storage. Playwright supplies fixture responses only for
 Firebase Identity Toolkit and Secure Token. Each Gateway worker uses deterministic
 model output. Application API requests pass through nginx, the BFF, and the Gateway.
@@ -51,12 +50,12 @@ logs and screenshots under `reports/ci/frontend/`.
 
 ## Verify with Firebase, GCS, and the released models
 
-Follow the [Firebase integration checklist](firebase-integration-checklist.md)
-to configure a team-approved test project, a verified staff user, and staged
-model artifacts. From the repository root, start the real stack with
-`docker compose --env-file .env.firebase -f compose.inference.yaml -f compose.firebase.yaml up --build -d`.
-Use a designated test project because this browser check publishes an intake.
-Set `FURCAST_E2E_EMAIL` and `FURCAST_E2E_PASSWORD` in the terminal environment and run:
+Use an approved test project and a verified staff user because this browser
+check publishes an intake. Follow the [full-stack setup](../../README.md#21-run-the-full-stack) to set up Google credentials and start the released models
+with `./furcast up` from the repository root. Install Chromium with the same
+Playwright command listed above. Set `FURCAST_E2E_EMAIL` and
+`FURCAST_E2E_PASSWORD` in the terminal environment. Set `FURCAST_FRONTEND_URL`
+if using a frontend port other than 3000.
 
 ```sh
 FURCAST_E2E_REAL_MODELS=1 FURCAST_E2E_SCREENSHOT=build/ms4-browser/real-models.png \

@@ -13,7 +13,6 @@ from urllib.request import Request, urlopen
 MODEL_FILES = {
     "breed": ("best_model.pth",),
     "pawpularity": ("encoder.pt", "head.npz", "metrics.json"),
-    "adoption-speed": ("baseline_model.joblib", "feature_names.json", "X_train.npz", "X_validation.npz"),
     "austin": ("M1.joblib", "train_fitted_preprocessor.joblib", "lgbm/model.joblib",
                "lgbm/preprocessor.joblib", "lgbm/schema.json"),
 }

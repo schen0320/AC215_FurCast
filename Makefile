@@ -69,3 +69,8 @@ adoption-status:
 .PHONY: run
 run:
 	bash scripts/run_ms2.sh
+
+# Full application: thin aliases for ./furcast, which holds the startup logic.
+.PHONY: up down logs ps
+up down logs ps:
+	./furcast $@

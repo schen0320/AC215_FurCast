@@ -8,7 +8,6 @@ Base [a85b27f](https://github.com/schen0320/AC215_FurCast/commit/a85b27fc2c1cdcc
 | --- | --- | --- |
 | Breed | `BreedPredictor`, Oxford preprocessing, checkpoint metadata, top-three and uncertainty policy | Startup loading in a FastAPI worker and a locked Linux CPU environment with the same Torch and TorchVision versions |
 | Pawpularity | EfficientNet encoder, artifact checksums, image preparation, and Ridge scoring | Reusable persistent predictor. The MS3 CLI still calls the same preprocessing and scoring code |
-| PetFinder Adoption Speed | Saved estimator, fitted threshold, sparse matrices, and feature name checks | Persistent estimator and preloaded train/validation matrices |
 | Austin | Cloud Run Cox and LightGBM inference, Austin schema, and compatibility checks | FastAPI adapter, startup smoke, and independent VM image |
 | HTTP and infrastructure | MS3 upload limits and validators, DVC artifact pointers, GCS and Artifact Registry | Gateway, isolated Compose runtime, Pulumi stack, release scripts, and CI |
 
@@ -22,22 +21,20 @@ flowchart TB
     T --> G["Gateway VM · FastAPI"]
     G -->|"Private VPC"| B["Breed VM"]
     G -->|"Private VPC"| P["Pawpularity VM"]
-    G -->|"Private VPC"| D["Adoption Speed VM"]
     G -->|"Private VPC"| A["Austin VM"]
 ```
 
-The development stack uses five internal IPs and permits TCP 8080 from the Gateway service account to the model VM service accounts. IAP provides authenticated access to the Gateway. All five VMs pull their own image from Artifact Registry. Each model VM reads only its own staged GCS prefix and verifies each SHA-256 digest before loading. Each VM writes its own container logs to Cloud Logging. Local Compose replaces VPC routes with service DNS and local read-only artifact mounts.
+The development stack uses four internal IPs and permits TCP 8080 from the Gateway service account to the model VM service accounts. IAP provides authenticated access to the Gateway. All four VMs pull their own image from Artifact Registry. Each model VM reads only its own staged GCS prefix and verifies each SHA-256 digest before loading. Each VM writes its own container logs to Cloud Logging. Local Compose replaces VPC routes with service DNS and local read-only artifact mounts.
 
 | Gateway route | Input | Output |
 | --- | --- | --- |
 | `POST /api/predict/breed` | Multipart `file`, JPEG/PNG | Model and dataset metadata, uncertainty assessment, top-three breeds |
 | `POST /api/predict/pawpularity` | Multipart `file`, JPEG/PNG | Raw score, bounded display score, score meaning |
-| `POST /api/predict/adoption-speed` | JSON `{"split":"validation","row":0}` | Existing prepared row index, slow-adoption probability, threshold, class |
 | `POST /api/predict/austin` | [Austin intake JSON](../src/deploy/cloud-run/austin/sample_request.json) | 30-day adoption probability and median remaining stay or a lower bound |
 | `GET /api/health` | — | Gateway liveness |
 | `GET /api/ready` | — | Readiness by model, HTTP 503 if degraded |
 
-Each model has `/health`, `/ready`, and `/predict`. PetFinder rows refer to saved preprocessing matrices. The Gateway accepts `train` and `validation`, and a compatible raw-profile API would require separate preprocessing work. Austin receives raw intake fields according to its existing schema.
+Each model has `/health`, `/ready`, and `/predict`. Austin receives raw intake fields according to its existing schema.
 
 The Gateway uses a pooled HTTP client, a two-second connect timeout, and a configurable total prediction deadline of 125 seconds by default. Connection and network failures return 503, deadline failures return 504, and invalid upstream responses return 502. Valid status codes from known client and bounded-capacity errors are preserved with stable public messages. Each model allows one in-flight inference and returns 429 when busy. Independent models run concurrently. A Gateway deadline ends the client's request while an already-running native inference can finish on its worker.
 
@@ -51,9 +48,9 @@ The Gateway generates `X-Request-ID`, forwards it to the worker, and returns it 
 | `src/distributed-inference/Dockerfile` | Five independent serving targets and health checks |
 | `src/distributed-inference/breed-runtime` | Locked CPU serving dependencies for Breed |
 | `compose.inference.yaml` | Local service DNS, model mounts, and loopback Gateway |
-| `src/distributed-inference/{stage_artifacts,smoke}.py` | Stage trusted artifacts and exercise all four real-model contracts |
+| `src/distributed-inference/{stage_artifacts,smoke}.py` | Stage trusted artifacts and exercise all three real-model contracts |
 | `infrastructure/gcp` | Stack, dependency lock, startup, release scripts, and offline topology test |
-| `.github/workflows/distributed-inference.yml` | Lint, local TCP tests, MS3 regressions, Compose config, five Docker build and import checks |
+| `.github/workflows/distributed-inference.yml` | Lint, local TCP tests, MS3 regressions, Compose config, four Docker build and import checks |
 
 ## Local runbook
 
@@ -86,7 +83,7 @@ uv run --locked --project src/module-api python src/distributed-inference/smoke.
   http://127.0.0.1:8080 /absolute/path/to/pet.jpg
 ```
 
-Open `http://127.0.0.1:8080/` for the Breed demo and `/docs` for the four prediction contracts. The smoke script records request IDs and client latency for real predictions. Match each ID to the `model_inference` and `http_request` log events. Read `model_loaded` for startup latency, and run `docker stats --no-stream` for container memory. For a failure drill, stop only `pawpularity`, check that it returns 503 while Breed succeeds, then start it again and wait for readiness. `docker compose -f compose.inference.yaml down` removes the running containers and leaves staged artifacts available on disk.
+Open `http://127.0.0.1:8080/` for the Breed demo and `/docs` for the three prediction contracts. The smoke script records request IDs and client latency for real predictions. Match each ID to the `model_inference` and `http_request` log events. Read `model_loaded` for startup latency, and run `docker stats --no-stream` for container memory. For a failure drill, stop only `pawpularity`, check that it returns 503 while Breed succeeds, then start it again and wait for readiness. `docker compose -f compose.inference.yaml down` removes the running containers and leaves staged artifacts available on disk.
 
 Run the artifact-free tests locally:
 
@@ -108,7 +105,7 @@ The `dev` template targets the existing `ac215-508611` project, `us-central1`, a
 
 1. Run the local real-model smoke. Identify the team-approved Pulumi state backend and deployment principal. Verify that Compute Engine, Artifact Registry, IAP, IAM, Cloud Logging, and Cloud Storage are available and that the artifact bucket uses uniform bucket-level access for conditional IAM. `gcloud storage buckets describe gs://ac215-furcast` is a read-only check.
 2. Confirm the state backend and stack. Review costs before any artifact uploads, image pushes, or `pulumi up`. Publishing steps use the existing bucket and repository and may incur storage or transfer charges. Run them only after approval. Check subnet and resource-name availability in the chosen project and the daemon's `gcplogs` driver on the selected COS image.
-3. For pilot budgeting at 730 hours/month in Iowa, four `e2-standard-2` VMs at about $0.067/hour and one `e2-small` at about $0.017/hour total about $208/month. The 145 GiB of balanced disks add about $15/month, for a **rough $223/month** before logging, Artifact Registry and GCS storage/operations, egress, optional NAT, and taxes. Review idle compute first for a short demo. [VM pricing](https://cloud.google.com/products/compute/pricing/general-purpose) · [Disk pricing](https://cloud.google.com/compute/disks-image-pricing)
+3. For pilot budgeting at 730 hours/month in Iowa, three `e2-standard-2` VMs at about $0.067/hour and one `e2-small` at about $0.017/hour total about $159/month. The 120 GiB of balanced disks add about $12/month, for a **rough $171/month** before logging, Artifact Registry and GCS storage/operations, egress, optional NAT, and taxes. Review idle compute first for a short demo. [VM pricing](https://cloud.google.com/products/compute/pricing/general-purpose) · [Disk pricing](https://cloud.google.com/compute/disks-image-pricing)
 
 After publishing approval, authenticate Docker to Artifact Registry using `gcloud` and use a unique release name:
 
@@ -130,7 +127,7 @@ pulumi config set artifactHashes -- "$(cat ../../.furcast-serving/sha256.json)"
 pulumi preview --stack dev --diff
 ```
 
-Preview with the real release and authenticated GCP provider before applying. Expect an isolated VPC/subnet, five internal addresses, five VM/service account pairs, two ingress rules, and additive scoped IAM memberships. Shared Artifact Registry and GCS resources should appear only as IAM grant targets. Stop the rollout if preview shows a deletion or replacement of existing team resources.
+Preview with the real release and authenticated GCP provider before applying. Expect an isolated VPC/subnet, four internal addresses, four VM/service account pairs, two ingress rules, and additive scoped IAM memberships. Shared Artifact Registry and GCS resources should appear only as IAM grant targets. Stop the rollout if preview shows a deletion or replacement of existing team resources.
 
 After explicit infrastructure and IAM approval, run `pulumi up --stack dev` from `infrastructure/gcp`. Authorize demo users through the team's IAP policy scoped to the Gateway and destination port 8080. From the infrastructure folder, open a local tunnel:
 

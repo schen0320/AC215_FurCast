@@ -93,7 +93,7 @@
 <text x="568" y="977" font-family="Arial, sans-serif" font-size="16" fill="#56677B">Staff sign-in • application records • private photos</text>
 <rect x="1140" y="920" width="400" height="70" rx="10" fill="#E9F1FD" stroke="#BAC8D6" stroke-width="1.5" stroke-dasharray="7 5"/>
 <text x="1158" y="951" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#172B43">Vertex AI / Gemini (optional)</text>
-<text x="1158" y="977" font-family="Arial, sans-serif" font-size="16" fill="#56677B">Descriptions + prediction explanations</text>
+<text x="1158" y="977" font-family="Arial, sans-serif" font-size="16" fill="#56677B">Description drafts</text>
 <rect x="40" y="1030" width="1520" height="40" rx="10" fill="none" stroke="none" stroke-width="1.5"/>
 <text x="58" y="1057" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#172B43">Containers: local Docker Compose / test VM. Cloud calls: HTTPS. CI validates; deployment remains explicit.</text>
 </svg>

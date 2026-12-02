@@ -10,13 +10,12 @@ import httpx
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 
-from app import AdoptionRequest
 from prediction_schema import PredictionInput
 
 from .http import configure_http, read_photo
 from .schemas import PREDICTIONS
 
-SERVICES = ("breed", "pawpularity", "adoption-speed", "austin")
+SERVICES = ("breed", "pawpularity", "austin")
 BREED_PAGE = Path(__file__).resolve().parents[2] / "frontend-app/breed-identification.html"
 RELOCATED_BREED_PAGE = BREED_PAGE.parent / "previous_demo_html" / BREED_PAGE.name
 CLIENT_ERRORS = {
@@ -60,7 +59,7 @@ def create_app(urls=None, deadline=None):
     api = FastAPI(title="FurCast Gateway", lifespan=lifespan)
     configure_http(api, "gateway",
                    image_routes=["/api/predict/breed", "/api/predict/pawpularity", "/predict-breed"],
-                   json_routes=["/api/predict/adoption-speed", "/api/predict/austin"])
+                   json_routes=["/api/predict/austin"])
 
     async def forward(model, request, **kwargs):
         try:
@@ -124,10 +123,6 @@ def create_app(urls=None, deadline=None):
     @api.post("/api/predict/pawpularity", response_model=PREDICTIONS["pawpularity"])
     async def pawpularity(request: Request, file: UploadFile = File(...)):
         return await photo("pawpularity", request, file)
-
-    @api.post("/api/predict/adoption-speed", response_model=PREDICTIONS["adoption-speed"])
-    async def adoption(request: Request, body: AdoptionRequest):
-        return await forward("adoption-speed", request, json=body.model_dump())
 
     @api.post("/api/predict/austin", response_model=PREDICTIONS["austin"])
     async def austin(request: Request, body: PredictionInput):

@@ -44,17 +44,8 @@ class PawpularityResponse(BaseModel):
     meaning: str
 
 
-class AdoptionResponse(BaseModel):
-    split: Literal["train", "validation"]
-    matrix_row: int = Field(ge=0)
-    p_slow: float = Field(ge=0, le=1)
-    threshold: FiniteFloat
-    predicted_slow: Literal[0, 1]
-
-
 PREDICTIONS = {
     "breed": BreedResponse,
     "pawpularity": PawpularityResponse,
-    "adoption-speed": AdoptionResponse,
     "austin": PredictionOutput,
 }

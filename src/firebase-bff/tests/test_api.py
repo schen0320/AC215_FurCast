@@ -307,7 +307,8 @@ class BffTests(unittest.TestCase):
     def test_records_saved_before_exit_reasons_still_render(self):
         key = self.publish_simple("Old")
         record = self.store.get("animals", key)
-        record.pop("exitReason"); record.pop("hold")
+        record.pop("exitReason")
+        record.pop("hold")
         self.store.create("animals", key, record)
         shown = self.client.get(f"/api/v1/animals/{key}", headers=self.staff).json()
         self.assertEqual((shown["exitReason"], shown["hold"]), (None, None))

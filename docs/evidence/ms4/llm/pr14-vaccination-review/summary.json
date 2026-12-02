@@ -1,0 +1,37 @@
+{
+  "baseline_commit": "4aeec49b0b5f02f6ea0549df20ea2896a68843a6",
+  "fixture_sha256": "1b9b2bbf2238d391e25758a439f82eb61e969d53dae41ef2ed2518a374813765",
+  "tested_llm_text_sha256": "ba37f50b651119990941ff9c735b59ac69336572f533c7fb730d202719d4548e",
+  "baseline_replays": 190,
+  "baseline_source_differences": 43,
+  "baseline_false_accepts": 22,
+  "baseline_false_rejects": 21,
+  "baseline_fixture_observation_differences": 0,
+  "final_replays": 190,
+  "final_display_differences": 0,
+  "new_legacy_source_policy_differences": 146,
+  "new_sources": {
+    "llm": 190
+  },
+  "tests": {
+    "existing_gemini": {
+      "passed": 25,
+      "total": 25,
+      "exit_code": 0
+    },
+    "matrix_and_boundaries": {
+      "passed": 16,
+      "total": 16,
+      "exit_code": 0
+    },
+    "bff": {
+      "passed": 62,
+      "total": 63,
+      "exit_code": 1,
+      "sole_failure": "test_gcs_bucket_can_use_separate_project"
+    }
+  },
+  "live_provider_calls": 0,
+  "deployed": false,
+  "gcs_failure_matches_fresh_baseline": true
+}

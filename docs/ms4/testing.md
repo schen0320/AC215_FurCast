@@ -7,7 +7,7 @@ FurCast tests isolated logic first, then service boundaries, then the staff inta
 | Level | Tools | What the tests check |
 | --- | --- | --- |
 | Unit | Python `unittest`, pytest, Node.js test runner | The Python suites check request validation, prediction schemas, model adapters, and staff text rules. The React unit suite checks date handling, API requests and uploads, error mapping, and description draft rules: only staff-entered facts are sent, late AI responses never overwrite staff text, and staff edits drop the AI label. |
-| Integration | pytest, FastAPI `TestClient`, HTTPX, and local TCP servers | The suites check workspace authorization, intake creation and publishing, photo storage, request forwarding through the inference gateway, and API response contracts. |
+| Integration | pytest, FastAPI `TestClient`, HTTPX, and local TCP servers | The suites check workspace authorization, intake creation and publishing, photo storage, request forwarding through the inference gateway, and API response contracts. BFF tests also cover the daily Austin refresh (stale values are recomputed without changing the record revision; animals past day 60 or already exited are skipped; the schedule follows Chicago time across daylight saving changes) and the `fields` list in `422` validation errors. |
 | Browser with mocked API | Playwright, Chromium, and Mock Service Worker (MSW) | The browser checks animal details, navigation from monitoring to the dashboard, visible error and recovery states, and the photo score and breed results shown after upload. |
 | System | Playwright, Chromium, and Docker Compose | The browser exercises the built React app through nginx and the Firebase backend-for-frontend (BFF). It signs in, uploads a photo, checks photo and breed results, publishes an intake, reopens its details, and verifies the saved photo and Austin predictions. |
 
@@ -101,7 +101,7 @@ Coverage.py combines backend line coverage across distributed inference, the mod
 | Browser system test | `build/ms4-browser/`: Compose logs and the dashboard screenshot |
 | Model components | `reports/ci/austin-model/`, `reports/ci/breed-model/`, and `reports/ci/training-<component>/` |
 
-Passing these suites shows that the fixture-based workflow, the code paths, and the offline checks work. It does not verify real Firebase sign-in, Firestore or GCS permissions, released model weights, cloud deployment, or model quality. For a check against the real services, see [real-service browser verification](frontend_testing.md#verify-with-firebase-gcs-and-the-released-models). The [CI evidence index](../evidence/ms4/tests/ci-results.md) records a verified run and its reports.
+Passing these suites shows that the fixture-based workflow, the code paths, and the offline checks work. It does not verify real Firebase sign-in, Firestore or GCS permissions, released model weights, cloud deployment, or model quality. The daily refresh is tested by calling the refresh function directly and checking the schedule calculation separately; no test waits for a real day to pass. For a check against the real services, see [real-service browser verification](frontend_testing.md#verify-with-firebase-gcs-and-the-released-models). The [CI evidence index](../evidence/ms4/tests/ci-results.md) records a verified run and its reports.
 
 ## Continuous integration
 

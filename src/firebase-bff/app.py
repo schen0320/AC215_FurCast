@@ -15,7 +15,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import httpx
-from fastapi import Depends, FastAPI, File, Request, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
@@ -97,6 +97,8 @@ def load_animal(store, key):
 
 
 def ensure_draft(record):
+    if record.get("status") == "discarded":
+        raise ApiError(404, "INTAKE_NOT_FOUND", "This draft was deleted.")
     if record.get("status") != "draft":
         raise ApiError(409, "INTAKE_ALREADY_PUBLISHED", "This intake is already published.")
 
@@ -477,7 +479,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         record = own_intake(key, actor)
         ensure_draft(record)
         return {"version": record.get("draftVersion", 0), "fields": record.get("fields", {}),
-                "photos": [{**item, "url": url_for(item["photoId"])} for item in record["photos"]]}
+                "photos": [{**item, "url": url_for(item["photoId"])} for item in record["photos"]],
+                "estimate": record.get("estimate")}
 
     @api.put(f"{API}/intakes/{{key}}")
     def save_draft(key: str, body: SharedDraftUpdate, actor=Depends(staff)):
@@ -503,6 +506,33 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
 
         get_store().mutate("intakes", key, save)
         return {"version": body.version + 1}
+
+    @api.delete(f"{API}/intakes/{{key}}", status_code=204)
+    def delete_draft(key: str, background: BackgroundTasks, actor=Depends(staff)):
+        """Delete a shared draft: it leaves the draft list and its photos are removed from storage.
+        The record stays as a "discarded" marker, so a teammate who still has it open gets 404.
+        The photos are deleted after the response is sent: one storage call each, nothing waits on them."""
+        shared_workspace(actor)
+        store = get_store()
+        own_intake(key, actor)
+        removed = []
+
+        def discard(record):
+            ensure_draft(record)
+            removed[:] = [item["photoId"] for item in record["photos"]]
+            return {**record, "status": "discarded", "photos": [], "estimate": None,
+                    "revision": record["revision"] + 1, "updatedAt": now(), "updatedBy": actor["name"]}
+
+        store.mutate("intakes", key, discard)
+
+        def remove_photos(photos=tuple(removed)):
+            for photo in photos:
+                try:
+                    store.remove_photo(photo)
+                except Exception:  # an orphaned photo is harmless; never fail the request for it
+                    LOG.exception("Could not remove a deleted draft's photo")
+        background.add_task(remove_photos)
+        return Response(status_code=204)
 
     @api.get(f"{API}/intakes/{{key}}/photos")
     def intake_photos(key: str, actor=Depends(staff)):
@@ -553,6 +583,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             ensure_draft(draft)
             item = photo_id(draft["photos"], photo)
             draft["photos"].remove(item)
+            if ((draft.get("estimate") or {}).get("breedModel") or {}).get("photoId") == photo:
+                draft.pop("estimate")  # the estimate was made from the removed photo
             draft["revision"] += 1
             draft.update(updatedAt=now(), updatedBy=actor["name"])
             return draft
@@ -571,6 +603,17 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             photo_id(draft["photos"], item)
             results[item] = photo_score(item, run_image("pawpularity", item))
         scored = [item for item in results.values() if item["status"] == "ok"]
+        if scored:
+            # Keep the scores on the draft so a reopened (shared) draft and publish can reuse them.
+            # Derived data only: the revision and draftVersion stay, so teammates' saves do not conflict.
+            saved = {item["photoId"]: item for item in scored}
+
+            def keep(current):
+                for photo in current["photos"]:
+                    if photo["photoId"] in saved:
+                        photo["photoScore"] = saved[photo["photoId"]]
+                return current
+            get_store().mutate("intakes", key, keep)
         best = max(scored, key=lambda item: item["displayScore"], default=None)
         return {"ratings": results, "suggestedCoverId": best["photoId"] if best else None,
                 "suggestedCoverSource": {"source": "rule", "ruleId": "highest_photo_score"}}
@@ -581,8 +624,17 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         ensure_draft(draft)
         item = photo_id(draft["photos"], body.coverPhotoId)
         result = breed_score(item["photoId"], run_image("breed", item["photoId"]))
-        return {"breedModel": result, "speciesFromBreed": {"value": None, "sourceInfo": {"source": "rule"}},
-                "austinBreedSuggestion": None}
+        response = {"breedModel": result, "speciesFromBreed": {"value": None, "sourceInfo": {"source": "rule"}},
+                    "austinBreedSuggestion": None}
+        if result["status"] == "ok":
+            # Keep the latest estimate on the draft so a reopened (shared) draft and publish can reuse it.
+            # Derived data only: the revision and draftVersion stay, so teammates' saves do not conflict.
+            def keep(current):
+                if any(p["photoId"] == item["photoId"] for p in current["photos"]):
+                    current["estimate"] = response
+                return current
+            get_store().mutate("intakes", key, keep)
+        return response
 
     @api.post(f"{API}/intakes/{{key}}/publish", status_code=201)
     def publish(key: str, body: Publish, actor=Depends(staff)):
@@ -598,15 +650,20 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         if cover:
             photo_id(draft["photos"], cover)
         stamp = now()
-        # Score every photo, not only the cover, so the edit page shows a rating for each one
+        # Every photo gets a score, not only the cover, so the edit page shows a rating for each one.
+        # Scores from the intake's rating step are reused; only unrated photos call the model.
         photos = [{"photoId": p["photoId"], "uploadedAt": p["uploadedAt"],
-                   "photoScore": photo_score(p["photoId"], run_image("pawpularity", p["photoId"]))}
+                   "photoScore": p["photoScore"] if (p.get("photoScore") or {}).get("status") == "ok"
+                   else photo_score(p["photoId"], run_image("pawpularity", p["photoId"]))}
                   for p in draft["photos"]]
         breed = breed_score(cover)
         cover_score = photo_score(cover)
         if cover:
             cover_score = photo_id(photos, cover)["photoScore"]
-            breed = breed_score(cover, run_image("breed", cover))
+            # Reuse the draft's breed estimate when it was made from this cover
+            stored = (draft.get("estimate") or {}).get("breedModel") or {}
+            reuse = stored.get("photoId") == cover and stored.get("status") == "ok"
+            breed = stored if reuse else breed_score(cover, run_image("breed", cover))
         values = final.predictionInput.model_dump()
         animal = {
             "id": key, "episodeId": key, "name": final.profile.name, "status": "in_care",

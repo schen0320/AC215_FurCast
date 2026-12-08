@@ -1,6 +1,6 @@
 # FurCast BFF — Backend API Contract (MS4, v0.4)
 
-> **Status:** v0.4, matches the Firebase BFF in [`src/firebase-bff/app.py`](../../src/firebase-bff/app.py). Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1, 0.4.7); keep the two in sync.
+> **Status:** v0.4, matches the Firebase BFF in [`src/firebase-bff/app.py`](../../src/firebase-bff/app.py). Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1, 0.4.8); keep the two in sync.
 > **Authentication:** every endpoint except `GET /health` and the signed `GET /media/{photoId}` link requires a Firebase ID token and resolves to one organization workspace (§3.3).
 >
 > **Audience:** the teammate implementing the BFF (Python + FastAPI, run in Docker Compose) and the frontend (`src/frontend-app/my-app`).
@@ -13,6 +13,7 @@
 |---|---|---|
 | 0.1 | — | Dashboard contract for the prototype: [`src/frontend-app/docs/api-contract.md`](../../src/frontend-app/docs/api-contract.md). It covers summary, animals list/detail, PATCH suggestion, photo upload, Bearer auth and UPPER_SNAKE error codes. |
 | 0.2 | 2026-11-28 | First BFF draft: snake_case, `{"error","code","fields"}`, `/animals` CRUD, `predictions` object with five statuses, Austin call rules. |
+| **0.4.8** | 2026-12-08 | **Shared drafts:** photo scores and the latest breed estimate are stored on the draft and returned by `GET /intakes/{id}` (§4.3, §4.4); publish reuses them. New `DELETE /intakes/{id}` deletes a shared draft and its photos (§4.1a). openapi.yaml 0.4.8. |
 | **0.4.7** | 2026-12-07 | **Outcome correction:** on an exited animal PATCH accepts `status:"exited"` + `exitReason` (+ `exitDate`) to change the recorded outcome, or `status:"in_care"` to revert the exit (exit fields cleared, Austin predictions resume, staff suggestions the exit dismissed reopen). Any other PATCH on an exited animal still returns `409 ANIMAL_ALREADY_EXITED` (§5.4). openapi.yaml 0.4.7. |
 | **0.4.6** | 2026-12-02 | **Outcome and hold:** PATCH records an exit with `status:"exited"` + `exitReason` (required together) and sets or releases an adoption `hold`; both close open suggestions, and no new rule suggestions are made while either applies (§5.4, Appendix C). `exitReason` and `hold` added to `Animal` and `AnimalSummary` (with `status`, `exitDate`); summary adds `onHold` and no longer counts held animals as available (§5.1). T6 resolved. openapi.yaml 0.4.6. |
 | **0.4.5** | 2026-12-02 | **Predictions:** a daily BFF job recomputes Austin values from earlier days for in-care animals (§6.2, `FURCAST_PREDICTION_REFRESH`); T4 resolved. **Errors:** framework validation failures (`422 VALIDATION_ERROR`) again include `fields`, the dotted paths of the invalid fields, so the staff app can mark them (§3.1). Business-rule `422` errors have none. openapi.yaml 0.4.5. |
@@ -187,8 +188,9 @@ Workspace accounts can save an unpublished intake and let a teammate continue it
 | Method | Path | Request | Response |
 |---|---|---|---|
 | GET | `/api/v1/intakes` | — | `200 [{"intakeId", "name", "updatedAt", "updatedBy"}]`, unpublished drafts, most recent first |
-| GET | `/api/v1/intakes/{intakeId}` | — | `200 {"version", "fields", "photos"}`; `409 INTAKE_ALREADY_PUBLISHED` once published |
+| GET | `/api/v1/intakes/{intakeId}` | — | `200 {"version", "fields", "photos", "estimate"}`: `photos` carry a stored `photoScore` once rated (§4.3); `estimate` is the latest stored §4.4 response or `null`. `409 INTAKE_ALREADY_PUBLISHED` once published |
 | PUT | `/api/v1/intakes/{intakeId}` | `{"version", "fields"}` | `200 {"version"}` (incremented). `409 VERSION_CONFLICT` if a teammate saved since `version`. `fields` is the form state: `profile`, `attributes`, `description`, `templateDescription`, `generatedDescriptionSource`, `descriptionProof`, `completedStep` (0–4), `coverPhotoId`. A `generatedDescriptionSource` of `llm` must carry a valid `descriptionProof`. |
+| DELETE | `/api/v1/intakes/{intakeId}` | — | `204`. Deletes a shared draft: it leaves the list and its photos are removed from storage. Afterwards any request on it returns `404 INTAKE_NOT_FOUND`; `409 INTAKE_ALREADY_PUBLISHED` once published |
 | GET | `/api/v1/intakes/{intakeId}/photos` | — | `200 {"photos": [...]}`, as in §4.2, with fresh photo links |
 
 Publishing a shared draft sends `draftVersion` (§4.5); a stale value returns `409 VERSION_CONFLICT`.
@@ -210,6 +212,8 @@ Publishing a shared draft sends `draftVersion` (§4.5); a stale value returns `4
 Runs Pawpularity on each photo, one at a time, synchronously. Each Gateway call has an 85 s timeout; the frontend shows progress ("Analyzing photos… up to about 2 minutes").
 
 Request: `{"photoIds": ["ph_01", "ph_02"]}` (at most 5). A JSON body is required: send `{}` (or `photoIds: null`) to rate **every** photo in the draft, including ones already rated. A request without a body returns `422`.
+
+Successful (`ok`) scores are also stored on the draft's photos, without changing its revision or `draftVersion`: `GET /intakes/{id}` and `GET /intakes/{id}/photos` return them as `photoScore` on each photo, so a reopened shared draft shows its ratings, and publish reuses them instead of calling Pawpularity again for those photos.
 
 `200`:
 
@@ -243,6 +247,8 @@ Request: `{"photoIds": ["ph_01", "ph_02"]}` (at most 5). A JSON body is required
 ### 4.4 `POST /api/v1/intakes/{intakeId}/estimate`
 
 Runs the breed model on the cover photo, synchronously (Gateway timeout 85 s). The BFF returns only the model result; the frontend applies the species and Austin breed rules (Appendix A and B, `src/config/rules.ts`) to `breedModel.predictions`.
+
+A successful response is also stored on the draft (replacing the previous one, without changing its revision or `draftVersion`) and returned by `GET /intakes/{id}` as `estimate`. Removing the photo it was made from drops it. Publish reuses it when it was made from the final cover; otherwise the breed model runs again on the cover.
 
 Request: `{"coverPhotoId": "ph_01"}`
 
@@ -773,7 +779,7 @@ The BFF serves the committed file [`src/firebase-bff/model_catalog.json`](../../
 | POST | `/api/v1/workspace/invitations` | 3.3 |
 | GET / DELETE | `/api/v1/workspace/members[/{uid}]` | 3.3 |
 | GET / POST | `/api/v1/intakes` | 4.1a, 4.1 |
-| GET / PUT | `/api/v1/intakes/{id}` | 4.1a |
+| GET / PUT / DELETE | `/api/v1/intakes/{id}` | 4.1a |
 | GET / POST / DELETE | `/api/v1/intakes/{id}/photos[/{photoId}]` | 4.1a, 4.2 |
 | POST | `/api/v1/intakes/{id}/photos/rate` | 4.3 |
 | POST | `/api/v1/intakes/{id}/estimate` | 4.4 |

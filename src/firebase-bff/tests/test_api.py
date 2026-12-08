@@ -190,8 +190,14 @@ class BffTests(unittest.TestCase):
         self.assertEqual(self.client.get(url.split("?")[0] + "?expires=1&sig=bad").status_code, 404)
         score = self.client.post(intake + "/photos/rate", headers=self.staff, json={}).json()
         self.assertEqual(score["ratings"][photo_id]["displayScore"], 74)
+        # Ratings are kept on the draft, so a reopened draft shows them
+        listed = self.client.get(intake + "/photos", headers=self.staff).json()["photos"]
+        self.assertEqual([p["photoScore"]["displayScore"] for p in listed], [74, 74])
         breed = self.client.post(intake + "/estimate", headers=self.staff, json={"coverPhotoId": photo_id}).json()
         self.assertEqual(breed["breedModel"]["predictions"][0]["breed"], "pug")
+        # The estimate is kept on the draft and reused at publish (same computedAt = no new model call)
+        stored = self.store.get("intakes", key)["estimate"]["breedModel"]
+        self.assertEqual(stored["photoId"], photo_id)
         payload = {"intakeId": key, "submittedAt": "2026-11-30T00:00:00Z", "ai": {}, "edits": [],
                    "final": {"coverPhotoId": photo_id, "intakeDate": today().isoformat(),
                              "predictionInput": {"species": "Dog", "ageDaysApprox": 370},
@@ -202,6 +208,7 @@ class BffTests(unittest.TestCase):
         animal = result.json()
         self.assertEqual(animal["predictions"]["adoption30d"]["pAdoptNext30"], .42)
         self.assertEqual(animal["ageGroup"], "Adult")
+        self.assertEqual(animal["predictions"]["breed"]["sourceInfo"]["computedAt"], stored["sourceInfo"]["computedAt"])
         # Every photo keeps a rating, not only the cover
         self.assertEqual([p["photoScore"]["status"] for p in animal["photos"]], ["ok", "ok"])
         self.assertEqual(self.client.post(intake + "/publish", headers=self.staff, json=payload).status_code, 409)
@@ -349,6 +356,20 @@ class BffTests(unittest.TestCase):
         # The night clocks go forward (2026-03-08) still runs at 00:05 local time
         self.assertEqual(seconds_until(0, 5, datetime(2026, 3, 7, 12, 0, tzinfo=chicago)), (12 * 60 + 5) * 60)
 
+    def test_removing_the_estimated_photo_drops_the_stored_estimate(self):
+        key = self.client.post("/api/v1/intakes", headers=self.staff).json()["intakeId"]
+        intake = f"/api/v1/intakes/{key}"
+        buf = io.BytesIO()
+        Image.new("RGB", (20, 20)).save(buf, "PNG")
+        files = [("files", (name, buf.getvalue(), "image/png")) for name in ("a.png", "b.png")]
+        first, second = (p["photoId"] for p in
+                         self.client.post(intake + "/photos", headers=self.staff, files=files).json()["photos"])
+        self.client.post(intake + "/estimate", headers=self.staff, json={"coverPhotoId": first})
+        self.client.delete(f"{intake}/photos/{second}", headers=self.staff)
+        self.assertIn("estimate", self.store.get("intakes", key))  # another photo: kept
+        self.client.delete(f"{intake}/photos/{first}", headers=self.staff)
+        self.assertNotIn("estimate", self.store.get("intakes", key))
+
     def test_delete_animal_photo_moves_cover(self):
         key = self.client.post("/api/v1/intakes", headers=self.staff).json()["intakeId"]
         intake = f"/api/v1/intakes/{key}"
@@ -429,6 +450,27 @@ class BffTests(unittest.TestCase):
         self.assertEqual(len(self.store.scoped("owner-first").list("intakes", 10)), 1)
         self.assertFalse(self.store.scoped("owner-second").list("intakes", 10))
         self.assertFalse(self.store.list("intakes", 10))
+
+    def test_shared_draft_can_be_deleted(self):
+        owner = {"Authorization": "Bearer owner-first"}
+        self.client.post("/api/v1/auth/register", headers=owner, json={"organizationName": "Shelter"})
+        path = "/api/v1/intakes"
+        key = self.client.post(path, headers=owner).json()["intakeId"]
+        buf = io.BytesIO()
+        Image.new("RGB", (20, 20)).save(buf, "PNG")
+        upload = self.client.post(f"{path}/{key}/photos", headers=owner,
+                                  files=[("files", ("a.png", buf.getvalue(), "image/png"))])
+        photo = upload.json()["photos"][0]["photoId"]
+        scoped = self.store.scoped("owner-first")
+        self.assertIn(photo, scoped.images)
+        # Legacy staff accounts have no shared drafts
+        self.assertEqual(self.client.delete(f"{path}/{key}", headers=self.staff).status_code, 404)
+        self.assertEqual(self.client.delete(f"{path}/{key}", headers=owner).status_code, 204)
+        self.assertEqual(self.client.get(path, headers=owner).json(), [])
+        self.assertNotIn(photo, scoped.images)
+        gone = self.client.get(f"{path}/{key}", headers=owner)
+        self.assertEqual((gone.status_code, gone.json()["error"]["code"]), (404, "INTAKE_NOT_FOUND"))
+        self.assertEqual(self.client.delete(f"{path}/{key}", headers=owner).status_code, 404)
 
     def test_invited_staff_shares_drafts_and_cannot_overwrite_newer_edits(self):
         owner = {"Authorization": "Bearer owner-first"}

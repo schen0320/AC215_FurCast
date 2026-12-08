@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.4.7
+  version: 0.4.8
   description: >
     Backend-for-frontend for the FurCast staff app (src/firebase-bff/app.py). v0.4 matches the Firebase BFF:
     the browser signs in with Firebase Authentication and sends the Firebase ID token as a Bearer token on every
@@ -274,6 +274,21 @@ paths:
                 required: [version]
                 properties:
                   version: { type: integer, minimum: 1 }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [intake]
+      operationId: deleteIntakeDraft
+      summary: Delete a shared draft; it leaves the draft list and its photos are removed from storage
+      description: Afterwards every request on this draft returns 404 INTAKE_NOT_FOUND; a published intake returns 409.
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "204": { description: Deleted }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
@@ -1088,6 +1103,9 @@ components:
         version: { type: integer, minimum: 0 }
         fields: { oneOf: [{ $ref: "#/components/schemas/IntakeDraftFields" }, { type: object, maxProperties: 0 }] }
         photos: { type: array, items: { $ref: "#/components/schemas/UploadedPhoto" } }
+        estimate:
+          description: The latest stored /estimate response, or null
+          oneOf: [{ $ref: "#/components/schemas/EstimateResponse" }, { type: "null" }]
 
     IntakeDraftUpdate:
       type: object
@@ -1117,6 +1135,7 @@ components:
         url: { type: string }
         contentType: { type: string, enum: [image/jpeg, image/png] }
         uploadedAt: { type: string, format: date-time }
+        photoScore: { $ref: "#/components/schemas/PhotoScore", description: "Stored once the photo was rated (/photos/rate)" }
 
     PhotoScore:
       description: Pawpularity (PetFinder.my). displayScore <- display_score_1_100, rawScore <- pawpularity_prediction_raw.

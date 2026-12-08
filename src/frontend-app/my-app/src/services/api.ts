@@ -425,10 +425,13 @@ export async function acceptWorkspaceInvitation(workspaceId: string, code: strin
 }
 
 type SharedDraftFields = Pick<IntakeDraft, "profile" | "attributes" | "description" | "templateDescription" | "generatedDescriptionSource" | "descriptionProof" | "completedStep" | "coverPhotoId">;
-export type SharedDraft = { version: number; fields: Partial<SharedDraftFields>; photos: UploadedPhoto[] };
+// estimate: the latest breed estimate the BFF kept for this draft (null if none or its photo was removed)
+export type SharedDraft = { version: number; fields: Partial<SharedDraftFields>; photos: UploadedPhoto[]; estimate?: EstimateResponse | null };
 export const listSharedDrafts = () =>
   request<{ intakeId: string; name: string; updatedAt: string; updatedBy: string | null }[]>("/intakes");
 export const getSharedDraft = (id: string) => request<SharedDraft>(`/intakes/${encodeURIComponent(id)}`);
+// Removes the draft from the shared list and deletes its photos
+export const deleteSharedDraft = (id: string) => request<void>(`/intakes/${encodeURIComponent(id)}`, { method: "DELETE" });
 export const saveSharedDraft = (id: string, version: number, fields: SharedDraftFields) =>
   request<{ version: number }>(`/intakes/${encodeURIComponent(id)}`, json("PUT", { version, fields }));
 

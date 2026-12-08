@@ -54,8 +54,9 @@ export default function AttributeEstimatesStep({ draft, dispatch }: AttributeEst
     () => !!attrs?.colorAtIntake && !(COMMON_COAT_COLORS as readonly string[]).includes(attrs.colorAtIntake)
   );
 
-  // New intake: needs the step-1 estimate. Editing an existing animal: attributes exist even without a breed result.
-  if (!attrs || (!e && !draft.editingAnimalId)) {
+  // Needs attributes: from the step-1 estimate, from an existing animal, or saved in a reopened
+  // draft. Without a breed result the fields stay editable; only the model hints are missing.
+  if (!attrs) {
     return <p className="text-sm text-slate-500">Add photos in step 1: they are rated and the breed is estimated automatically.</p>;
   }
 

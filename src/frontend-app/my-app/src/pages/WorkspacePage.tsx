@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
+import { LoaderCircle, Trash2 } from "lucide-react";
 import { useSession } from "@/lib/session";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import {
-  createOrganizationForCurrentUser, listWorkspaces, listSharedDrafts, listWorkspaceMembers, inviteWorkspaceMember,
+  createOrganizationForCurrentUser, deleteSharedDraft, listWorkspaces, listSharedDrafts, listWorkspaceMembers, inviteWorkspaceMember,
   removeWorkspaceMember, selectWorkspace,
 } from "@/services/api";
 import { USE_MOCK } from "@/config/env";
@@ -83,22 +84,63 @@ function CreateWorkspace() {
 
 function Drafts() {
   const drafts = useApiQuery(listSharedDrafts, "shared-drafts");
+  const [confirm, confirmDialog] = useConfirm();
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  async function remove(id: string, name: string) {
+    const ok = await confirm({
+      title: `Delete the draft “${name}”?`,
+      message: "It is removed for the whole team, together with its photos. This can't be undone.",
+      confirmLabel: "Delete draft",
+      danger: true,
+    });
+    if (!ok) return;
+    setError("");
+    // Remove the row right away; on an error, reload to bring it back
+    const before = drafts.data ?? [];
+    drafts.setData(before.filter((d) => d.intakeId !== id));
+    setDeleting(id);
+    try {
+      await deleteSharedDraft(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete the draft.");
+      drafts.reload(); // also reflects a draft a teammate deleted or published meanwhile
+    } finally {
+      setDeleting(null);
+    }
+  }
+
   return (
     <section className={panel}>
+      {confirmDialog}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Shared intake drafts</h2>
         <Link className={button} to="/intake/new">New intake</Link>
       </div>
       {drafts.loading && <p role="status" className="mt-3 text-sm">Loading draft list…</p>}
       {drafts.error && <p role="alert" className="mt-3 text-sm text-red-700">{drafts.error.message}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
       {drafts.data?.length === 0 && <p className="mt-3 text-sm text-slate-600">Your workspace has no open drafts yet.</p>}
       <ul className="mt-2 divide-y divide-slate-100">
         {drafts.data?.map((draft) => (
-          <li key={draft.intakeId} className="py-3">
-            <Link to={`/intake/new?draft=${encodeURIComponent(draft.intakeId)}`} className="font-medium text-teal-800 hover:underline">
-              {draft.name}
-            </Link>
-            <p className="mt-1 text-xs text-slate-600">{new Date(draft.updatedAt).toLocaleString()}{draft.updatedBy ? ` · ${draft.updatedBy}` : ""}</p>
+          <li key={draft.intakeId} className="flex items-center justify-between gap-3 py-3">
+            <div className="min-w-0">
+              <Link to={`/intake/new?draft=${encodeURIComponent(draft.intakeId)}`} className="font-medium text-teal-800 hover:underline">
+                {draft.name}
+              </Link>
+              <p className="mt-1 text-xs text-slate-600">{new Date(draft.updatedAt).toLocaleString()}{draft.updatedBy ? ` · ${draft.updatedBy}` : ""}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => remove(draft.intakeId, draft.name)}
+              disabled={deleting !== null}
+              aria-label={`Delete draft ${draft.name}`}
+              title="Delete draft"
+              className="shrink-0 rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+            >
+              {deleting === draft.intakeId ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+            </button>
           </li>
         ))}
       </ul>

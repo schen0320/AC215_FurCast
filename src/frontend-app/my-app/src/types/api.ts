@@ -140,6 +140,7 @@ export interface UploadedPhoto {
   url: string;
   contentType: "image/jpeg" | "image/png";
   uploadedAt: IsoDateTime;
+  photoScore?: PhotoScore; // kept by the BFF once the photo was rated (reopened drafts)
 }
 
 export interface RatePhotosResponse {

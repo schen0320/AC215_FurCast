@@ -4,7 +4,7 @@
 // automatically only the first time (it pre-fills species / breed and would overwrite staff
 // edits); later, staff can re-run it from the current cover.
 
-import { useRef, useState, type ChangeEvent, type Dispatch } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type Dispatch } from "react";
 import { ChevronDown, ChevronUp, LoaderCircle, Plus, Sparkles } from "lucide-react";
 import type { IntakeDraft, IntakePhoto } from "@/types/intake";
 import { bestPhotoId, type IntakeAction } from "@/lib/intakeReducer";
@@ -153,6 +153,27 @@ export default function UploadPhotosStep({ draft, dispatch, animalRevision, onAn
     }
   }
 
+  // Rate only the photos that have no score yet. Never runs the breed model: a reopened draft
+  // keeps the staff's species and breed, and the estimate would overwrite them.
+  function rateUnrated() {
+    const ids = draft.photos.filter((p) => !p.rating).map((p) => p.id);
+    if (draft.intakeId && ids.length) void runModels(draft.intakeId, ids, false);
+  }
+
+  // A reopened draft can have photos without a score or without a breed estimate (e.g. saved
+  // before they were kept, or a model call failed): fill them in once when the step opens. The
+  // estimate runs only if staff have not filled in step 2 yet, since it overwrites species/breed.
+  const autoRated = useRef(false);
+  useEffect(() => {
+    if (autoRated.current || draft.editingAnimalId || !draft.intakeId || !draft.photos.length) return;
+    autoRated.current = true;
+    const ids = draft.photos.filter((p) => !p.rating).map((p) => p.id);
+    const withEstimate = !draft.estimate && !draft.attributes;
+    if (ids.length || withEstimate) void runModels(draft.intakeId, ids, withEstimate);
+    // Only on first render: later photos are rated right after their upload
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // After an error: rate whatever is still unrated, and estimate if there is no estimate yet
   function handleRetry() {
     if (!draft.intakeId) return;
@@ -252,6 +273,23 @@ export default function UploadPhotosStep({ draft, dispatch, animalRevision, onAn
             className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 font-semibold text-white transition hover:bg-teal-700"
           >
             <Sparkles className="size-4" /> Try again
+          </button>
+        ) : unrated ? (
+          <button
+            type="button"
+            onClick={rateUnrated}
+            className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 font-semibold text-white transition hover:bg-teal-700"
+          >
+            <Sparkles className="size-4" /> Rate photos
+          </button>
+        ) : !draft.estimate && draft.coverPhotoId ? (
+          // No estimate (e.g. a reopened draft): run it from the cover; this also unlocks step 2
+          <button
+            type="button"
+            onClick={() => draft.intakeId && draft.coverPhotoId && void runModels(draft.intakeId, [], true, draft.coverPhotoId)}
+            className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 font-semibold text-white transition hover:bg-teal-700"
+          >
+            <Sparkles className="size-4" /> Estimate breed from cover
           </button>
         ) : coverChanged ? (
           <button

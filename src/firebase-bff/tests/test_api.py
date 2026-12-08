@@ -168,7 +168,7 @@ class BffTests(unittest.TestCase):
         with patch("store.auth.verify_id_token", return_value={"uid": "user", "email_verified": True, "staff": True,
                                                                 "email": "user@example.org"}) as verify:
             self.assertEqual(store.staff("token")["uid"], "user")
-            verify.assert_called_once_with("token", app=None, check_revoked=True)
+            verify.assert_called_once_with("token", app=None, check_revoked=True, clock_skew_seconds=10)
         for claims in ({"staff": True}, {"email_verified": True}):
             with patch("store.auth.verify_id_token", return_value=claims):
                 with self.assertRaises(ApiError) as e:

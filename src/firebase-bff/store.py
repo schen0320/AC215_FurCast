@@ -1,5 +1,6 @@
 """Firebase Admin access and staff authorization for the FurCast BFF."""
 
+import logging
 import os
 import time
 from copy import copy
@@ -10,6 +11,8 @@ from firebase_admin import auth, firestore
 from firebase_admin.exceptions import FirebaseError
 from google.cloud.firestore_v1.base_query import FieldFilter
 from google.cloud import storage
+
+log = logging.getLogger("uvicorn.error")
 
 
 class ApiError(Exception):
@@ -34,9 +37,13 @@ class FirebaseStore:
 
     def verified_account(self, token):
         try:
-            claims = auth.verify_id_token(token, app=self.app, check_revoked=True)
+            # Tolerate small clock drift (e.g. Docker VM after host sleep); otherwise a fresh
+            # token can be rejected as "used too early".
+            claims = auth.verify_id_token(token, app=self.app, check_revoked=True, clock_skew_seconds=10)
         except (ValueError, auth.InvalidIdTokenError, auth.ExpiredIdTokenError, auth.RevokedIdTokenError,
                 auth.UserDisabledError) as exc:
+            # Log only the failure class and reason, never the token itself.
+            log.warning("ID token rejected: %s: %s", type(exc).__name__, exc)
             raise ApiError(401, "UNAUTHORIZED", "Sign in with an authorized staff account.") from exc
         if claims.get("email_verified") is not True or not claims.get("uid"):
             raise ApiError(403, "UNAUTHORIZED", "Verify your email address before continuing.")

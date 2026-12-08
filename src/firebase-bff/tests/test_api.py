@@ -180,7 +180,8 @@ class BffTests(unittest.TestCase):
         intake = f"/api/v1/intakes/{key}"
         buf = io.BytesIO()
         Image.new("RGB", (20, 20)).save(buf, "PNG")
-        files = [("files", ("test.png", buf.getvalue(), "image/png"))]
+        files = [("files", ("test.png", buf.getvalue(), "image/png")),
+                 ("files", ("second.png", buf.getvalue(), "image/png"))]
         upload = self.client.post(intake + "/photos", headers=self.staff, files=files)
         self.assertEqual(upload.status_code, 201, upload.text)
         photo = upload.json()["photos"][0]
@@ -201,6 +202,8 @@ class BffTests(unittest.TestCase):
         animal = result.json()
         self.assertEqual(animal["predictions"]["adoption30d"]["pAdoptNext30"], .42)
         self.assertEqual(animal["ageGroup"], "Adult")
+        # Every photo keeps a rating, not only the cover
+        self.assertEqual([p["photoScore"]["status"] for p in animal["photos"]], ["ok", "ok"])
         self.assertEqual(self.client.post(intake + "/publish", headers=self.staff, json=payload).status_code, 409)
         row = self.client.get("/api/v1/animals", headers=self.staff).json()["items"][0]
         self.assertEqual(row["name"], "Toby")

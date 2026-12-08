@@ -598,14 +598,15 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         if cover:
             photo_id(draft["photos"], cover)
         stamp = now()
+        # Score every photo, not only the cover, so the edit page shows a rating for each one
         photos = [{"photoId": p["photoId"], "uploadedAt": p["uploadedAt"],
-                   "photoScore": photo_score(p["photoId"])} for p in draft["photos"]]
+                   "photoScore": photo_score(p["photoId"], run_image("pawpularity", p["photoId"]))}
+                  for p in draft["photos"]]
         breed = breed_score(cover)
         cover_score = photo_score(cover)
         if cover:
-            cover_score = photo_score(cover, run_image("pawpularity", cover))
+            cover_score = photo_id(photos, cover)["photoScore"]
             breed = breed_score(cover, run_image("breed", cover))
-            photo_id(photos, cover)["photoScore"] = cover_score
         values = final.predictionInput.model_dump()
         animal = {
             "id": key, "episodeId": key, "name": final.profile.name, "status": "in_care",

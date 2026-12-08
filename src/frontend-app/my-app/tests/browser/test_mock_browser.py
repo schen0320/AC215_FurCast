@@ -66,12 +66,14 @@ class MockBrowserTest(unittest.TestCase):
         dialog = self.page.get_by_role("dialog")
         dialog.get_by_label("Outcome").select_option("adopted")
         dialog.get_by_role("button", name="Record outcome", exact=True).click()
-        expect(panel.get_by_text("Adopted", exact=True)).to_be_visible()
-        expect(panel.get_by_role("button", name="Record outcome", exact=True)).to_have_count(0)
+        expect(panel.get_by_role("heading", name="Luna", exact=True)).to_have_count(0)
         expect(self.page.get_by_role("button", name="Open details for Luna")).to_have_count(0)
 
         self.page.get_by_role("button", name="Past animals", exact=True).click()
         expect(self.page.get_by_role("row").filter(has_text="Luna").get_by_text(re.compile(r"^Adopted · "))).to_be_visible()
+        self.page.get_by_role("button", name="Open details for Luna").click()
+        expect(panel.get_by_text("Adopted", exact=True)).to_be_visible()
+        expect(panel.get_by_role("button", name="Record outcome", exact=True)).to_have_count(0)
 
     def test_monitoring_link_selects_dashboard_review_filter(self):
         self.open_page("/monitoring")

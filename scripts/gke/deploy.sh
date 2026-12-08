@@ -15,7 +15,7 @@ k=(kubectl --context="$context" -n furcast)
 "${k[@]}" get secret furcast-media -o name >/dev/null
 manifest=$(mktemp)
 trap 'rm -f "$manifest"' EXIT
-kubectl kustomize "$1" > "$manifest"
+"${k[@]}" kustomize "$1" > "$manifest"
 # Namespace is created during bootstrap, not by the namespace-scoped CD principal.
 "${FURCAST_DEPLOY_PYTHON:-python3}" "$(dirname "$0")/validate_manifest.py" "$manifest"
 "${k[@]}" apply --dry-run=server -f "$manifest" >/dev/null

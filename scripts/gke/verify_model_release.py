@@ -30,7 +30,8 @@ def verify_models(models):
         for filename, expected in files.items():
             uri = f"{root}/{model}/{filename}"
             with subprocess.Popen(
-                ["gcloud", "storage", "cat", uri], stdout=subprocess.PIPE
+                ["gcloud", "storage", "cat", uri, "--project=ac215-508611"],
+                stdout=subprocess.PIPE,
             ) as download:
                 actual = hashlib.file_digest(download.stdout, "sha256").hexdigest()
                 if download.wait():

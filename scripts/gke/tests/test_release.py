@@ -37,6 +37,7 @@ class ReleaseTests(unittest.TestCase):
 
         def open_object(command, **_kwargs):
             self.assertEqual(command[:3], ["gcloud", "storage", "cat"])
+            self.assertEqual(command[4:], ["--project=ac215-508611"])
             urls.append(command[3])
             process.stdout = io.BytesIO(payload)
             return popen.return_value

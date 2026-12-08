@@ -58,7 +58,9 @@ class AdapterTests(unittest.TestCase):
             "server": SimpleNamespace(make_predictor=make),
             "artifacts": SimpleNamespace(read_adoption_model=adoption),
         }
-        with patch.dict(sys.modules, modules):
+        # Other service images deliberately do not package Austin's sample JSON.
+        # Use the read-only test checkout for this unit test's warm-up input.
+        with patch.dict(sys.modules, modules), patch.object(predictors, "ROOT", Path(__file__).resolve().parents[3]):
             run = predictors.load_austin(Path("/models"))
         self.assertEqual([call.args[0] for call in load.call_args_list],
                          [Path("/models/train_fitted_preprocessor.joblib"), Path("/models/M1.joblib")])

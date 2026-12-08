@@ -2,6 +2,8 @@
 
 FurCast helps animal shelter staff register animals at intake and see each animal's predicted adoption chances. Milestone 4 adds a staff web app and a backend-for-frontend (BFF) API, containerized together with the model services from Milestones 2 and 3.
 
+Milestone 5: [GKE deployment runbook](docs/M5_DEPLOYMENT.md) · [requirements and verification status](docs/M5_CHECKLIST.md). The GKE configuration is prepared for local review; a live deployment has not yet been verified.
+
 1. [Application components](#1-application-components)
 2. [Setup instructions](#2-setup-instructions)
 3. [Usage guidelines](#3-usage-guidelines)

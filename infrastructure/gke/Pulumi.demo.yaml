@@ -1,0 +1,12 @@
+config:
+  gcp:project: ac215-508611
+  gcp:region: us-central1
+  furcast-gke:firebaseProject: furcast-3ccfe
+  furcast-gke:artifactBucket: ac215-furcast
+  furcast-gke:artifactRepository: furcast215
+  furcast-gke:domain: furcast.dpdns.org
+  furcast-gke:deletionProtection: "true"
+  # Operator must confirm these do not overlap before applying.
+  furcast-gke:subnetCidr: 10.86.0.0/20
+  furcast-gke:podsCidr: 10.88.0.0/16
+  furcast-gke:servicesCidr: 10.87.0.0/20

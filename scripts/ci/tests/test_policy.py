@@ -6,6 +6,11 @@ from impact import JOBS, event_diff, select
 
 
 class ImpactTests(unittest.TestCase):
+    def test_every_pr_runs_api_and_application_even_for_docs(self):
+        plan = select(["docs/notes.md"], require_api=True)
+        self.assertTrue(plan["jobs"]["backend"])
+        self.assertTrue(plan["jobs"]["application"])
+
     def test_frontend_does_not_build_models(self):
         plan = select(["src/frontend-app/my-app/src/App.tsx"])
         self.assertEqual([key for key, value in plan["jobs"].items() if value], ["frontend", "application"])

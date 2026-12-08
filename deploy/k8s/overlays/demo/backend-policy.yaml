@@ -1,0 +1,31 @@
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: frontend
+spec:
+  default:
+    checkIntervalSec: 10
+    timeoutSec: 5
+    config:
+      type: HTTP
+      httpHealthCheck:
+        requestPath: /healthz
+        portSpecification: USE_SERVING_PORT
+  targetRef:
+    group: ''
+    kind: Service
+    name: frontend
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+metadata:
+  name: frontend
+spec:
+  default:
+    timeoutSec: 480
+    connectionDraining:
+      drainingTimeoutSec: 30
+  targetRef:
+    group: ''
+    kind: Service
+    name: frontend

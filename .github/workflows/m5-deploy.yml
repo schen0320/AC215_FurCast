@@ -1,0 +1,85 @@
+name: M5 GKE application release
+on:
+  workflow_run:
+    workflows: [M4 CI]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: furcast-demo-deployment
+  cancel-in-progress: false
+jobs:
+  deploy:
+    # Disabled until separate cloud/IAM/publication approval and environment setup.
+    if: >-
+      vars.ENABLE_GKE_DEPLOY == 'true' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: gke-demo
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Reject superseded commits
+        env:
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$TESTED_SHA"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.9'
+      - run: |
+          uv sync --locked --project infrastructure/gke --python 3.12
+          uv run --locked --project infrastructure/gke python -m unittest discover -s scripts/gke/tests -v
+          uv run --locked --project infrastructure/gke python -m unittest discover -s infrastructure/gke/tests -v
+          test -f config/gke-model-release.json
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GKE_WIF_PROVIDER }}
+          service_account: ${{ vars.GKE_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: gke-gcloud-auth-plugin
+      - uses: docker/setup-buildx-action@v3
+      - run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      - name: Build and publish the tested commit
+        env:
+          FURCAST_APPROVE_PUBLISH: furcast-demo
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+        run: |
+          mkdir -p build/gke
+          bash scripts/gke/release-images.sh "$TESTED_SHA" config/gke-model-release.json build/gke/release.json
+          python3 scripts/gke/render_release.py build/gke/release.json build/gke/rendered
+      - uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: furcast-demo
+          location: us-central1
+          project_id: ac215-508611
+          context_name: gke_ac215-508611_us-central1_furcast-demo
+      - name: Apply and verify
+        env:
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          FURCAST_APPROVE_DEPLOY: furcast-demo
+          FURCAST_DEPLOY_PYTHON: infrastructure/gke/.venv/bin/python
+        run: |
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$TESTED_SHA"
+          bash scripts/gke/deploy.sh build/gke/rendered
+          bash scripts/gke/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gke-release-${{ github.event.workflow_run.head_sha }}
+          path: build/gke/
+          retention-days: 30

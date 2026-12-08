@@ -15,7 +15,7 @@ TRAINING = ("preprocessing", "photo-training")
 FINAL_BRANCHES = {"milestone4", "main"}
 
 
-def select(paths, full=False, reason="changed paths"):
+def select(paths, full=False, reason="changed paths", require_api=False):
     selected, images, training = set(), set(), set()
     reasons = []
     for path in paths:
@@ -80,6 +80,8 @@ def select(paths, full=False, reason="changed paths"):
             # Shared Compose, configs, CI, collectors, unknown files: fail safe.
             full = True
             reasons.append(f"shared or unmapped: {path}")
+    if require_api:
+        selected.add("backend")
     if full:
         selected.update(JOBS)
         images.update(TARGETS)
@@ -137,7 +139,7 @@ def main():
     else:
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
         paths, full, reason = event_diff(os.environ["GITHUB_EVENT_NAME"], event, os.getenv("GITHUB_REF", ""))
-    plan = select(paths, full, reason)
+    plan = select(paths, full, reason, require_api=os.getenv("GITHUB_EVENT_NAME") == "pull_request")
     destination = Path(args.plan)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(plan, indent=2) + "\n")

@@ -9,6 +9,7 @@ recovered*
 **/.env
 **/.env.*
 **/*credentials*.json
+gha-creds-*.json
 **/*.key
 **/*.pem
 **/*.zip

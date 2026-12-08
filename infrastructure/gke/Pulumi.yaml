@@ -1,0 +1,6 @@
+name: furcast-gke
+runtime:
+  name: python
+  options:
+    toolchain: uv
+description: Isolated FurCast demonstration GKE infrastructure; shared data is never owned here.

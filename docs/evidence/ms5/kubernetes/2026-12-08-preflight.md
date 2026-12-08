@@ -1,8 +1,14 @@
 # FurCast GKE deployment preflight
 
-On December 8, 2026, the local terminal authenticated to Google Cloud and confirmed the shared backing services. The GKE API reported that it was disabled. The cluster, Kubernetes resources and application rollout are still unknown. Deployment, live acceptance, scaling and cleanup are pending approval and execution.
+On December 8, 2026, the local terminal authenticated to Google Cloud and confirmed the shared backing services. After the initial GKE API error, the user approved API enablement and publication to an independent GitHub branch. Deployment, live acceptance, scaling and cleanup are pending approval and execution.
 
-## Cloud inventory
+## Approved GKE API enablement and GitHub push
+
+- At 06:28 UTC, `gcloud services enable container.googleapis.com --project=ac215-508611` succeeded. Service Usage listed the GKE API as enabled. The post-enable project cluster list returned `[]` and the `us-central1` description of `furcast-demo` returned HTTP 404. There was no cluster to connect to or reuse. [Enablement and inventory transcript](2026-12-08-gke-api-enable.txt)
+- The post-enable service inventory also included `autoscaling.googleapis.com`, `containerfilesystem.googleapis.com`, `dns.googleapis.com`, `file.googleapis.com` and `gkebackup.googleapis.com`, which were absent from the earlier snapshot. The recorded enable command targeted only `container.googleapis.com`. Google documents automatic enablement of Backup for GKE. [Backup for GKE](https://docs.cloud.google.com/kubernetes-engine/docs/add-on/backup-for-gke/how-to/install)
+- The independent branch `m5-gke-integration-local` ran both offline workflows at `89c48cd7ca36478f2dc0e2fe90bc25eb95f8b66e`. GKE offline checks and all 15 full M4 CI jobs passed. GitHub reported 78% backend line coverage (2,147 statements, 466 missed), and the corrected browser outcome test passed. [Branch](https://github.com/schen0320/AC215_FurCast/tree/m5-gke-integration-local) · [GKE offline checks](https://github.com/schen0320/AC215_FurCast/actions/runs/48002456611) · [M4 CI](https://github.com/schen0320/AC215_FurCast/actions/runs/48002456585)
+
+## Cloud inventory before API enablement
 
 | Check | Result |
 |---|---|
@@ -30,7 +36,7 @@ The original checkout was clean on `ms4-workspace-onboarding` at `84d1d9766ccd2d
 | `m5-gke-verification` | `988b039ab80b64307102fcd74ad00a4c69112430`. One commit ahead of deployment, including the nine-object SHA-256 gate. [GKE checks](https://github.com/schen0320/AC215_FurCast/actions/runs/47998292585) · [Full M4 CI](https://github.com/schen0320/AC215_FurCast/actions/runs/47998292643) |
 | `milestone5` and `milestone4` | Both point to `a706904c09c69a45a2e3e0a6e333e28326e862de`. Relative to deployment, there are six commits on the GKE side and 18 on the milestone side. One CI run passed. The other failed at the outcome browser test. [Passing M4 CI](https://github.com/schen0320/AC215_FurCast/actions/runs/47985229513) · [Failing browser job](https://github.com/schen0320/AC215_FurCast/actions/runs/47985302028/job/147204242593) |
 
-Local branch `m5-gke-integration-local` merges both lines at `baefca6a1aeef94c2447c0f2caed2c0f892bcc81`. The failed browser assertion reproduced locally. The panel is designed to close when an outcome is recorded. The corrected fixture checks that the panel closes and validates the saved outcome after opening the animal from Past animals. The candidate also makes the GCS project and deploy-script Kubernetes context and namespace explicit. The locally tested code commit is `65266009879cba9f93805c58406d64f01e363b9c`. The candidate still needs CI on its own GitHub branch.
+Branch `m5-gke-integration-local` merges both lines at `baefca6a1aeef94c2447c0f2caed2c0f892bcc81`. The failed browser assertion reproduced locally. The panel is designed to close when an outcome is recorded. The corrected fixture checks that the panel closes and validates the saved outcome after opening the animal from Past animals. The candidate also makes the GCS project and deploy-script Kubernetes context and namespace explicit. The locally tested code commit is `65266009879cba9f93805c58406d64f01e363b9c`.
 
 The six `linux/amd64` builds use `src/frontend-app/my-app/Dockerfile` (React build and nginx runtime), `src/firebase-bff/Dockerfile` (FastAPI BFF) and `src/distributed-inference/Dockerfile` (the `gateway`, `breed`, `pawpularity` and `austin` targets). The planned frontend API base is `/api/v1`. The BFF calls the gateway over Kubernetes Service DNS, and the gateway routes to the three workers. The Docker client is installed, and the daemon was unavailable when checked. Final image digests and new image sizes are pending the approved build.
 
@@ -60,7 +66,7 @@ The repository's `MODEL_FILES` requires the following objects within one immutab
 
 ## Approval plan
 
-The first approval requested is to enable `container.googleapis.com` in `ac215-508611`. The operator needs `serviceusage.services.enable` on that project, which is included in Service Usage Admin. After enablement propagates, the operator needs `container.clusters.list` and `container.clusters.get` to inventory the cluster. If a team-owned healthy deployment exists, identify its deployed release and reuse it where suitable. Use the existing Registry, GCS bucket and Firebase project.
+The API approval and branch publication are complete. The new inventory found no cluster. The next infrastructure approval depends on identifying the Pulumi backend and reviewing the `demo` preview. The proposed deployment reuses the existing Registry, GCS bucket and Firebase project.
 
 The infrastructure plan requires the team-approved Pulumi backend and `demo` stack. Preview creation, updates, replacements and deletions are unknown. For an empty stack, static code declares one VPC, one subnet, one router, one Cloud NAT, one regional Autopilot cluster, five Google service accounts, 14 IAM membership resources, one global static IP and one managed certificate. The configuration calls for private nodes, a public control-plane endpoint, the standard Gateway API channel and pool `ac215-508611.svc.id.goog`. Inventory and preview determine the actual operations. Confirm other API requirements before any further activation. Investigate unexpected deletes or replacements and obtain separate approval for stack initialization, imports or adoption of existing resources.
 
@@ -74,7 +80,7 @@ The infrastructure plan requires the team-approved Pulumi backend and `demo` sta
 | Live test writes | Approve a staff test account, one synthetic intake and one photo. Test real login, outputs from three workers, Firestore/GCS persistence after refresh, and unauthenticated rejection. |
 | Manual scaling | From a healthy single BFF replica with no HPA or active deployment controlling the count, approve `1 → 2 → 1`. Save three UTC snapshots, exercise the same saved intake while two replicas are up and confirm the removed Pod exits. Restore the single-replica baseline if a smoke check fails. |
 | Cleanup | Approve only the demo records and resources created for this deployment, following a reviewed cleanup plan. Shared resources and any pre-existing cluster remain outside that scope. |
-| GitHub delivery | Publish the evidence and candidate to an independent branch after authorization, verify CI and retain the existing auto-publish settings. A merge, auto-publish enablement or CI deploy identity needs its own approval. |
+| GitHub delivery | Authorized and pushed to the independent branch. A merge, auto-publish enablement or CI deploy identity needs its own approval. |
 
 At the declared requests of 4 vCPU, 10 GiB RAM and 10 GiB ephemeral storage, the on-demand Pod total is about $0.229/hour before Autopilot admission changes. The $0.10/hour management fee before credits, $0.025/hour global forwarding rule fee and $0.0078–0.0106/hour NAT assumption (2–4 nodes, one IP) bring the standing estimate to $0.361–0.364/hour or $8.67–8.74/day. An unused reserved IP may add $0.01/hour while it is unattached. A second BFF replica adds about $0.0273/hour. An assumed four-hour demonstration including teardown is about $1.45–1.46 fixed, or $1.67–2.50 using the low-traffic planning rate of $10–15/day. Storage, transfer, requests and logging vary with actual usage. [GKE pricing](https://cloud.google.com/kubernetes-engine/pricing) · [Load balancing pricing](https://cloud.google.com/load-balancing/pricing) · [NAT and IP pricing](https://cloud.google.com/vpc/network-pricing) · [Registry pricing](https://cloud.google.com/artifact-registry/pricing)
 
@@ -82,4 +88,4 @@ No live Kubernetes log or screenshot was available. The captured browser screens
 
 ## TA script
 
-“I integrated FurCast’s React frontend and Firebase backend with the inference gateway and its three model workers for a six-service GKE release. I added SHA-256 verification for the nine model files before image publishing and tested the Kubernetes manifests, API contracts, and staff workflows locally. The integrated backend reached 78 percent combined line coverage. My cloud preflight confirmed the Registry, Firebase, and Firestore. The GKE API was disabled and the release prefix was empty, so live deployment, authenticated intake verification, and the one-to-two-to-one BFF scaling demo are still pending.”
+“I integrated FurCast’s React frontend and Firebase backend with the inference gateway and its three model workers for a six-service GKE release. I added SHA-256 verification for the nine model files before image publishing and tested the Kubernetes manifests, API contracts, and staff workflows locally. The integrated backend reached 78 percent combined line coverage. With approval, I enabled the GKE API and confirmed the project has no cluster. The model release prefix is empty, so deployment, authenticated intake verification, and the one-to-two-to-one backend scaling demo are pending.”

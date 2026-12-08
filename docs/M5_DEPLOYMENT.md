@@ -1,6 +1,6 @@
 # FurCast GKE 演示部署手册
 
-2026-12-08 本机预检已核实共享 Registry、GCS bucket、Firebase Web App 和 Firestore。GKE 列表返回 403，项目的 `container.googleapis.com` 未启用，集群状态未知。GCS 的 `distributed/` 前缀查询成功且返回零个对象。本地集成候选通过 GKE 离线检查、后端 fixture（合并行覆盖率 78%）和 React 浏览器 fixture。云上部署、真实功能和扩缩容待审批和验证。[本机预检、日志和分项审批计划](evidence/ms5/kubernetes/2026-12-08-preflight.md)
+2026-12-08 已获批启用 `ac215-508611` 的 GKE API。启用后集群列表成功返回空数组，`furcast-demo` 的区域查询返回 404。已核实共享 Registry、GCS bucket、Firebase Web App 和 Firestore，GCS 的 `distributed/` 前缀为空。应用部署、真实功能和扩缩容待审批和验证。[启用记录、预检和分项审批计划](evidence/ms5/kubernetes/2026-12-08-preflight.md)
 
 ## 1. 部署结构与取舍
 
@@ -65,7 +65,7 @@ Firebase 已授权 `furcast.dpdns.org`。Cloudflare 还没有 A 记录是正常�
 
 ## 4. 云基础设施与身份（需单独批准）
 
-管理员先核对 billing、配额、已有资源和网段，审核 `Pulumi.demo.yaml`。首次预检发现 `container.googleapis.com` 未启用。获批并由具备 `serviceusage.services.enable` 的身份启用后，先重新查询集群并核对归属，再决定复用或创建。项目已启用 Compute、Artifact Registry、IAM、IAM Credentials、Logging、Monitoring 和 Storage。启用其他 API 前依据 Pulumi 和身份流程的实际依赖核实；这些 API 由项目管理员管理。
+管理员先核对 billing、配额、已有资源和网段，审核 `Pulumi.demo.yaml`。本项目已启用 `container.googleapis.com`，启用后的列表和精确名称查询确认当前没有可复用的 `furcast-demo`。确认团队的 Pulumi backend 和 `demo` stack 后先审查 preview。项目已启用 Compute、Artifact Registry、IAM、IAM Credentials、Logging、Monitoring 和 Storage。后续 API 变更依据 Pulumi 和身份流程的实际依赖核实。
 
 如果项目中已有 `furcast-demo`，先核对区域、Autopilot、网络、控制面和 Workload Identity。获取连接信息后检查现有发布及影响扩缩容的 HPA。下列命令仅读取云端资源，`get-credentials` 更新本机 kubeconfig。
 

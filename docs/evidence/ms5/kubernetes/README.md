@@ -1,6 +1,6 @@
 # Milestone 5 Kubernetes audit
 
-The [December 8 terminal preflight](2026-12-08-preflight.md) records the current Google Cloud API response, release blockers, the locally tested integration commit, and the approval plan.
+The [December 8 preflight](2026-12-08-preflight.md) records GKE API enablement, the empty cluster inventory, release blockers, integration CI and the approval plan.
 
 ## Previous audit
 

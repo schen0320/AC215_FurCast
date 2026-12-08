@@ -12,7 +12,7 @@ import subprocess
 JOBS = ("frontend", "backend", "infrastructure", "austin-model", "images", "training", "application", "breed-model")
 TARGETS = ("gateway", "breed", "pawpularity", "austin")
 TRAINING = ("preprocessing", "photo-training")
-FINAL_BRANCHES = {"milestone4", "main"}
+FINAL_BRANCHES = {"milestone4", "milestone5", "main"}
 
 
 def select(paths, full=False, reason="changed paths", require_api=False):
@@ -111,6 +111,8 @@ def event_diff(event_name, event, ref, git=subprocess.check_output):
     target = event.get("pull_request", {}).get("base", {}).get("ref")
     if event_name in {"workflow_dispatch", "merge_group"}:
         return [], True, event_name
+    if event_name == "pull_request":
+        return [], True, "every PR runs all container and API checks"
     if branch in FINAL_BRANCHES or target in FINAL_BRANCHES:
         return [], True, "final branch or PR targeting final branch"
     try:

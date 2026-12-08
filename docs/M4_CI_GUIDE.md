@@ -26,7 +26,7 @@ FurCast's M4 CI checks the frontend, backend, model components, container images
 
 The selection script is authoritative for path-specific exceptions, including the retired `adoption_prediction` pipeline and the Breed test image. Policy checks run on every invocation: they execute the configured pre-commit hooks across all files and test the selection and gate logic. A documentation-only change therefore still runs these hooks, including frontend lint.
 
-A full run is selected for pushes to `main` or `milestone4`, pull requests targeting either branch, manual runs, merge queues, and unavailable or unreliable diffs.
+A full run is selected for every pull request, pushes to `main`, `milestone4` or `milestone5`, manual runs, merge queues, and unavailable or unreliable diffs.
 
 Inspect selection locally from the repository root:
 
@@ -97,7 +97,7 @@ These commands run the named suites; the workflow also performs image builds, li
 
 ## Coverage and reports
 
-The backend runner combines coverage for distributed inference, Module API, Austin deployment/serving code, and Firebase BFF. The configured minimum is **50% total line coverage**, defined in [`coverage.ini`](../src/distributed-inference/coverage.ini). This is code coverage, not model accuracy. Use the report for the current commit rather than historical percentages.
+The backend runner combines coverage for distributed inference, Module API, all model-deploy modules, Austin serving code, and Firebase BFF. The configured minimum is **70% total line coverage**, defined in [`coverage.ini`](../src/distributed-inference/coverage.ini). The backend artifact includes `coverage.json` and a generated `test-gaps.md` inventory of untested/partially tested functions for the tested commit. See [M5 CI/CD](M5_CICD.md) for container tests and the GKE handoff. This is code coverage, not model accuracy.
 
 | Location | Contents |
 | --- | --- |

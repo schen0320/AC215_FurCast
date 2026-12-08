@@ -6,12 +6,15 @@ on:
     branches: [main]
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 concurrency:
   group: furcast-demo-deployment
   cancel-in-progress: false
 jobs:
   deploy:
-    # Disabled until separate cloud/IAM/publication approval and environment setup.
+    # Enable once the deployment owner has bootstrapped GKE, IAM and gke-demo.
     if: >-
       vars.ENABLE_GKE_DEPLOY == 'true' &&
       github.event.workflow_run.conclusion == 'success' &&
@@ -34,6 +37,20 @@ jobs:
         run: |
           git fetch origin main
           test "$(git rev-parse origin/main)" = "$TESTED_SHA"
+      - name: Check deployment configuration
+        env:
+          GKE_WIF_PROVIDER: ${{ vars.GKE_WIF_PROVIDER }}
+          GKE_DEPLOY_SERVICE_ACCOUNT: ${{ vars.GKE_DEPLOY_SERVICE_ACCOUNT }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+        run: |
+          : "${GKE_WIF_PROVIDER:?Configure GKE_WIF_PROVIDER in gke-demo}"
+          : "${GKE_DEPLOY_SERVICE_ACCOUNT:?Configure GKE_DEPLOY_SERVICE_ACCOUNT in gke-demo}"
+          : "${VITE_FIREBASE_API_KEY:?Configure VITE_FIREBASE_API_KEY in gke-demo}"
+          : "${VITE_FIREBASE_APP_ID:?Configure VITE_FIREBASE_APP_ID in gke-demo}"
+          test -f config/gke-model-release.json
+          mkdir -p build/gke
+          printf '%s\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/${{ github.event.workflow_run.id }}" > build/gke/tested-ci-run.txt
       - uses: astral-sh/setup-uv@v6
         with:
           version: '0.12.9'
@@ -61,7 +78,8 @@ jobs:
           mkdir -p build/gke
           bash scripts/gke/release-images.sh "$TESTED_SHA" config/gke-model-release.json build/gke/release.json
           python3 scripts/gke/render_release.py build/gke/release.json build/gke/rendered
-      - uses: google-github-actions/get-gke-credentials@v3
+      - id: gke
+        uses: google-github-actions/get-gke-credentials@v3
         with:
           cluster_name: furcast-demo
           location: us-central1
@@ -75,8 +93,13 @@ jobs:
         run: |
           git fetch origin main
           test "$(git rev-parse origin/main)" = "$TESTED_SHA"
-          bash scripts/gke/deploy.sh build/gke/rendered
-          bash scripts/gke/verify.sh
+          bash scripts/gke/deploy.sh build/gke/rendered 2>&1 | tee build/gke/deploy.log
+          bash scripts/gke/verify.sh 2>&1 | tee build/gke/verify.log
+      - name: Collect rollout diagnostics
+        if: failure() && steps.gke.outcome == 'success'
+        run: |
+          kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast \
+            get deployments,pods,events -o wide > build/gke/diagnostics.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

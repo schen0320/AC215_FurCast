@@ -1,5 +1,7 @@
 # Milestone 5 验证状态
 
+2026-12-08 更新。部署分支已通过 GitHub GKE 离线 CI，后续审核补上了发布前 GCS 模型字节校验。真实云端状态仍需已授权的 GCP 会话确认。审阅过的提交、复测结果、审批范围和 TA 讲稿见[部署审核与证据](evidence/ms5/kubernetes/README.md)。下文保留 12 月 5 日的历史记录。
+
 2026-12-05，本地实现阶段；未部署 GKE，未变更 IAM，未上传镜像/模型，未提交或推送 Git。来源：[官方 Milestone 5](https://harvard-iacs.github.io/2026-AC215/milestone5/)。
 
 | 要求 | 当前状态 | 实现/证据 | 还需要做什么 |

@@ -1,10 +1,13 @@
 import copy
+import hashlib
+import io
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import yaml
 
@@ -12,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts/gke"))
 from render_release import MODEL_FILES, REGISTRY, SERVICES, render, validate  # noqa: E402
 from validate_manifest import check  # noqa: E402
+from verify_model_release import verify_models  # noqa: E402
 
 
 def release():
@@ -21,6 +25,38 @@ def release():
 
 
 class ReleaseTests(unittest.TestCase):
+    @patch("verify_model_release.subprocess.Popen")
+    def test_model_preflight_reads_every_staged_object(self, popen):
+        candidate = release()
+        payload = b"offline model fixture"
+        expected = hashlib.sha256(payload).hexdigest()
+        candidate["artifact_hashes"] = {role: dict.fromkeys(files, expected) for role, files in MODEL_FILES.items()}
+        process = popen.return_value.__enter__.return_value
+        process.wait.return_value = 0
+        urls = []
+
+        def open_object(command, **_kwargs):
+            self.assertEqual(command[:3], ["gcloud", "storage", "cat"])
+            urls.append(command[3])
+            process.stdout = io.BytesIO(payload)
+            return popen.return_value
+
+        popen.side_effect = open_object
+        with patch("builtins.print"):
+            verify_models({key: candidate[key] for key in ("artifact_prefix", "artifact_hashes")})
+        self.assertEqual(urls, [f"gs://ac215-furcast/distributed/test/{role}/{name}"
+                                for role, files in MODEL_FILES.items() for name in files])
+
+    @patch("verify_model_release.subprocess.Popen")
+    def test_model_preflight_rejects_unreadable_and_mismatched_objects(self, popen):
+        models = {key: release()[key] for key in ("artifact_prefix", "artifact_hashes")}
+        process = popen.return_value.__enter__.return_value
+        for status, error, message in ((1, RuntimeError, "Could not read"), (0, ValueError, "SHA-256 mismatch")):
+            with self.subTest(status=status), self.assertRaisesRegex(error, message):
+                process.stdout = io.BytesIO(b"offline model fixture")
+                process.wait.return_value = status
+                verify_models(models)
+
     def test_rejects_mutable_untrusted_missing_and_example_inputs(self):
         variants = []
         bad = release(); bad["images"]["breed"] = REGISTRY + "breed:latest"; variants.append(bad)

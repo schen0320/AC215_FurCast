@@ -22,17 +22,10 @@ fi
 registry=us-central1-docker.pkg.dev/ac215-508611/furcast215
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-# Reject malformed model metadata before uploading any image.
-python3 - "$models" <<'PY'
-import json, sys
-sys.path.insert(0, 'scripts/gke')
-from render_release import SERVICES, REGISTRY, validate
-models = json.load(open(sys.argv[1]))
-if set(models) != {'artifact_prefix', 'artifact_hashes'}:
-    raise ValueError('Expected artifact_prefix and artifact_hashes only')
-validate(dict(schema_version=1, release='preflight',
-              images={s: REGISTRY+s+'@sha256:'+'a'*64 for s in SERVICES}, **models))
-PY
+# Keep the verified model manifest and emitted release tied to the same inputs.
+cp -- "$models" "$scratch/models.json"
+models="$scratch/models.json"
+python3 scripts/gke/verify_model_release.py "$models"
 bash infrastructure/gcp/release-images.sh "$registry" "$release" "$scratch/inference.json"
 docker buildx build --platform linux/amd64 --push \
   -t "$registry/firebase-bff:$release" --metadata-file "$scratch/firebase-bff.json" \

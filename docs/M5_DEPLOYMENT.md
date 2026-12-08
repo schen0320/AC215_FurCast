@@ -1,6 +1,6 @@
 # FurCast GKE 演示部署手册
 
-状态日期：2026-12-05。当前仅获准修改仓库和本地测试；以下云端命令是后续操作说明，尚未执行。分支为 `m5-gke-deployment`。不要直接 apply 未填写镜像与模型版本的 base/overlay。
+状态日期为 2026-12-08。本轮完成离线审核与测试。真实集群状态仍待用项目身份核查，以下云端命令尚未执行。详见[部署审核与证据](evidence/ms5/kubernetes/README.md)。实际部署请使用已校验的发布目录。
 
 ## 1. 部署结构与取舍
 
@@ -35,7 +35,7 @@ flowchart LR
 | `deploy/k8s/base/` | 六服务、探针、资源、内部网络策略、nginx 配置 |
 | `deploy/k8s/overlays/demo/` | 域名、Gateway、HTTPRoute、负载均衡健康检查与超时 |
 | `scripts/gke/render_release.py` | 离线校验六镜像 digest 和模型 SHA256，生成自包含发布目录 |
-| `scripts/gke/release-images.sh` | 获批后构建并上传六个 linux/amd64 镜像 |
+| `scripts/gke/release-images.sh` | 获批后读取并校验 GCS 中的模型，随后构建并上传六个 linux/amd64 镜像 |
 | `scripts/gke/deploy.sh` | 固定 context，server dry-run，然后部署及等待 rollout |
 | `.github/workflows/m5-*.yml` | 离线检查，以及默认关闭的 main 分支应用发布 |
 
@@ -86,7 +86,7 @@ pulumi stack output publicIp
 | `fc-gke-demo-nodes` | GKE 节点基本运行角色；现有 furcast215 repository 的 reader |
 | `fc-gke-demo-breed/pawpularity/austin` | 各自模型子目录的 objectViewer，限制为 distributed 发布前缀 |
 | `fc-gke-demo-firebase-bff` | Firebase 项目 datastore.user、firebaseauth.viewer、quota 消费权限；GCS 项目 quota 权限；bucket 的 furcast/ 照片 objectUser |
-| GitHub deploy SA（待指定） | repository writer、container.clusterViewer，加 namespace 内 Role；不授予 project Editor 或集群管理员 |
+| GitHub deploy SA（待指定） | repository writer、container.clusterViewer、获准发布前缀内模型的 `storage.objects.get`，加 namespace 内 Role；不授予 project Editor 或集群管理员 |
 
 worker IAM 的 CEL 路径条件在 mock 测试中只检查结构，必须在真实 preview/API 授权验证中确认。Firestore IAM 范围是项目级，不能声称仅能访问某个 collection。部署 SA 能更新 namespace 内 Pod/ServiceAccount，因此也具有间接使用该应用身份的能力。
 
@@ -108,9 +108,9 @@ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast create se
 
 ## 5. 固定版本、构建与部署（需单独批准上传/公网部署）
 
-将经审核的 `artifact_prefix` 和 `artifact_hashes` 填入 `config/gke-model-release.json`，格式参考 example。SHA256 校验确保字节一致，但不证明模型质量；性能阈值门禁仍未实现。模型发布文件不得包含凭据。
+将经审核的 `artifact_prefix` 和 `artifact_hashes` 填入 `config/gke-model-release.json`，格式参考 example。模型发布文件不得包含凭据。SHA‑256 校验确认文件字节与发布清单一致。模型质量仍需根据已审核的评估报告和真实推理验收确认。
 
-以下命令在仓库根目录运行；`GIT_SHA` 必须对应已通过 CI 的 40 位 commit SHA。发布前确认模型对象都已存在且不可覆盖。
+以下命令在仓库根目录运行；`GIT_SHA` 必须对应已通过 CI 的 40 位 commit SHA。保持发布前缀的模型对象不可覆盖。发布脚本以当前 `gcloud` 身份逐个读取模型对象，任何下载失败或 SHA‑256 不匹配都会在 Docker 推送前终止。人工发布与 CI 发布身份均需对获准模型文件有 `storage.objects.get` 权限。只校验模型时，获准后可单独运行 `python3 scripts/gke/verify_model_release.py config/gke-model-release.json`。
 
 ```bash
 export VITE_FIREBASE_API_KEY='公开的 Firebase Web apiKey'
@@ -171,11 +171,19 @@ PR 强制选择 backend/application 测试，coverage 门槛从 50% 提高到 70
 展示中手动扩缩容即可，不为低流量演示增加 HPA。获批部署后，在固定 context 下演示 BFF 从 1 到 2 再到 1；保存 commands、pods/replicas 和成功请求的截图/日志：
 
 ```bash
-kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast scale deployment/firebase-bff --replicas=2
-kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast rollout status deployment/firebase-bff
-kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast get deployments,pods
-kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast scale deployment/firebase-bff --replicas=1
+k=(kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast)
+"${k[@]}" get deployments,pods -o wide
+"${k[@]}" scale deployment/firebase-bff --current-replicas=1 --replicas=2
+"${k[@]}" rollout status deployment/firebase-bff --timeout=5m
+"${k[@]}" get deployments,pods -o wide
+curl -fsS https://furcast.dpdns.org/api/v1/health
+"${k[@]}" scale deployment/firebase-bff --current-replicas=2 --replicas=1
+"${k[@]}" rollout status deployment/firebase-bff --timeout=5m
+"${k[@]}" get deployments,pods -o wide
+curl -fsS https://furcast.dpdns.org/api/v1/health
 ```
+
+每阶段记录 UTC 时间。扩容后确认 Deployment 为 `2/2` 并记录新 Pod 名称；缩容后确认 `1/1` 并等待被移除的 Pod 退出。两副本时再验证同一已认证会话能读取已保存的记录，并记录两副本对应的 BFF 日志。如果故障发生在扩容后，先恢复基线副本数，再记录故障原因。演示验证实例数与应用可用性，不涉及吞吐量或延迟对比。
 
 同一个 Secret 保证多个 BFF 副本签名一致。持续查看 `kubectl top pods`、events、各 Deployment logs；Cloud Logging 按 cluster/namespace 过滤。worker readiness 使用 `/ready` 等模型完成加载；liveness `/health` 避免把慢加载当崩溃。Gateway readiness 用 `/api/health`，避免一个模型故障让全部服务离线；`/api/ready` 用于检查三个模型整体状态。
 
@@ -192,7 +200,7 @@ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast scale dep
 
 ## 9. 演示成本和展示后清理
 
-2026-12-05 核对官方价格，us-central1、按需 CPU、无免费额度/抵扣。资源请求总计 4 vCPU、10 GiB RAM、10 GiB ephemeral。使用单副本，滚动更新及扩容会临时增加资源；真实模型尚未测量，Autopilot admission 也可能调整请求。
+2026-12-08 核对官方价格，us-central1、按需 CPU、无免费额度/抵扣。资源请求总计 4 vCPU、10 GiB RAM、10 GiB ephemeral。扩容时第二个 BFF 副本请求 0.5 vCPU、1 GiB RAM 和 1 GiB ephemeral，约增加 $0.027/小时。滚动更新中也可能暂时增加 Pods；模型峰值与 Autopilot 最终准入资源仍需实测。
 
 | 项目 | 粗估 USD/天 |
 |---|---:|

@@ -1,0 +1,17 @@
+2026-12-08T23:29:57.039835+00:00
+ac215-508611 HTTP 200
+ granted: compute.globalAddresses.create, compute.networks.create, compute.routers.create, compute.sslCertificates.create, compute.subnetworks.create, container.clusters.create, iam.serviceAccounts.create
+ missing: resourcemanager.projects.setIamPolicy
+furcast-3ccfe HTTP 200
+ granted: resourcemanager.projects.getIamPolicy, resourcemanager.projects.setIamPolicy
+ missing: none of the checked permissions
+2026-12-08T23:30:37.927945+00:00
+ac215-furcast bucket HTTP 200
+ granted: storage.buckets.getIamPolicy, storage.buckets.setIamPolicy
+ missing: none of the checked permissions
+furcast215 repository HTTP 200
+ granted: artifactregistry.repositories.getIamPolicy, artifactregistry.repositories.uploadArtifacts
+ missing: artifactregistry.repositories.setIamPolicy
+ac215-508611 IAM service-account permissions at project level HTTP 200
+ granted: iam.serviceAccounts.actAs, iam.serviceAccounts.getIamPolicy
+ missing: iam.serviceAccounts.setIamPolicy

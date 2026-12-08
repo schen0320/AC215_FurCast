@@ -1,6 +1,6 @@
 # FurCast GKE 演示部署手册
 
-2026-12-08 已获批启用 `ac215-508611` 的 GKE API。启用后集群列表成功返回空数组，`furcast-demo` 的区域查询返回 404。已核实共享 Registry、GCS bucket、Firebase Web App 和 Firestore，GCS 的 `distributed/` 前缀为空。应用部署、真实功能和扩缩容待审批和验证。[启用记录、预检和分项审批计划](evidence/ms5/kubernetes/2026-12-08-preflight.md)
+2026-12-08 已启用 GKE API，并核实共享 Registry、GCS、Firebase Web App 和 Firestore。发布前缀 `distributed/2026-12-08-v1` 的九个对象通过字节校验。共享 GCS backend 的 `furcast-gke/demo` 已初始化，正式 preview 显示 27 项创建。集群列表仍为空，实际 apply 待有权身份和审批。[发布回读、preview 和 IAM 缺项](evidence/ms5/kubernetes/2026-12-08-gke-preview.md) · [初次预检和 API 启用记录](evidence/ms5/kubernetes/2026-12-08-preflight.md)
 
 ## 1. 部署结构与取舍
 

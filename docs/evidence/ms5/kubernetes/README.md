@@ -1,5 +1,7 @@
 # Milestone 5 Kubernetes audit
 
+The [release verification and shared backend preview](2026-12-08-gke-preview.md) records nine verified model objects, the initialized demo stack, the actual preview and the operator IAM permission gaps.
+
 The [December 8 preflight](2026-12-08-preflight.md) records GKE API enablement, the empty cluster inventory, release blockers, integration CI and the approval plan.
 
 ## Previous audit

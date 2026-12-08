@@ -203,3 +203,11 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:9000/api/v1/animals?sor
 Every model value carries a `sourceInfo` object with the model name, version and computation time. To call the models directly with a photo or JSON input, use the Gateway's interactive docs at http://localhost:8080/docs.
 
 **More documentation:** [CI guide](docs/M4_CI_GUIDE.md) · [application design](APPLICATION_DESIGN.md) · [API contract](docs/ms4/backend_api_contract.md) · [testing guide](docs/ms4/testing.md)
+
+## Austin ML workflow (MS5, before GKE)
+
+See the [Austin task and workflow guide](src/ml-workflow/austin_los/README.md) for task-owned collection, preprocessing, from-scratch training, frozen promotion batches, matched validation, and local/GCS version archives. The default pipeline CLI now compiles the five-stage MS5 DAG; the historical three-stage DAG requires `--legacy-v2`. No GKE deployment is performed.
+
+Austin MS5 now supports an explicit real-data historical replay, with paired old/new
+model scoring and no production promotion. See the [replay evidence](docs/evidence/ms5/austin/historical-replay-verification.json)
+and [workflow instructions](src/ml-workflow/austin_los/README.md#2026-12-08-run-a-complete-historical-replay-now).

@@ -121,3 +121,46 @@ The pipeline routes Cox/KM to current and LGBM to combined. Both ZIPs are built
 before upload; uploads replace separate GCS objects, so run serially and proceed
 to training only when processing succeeds. Publish updated component images with
 `sh docker-build-push.sh`. See the [workflow instructions](../../ml-workflow/austin_los/README.md).
+
+## MS5 task ownership and frozen release batches
+
+The MS5 implementation now belongs to this directory: `ms5_data.py` (quality/cohorts/export),
+`batches.py` (frozen cohort and usage state), `ms5_task.py` (standalone/KFP entry point),
+and `configs/ms5.json` (data policy). Historical v1/v2 cutoffs and artifacts remain unchanged.
+
+```bash
+uv run --locked --project src/model-training/austin_los python -m los_cox_data.ms5_task \
+  --raw outputs/austin-task-demo/raw --out outputs/austin-task-demo/prepared \
+  --mode real --config src/data-processor/austin_los/configs/ms5.json \
+  --historical-ids src/model-training/austin_los/splits/test_ids_v1.csv
+```
+
+Default: latest complete intake calendar month whose end plus 90 days is covered by the source snapshot.
+`--batch-month YYYY-MM` fixes an explicit month. The observation cutoff is that month's end + 90 days,
+not the date of every subsequent execution. Train ends 120 calendar days before the month starts;
+validation runs from that training boundary to the month start. Each split has its own outcome cutoff.
+Months starting before 2026-10-12 are rejected; therefore the first full eligible month is November 2026,
+which matures at 2027-03-01 Austin midnight. This deliberately changes the previous rolling-day protocol.
+The actual sample/support checks still must pass on that date.
+
+The same animal cannot cross splits; historical final-test animal IDs are excluded. Training adoption
+p99 is fitted only on train. Approved ambiguous statuses and bad timelines quarantine the whole animal
+across both sources. Snapshot quality checks are retrospective; this is not a historical database replay.
+Unmatched intakes use the inherited p99 censoring heuristic, not verified shelter inventory.
+
+`current/` contains matrices, raw features, labels/splits, fitted preprocessing and audit. `combined/`
+adds legacy training through the existing adapter and preserves current validation/test labels.
+`batches/<month>/manifest.json` freezes exact episode/animal IDs and effective feature/label hash.
+`state.json` is a compact checksum for CI; `consumed.json` is written before real evaluation. Changed
+frozen rows block; consumed batches cannot be rescored by a modified candidate or `--force`.
+These files are local first; GCS persistence is handled by model-deploy/storage.py, not preprocessing.
+
+Minimum support (30 rows/split, 20 rows/landmark, 5 adoptions) is a configurable operational guard,
+not a statistical power calculation. Old downloaded snapshots cannot gain follow-up by advancing `--as-of`.
+
+
+MS5 historical replay is explicitly separated from real promotion. See
+[workflow replay instructions](../../ml-workflow/austin_los/README.md#2026-12-08-run-a-complete-historical-replay-now).
+Replay uses real past data, may reuse historical evaluation animals only for evaluation,
+and can never authorize deployment. Training remains from scratch; both releases are
+scored on the same rows using their own preprocessing.

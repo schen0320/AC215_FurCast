@@ -1,3 +1,5 @@
+> **MS5 更新（2026-12-08）：** 本文保留早期交接与实验记录；当前任务目录、五步 pipeline、冻结评估批次及不可覆盖 GCS 归档请以 [Austin MS5 workflow](../src/ml-workflow/austin_los/README.md) 为准。旧 W&B production 别名不等同于已核实的服务内存模型。
+
 # Austin LOS 训练接入 Vertex AI Pipeline：交接文档
 
 读者：负责 Vertex AI Pipeline（`furcast-austin-ml`）的组员。

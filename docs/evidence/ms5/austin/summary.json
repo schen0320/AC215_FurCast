@@ -1,0 +1,248 @@
+{
+  "scope": "Austin MS5 Phase A; local execution, no cloud writes, no production deployment",
+  "verified_date": "2026-12-08",
+  "source_commit": "254cb3c90d3481d93279289aa53cd07e1cf7370e",
+  "implementation_code_hash": "f94304b10bc107bcdc067fb3a0a5d0747de9329bce70f0746906ca3bf75826f6",
+  "regression": {
+    "passed": 547,
+    "skipped": 7,
+    "warnings": 3,
+    "subtests_passed": 37,
+    "elapsed_seconds": 31.96,
+    "command": "python -m pytest src/data-processor/austin_los/tests src/model-training/austin_los/tests src/model-deploy/austin_los/tests src/ml-workflow/austin_los/tests -q -p no:cacheprovider --disable-warnings"
+  },
+  "simulation": {
+    "initial_run": "20261208T074709Z-474a4e53",
+    "updated_run": "20261208T074801Z-ea26be1d",
+    "initial_status": "simulated_completed",
+    "repeat_status": "skipped_no_meaningful_change",
+    "updated_status": "simulated_completed",
+    "initial_dataset_hash": "82917fbc1746ee1d297d34845d69b8361ccccf3bc86eebfd56f45b41867ea1c8",
+    "updated_dataset_hash": "d934b51e5290a97d186aa1f1615d341c0fbf8360dedcd0f8864dedb054846239",
+    "dataset_changed": true,
+    "compatibility": {
+      "passed": true,
+      "prediction_days": [
+        0,
+        30,
+        60
+      ]
+    },
+    "deployment": {
+      "status": "dry_run_verified",
+      "production_deployed": false,
+      "eligible_for_deployment": false,
+      "smoke": {
+        "passed": true,
+        "prediction_days": [
+          0,
+          30,
+          60
+        ]
+      },
+      "pending": "GKE rollout, runtime version attestation and rollback"
+    },
+    "comparison": {
+      "candidate": {
+        "cox_cs": {
+          "d0/c_index": 0.46603068847163337,
+          "d0/median_exceed_rate": 0.5664335664335665,
+          "d30/c_index": 0.49165596919127086,
+          "d30/median_exceed_rate": 0.4647887323943662
+        },
+        "lgbm": {
+          "d0/n": 143.0,
+          "d0/n_adopt_30d": 40.0,
+          "d0/brier_adopt_30d": 0.17739549372675015,
+          "d0/bss_adopt_30d": 0.13024111700874708,
+          "d0/c_index_adopt_30d": 0.6985612807941861,
+          "d0/citl_adopt_30d": 0.048675438008754845,
+          "d0/auc_adopt_30d": 0.7559466019417475,
+          "d30/n": 71.0,
+          "d30/n_adopt_30d": 23.0,
+          "d30/brier_adopt_30d": 0.20702792284327237,
+          "d30/bss_adopt_30d": 0.058712227079863566,
+          "d30/c_index_adopt_30d": 0.6260613267486789,
+          "d30/citl_adopt_30d": -0.020908870925345546,
+          "d30/auc_adopt_30d": 0.671195652173913
+        }
+      },
+      "incumbent": {
+        "cox_cs": {
+          "d0/c_index": 0.46603068847163337,
+          "d0/median_exceed_rate": 0.5664335664335665,
+          "d30/c_index": 0.49165596919127086,
+          "d30/median_exceed_rate": 0.4647887323943662
+        },
+        "lgbm": {
+          "d0/n": 143.0,
+          "d0/n_adopt_30d": 40.0,
+          "d0/brier_adopt_30d": 0.17739549372675015,
+          "d0/bss_adopt_30d": 0.13024111700874708,
+          "d0/c_index_adopt_30d": 0.6985612807941861,
+          "d0/citl_adopt_30d": 0.048675438008754845,
+          "d0/auc_adopt_30d": 0.7559466019417475,
+          "d30/n": 71.0,
+          "d30/n_adopt_30d": 23.0,
+          "d30/brier_adopt_30d": 0.20702792284327237,
+          "d30/bss_adopt_30d": 0.058712227079863566,
+          "d30/c_index_adopt_30d": 0.6260613267486789,
+          "d30/citl_adopt_30d": -0.020908870925345546,
+          "d30/auc_adopt_30d": 0.671195652173913
+        }
+      }
+    },
+    "gate": {
+      "policy_passed": false,
+      "eligible_for_deployment": false,
+      "simulated": true,
+      "reasons": [
+        "cox_cs/d0/c_index: missing, invalid, below floor or regressed",
+        "cox_cs/d30/c_index: missing, invalid, below floor or regressed",
+        "no primary metric improvement"
+      ],
+      "checks": [
+        {
+          "model": "cox_cs",
+          "metric": "d0/c_index",
+          "candidate": 0.46603068847163337,
+          "incumbent": 0.46603068847163337,
+          "passed": false
+        },
+        {
+          "model": "cox_cs",
+          "metric": "d0/median_exceed_rate",
+          "candidate": 0.5664335664335665,
+          "incumbent": 0.5664335664335665,
+          "passed": true
+        },
+        {
+          "model": "cox_cs",
+          "metric": "d30/c_index",
+          "candidate": 0.49165596919127086,
+          "incumbent": 0.49165596919127086,
+          "passed": false
+        },
+        {
+          "model": "cox_cs",
+          "metric": "d30/median_exceed_rate",
+          "candidate": 0.4647887323943662,
+          "incumbent": 0.4647887323943662,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d0/brier_adopt_30d",
+          "candidate": 0.17739549372675015,
+          "incumbent": 0.17739549372675015,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d0/bss_adopt_30d",
+          "candidate": 0.13024111700874708,
+          "incumbent": 0.13024111700874708,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d0/citl_adopt_30d",
+          "candidate": 0.048675438008754845,
+          "incumbent": 0.048675438008754845,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d30/brier_adopt_30d",
+          "candidate": 0.20702792284327237,
+          "incumbent": 0.20702792284327237,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d30/bss_adopt_30d",
+          "candidate": 0.058712227079863566,
+          "incumbent": 0.058712227079863566,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d30/citl_adopt_30d",
+          "candidate": -0.020908870925345546,
+          "incumbent": -0.020908870925345546,
+          "passed": true
+        }
+      ],
+      "simulation_block": "simulation cannot be promoted"
+    },
+    "note": "Fictional current-schema data, simulation-only verified incumbent, no real legacy rows. Metrics are not production measurements."
+  },
+  "real_data_check": {
+    "run_id": "20261208T074655Z-8edcc4cb",
+    "status": "blocked",
+    "reason": "insufficient_evaluation_support: no mature independent promotion window",
+    "source_hashes": {
+      "pyqf-r2dc.json": "485ec01dc915c6bfe45c665fa7b4d4b9248ab00ff249f59710e3b846cd8fdc78",
+      "9t4d-g238.json": "ddb17fe614eac9b72662ba868f1b7331c169775d27b8601a8a68133f48b08d64",
+      "wter-evkm.json": "cd76728f3e25c4e69792c6906f89c2add4d574e02a8ec6209539ce84aa3ddbe7",
+      "gsvs-ypi7.json": "68f494c5f60c01f96acd11b181d52727eea8ab8e232a0fa5c0d2a8da2946a1e7"
+    },
+    "quality": {
+      "pyqf-r2dc": {
+        "source_rows": 20189,
+        "rows_before_animal_quarantine": 20189,
+        "duplicates_removed": 0,
+        "missing": {
+          "animal_id": 0,
+          "source_date": 0,
+          "type": 0,
+          "source_name": 0,
+          "sex": 23,
+          "primary_breed": 0,
+          "primary_color": 0,
+          "intake_health_condition": 16961,
+          "date_of_birth": 1574
+        },
+        "quarantined_status_counts": {},
+        "invalid_duration_rows": 0,
+        "invalid_timeline_rows": 0,
+        "conflicting_episode_rows": 0,
+        "rows_removed_by_animal_quarantine": 77,
+        "rows": 20112
+      },
+      "gsvs-ypi7": {
+        "source_rows": 20604,
+        "rows_before_animal_quarantine": 20589,
+        "duplicates_removed": 0,
+        "missing": {
+          "animal_id": 0,
+          "outcome_date": 0,
+          "outcome_status": 0,
+          "intake_date": 0,
+          "days_in_shelter": 0
+        },
+        "quarantined_status_counts": {
+          "Unresolved File": 12,
+          "Bite Quarantine (Home)": 3
+        },
+        "invalid_duration_rows": 3,
+        "invalid_timeline_rows": 27,
+        "conflicting_episode_rows": 241,
+        "rows_removed_by_animal_quarantine": 268,
+        "rows": 20321
+      },
+      "quarantined_animals": 153
+    },
+    "training_started": false,
+    "approved_changed": false,
+    "deployed": false
+  },
+  "not_verified": [
+    "GitHub hosted trigger execution",
+    "real mature-cohort training and performance",
+    "current production baseline bytes",
+    "GCS publication",
+    "GKE deployment, runtime attestation and rollback"
+  ],
+  "privacy": "Aggregate counts and hashes only; no raw records, individual predictions, model binaries or credentials."
+}

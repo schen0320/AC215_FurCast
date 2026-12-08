@@ -1,0 +1,302 @@
+{
+  "schema_version": 2,
+  "verified_date": "2026-12-08",
+  "scope": "Austin task ownership, frozen release cohorts, pre-GKE artifacts and real GCS archival",
+  "code_commit": "254cb3c90d3481d93279289aa53cd07e1cf7370e",
+  "code_hash": "fdc6faa80c5e1e19252ba4c60f753eea3d5e94a0c6a63080a289a800b52964f1",
+  "dirty_worktree": true,
+  "task_ownership": {
+    "collect": "src/data-collector/austin_los",
+    "preprocess": "src/data-processor/austin_los",
+    "train_and_evaluate": "src/model-training/austin_los",
+    "release_and_storage": "src/model-deploy/austin_los",
+    "orchestration": "src/ml-workflow/austin_los"
+  },
+  "tests": {
+    "full_suite_passed": 561,
+    "skipped": 7,
+    "subtests_passed": 37,
+    "warnings": 430,
+    "warning_notes": "Mostly existing pandas/NumPy timedelta deprecations; also synthetic Cox convergence/degeneracy and local CPU detection warnings. Not warning-free.",
+    "additional_archive_failure_test": "passed"
+  },
+  "simulation": {
+    "run_id": "20261208T142509Z-92e049c6",
+    "status": "simulated_completed",
+    "training_mode": "from_scratch",
+    "batch": "2027-09",
+    "cohorts": {
+      "train": {
+        "from": "None",
+        "to_exclusive": "2027-05-04T00:00:00-05:00",
+        "observed_until": "2027-05-04T00:00:00-05:00",
+        "pairing": {
+          "paired": 167,
+          "unmatched_unverified": 13
+        }
+      },
+      "validation": {
+        "from": "2027-05-04 00:00:00-05:00",
+        "to_exclusive": "2027-09-01T00:00:00-05:00",
+        "observed_until": "2027-09-01T00:00:00-05:00",
+        "pairing": {
+          "paired": 322,
+          "unmatched_unverified": 38
+        }
+      },
+      "test": {
+        "from": "2027-09-01 00:00:00-05:00",
+        "to_exclusive": "2027-10-01T00:00:00-05:00",
+        "observed_until": "2027-12-30T00:00:00-06:00",
+        "pairing": {
+          "paired": 525,
+          "unmatched_unverified": 15
+        }
+      }
+    },
+    "split_counts": {
+      "validation": 180,
+      "train": 176,
+      "test": 123
+    },
+    "compatibility": {
+      "passed": true,
+      "prediction_days": [
+        0,
+        30,
+        60
+      ]
+    },
+    "gate": {
+      "policy_passed": false,
+      "eligible_for_deployment": false,
+      "simulated": true,
+      "reasons": [
+        "cox_cs/d0/c_index: missing, invalid, below floor or regressed",
+        "no primary metric improvement",
+        "d0 Brier improvement not supported by paired bootstrap"
+      ],
+      "checks": [
+        {
+          "model": "cox_cs",
+          "metric": "d0/c_index",
+          "candidate": 0.47872154543728274,
+          "incumbent": 0.47872154543728274,
+          "passed": false
+        },
+        {
+          "model": "cox_cs",
+          "metric": "d0/median_exceed_rate",
+          "candidate": 0.5365853658536586,
+          "incumbent": 0.5365853658536586,
+          "passed": true
+        },
+        {
+          "model": "cox_cs",
+          "metric": "d30/c_index",
+          "candidate": 0.5118129604455739,
+          "incumbent": 0.5118129604455739,
+          "passed": true
+        },
+        {
+          "model": "cox_cs",
+          "metric": "d30/median_exceed_rate",
+          "candidate": 0.4576271186440678,
+          "incumbent": 0.4576271186440678,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d0/brier_adopt_30d",
+          "candidate": 0.17987091388258028,
+          "incumbent": 0.17987091388258028,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d0/bss_adopt_30d",
+          "candidate": 0.1251706523892897,
+          "incumbent": 0.1251706523892897,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d0/citl_adopt_30d",
+          "candidate": 0.047163758542560996,
+          "incumbent": 0.047163758542560996,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d30/brier_adopt_30d",
+          "candidate": 0.21066443677116184,
+          "incumbent": 0.21066443677116184,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d30/bss_adopt_30d",
+          "candidate": 0.0685053832681024,
+          "incumbent": 0.0685053832681024,
+          "passed": true
+        },
+        {
+          "model": "lgbm",
+          "metric": "d30/citl_adopt_30d",
+          "candidate": -0.03884554163003173,
+          "incumbent": -0.03884554163003173,
+          "passed": true
+        }
+      ],
+      "simulation_block": "simulation cannot be promoted"
+    },
+    "uncertainty": {
+      "method": "paired animal bootstrap, percentile 95%, IPCW Brier",
+      "repeats": 200,
+      "seed": 42,
+      "intervals": {
+        "d0/brier_improvement": {
+          "lower": 0.0,
+          "upper": 0.0
+        },
+        "d30/brier_improvement": {
+          "lower": 0.0,
+          "upper": 0.0
+        }
+      },
+      "passed": false
+    },
+    "repeat_run": "20261208T142552Z-8013cf4c",
+    "repeat_status": "skipped_no_meaningful_change"
+  },
+  "real": {
+    "run_id": "20261208T141600Z-eda9e0b9",
+    "status": "blocked",
+    "reason": "insufficient_evaluation_support: no mature independent promotion window",
+    "quality": {
+      "pyqf-r2dc": {
+        "source_rows": 20189,
+        "rows_before_animal_quarantine": 20189,
+        "duplicates_removed": 0,
+        "missing": {
+          "animal_id": 0,
+          "source_date": 0,
+          "type": 0,
+          "source_name": 0,
+          "sex": 23,
+          "primary_breed": 0,
+          "primary_color": 0,
+          "intake_health_condition": 16961,
+          "date_of_birth": 1574
+        },
+        "quarantined_status_counts": {},
+        "invalid_duration_rows": 0,
+        "invalid_timeline_rows": 0,
+        "conflicting_episode_rows": 0,
+        "rows_removed_by_animal_quarantine": 77,
+        "rows": 20112
+      },
+      "gsvs-ypi7": {
+        "source_rows": 20604,
+        "rows_before_animal_quarantine": 20589,
+        "duplicates_removed": 0,
+        "missing": {
+          "animal_id": 0,
+          "outcome_date": 0,
+          "outcome_status": 0,
+          "intake_date": 0,
+          "days_in_shelter": 0
+        },
+        "quarantined_status_counts": {
+          "Unresolved File": 12,
+          "Bite Quarantine (Home)": 3
+        },
+        "invalid_duration_rows": 3,
+        "invalid_timeline_rows": 27,
+        "conflicting_episode_rows": 241,
+        "rows_removed_by_animal_quarantine": 268,
+        "rows": 20321
+      },
+      "quarantined_animals": 153
+    },
+    "training_started": false,
+    "first_full_eligible_batch": "2026-11",
+    "first_full_eligible_observation_cutoff": "2027-03-01T00:00:00-06:00"
+  },
+  "gcs": [
+    {
+      "mode": "simulated",
+      "run_id": "20261208T141550Z-d792c1b1",
+      "all_file_hashes_match": true,
+      "files": 198,
+      "bytes": 2949077,
+      "restored_serving_smoke": {
+        "passed": true,
+        "prediction_days": [
+          0,
+          30,
+          60
+        ]
+      },
+      "uri": "gs://ac215-furcast/austin/ms5/simulated/runs/20261208T141550Z-d792c1b1",
+      "manifest_sha256": "6fabf274ac23c3986943b71ca0a1fd8f115e3976ff3c5c906a87400d44627845",
+      "remote_objects_verified": 199
+    },
+    {
+      "mode": "real",
+      "run_id": "20261208T141600Z-eda9e0b9",
+      "all_file_hashes_match": true,
+      "files": 173,
+      "bytes": 128628646,
+      "uri": "gs://ac215-furcast/austin/ms5/real/runs/20261208T141600Z-eda9e0b9",
+      "manifest_sha256": "a1b8bc36f6a2f77b47af59754a4f73f9debe65e39d9a8d87cbcb99ea9cd38fdd",
+      "remote_objects_verified": 174
+    }
+  ],
+  "container": {
+    "platform": "linux/amd64",
+    "local_tag": "austin-ms5:verification",
+    "image_index_digest": "sha256:07baa09ab9754fe403f802be40c22c9d352024f2cc41415b9b5bc0ea5de352ab",
+    "offline_five_task_execution": "passed",
+    "artifact_dir": "outputs/austin-ms5-container/stages/archive",
+    "image_pushed": false,
+    "note": "Initial native ARM build lacked an ecos compiler; verified amd64 build matches existing Vertex target."
+  },
+  "pipeline": {
+    "compile": "passed",
+    "tasks": [
+      "collect-data",
+      "preprocess",
+      "train-models",
+      "validate-release",
+      "archive-release"
+    ],
+    "vertex_submitted": false,
+    "github_hosted_run": false
+  },
+  "baseline_audit": {
+    "checked_at": "2026-12-08T14:09:16.505464+00:00",
+    "latest_ready_revision": "projects/ac215-508611/locations/us-central1/services/furcast-austin-los/revisions/furcast-austin-los-00004-qeg",
+    "bindings": {
+      "AUSTIN_DVC_REMOTE": "gs://ac215-furcast/austin-los",
+      "AUSTIN_ADOPTION_MODEL_URI": "gs://ac215-furcast/models/austin_los/lgbm/dgc7360k"
+    },
+    "files_downloaded": 14,
+    "lgbm_matches_historical_release_hashes": true,
+    "baseline_verified": false,
+    "runtime_bytes_attested": false,
+    "limitations": [
+      "Cloud Run configuration is not an in-memory model hash attestation.",
+      "Cox DVC pointers were read from this checkout, not extracted from the deployed image.",
+      "Downloaded train/validation membership must be tied to exact fitted checkpoints before marking provenance complete.",
+      "Legacy and current source animal IDs have no verified cross-system identity mapping."
+    ]
+  },
+  "production_deployed": false,
+  "cloud_mutations": "Only authorized new immutable real/simulated run archives under gs://ac215-furcast/austin/ms5/; no bucket/IAM/service/alias changes.",
+  "remaining": [
+    "Mature real promotion cohort and fully verified incumbent fit provenance/runtime identity",
+    "GitHub hosted triggers and optional Vertex run verification",
+    "Image publication and actual GKE rollout/attestation/rollback (out of this execution scope)"
+  ]
+}

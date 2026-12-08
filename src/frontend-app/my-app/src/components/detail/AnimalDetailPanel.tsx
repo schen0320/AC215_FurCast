@@ -1,11 +1,12 @@
 // src/components/detail/AnimalDetailPanel.tsx
 // Right-hand detail panel: GET /animals/{id}. Suggestions (check / dismiss / add) and the cover
 // photo call the BFF; editing and photo changes happen on the Edit profile page. Outcome and
-// hold are recorded through AnimalStatusDialog.
+// hold are recorded through AnimalStatusDialog; a past animal's outcome can be changed there, and
+// the button next to its name reverts the exit (back on the dashboard, in care).
 
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { History, LoaderCircle, Pencil, Plus, X } from "lucide-react";
+import { History, LoaderCircle, Pencil, Plus, Undo2, X } from "lucide-react";
 import type { Animal, AnimalUpdate, Suggestion, SuggestionStatus } from "@/types/api";
 import {
   ApiError,
@@ -15,12 +16,13 @@ import {
   updateSuggestion,
 } from "@/services/api";
 import { useApiQuery } from "@/hooks/useApiQuery";
-import { formatShortDate } from "@/lib/format";
+import { formatAnimalId, formatShortDate } from "@/lib/format";
 import { displayAdoption, displayPhotoScore, displayRemaining, formatOxfordBreed, formatPercent } from "@/lib/predictionDisplay";
 import { highestScoringPhoto } from "@/lib/rules";
 import { AGE_GROUP_NOTE, AGE_GROUP_RULE_ID } from "@/config/rules";
 import { EXIT_REASON_LABELS, HOLD_REASON_LABELS } from "@/lib/animalStatus";
 import AnimalStatusDialog from "@/components/detail/AnimalStatusDialog";
+import { useConfirm } from "@/hooks/useConfirm";
 import AnimalPhoto from "@/components/common/AnimalPhoto";
 import PredictionValue from "@/components/common/PredictionValue";
 import SourceBadge from "@/components/common/SourceBadge";
@@ -33,13 +35,30 @@ interface AnimalDetailPanelProps {
 
 export default function AnimalDetailPanel({ animalId, onClose, onChanged }: AnimalDetailPanelProps) {
   const q = useApiQuery(() => getAnimal(animalId), animalId);
+  // The panel slides out, then the dashboard removes it. Tied to the animal so that opening
+  // another row while it slides out shows that animal instead of closing.
+  const [closingId, setClosingId] = useState<string | null>(null);
+  const closing = closingId === animalId;
+
+  function close() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) onClose();
+    else setClosingId(animalId);
+  }
 
   return (
-    <aside className="relative w-[400px] shrink-0 animate-slide-in-right overflow-y-auto border-l border-slate-200 bg-white px-6 py-8 motion-reduce:animate-none">
+    <aside
+      className={
+        "relative w-[400px] shrink-0 overflow-y-auto border-l border-slate-200 bg-white px-6 py-8 motion-reduce:animate-none " +
+        (closing ? "pointer-events-none animate-slide-out-right" : "animate-slide-in-right")
+      }
+      onAnimationEnd={(e) => {
+        if (closing && e.target === e.currentTarget) onClose();
+      }}
+    >
       {/* Close button sits on the same line as the animal's name (name row: 32px tall, starts at 32px) */}
       <button
         type="button"
-        onClick={onClose}
+        onClick={close}
         aria-label="Close panel"
         className="absolute right-4 top-[30px] rounded-full p-2 text-slate-500 hover:bg-slate-100"
       >
@@ -58,7 +77,7 @@ export default function AnimalDetailPanel({ animalId, onClose, onChanged }: Anim
         </p>
       ) : (
         // key: reset local state (inputs, errors) when switching animals
-        <PanelBody key={q.data.id} animal={q.data} setAnimal={q.setData} reload={q.reload} onChanged={onChanged} />
+        <PanelBody key={q.data.id} animal={q.data} setAnimal={q.setData} reload={q.reload} onChanged={onChanged} onClose={close} />
       )}
     </aside>
   );
@@ -69,16 +88,19 @@ function PanelBody({
   setAnimal,
   reload,
   onChanged,
+  onClose,
 }: {
   animal: Animal;
   setAnimal: (a: Animal) => void;
   reload: () => void;
   onChanged: () => void;
+  onClose: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newSuggestion, setNewSuggestion] = useState("");
-  const [dialog, setDialog] = useState<"outcome" | "hold" | null>(null);
+  const [dialog, setDialog] = useState<"outcome" | "editOutcome" | "hold" | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
   const exited = animal.status === "exited";
   const p = animal.predictions;
   const d = animal.daysInShelter;
@@ -124,7 +146,16 @@ function PanelBody({
 
   return (
     <div>
-      {dialog && <AnimalStatusDialog mode={dialog} animal={animal} onSubmit={saveStatus} onClose={() => setDialog(null)} />}
+      {confirmDialog}
+      {dialog && (
+        <AnimalStatusDialog
+          mode={dialog}
+          animal={animal}
+          // A recorded outcome moves the animal to Past animals: close the panel as well
+          onSubmit={dialog === "outcome" ? async (body) => { await saveStatus(body); onClose(); } : saveStatus}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {/* ---------- Header ---------- */}
       <div className="flex items-center gap-1.5 pr-10">
         <h2 className="text-2xl font-bold text-slate-900">{animal.name}</h2>
@@ -136,9 +167,32 @@ function PanelBody({
         >
           <Pencil className="size-4" />
         </Link>}
+        {exited && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              const ok = await confirm({
+                title: `Revert ${animal.name} to the dashboard?`,
+                message: `${animal.name} is back in care. The recorded outcome and exit date are cleared, and predictions resume.`,
+                confirmLabel: "Revert to dashboard",
+              });
+              // The animal leaves Past animals, so close the panel; on an error it stays open to show it
+              if (ok) run(async () => {
+                await saveStatus({ status: "in_care" });
+                onClose();
+              });
+            }}
+            aria-label={`Revert ${animal.name} to dashboard`}
+            title="Revert to dashboard (still in care)"
+            className="shrink-0 rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40"
+          >
+            <Undo2 className="size-4" />
+          </button>
+        )}
       </div>
       <p className="mt-0.5 text-sm text-slate-500">
-        ID: #{animal.id} • {d} days in shelter
+        <span title={`ID ${animal.id}`}>ID: #{formatAnimalId(animal.id)}</span> • {d} days in shelter
       </p>
       <p className="mt-1 flex items-center gap-1 text-sm text-slate-500">
         {/* Staff marked the animal as mixed: show only "Mixed" instead of the breed name */}
@@ -154,10 +208,21 @@ function PanelBody({
 
       {/* ---------- Outcome / adoption hold ---------- */}
       {exited ? (
-        <p className="mt-3 rounded-lg bg-slate-100 px-4 py-3 text-sm text-slate-700">
-          <span className="font-semibold">{animal.exitReason ? EXIT_REASON_LABELS[animal.exitReason] : "Left the shelter"}</span>
-          {animal.exitDate && ` on ${formatShortDate(animal.exitDate)}`}
-        </p>
+        <div className="mt-3 flex items-start justify-between gap-2 rounded-lg bg-slate-100 px-4 py-3 text-sm text-slate-700">
+          <p>
+            <span className="font-semibold">{animal.exitReason ? EXIT_REASON_LABELS[animal.exitReason] : "Left the shelter"}</span>
+            {animal.exitDate && ` on ${formatShortDate(animal.exitDate)}`}
+          </p>
+          <button
+            type="button"
+            onClick={() => setDialog("editOutcome")}
+            aria-label={`Change outcome for ${animal.name}`}
+            title="Change or revert outcome"
+            className="-my-1 shrink-0 rounded-md p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+          >
+            <Pencil className="size-4" />
+          </button>
+        </div>
       ) : (
         <>
           {animal.hold && (

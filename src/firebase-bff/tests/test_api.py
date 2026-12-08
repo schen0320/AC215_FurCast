@@ -307,6 +307,32 @@ class BffTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/v1/animals", **args).json()["total"], 0)
         self.assertEqual(self.client.get("/api/v1/dashboard/summary", **args).json()["availableForAdoption"], 0)
 
+    def test_exit_can_be_changed_or_reverted(self):
+        args = {"headers": self.staff}
+        key = self.publish_simple("Bella", days_ago=5)
+        url = f"/api/v1/animals/{key}"
+        note = self.client.post(f"{url}/suggestions", json={"message": "Call the foster"}, **args).json()["suggestion"]
+        self.client.patch(url, json={"status": "exited", "exitReason": "adopted"}, **args)
+        # Correct the outcome: only status/exitReason/exitDate are accepted on an exited animal
+        day = (today() - timedelta(days=2)).isoformat()
+        fixed = self.client.patch(url, json={"status": "exited", "exitReason": "transferred", "exitDate": day},
+                                  **args).json()
+        self.assertEqual((fixed["status"], fixed["exitReason"], fixed["exitDate"], fixed["daysInShelter"]),
+                         ("exited", "transferred", day, 3))
+        for body in ({"status": "exited"}, {"status": "in_care", "exitReason": "adopted"},
+                     {"status": "in_care", "exitDate": day}):
+            self.assertEqual(self.client.patch(url, json=body, **args).status_code, 422, body)
+        self.assertEqual(self.client.patch(url, json={"status": "exited", "exitReason": "adopted", "name": "B"},
+                                           **args).status_code, 409)
+        # Revert: back in care, predicted again, staff notes closed by the exit reopen
+        back = self.client.patch(url, json={"status": "in_care"}, **args).json()
+        self.assertEqual((back["status"], back["exitReason"], back["exitDate"], back["daysInShelter"]),
+                         ("in_care", None, None, 5))
+        self.assertEqual(back["predictions"]["adoption30d"]["status"], "ok")
+        self.assertEqual([s["status"] for s in back["suggestions"] if s["id"] == note["id"]], ["open"])
+        self.assertTrue(any(s["status"] == "open" and s["sourceInfo"].get("ruleId") for s in back["suggestions"]))
+        self.assertEqual(self.client.get("/api/v1/animals", **args).json()["total"], 1)
+
     def test_records_saved_before_exit_reasons_still_render(self):
         key = self.publish_simple("Old")
         record = self.store.get("animals", key)

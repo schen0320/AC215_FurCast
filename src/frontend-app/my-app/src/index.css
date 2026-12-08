@@ -132,6 +132,8 @@
 /* Custom animations (appended at the end of src/index.css) */
 @theme {
   --animate-slide-in-right: slide-in-right 150ms ease-out;
+  /* forwards: stay off-screen until the panel is removed on animationend */
+  --animate-slide-out-right: slide-out-right 150ms ease-in forwards;
 
   @keyframes slide-in-right {
     from {
@@ -141,6 +143,17 @@
     to {
       transform: translateX(0);
       opacity: 1;
+    }
+  }
+
+  @keyframes slide-out-right {
+    from {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateX(100%);
+      opacity: 0;
     }
   }
 }

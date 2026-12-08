@@ -7,6 +7,7 @@ import {
   removeWorkspaceMember, selectWorkspace,
 } from "@/services/api";
 import { USE_MOCK } from "@/config/env";
+import { useConfirm } from "@/hooks/useConfirm";
 
 const panel = "rounded-2xl border border-slate-200 bg-white p-5 sm:p-6";
 const button = "rounded-lg bg-[#173f35] px-4 py-2 text-sm font-semibold text-white hover:bg-[#24594c] disabled:opacity-50";
@@ -107,6 +108,7 @@ function Drafts() {
 
 function Members() {
   const members = useApiQuery(listWorkspaceMembers, "workspace-members");
+  const [confirm, confirmDialog] = useConfirm();
   const [email, setEmail] = useState("");
   const [invitation, setInvitation] = useState("");
   const [message, setMessage] = useState("");
@@ -132,7 +134,13 @@ function Members() {
   }
 
   async function remove(uid: string, memberEmail: string) {
-    if (!window.confirm(`Remove ${memberEmail} from this workspace?`)) return;
+    const ok = await confirm({
+      title: `Remove ${memberEmail}?`,
+      message: "They lose access to this workspace's animals and drafts.",
+      confirmLabel: "Remove member",
+      danger: true,
+    });
+    if (!ok) return;
     setBusy(true);
     setError("");
     try {
@@ -148,6 +156,7 @@ function Members() {
 
   return (
     <section className={panel}>
+      {confirmDialog}
       <h2 className="text-lg font-semibold">Members</h2>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={create}>
         <label className="flex min-w-48 flex-1 flex-col gap-1 text-sm font-medium">

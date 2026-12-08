@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: FurCast BFF API
-  version: 0.4.6
+  version: 0.4.7
   description: >
     Backend-for-frontend for the FurCast staff app (src/firebase-bff/app.py). v0.4 matches the Firebase BFF:
     the browser signs in with Firebase Authentication and sends the Firebase ID token as a Bearer token on every
@@ -1524,7 +1524,8 @@ components:
 
     AnimalUpdate:
       description: >
-        Every field is optional. Any PATCH on an exited animal returns 409 ANIMAL_ALREADY_EXITED, and every successful
+        Every field is optional. On an exited animal only status, exitReason and exitDate are accepted (change the
+        outcome, or status in_care to revert the exit); anything else returns 409 ANIMAL_ALREADY_EXITED. Every successful
         PATCH recomputes the Austin predictions for an animal in care with d <= 60.
       type: object
       additionalProperties: false
@@ -1532,7 +1533,7 @@ components:
         revision: { type: [integer, "null"], minimum: 0, description: "Workspace accounts: the revision from GET /animals/{id}; 409 VERSION_CONFLICT if it changed" }
         name: { type: string, minLength: 1, maxLength: 120, description: "null returns 422" }
         coverPhotoId: { type: [string, "null"], description: "null removes the cover" }
-        status: { const: exited, description: "Sent together with exitReason (otherwise 422); null returns 422" }
+        status: { enum: [exited, in_care], description: "exited is sent together with exitReason (otherwise 422); in_care reverts a recorded exit and is sent without exitReason or exitDate; null returns 422" }
         exitReason: { type: string, enum: [adopted, transferred, returned_to_owner, died, euthanized, other], description: "Sent together with status exited" }
         exitDate: { type: [string, "null"], format: date, description: "Only with status exited; between intakeDate and today; omitted or null means today" }
         hold:

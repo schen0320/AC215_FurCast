@@ -640,13 +640,15 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
     def update(key: str, body: Update, actor=Depends(staff)):
         store = get_store()
         a = load_animal(store, key)
-        if a["status"] == "exited":
+        patch = body.model_dump(mode="json", exclude_unset=True)
+        was_exited = a["status"] == "exited"
+        # An exited animal only accepts an outcome change or a revert to in care
+        if was_exited and ("status" not in patch or set(patch) - {"revision", "status", "exitReason", "exitDate"}):
             raise ApiError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.")
         revision = a["revision"]
         if actor.get("workspaceId") and body.revision != revision:
             raise ApiError(409, "VERSION_CONFLICT", "A teammate changed this profile. Reload before saving.")
         a["updatedBy"] = actor["name"]
-        patch = body.model_dump(mode="json", exclude_unset=True)
         if any(field in patch and patch[field] is None for field in ("name", "intakeDate", "isMixed", "status")):
             raise invalid("An edited required field cannot be empty.")
         if (patch.get("status") == "exited") != bool(patch.get("exitReason")):
@@ -663,6 +665,13 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         if a["status"] == "exited":
             a["exitDate"] = patch.get("exitDate") or today().isoformat()
             a["exitReason"], a["hold"] = patch["exitReason"], None
+        elif was_exited:
+            # Revert a recorded exit: back in care, and staff notes the exit closed are open again
+            a["exitDate"], a["exitReason"] = None, None
+            for item in a["suggestions"]:
+                if (item["status"] == "dismissed" and item.get("resolvedBy") == "system"
+                        and (item.get("sourceInfo") or {}).get("source") == "staff"):
+                    item.update(status="open", resolvedBy=None)
         if a["status"] == "exited" or patch.get("hold"):
             for item in a["suggestions"]:
                 if item["status"] == "open":  # close the to-do list when the animal leaves or goes on hold

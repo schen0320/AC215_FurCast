@@ -5,7 +5,7 @@ import AnimalPhoto from "@/components/common/AnimalPhoto";
 import PredictionValue from "@/components/common/PredictionValue";
 import { displayAdoption, displayRemaining } from "@/lib/predictionDisplay";
 import { EXIT_REASON_LABELS, HOLD_REASON_LABELS } from "@/lib/animalStatus";
-import { formatShortDate } from "@/lib/format";
+import { formatAnimalId, formatShortDate } from "@/lib/format";
 
 export interface SortState {
   key: AnimalSortKey;
@@ -251,7 +251,7 @@ function AnimalRow({ animal, selected, onClick }: { animal: AnimalSummary; selec
             >
               {animal.name}
             </button>
-            <div className="text-xs text-slate-400">ID: #{animal.id}</div>
+            <div className="text-xs text-slate-400" title={`ID ${animal.id}`}>ID: #{formatAnimalId(animal.id)}</div>
             {animal.hold && animal.status === "in_care" && (
               <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-px text-[10px] font-semibold uppercase text-amber-800">
                 On hold · {HOLD_REASON_LABELS[animal.hold.reason]}

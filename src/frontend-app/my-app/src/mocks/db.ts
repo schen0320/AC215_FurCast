@@ -436,8 +436,9 @@ function validateUpdate(body: Record<string, unknown>): string[] {
   if ("intakeDate" in body && (typeof body.intakeDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.intakeDate) || body.intakeDate > todayInChicago())) {
     out.push("intakeDate");
   }
-  // Same rules as the BFF: an exit needs status and reason together; the date only comes with them
-  if ((body.status === "exited") !== EXIT_REASONS.includes(body.exitReason as string) || ("status" in body && body.status !== "exited")) {
+  // Same rules as the BFF: an exit needs status and reason together; the date only comes with them.
+  // status "in_care" (revert a past animal's exit) comes without a reason or date.
+  if ((body.status === "exited") !== EXIT_REASONS.includes(body.exitReason as string) || ("status" in body && body.status !== "exited" && body.status !== "in_care")) {
     out.push("exitReason");
   }
   if ("exitDate" in body && (body.status !== "exited" || typeof body.exitDate !== "string" || body.exitDate > todayInChicago())) out.push("exitDate");
@@ -459,7 +460,11 @@ function validateUpdate(body: Record<string, unknown>): string[] {
 
 export function updateAnimal(id: string, body: Record<string, unknown>): Animal {
   const a = getAnimalRecord(id);
-  if (a.status === "exited") throw new MockHttpError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.");
+  const wasExited = a.status === "exited";
+  // Same as the BFF: an exited animal only accepts an outcome change or a revert to in care
+  if (wasExited && (!("status" in body) || Object.keys(body).some((k) => !["status", "exitReason", "exitDate"].includes(k)))) {
+    throw new MockHttpError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.");
+  }
   const fields = validateUpdate(body);
   if (fields.length) throw new MockHttpError(422, "VALIDATION_ERROR", "Invalid request.", fields);
 
@@ -519,7 +524,18 @@ export function updateAnimal(id: string, body: Record<string, unknown>): Animal 
     a.exitDate = exitDate;
     a.exitReason = body.exitReason as Animal["exitReason"];
     a.hold = null;
-    log(a, "Outcome recorded");
+    log(a, wasExited ? "Outcome changed" : "Outcome recorded");
+  }
+  if (body.status === "in_care" && wasExited) {
+    // Revert the exit: back in care; staff notes the exit closed are open again
+    a.status = "in_care";
+    a.exitDate = null;
+    a.exitReason = null;
+    for (const s of a.suggestions) {
+      if (s.status === "dismissed" && s.resolvedBy === "system" && s.sourceInfo.source === "staff") Object.assign(s, { status: "open", resolvedBy: null });
+    }
+    recomputeAustin(a);
+    log(a, "Outcome reverted");
   }
   const desc = body.description as { text?: string; source?: string } | undefined;
   if (desc?.text !== undefined) {

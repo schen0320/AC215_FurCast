@@ -352,7 +352,7 @@ export interface DashboardSummary {
 export interface AnimalUpdate {
   name?: string;
   coverPhotoId?: string;
-  status?: "exited"; // sent together with exitReason
+  status?: "exited" | "in_care"; // "exited" is sent with exitReason; "in_care" reverts a past animal's exit
   exitDate?: IsoDate;
   exitReason?: ExitReason;
   hold?: { reason: HoldReason; note?: string | null } | null; // null releases the hold

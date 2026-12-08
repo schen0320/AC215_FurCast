@@ -100,7 +100,6 @@ export default function UploadPhotosStep({ draft, dispatch, animalRevision, onAn
     setError(null);
     // Existing animal: the photo is removed from the saved profile right away (like uploads)
     if (draft.editingAnimalId) {
-      if (!window.confirm("Remove this photo from the profile? This can't be undone.")) return;
       setPhase("removing");
       try {
         const r = await deleteAnimalPhoto(draft.editingAnimalId, photo.id, animalRevision);

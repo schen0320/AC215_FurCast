@@ -151,7 +151,7 @@ class Update(Body):
     revision: int | None = Field(default=None, ge=0)
     name: str | None = Field(None, min_length=1, max_length=120)
     coverPhotoId: DocId | None = None
-    status: Literal["exited"] | None = None
+    status: Literal["exited", "in_care"] | None = None  # "in_care" reverts a recorded exit
     exitDate: date | None = None
     exitReason: ExitReason | None = None
     hold: Hold | None = None  # null releases a hold

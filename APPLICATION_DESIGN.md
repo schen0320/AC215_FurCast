@@ -223,7 +223,7 @@ Protected BFF requests carry `Authorization: Bearer <Firebase ID token>`. Worksp
 | `POST` | `/intakes/{intakeId}/publish` | `IntakeSubmission`, including `draftVersion` for a shared workspace | `201` · Published `Animal` with predictions or availability statuses |
 | `GET` | `/animals` | Optional filters, sorting and pagination | `200` · Paginated `AnimalList` |
 | `GET` | `/animals/{animalId}` | Animal ID in the path | `200` · Animal profile, photos and predictions |
-| `PATCH` | `/animals/{animalId}` | `AnimalUpdate` (profile edits, `hold`, or `status: "exited"` with `exitReason`) and `revision` for workspace edits | `200` · Updated animal record |
+| `PATCH` | `/animals/{animalId}` | `AnimalUpdate` (profile edits, `hold`, `status: "exited"` with `exitReason`, or on a past animal a changed outcome or `status: "in_care"` to revert it) and `revision` for workspace edits | `200` · Updated animal record |
 | `GET` | `/monitoring/predictions` | No request body | `200` · Prediction status counts and histograms |
 
 **Errors.** BFF errors use `{error: {code, message}}`. A `422 VALIDATION_ERROR` can include field paths, and a stale shared draft returns `409 VERSION_CONFLICT`.

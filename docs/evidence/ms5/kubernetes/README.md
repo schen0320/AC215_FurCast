@@ -1,6 +1,10 @@
 # Milestone 5 Kubernetes audit
 
-**Status as of December 8, 2026.** Offline validation passed. Live GKE inventory, deployment, application smoke test and manual scaling are pending. This audit made no cloud changes.
+The [December 8 terminal preflight](2026-12-08-preflight.md) records the current Google Cloud API response, release blockers, the locally tested integration commit, and the approval plan.
+
+## Previous audit
+
+Offline validation passed in the previous audit. Live GKE inventory, deployment, application smoke test and manual scaling were pending. The audit made no cloud changes.
 
 [Local validation output](offline-validation.txt)
 

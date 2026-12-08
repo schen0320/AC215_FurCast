@@ -1,6 +1,6 @@
 # FurCast GKE 演示部署手册
 
-状态日期为 2026-12-08。本轮完成离线审核与测试。真实集群状态仍待用项目身份核查，以下云端命令尚未执行。详见[部署审核与证据](evidence/ms5/kubernetes/README.md)。实际部署请使用已校验的发布目录。
+2026-12-08 本机预检已核实共享 Registry、GCS bucket、Firebase Web App 和 Firestore。GKE 列表返回 403，项目的 `container.googleapis.com` 未启用，集群状态未知。GCS 的 `distributed/` 前缀查询成功且返回零个对象。本地集成候选通过 GKE 离线检查、后端 fixture（合并行覆盖率 78%）和 React 浏览器 fixture。云上部署、真实功能和扩缩容待审批和验证。[本机预检、日志和分项审批计划](evidence/ms5/kubernetes/2026-12-08-preflight.md)
 
 ## 1. 部署结构与取舍
 
@@ -65,7 +65,25 @@ Firebase 已授权 `furcast.dpdns.org`。Cloudflare 还没有 A 记录是正常�
 
 ## 4. 云基础设施与身份（需单独批准）
 
-管理员先核对 billing、配额、已有资源和网段，审核 `Pulumi.demo.yaml`。所需 API 包括 compute、container、artifactregistry、iam、iamcredentials、sts、logging、monitoring；跨项目 Firebase/Firestore/Storage API 也须核对。这些 API 未由本 stack 自动启用。
+管理员先核对 billing、配额、已有资源和网段，审核 `Pulumi.demo.yaml`。首次预检发现 `container.googleapis.com` 未启用。获批并由具备 `serviceusage.services.enable` 的身份启用后，先重新查询集群并核对归属，再决定复用或创建。项目已启用 Compute、Artifact Registry、IAM、IAM Credentials、Logging、Monitoring 和 Storage。启用其他 API 前依据 Pulumi 和身份流程的实际依赖核实；这些 API 由项目管理员管理。
+
+如果项目中已有 `furcast-demo`，先核对区域、Autopilot、网络、控制面和 Workload Identity。获取连接信息后检查现有发布及影响扩缩容的 HPA。下列命令仅读取云端资源，`get-credentials` 更新本机 kubeconfig。
+
+```bash
+gcloud container clusters list --project=ac215-508611
+gcloud container clusters describe furcast-demo --region=us-central1 --project=ac215-508611 \
+  --format='yaml(name,location,status,autopilot,network,subnetwork,ipAllocationPolicy,privateClusterConfig,workloadIdentityConfig,gatewayApiConfig)'
+gcloud container clusters get-credentials furcast-demo --region=us-central1 --project=ac215-508611
+k=(kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast)
+"${k[@]}" get namespace furcast
+"${k[@]}" get deployments,pods,services,endpointslices,serviceaccounts,gateway,httproute,hpa
+"${k[@]}" get pods -o 'custom-columns=POD:.metadata.name,IMAGE_IDS:.status.containerStatuses[*].imageID'
+"${k[@]}" get events --sort-by=.lastTimestamp
+"${k[@]}" get secret furcast-media -o 'go-template={{if index .data "signing-key"}}signing-key present{{else}}signing-key missing{{end}}{{"\n"}}'
+for service in frontend firebase-bff gateway breed pawpularity austin; do
+  "${k[@]}" rollout status "deployment/$service" --watch=false
+done
+```
 
 选定并配置 Pulumi backend 后，在 `infrastructure/gke` 中执行：
 
@@ -94,7 +112,7 @@ worker IAM 的 CEL 路径条件在 mock 测试中只检查结构，必须在真�
 
 ```bash
 gcloud container clusters get-credentials furcast-demo --region us-central1 --project ac215-508611
-kubectl --context=gke_ac215-508611_us-central1_furcast-demo apply -f deploy/k8s/base/namespace.yaml
+kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast apply -f deploy/k8s/base/namespace.yaml
 ```
 
 `furcast-media` Secret 必须由管理员创建，字段名 `signing-key`，至少 32 个字符。通过受控的临时文件或既有秘密管理流程传入，所有 BFF 副本共享同一值；不要将值放进 Git、命令历史、发布 JSON 或日志。示例（文件需已安全准备）：
@@ -119,7 +137,7 @@ export FURCAST_APPROVE_PUBLISH=furcast-demo
 mkdir -p build/gke
 bash scripts/gke/release-images.sh "$GIT_SHA" config/gke-model-release.json build/gke/release.json
 python3 scripts/gke/render_release.py build/gke/release.json build/gke/rendered
-kubectl kustomize build/gke/rendered > /tmp/furcast-reviewed.yaml
+kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast kustomize build/gke/rendered > /tmp/furcast-reviewed.yaml
 # 审核渲染结果；确认下述操作已获批后再执行
 export FURCAST_APPROVE_DEPLOY=furcast-demo
 export FURCAST_DEPLOY_PYTHON="$PWD/infrastructure/gke/.venv/bin/python"
@@ -211,7 +229,7 @@ curl -fsS https://furcast.dpdns.org/api/v1/health
 | 全局 forwarding rules 基础费：$0.025 × 24 | 0.60 |
 | NAT（暂估 2–4 nodes、1 IP；不含流量） | 0.19–0.25 |
 
-静态基础合计约 $8.7/天；低流量演示建议预留 **$10–15/天、3 天 $30–45、7 天 $70–105**。这不是硬上限，另有 registry/GCS 存储、日志、请求、跨区/公网流量及更新峰值；不含现有 VM、Cloud Run、训练与数据处理。预算警报不会自动停止收费。
+静态基础合计约 $0.361–0.364/小时（$8.67–8.74/天）。按预计运行并在 4 小时内清理，固定部分约 $1.45–1.46。低流量演示预算可按 $10–15/天折算，4 小时约 $1.67–2.50，或 3 天 $30–45、7 天 $70–105。Registry/GCS 存储、日志、请求、跨区/公网流量和滚动更新峰值按实际用量计费。现有 VM、Cloud Run、训练与数据处理另计。
 
 价格来源：[GKE](https://cloud.google.com/kubernetes-engine/pricing)、[Networking / NAT](https://cloud.google.com/vpc/network-pricing)。临时 Standard 小集群可能更便宜，但需要自行管理节点、升级和容量；本次选择 Autopilot 降低短期演示运维量。
 

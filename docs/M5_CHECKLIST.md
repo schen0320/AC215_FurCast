@@ -1,6 +1,17 @@
 # Milestone 5 验证状态
 
-2026-12-08 更新。部署分支已通过 GitHub GKE 离线 CI，后续审核补上了发布前 GCS 模型字节校验。真实云端状态仍需已授权的 GCP 会话确认。审阅过的提交、复测结果、审批范围和 TA 讲稿见[部署审核与证据](evidence/ms5/kubernetes/README.md)。下文保留 12 月 5 日的历史记录。
+2026-12-08 本机预检。GKE API 未启用，集群状态未知。Registry、GCS bucket、Firebase Web App 和 Firestore 已读；GCS 发布前缀为空。候选代码在本地通过六项发布测试、Pulumi mock、Kustomize、后端/API（78% 合并行覆盖率）及 React 浏览器 fixture。真实验收及 BFF 扩缩容尚未执行。[实测证据、审批计划和 TA 讲稿](evidence/ms5/kubernetes/2026-12-08-preflight.md)
+
+| 当前交付项 | 状态 |
+|---|---|
+| 发布基线 | 本地 `65266009879cba9f93805c58406d64f01e363b9c` 保留队友的应用更新和 GKE 校验，待独立 GitHub 分支 CI |
+| 基础设施 | 待审批启用 GKE API，确认已授权的 Pulumi backend 和 `demo` stack 后预览 |
+| 模型与镜像 | 待团队确认九个对象及可信 SHA-256，完成真实字节校验后再审批发布六个镜像 |
+| 线上验收 | 待集群、Gateway、DNS/TLS、真实 Firebase 登录、Firestore/GCS 和三个模型输出 |
+| BFF 扩缩容 | 待健康基线和审批，执行 `1 → 2 → 1`，留三阶段 UTC 日志与截图 |
+| GitHub 交付 | 更新及证据已在本地独立分支准备，待分支发布授权 |
+
+以下为 12 月 5 日的历史记录。
 
 2026-12-05，本地实现阶段；未部署 GKE，未变更 IAM，未上传镜像/模型，未提交或推送 Git。来源：[官方 Milestone 5](https://harvard-iacs.github.io/2026-AC215/milestone5/)。
 

@@ -73,3 +73,13 @@ GCS publication completed with per-object generation-pinned readback and checksu
 `gs://ac215-furcast/austin/ms5/real-historical-replay/runs/20261208T215703Z-53304dba/`.
 223 payload files, 391,107,076 bytes, plus the archive manifest. The local
 `publication.json` contains the receipt; no deployment occurred.
+
+## GitHub Actions execution
+
+[Austin workflow run 48174391897](https://github.com/schen0320/AC215_FurCast/actions/runs/48174391897)
+completed successfully after push of `610625d` to `adoption_prediction`.
+[Execution evidence](github-actions-verification.json) records actual GitHub-hosted
+preprocessing, model training, evaluation and artifact upload using simulated inputs.
+The downloaded run report confirms `simulated_completed` and deployment ineligible.
+This supersedes earlier statements that no remote workflow had yet run; real-data
+GitHub execution and actual deployment remain separate, unverified capabilities.

@@ -44,11 +44,15 @@ PYTHONPATH=scripts/ci python3 -m unittest discover -s scripts/ci/tests -v
 | Frontend | ESLint, unit tests, a mock-mode build, Chromium tests using Mock Service Worker (MSW), and a production image build with mocks disabled |
 | Backend | Serving-code lint, shell syntax, offline monitoring regressions, distributed inference tests, Module API tests including HTTP tests, Austin deployment tests, and BFF tests |
 | Application | Browser workflow through React/nginx, the BFF, Gateway, and fixture model containers |
-| Infrastructure | Pulumi topology tests without deployment, shell syntax, and Compose configuration validation |
+| Infrastructure | Pulumi topology tests without deployment, shell syntax, and application/model-fetch Compose configuration validation with placeholder credentials |
 | Austin model | Pytest discovery across Austin data-processing, training, model-deployment, and ML-workflow tests; real-data checks can skip when DVC assets are absent |
 | Breed model | A dedicated Docker test image running the Breed training test suite, with networking disabled during the test run |
 | Runtime images | Build Gateway, Breed, Pawpularity, and Austin images as selected; check imports and non-root identity without model weights |
 | Training components | Pawpularity preprocessing and photo-training component tests |
+
+Backend and frontend runners discover test files rather than keep a fixed list: every BFF `test_*.py` file, including the suggestion-rule and description-drafting tests, runs under backend coverage. Distributed inference and infrastructure tests check the Gateway plus three model workers (Breed, Pawpularity, Austin). Read test counts from the current run rather than treating them as fixed requirements.
+
+Offline monitoring regressions include mocked Windows CLI resolution and missing-CLI handling. Their output is archived as `reports/ci/backend/monitoring-tests.log`. These tests run on Linux and do not provision alerts or verify real notification delivery. Infrastructure checks also parse `compose.models.yaml` without downloading weights or using real credentials.
 
 The application suite checks rejection of unauthenticated animal-list requests, browser login, photo upload and scoring, breed suggestions, publishing, saved details, photo bytes, and prediction displays. Browser service workers are blocked, so business requests pass through nginx, BFF, and Gateway.
 
@@ -115,3 +119,5 @@ Test-report upload steps use `if: always()` so reports are collected after failu
 4. Verify the successful run belongs to the exact commit being reviewed or delivered.
 
 Repository administrators should require **M4 CI Gate** in branch protection. This is a recommendation, not confirmation that protection is configured. The gate validates the planned automated checks; real cloud and model acceptance remains separate.
+
+Monitoring evidence images (`ops/monitoring/evidence/*.png`, `*.jpg`, and `*.jpeg`, including subdirectories) do not select backend or application jobs on ordinary branch changes. Monitoring code and configuration still select both jobs. Policy checks and the final gate still run; full validation on `main`, `milestone4`, PRs targeting either branch, and manual runs remains unchanged. See [selection rules](../scripts/ci/impact.py) and [policy regression tests](../scripts/ci/tests/test_policy.py).

@@ -6,12 +6,11 @@
 
 import { useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import { ChevronDown, ExternalLink, EyeOff, GripVertical, LoaderCircle, MoveDiagonal2, Plus, RotateCcw } from "lucide-react";
+import { EyeOff, GripVertical, LoaderCircle, MoveDiagonal2, Plus, RotateCcw } from "lucide-react";
 import type { ModelInfo, PredictionDistribution } from "@/types/api";
 import { getModels, getPredictionDistribution, getStaffFeedback } from "@/services/api";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { usePersistentState } from "@/hooks/usePersistentState";
-import { POPULATION_LABELS } from "@/lib/sourceLabels";
 import { formatPercent } from "@/lib/predictionDisplay";
 import { MODEL_PLAIN_LANGUAGE } from "@/config/modelPlainLanguage";
 import Histogram from "@/components/monitoring/Histogram";
@@ -436,53 +435,6 @@ function ModelCard({ m }: { m: ModelInfo }) {
           <dd className="text-slate-800">{plain.watchOut}</dd>
         </div>
       </dl>
-
-      <details className="group mt-4 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
-        <summary className="flex cursor-pointer list-none items-center gap-1 text-sm font-medium text-slate-600">
-          <ChevronDown className="size-4 transition group-open:rotate-180" />
-          Technical details
-        </summary>
-        <dl className="mt-3 grid grid-cols-[110px_1fr] gap-x-3 gap-y-1 text-xs">
-          <dt className="text-slate-400">Model</dt>
-          <dd className="text-slate-700">
-            <code>{m.model}</code>
-          </dd>
-          <dt className="text-slate-400">Version</dt>
-          <dd className="text-slate-700">
-            {m.wandbRun ? (
-              <a href={m.wandbUrl ?? "#"} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-teal-700 underline underline-offset-2">
-                W&amp;B {m.wandbRun} <ExternalLink className="size-3" />
-              </a>
-            ) : (
-              "Not tracked in W&B"
-            )}
-          </dd>
-          <dt className="text-slate-400">Image</dt>
-          <dd className="break-all text-slate-700">{m.image ? <code className="text-[11px]">{m.image}</code> : "Not containerised yet (TBD)"}</dd>
-          <dt className="text-slate-400">Training data</dt>
-          <dd className="text-slate-700">{m.trainingData}</dd>
-          <dt className="text-slate-400">Population</dt>
-          <dd className="text-slate-700">{POPULATION_LABELS[m.population]}</dd>
-        </dl>
-        <div className="mt-3 text-xs text-slate-500">{m.validation.split}</div>
-        <table className="mt-1 w-full text-xs">
-          <tbody>
-            {Object.entries(m.validation.metrics).map(([k, v]) => (
-              <tr key={k} className="border-t border-slate-200">
-                <td className="py-1 font-mono text-slate-600">{k}</td>
-                <td className="py-1 text-right tabular-nums text-slate-900">{v}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <h4 className="mt-3 text-xs font-semibold text-slate-700">Known limitations</h4>
-        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-slate-600">
-          {m.limitations.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-        <p className="mt-2 text-[11px] text-slate-400">Source: {m.source}</p>
-      </details>
     </article>
   );
 }

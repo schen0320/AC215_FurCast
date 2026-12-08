@@ -1,8 +1,10 @@
 """Staff-facing /api/v1 adapter for Firebase and the private inference gateway."""
 
+import asyncio
 import hmac
 import io
 import json
+import logging
 import os
 import re
 import time
@@ -13,7 +15,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import httpx
-from fastapi import Depends, FastAPI, File, Request, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
@@ -22,7 +24,7 @@ from starlette.concurrency import run_in_threadpool
 
 import llm_text
 import suggestion_rules as rules
-from domain import (MODEL, STATUSES, austin_input, austin_outputs, breed_score, now, photo_score,
+from domain import (MODEL, STATUSES, austin_input, austin_outputs, breed_score, now, photo_score, seconds_until,
                     shelter_days, today, unavailable_if_stale)
 from models import (DescriptionDraft, DraftFields, PhotoSelection, Publish, RatePhotos,
                     ResolveSuggestion, Shelter, Suggestion, Update)
@@ -34,6 +36,7 @@ MIME = {"JPEG": "image/jpeg", "PNG": "image/png"}
 MAX_PHOTOS = 5
 MAX_BYTES = 8 * 1024 * 1024
 MAX_RECORDS = 500
+LOG = logging.getLogger(__name__)
 SHELTER_FIELDS = ("name", "address", "phone", "email", "openingHours", "website", "description", "updatedAt")
 CATALOG = Path(__file__).with_name("model_catalog.json")
 
@@ -60,6 +63,17 @@ def invalid(message):
     return ApiError(422, "VALIDATION_ERROR", message)
 
 
+def field_paths(errors):
+    """Dotted paths of invalid request fields, without the body/query/path/header prefix."""
+    paths = []
+    for error in errors:
+        loc = [str(part) for part in error.get("loc", ())]
+        path = ".".join(loc[1:]) or ".".join(loc)
+        if path and path not in paths:
+            paths.append(path)
+    return paths
+
+
 def doc_key(key):
     if not re.fullmatch(r"[a-f0-9]{32}", key):
         raise invalid("Invalid record ID.")
@@ -83,6 +97,8 @@ def load_animal(store, key):
 
 
 def ensure_draft(record):
+    if record.get("status") == "discarded":
+        raise ApiError(404, "INTAKE_NOT_FOUND", "This draft was deleted.")
     if record.get("status") != "draft":
         raise ApiError(409, "INTAKE_ALREADY_PUBLISHED", "This intake is already published.")
 
@@ -122,7 +138,17 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         with httpx.Client(base_url=os.environ["FURCAST_GATEWAY_URL"], trust_env=False,
                           timeout=httpx.Timeout(85, connect=3), transport=gateway_transport) as client:
             api.state.gateway = client
-            yield
+            job = None
+            # Daily recomputation of Austin predictions, in shelter local time; "off" disables it
+            refresh_time = os.getenv("FURCAST_PREDICTION_REFRESH", "00:05")
+            if refresh_time != "off":
+                hour, minute = (int(part) for part in refresh_time.split(":"))
+                job = asyncio.create_task(refresh_daily(hour, minute))
+            try:
+                yield
+            finally:
+                if job:
+                    job.cancel()
 
     api = FastAPI(title="FurCast Firebase BFF", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     active_store = ContextVar("active_store", default=None)
@@ -140,8 +166,11 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         return JSONResponse(exc.payload, exc.status)
 
     @api.exception_handler(RequestValidationError)
-    async def validation(_request, _exc):
-        return JSONResponse({"error": {"code": "VALIDATION_ERROR", "message": "Invalid request."}}, 422)
+    async def validation(_request, exc):
+        error = {"code": "VALIDATION_ERROR", "message": "Invalid request."}
+        if fields := field_paths(exc.errors()):
+            error["fields"] = fields
+        return JSONResponse({"error": error}, 422)
 
     def get_store():
         return active_store.get() or api.state.store
@@ -209,6 +238,47 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             "adoption30d": pair[0], "remainingStay": pair[1],
         })
 
+    def refresh_predictions():
+        """Recompute Austin predictions made on an earlier day for every in-care animal.
+
+        The write keeps the record's revision, so staff edits in progress do not conflict.
+        If an edit landed after the read, that edit already recomputed the predictions.
+        """
+        refreshed = 0
+        for store in api.state.store.scopes():
+            for animal in store.list("animals", MAX_RECORDS):
+                predictions = animal["predictions"]
+                if (animal["status"] != "in_care" or predictions.get("computedForDate") == today().isoformat()
+                        or (predictions.get("adoption30d") or {}).get("status") == "outside_model_window"):
+                    continue
+                try:
+                    animal["daysInShelter"] = shelter_days(animal["intakeDate"])
+                    run_austin(animal)
+                    seen = animal["revision"]
+
+                    def commit(current, seen=seen, animal=animal):
+                        if current["revision"] != seen:
+                            return current
+                        return {**current, "daysInShelter": animal["daysInShelter"],
+                                "predictions": animal["predictions"]}
+                    store.mutate("animals", doc_key(animal["id"]), commit)
+                    refreshed += 1
+                except Exception:  # one bad record must not stop the job
+                    LOG.exception("Prediction refresh failed for one animal")
+        return refreshed
+
+    async def refresh_daily(hour, minute):
+        # Catch up once at startup, then run every day at hour:minute shelter time
+        while True:
+            try:
+                count = await run_in_threadpool(refresh_predictions)
+                LOG.info("Refreshed Austin predictions for %d animals", count)
+            except Exception:
+                LOG.exception("Daily prediction refresh failed")
+            await asyncio.sleep(seconds_until(hour, minute))
+
+    api.state.refresh_predictions = refresh_predictions
+
     def signature(key, expires):
         return hmac.digest(api.state.media_key, f"{key}:{expires}".encode(), "sha256").hex()
 
@@ -235,6 +305,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         return f"{API}/media/{key}?expires={expires}&sig={signature(key, expires)}"
 
     def render(animal):
+        animal.setdefault("exitReason", None)  # records saved before exits and holds existed
+        animal.setdefault("hold", None)
         unavailable_if_stale(animal)
         rules.evaluate(animal, animal.get("updatedAt") or now())
         rules.public(animal)
@@ -322,7 +394,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         week = today() - timedelta(days=7)
         computed = [p["sourceInfo"]["computedAt"] for a in animals for p in a["predictions"].values()
                     if isinstance(p, dict) and p["status"] == "ok"]
-        return {"date": today().isoformat(), "availableForAdoption": sum(a["status"] == "in_care" for a in animals),
+        return {"date": today().isoformat(), "availableForAdoption": sum(a["status"] == "in_care" and not a["hold"] for a in animals),
+                "onHold": sum(a["status"] == "in_care" and bool(a["hold"]) for a in animals),
                 "suggestionsActedThisWeek": sum(
                     date.fromisoformat(log["date"]) >= week for a in animals for log in a["actionHistory"]),
                 "latestPredictionAt": max(computed, default=None),
@@ -353,7 +426,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         ordered += [a for a in matched if key(a) is None]
         items = []
         for item in ordered[(page - 1) * pageSize:page * pageSize]:
-            row = {k: item[k] for k in ("id", "name", "species", "breed", "ageGroup", "daysInShelter", "photoUrl")}
+            row = {k: item[k] for k in ("id", "name", "species", "breed", "ageGroup", "daysInShelter", "photoUrl",
+                                        "status", "exitDate", "exitReason", "hold")}
             row["predictions"] = {k: item["predictions"][k] for k in ("adoption30d", "remainingStay", "photoScore")}
             items.append(row)
         return {"items": items, "total": len(matched), "page": page, "pageSize": pageSize,
@@ -405,7 +479,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         record = own_intake(key, actor)
         ensure_draft(record)
         return {"version": record.get("draftVersion", 0), "fields": record.get("fields", {}),
-                "photos": [{**item, "url": url_for(item["photoId"])} for item in record["photos"]]}
+                "photos": [{**item, "url": url_for(item["photoId"])} for item in record["photos"]],
+                "estimate": record.get("estimate")}
 
     @api.put(f"{API}/intakes/{{key}}")
     def save_draft(key: str, body: SharedDraftUpdate, actor=Depends(staff)):
@@ -431,6 +506,33 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
 
         get_store().mutate("intakes", key, save)
         return {"version": body.version + 1}
+
+    @api.delete(f"{API}/intakes/{{key}}", status_code=204)
+    def delete_draft(key: str, background: BackgroundTasks, actor=Depends(staff)):
+        """Delete a shared draft: it leaves the draft list and its photos are removed from storage.
+        The record stays as a "discarded" marker, so a teammate who still has it open gets 404.
+        The photos are deleted after the response is sent: one storage call each, nothing waits on them."""
+        shared_workspace(actor)
+        store = get_store()
+        own_intake(key, actor)
+        removed = []
+
+        def discard(record):
+            ensure_draft(record)
+            removed[:] = [item["photoId"] for item in record["photos"]]
+            return {**record, "status": "discarded", "photos": [], "estimate": None,
+                    "revision": record["revision"] + 1, "updatedAt": now(), "updatedBy": actor["name"]}
+
+        store.mutate("intakes", key, discard)
+
+        def remove_photos(photos=tuple(removed)):
+            for photo in photos:
+                try:
+                    store.remove_photo(photo)
+                except Exception:  # an orphaned photo is harmless; never fail the request for it
+                    LOG.exception("Could not remove a deleted draft's photo")
+        background.add_task(remove_photos)
+        return Response(status_code=204)
 
     @api.get(f"{API}/intakes/{{key}}/photos")
     def intake_photos(key: str, actor=Depends(staff)):
@@ -481,6 +583,8 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             ensure_draft(draft)
             item = photo_id(draft["photos"], photo)
             draft["photos"].remove(item)
+            if ((draft.get("estimate") or {}).get("breedModel") or {}).get("photoId") == photo:
+                draft.pop("estimate")  # the estimate was made from the removed photo
             draft["revision"] += 1
             draft.update(updatedAt=now(), updatedBy=actor["name"])
             return draft
@@ -499,6 +603,17 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
             photo_id(draft["photos"], item)
             results[item] = photo_score(item, run_image("pawpularity", item))
         scored = [item for item in results.values() if item["status"] == "ok"]
+        if scored:
+            # Keep the scores on the draft so a reopened (shared) draft and publish can reuse them.
+            # Derived data only: the revision and draftVersion stay, so teammates' saves do not conflict.
+            saved = {item["photoId"]: item for item in scored}
+
+            def keep(current):
+                for photo in current["photos"]:
+                    if photo["photoId"] in saved:
+                        photo["photoScore"] = saved[photo["photoId"]]
+                return current
+            get_store().mutate("intakes", key, keep)
         best = max(scored, key=lambda item: item["displayScore"], default=None)
         return {"ratings": results, "suggestedCoverId": best["photoId"] if best else None,
                 "suggestedCoverSource": {"source": "rule", "ruleId": "highest_photo_score"}}
@@ -509,8 +624,17 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         ensure_draft(draft)
         item = photo_id(draft["photos"], body.coverPhotoId)
         result = breed_score(item["photoId"], run_image("breed", item["photoId"]))
-        return {"breedModel": result, "speciesFromBreed": {"value": None, "sourceInfo": {"source": "rule"}},
-                "austinBreedSuggestion": None}
+        response = {"breedModel": result, "speciesFromBreed": {"value": None, "sourceInfo": {"source": "rule"}},
+                    "austinBreedSuggestion": None}
+        if result["status"] == "ok":
+            # Keep the latest estimate on the draft so a reopened (shared) draft and publish can reuse it.
+            # Derived data only: the revision and draftVersion stay, so teammates' saves do not conflict.
+            def keep(current):
+                if any(p["photoId"] == item["photoId"] for p in current["photos"]):
+                    current["estimate"] = response
+                return current
+            get_store().mutate("intakes", key, keep)
+        return response
 
     @api.post(f"{API}/intakes/{{key}}/publish", status_code=201)
     def publish(key: str, body: Publish, actor=Depends(staff)):
@@ -526,18 +650,24 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
         if cover:
             photo_id(draft["photos"], cover)
         stamp = now()
+        # Every photo gets a score, not only the cover, so the edit page shows a rating for each one.
+        # Scores from the intake's rating step are reused; only unrated photos call the model.
         photos = [{"photoId": p["photoId"], "uploadedAt": p["uploadedAt"],
-                   "photoScore": photo_score(p["photoId"])} for p in draft["photos"]]
+                   "photoScore": p["photoScore"] if (p.get("photoScore") or {}).get("status") == "ok"
+                   else photo_score(p["photoId"], run_image("pawpularity", p["photoId"]))}
+                  for p in draft["photos"]]
         breed = breed_score(cover)
         cover_score = photo_score(cover)
         if cover:
-            cover_score = photo_score(cover, run_image("pawpularity", cover))
-            breed = breed_score(cover, run_image("breed", cover))
-            photo_id(photos, cover)["photoScore"] = cover_score
+            cover_score = photo_id(photos, cover)["photoScore"]
+            # Reuse the draft's breed estimate when it was made from this cover
+            stored = (draft.get("estimate") or {}).get("breedModel") or {}
+            reuse = stored.get("photoId") == cover and stored.get("status") == "ok"
+            breed = stored if reuse else breed_score(cover, run_image("breed", cover))
         values = final.predictionInput.model_dump()
         animal = {
             "id": key, "episodeId": key, "name": final.profile.name, "status": "in_care",
-            "intakeDate": final.intakeDate.isoformat(), "exitDate": None,
+            "intakeDate": final.intakeDate.isoformat(), "exitDate": None, "exitReason": None, "hold": None,
             "daysInShelter": shelter_days(final.intakeDate.isoformat()), "intakeMonth": final.intakeDate.month,
             "predictionInput": values, "species": values["species"], "breed": values["breedAtIntake"],
             "isMixed": final.isMixed, "ageGroup": final.ageGroup,
@@ -567,20 +697,42 @@ def build_app(store_factory=FirebaseStore, gateway_transport=None):
     def update(key: str, body: Update, actor=Depends(staff)):
         store = get_store()
         a = load_animal(store, key)
-        if a["status"] == "exited":
+        patch = body.model_dump(mode="json", exclude_unset=True)
+        was_exited = a["status"] == "exited"
+        # An exited animal only accepts an outcome change or a revert to in care
+        if was_exited and ("status" not in patch or set(patch) - {"revision", "status", "exitReason", "exitDate"}):
             raise ApiError(409, "ANIMAL_ALREADY_EXITED", "This animal has already exited.")
         revision = a["revision"]
         if actor.get("workspaceId") and body.revision != revision:
             raise ApiError(409, "VERSION_CONFLICT", "A teammate changed this profile. Reload before saving.")
         a["updatedBy"] = actor["name"]
-        patch = body.model_dump(mode="json", exclude_unset=True)
         if any(field in patch and patch[field] is None for field in ("name", "intakeDate", "isMixed", "status")):
             raise invalid("An edited required field cannot be empty.")
+        if (patch.get("status") == "exited") != bool(patch.get("exitReason")):
+            raise invalid("Recording an exit needs both status \"exited\" and an exit reason.")
+        if "exitDate" in patch and patch.get("status") != "exited":
+            raise invalid("An exit date can only be sent with status \"exited\".")
         for keyname in ("name", "intakeDate", "isMixed", "ageGroup", "status"):
             if keyname in patch:
                 a[keyname] = patch[keyname]
+        if "hold" in patch:
+            hold = patch["hold"]
+            a["hold"] = hold and {"reason": hold["reason"], "note": (hold.get("note") or "").strip() or None,
+                                  "since": today().isoformat(), "setBy": actor["name"]}
         if a["status"] == "exited":
             a["exitDate"] = patch.get("exitDate") or today().isoformat()
+            a["exitReason"], a["hold"] = patch["exitReason"], None
+        elif was_exited:
+            # Revert a recorded exit: back in care, and staff notes the exit closed are open again
+            a["exitDate"], a["exitReason"] = None, None
+            for item in a["suggestions"]:
+                if (item["status"] == "dismissed" and item.get("resolvedBy") == "system"
+                        and (item.get("sourceInfo") or {}).get("source") == "staff"):
+                    item.update(status="open", resolvedBy=None)
+        if a["status"] == "exited" or patch.get("hold"):
+            for item in a["suggestions"]:
+                if item["status"] == "open":  # close the to-do list when the animal leaves or goes on hold
+                    item.update(status="dismissed", resolvedBy="system")
         endpoint = date.fromisoformat(a["exitDate"]) if a["exitDate"] else today()
         day = date.fromisoformat(a["intakeDate"])
         if not day <= endpoint <= today():

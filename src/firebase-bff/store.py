@@ -25,8 +25,8 @@ class FirebaseStore:
         storage_project = os.getenv("FURCAST_GCS_PROJECT_ID") or project
         self.app = firebase_admin.initialize_app(options={"projectId": project})
         self.db = firestore.client(self.app)
-        # Bill GCS to the bucket's own project; GOOGLE_CLOUD_QUOTA_PROJECT points at the
-        # Firebase project, which has no billing account, and GCS rejects that with a 403.
+        # Bill GCS to the bucket's own project explicitly, whatever GOOGLE_CLOUD_QUOTA_PROJECT
+        # is set to (a project without billing makes GCS return 403).
         self.bucket = storage.Client(
             project=storage_project, client_options={"quota_project_id": storage_project}
         ).bucket(bucket_name)
@@ -152,6 +152,11 @@ class FirebaseStore:
         scoped = copy(self)
         scoped.root = self.organization(workspace_id)
         return scoped
+
+    def scopes(self):
+        """The legacy staff root plus every workspace, for jobs that span all records."""
+        workspaces = self.db.collection("furcast").document("organizations").collection("workspaces")
+        return [self, *(self.scoped(entry.id) for entry in workspaces.select([]).stream())]
 
     def ref(self, collection, key):
         return self.root.collection(collection).document(key)

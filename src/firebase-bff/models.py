@@ -137,12 +137,24 @@ class DescriptionDraft(Body):
     ageGroup: AgeGroup | None = None
 
 
+# Outcomes follow the Austin Animal Center outcome types the models were trained on
+ExitReason = Literal["adopted", "transferred", "returned_to_owner", "died", "euthanized", "other"]
+HoldReason = Literal["medical", "behavior", "stray_hold", "foster", "other"]
+
+
+class Hold(Body):
+    reason: HoldReason
+    note: str | None = Field(None, max_length=600)
+
+
 class Update(Body):
     revision: int | None = Field(default=None, ge=0)
     name: str | None = Field(None, min_length=1, max_length=120)
     coverPhotoId: DocId | None = None
-    status: Literal["exited"] | None = None
+    status: Literal["exited", "in_care"] | None = None  # "in_care" reverts a recorded exit
     exitDate: date | None = None
+    exitReason: ExitReason | None = None
+    hold: Hold | None = None  # null releases a hold
     intakeDate: date | None = None
     predictionInput: PartialInput | None = None
     isMixed: bool | None = None

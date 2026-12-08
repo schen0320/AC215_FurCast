@@ -1,6 +1,6 @@
 # FurCast BFF — Backend API Contract (MS4, v0.4)
 
-> **Status:** v0.4, matches the Firebase BFF in [`src/firebase-bff/app.py`](../../src/firebase-bff/app.py). Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1, 0.4.4); keep the two in sync.
+> **Status:** v0.4, matches the Firebase BFF in [`src/firebase-bff/app.py`](../../src/firebase-bff/app.py). Machine-readable version: [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1, 0.4.8); keep the two in sync.
 > **Authentication:** every endpoint except `GET /health` and the signed `GET /media/{photoId}` link requires a Firebase ID token and resolves to one organization workspace (§3.3).
 >
 > **Audience:** the teammate implementing the BFF (Python + FastAPI, run in Docker Compose) and the frontend (`src/frontend-app/my-app`).
@@ -13,6 +13,10 @@
 |---|---|---|
 | 0.1 | — | Dashboard contract for the prototype: [`src/frontend-app/docs/api-contract.md`](../../src/frontend-app/docs/api-contract.md). It covers summary, animals list/detail, PATCH suggestion, photo upload, Bearer auth and UPPER_SNAKE error codes. |
 | 0.2 | 2026-11-28 | First BFF draft: snake_case, `{"error","code","fields"}`, `/animals` CRUD, `predictions` object with five statuses, Austin call rules. |
+| **0.4.8** | 2026-12-08 | **Shared drafts:** photo scores and the latest breed estimate are stored on the draft and returned by `GET /intakes/{id}` (§4.3, §4.4); publish reuses them. New `DELETE /intakes/{id}` deletes a shared draft and its photos (§4.1a). openapi.yaml 0.4.8. |
+| **0.4.7** | 2026-12-07 | **Outcome correction:** on an exited animal PATCH accepts `status:"exited"` + `exitReason` (+ `exitDate`) to change the recorded outcome, or `status:"in_care"` to revert the exit (exit fields cleared, Austin predictions resume, staff suggestions the exit dismissed reopen). Any other PATCH on an exited animal still returns `409 ANIMAL_ALREADY_EXITED` (§5.4). openapi.yaml 0.4.7. |
+| **0.4.6** | 2026-12-02 | **Outcome and hold:** PATCH records an exit with `status:"exited"` + `exitReason` (required together) and sets or releases an adoption `hold`; both close open suggestions, and no new rule suggestions are made while either applies (§5.4, Appendix C). `exitReason` and `hold` added to `Animal` and `AnimalSummary` (with `status`, `exitDate`); summary adds `onHold` and no longer counts held animals as available (§5.1). T6 resolved. openapi.yaml 0.4.6. |
+| **0.4.5** | 2026-12-02 | **Predictions:** a daily BFF job recomputes Austin values from earlier days for in-care animals (§6.2, `FURCAST_PREDICTION_REFRESH`); T4 resolved. **Errors:** framework validation failures (`422 VALIDATION_ERROR`) again include `fields`, the dotted paths of the invalid fields, so the staff app can mark them (§3.1). Business-rule `422` errors have none. openapi.yaml 0.4.5. |
 | **0.4.4** | 2026-12-01 | Documentation aligned with the running BFF; no code change. **Errors:** invalid query parameters, record IDs and undecodable images return `422` (`VALIDATION_ERROR` / `BAD_IMAGE`); `400 INVALID_PARAMETER` and the `fields` list are gone (§3.1). **Requests:** the real length limits (§4.5, §5.4, §8.2); `reason` removed from the suggestion PATCH (§5.5); `/photos/rate` needs a JSON body (§4.3); `POST /intakes` takes no body (§4.1); only `name` is required for `PUT /shelter`, without email or URL checks (§8.2). **Behaviour:** `/estimate` returns only the breed result and the frontend applies Appendix A/B (§4.4); `GET /animals` defaults to `sort=name`, `pageSize=20` and returns an empty page past the end (§5.3); `actionHistory` holds only suggestion changes, newest first, ≤ 100 (§5.2); this week = last 7 days (§5.1); histogram bins and the service check (§7, Appendix F); Austin call rules (§6). **OpenAPI:** fixed four YAML descriptions that broke parsing, declared 401/403/422/503 and `X-FurCast-Workspace` on every authenticated operation, removed the unused `202`. openapi.yaml 0.4.4. |
 | **0.4.3** | 2026-12-01 | Description drafts (§4.4a) now give Gemini the staff-entered profile as JSON, adding `spayedNeutered`, `vaccination`, `specialNeeds` and `behaviorNotes` to the request, instead of placeholder names only. openapi.yaml 0.4.3. |
 | **0.4.2** | 2026-12-01 | The Firebase BFF now generates the Appendix C rule suggestions (they were only in the mock). A rule whose suggestion staff marked done or dismissed is not re-suggested until its condition clears (§5.2). No schema change. |
@@ -68,7 +72,8 @@ Set in [`compose.firebase.yaml`](../../compose.firebase.yaml); `./furcast up` su
 | `FURCAST_GATEWAY_URL` | `http://gateway:8080` | Inference Gateway (compose service name) |
 | `FURCAST_MEDIA_SIGNING_KEY` | generated in `.furcast-local.env` | ≥ 32 characters; signs photo links and LLM description proofs |
 | `GOOGLE_APPLICATION_CREDENTIALS` | the user's ADC file, mounted read-only | Identity for Firebase Admin, Firestore and Cloud Storage |
-| `GOOGLE_CLOUD_QUOTA_PROJECT` | `furcast-3ccfe` | Bills Firebase calls to the Firebase project |
+| `GOOGLE_CLOUD_QUOTA_PROJECT` | `ac215-508611` | Bills Firebase Auth, Firestore and Vertex AI calls to the team project; `furcast-3ccfe` has no billing account. The caller needs `serviceusage.services.use` there, and the Identity Toolkit, Firestore and Vertex AI APIs must be enabled |
+| `FURCAST_PREDICTION_REFRESH` | `00:05` | Daily Austin refresh time, America/Chicago (§6.2); `off` disables it |
 | `FURCAST_LLM_*` | disabled | Optional Vertex AI text features ([guide](staff_text_assistance.md)) |
 
 Frontend build arguments: `VITE_API_BASE_URL=/api/v1`, `VITE_USE_MOCK=true|false` (MSW) and the public Firebase Web config (`VITE_FIREBASE_*`).
@@ -95,7 +100,7 @@ Frontend build arguments: `VITE_API_BASE_URL=/api/v1`, `VITE_USE_MOCK=true|false
 All non-2xx responses use v0.1's format:
 
 ```json
-{"error": {"code": "VALIDATION_ERROR", "message": "Invalid request."}}
+{"error": {"code": "VALIDATION_ERROR", "message": "Invalid request.", "fields": ["name", "phone"]}}
 ```
 
 `code` is UPPER_SNAKE_CASE (v0.1 style) and specific to the resource:
@@ -112,7 +117,7 @@ All non-2xx responses use v0.1's format:
 | 413 | `PAYLOAD_TOO_LARGE` | Image > 8 MiB or > 20,000,000 pixels |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Image not JPEG/PNG, or the file's format differs from its declared content type |
 | 422 | `BAD_IMAGE` | Image bytes cannot be decoded |
-| 422 | `VALIDATION_ERROR` | Invalid body, query parameter (e.g. `sort` not allowed) or record ID, or a business rule such as the 5-photo limit. Framework validation failures return the generic message `"Invalid request."`; no field list is returned and values are not echoed. |
+| 422 | `VALIDATION_ERROR` | Invalid body, query parameter (e.g. `sort` not allowed) or record ID, or a business rule such as the 5-photo limit. Framework validation failures return the generic message `"Invalid request."` and `fields`, the dotted paths of the invalid fields without the `body`/`query` prefix (e.g. `phone`, `profile.name`); a missing request body is reported as `body`. Values are not echoed. Errors raised by business rules (such as the photo limit or an out-of-range `pageSize`) have no `fields`. |
 | 500 | `INTERNAL_ERROR` | Unexpected BFF failure; no internal details. Any endpoint can return it. |
 | 503 | `INTERNAL_ERROR` | Firebase Authentication could not be reached or refused the BFF's credentials ("Identity verification is temporarily unavailable"), or a workspace exceeded the pilot's 500-record limit (animals, intakes or open drafts) |
 
@@ -183,8 +188,9 @@ Workspace accounts can save an unpublished intake and let a teammate continue it
 | Method | Path | Request | Response |
 |---|---|---|---|
 | GET | `/api/v1/intakes` | — | `200 [{"intakeId", "name", "updatedAt", "updatedBy"}]`, unpublished drafts, most recent first |
-| GET | `/api/v1/intakes/{intakeId}` | — | `200 {"version", "fields", "photos"}`; `409 INTAKE_ALREADY_PUBLISHED` once published |
+| GET | `/api/v1/intakes/{intakeId}` | — | `200 {"version", "fields", "photos", "estimate"}`: `photos` carry a stored `photoScore` once rated (§4.3); `estimate` is the latest stored §4.4 response or `null`. `409 INTAKE_ALREADY_PUBLISHED` once published |
 | PUT | `/api/v1/intakes/{intakeId}` | `{"version", "fields"}` | `200 {"version"}` (incremented). `409 VERSION_CONFLICT` if a teammate saved since `version`. `fields` is the form state: `profile`, `attributes`, `description`, `templateDescription`, `generatedDescriptionSource`, `descriptionProof`, `completedStep` (0–4), `coverPhotoId`. A `generatedDescriptionSource` of `llm` must carry a valid `descriptionProof`. |
+| DELETE | `/api/v1/intakes/{intakeId}` | — | `204`. Deletes a shared draft: it leaves the list and its photos are removed from storage. Afterwards any request on it returns `404 INTAKE_NOT_FOUND`; `409 INTAKE_ALREADY_PUBLISHED` once published |
 | GET | `/api/v1/intakes/{intakeId}/photos` | — | `200 {"photos": [...]}`, as in §4.2, with fresh photo links |
 
 Publishing a shared draft sends `draftVersion` (§4.5); a stale value returns `409 VERSION_CONFLICT`.
@@ -206,6 +212,8 @@ Publishing a shared draft sends `draftVersion` (§4.5); a stale value returns `4
 Runs Pawpularity on each photo, one at a time, synchronously. Each Gateway call has an 85 s timeout; the frontend shows progress ("Analyzing photos… up to about 2 minutes").
 
 Request: `{"photoIds": ["ph_01", "ph_02"]}` (at most 5). A JSON body is required: send `{}` (or `photoIds: null`) to rate **every** photo in the draft, including ones already rated. A request without a body returns `422`.
+
+Successful (`ok`) scores are also stored on the draft's photos, without changing its revision or `draftVersion`: `GET /intakes/{id}` and `GET /intakes/{id}/photos` return them as `photoScore` on each photo, so a reopened shared draft shows its ratings, and publish reuses them instead of calling Pawpularity again for those photos.
 
 `200`:
 
@@ -239,6 +247,8 @@ Request: `{"photoIds": ["ph_01", "ph_02"]}` (at most 5). A JSON body is required
 ### 4.4 `POST /api/v1/intakes/{intakeId}/estimate`
 
 Runs the breed model on the cover photo, synchronously (Gateway timeout 85 s). The BFF returns only the model result; the frontend applies the species and Austin breed rules (Appendix A and B, `src/config/rules.ts`) to `breedModel.predictions`.
+
+A successful response is also stored on the draft (replacing the previous one, without changing its revision or `draftVersion`) and returned by `GET /intakes/{id}` as `estimate`. Removing the photo it was made from drops it. Publish reuses it when it was made from the final cover; otherwise the breed model runs again on the cover.
 
 Request: `{"coverPhotoId": "ph_01"}`
 
@@ -361,6 +371,7 @@ Behaviour:
 {
   "date": "2026-11-28",
   "availableForAdoption": 64,
+  "onHold": 3,
   "suggestionsActedThisWeek": 9,
   "latestPredictionAt": "2026-11-28T06:00:12Z",
   "models": [
@@ -373,7 +384,7 @@ Behaviour:
 ```
 
 - Counts cover **all** animals in the workspace and ignore table filters (v0.1).
-- `availableForAdoption` is the number of animals with status `in_care`.
+- `availableForAdoption` is the number of animals with status `in_care` and no `hold`; `onHold` is the number in care with a `hold`.
 - `suggestionsActedThisWeek` counts `actionHistory` entries (staff `done` / `dismissed` changes) dated from today − 7 days through today, America/Chicago. Unchecking a `done` removes its entry, so it no longer counts (§5.5).
 - `latestPredictionAt` is the newest `computedAt` among `ok` predictions; `null` if there are none.
 - `modelVersion` is currently always `"configured"`.
@@ -417,6 +428,8 @@ predictions: {
 | `name` | string | staff | |
 | `status` | `in_care` \| `exited` | staff | |
 | `intakeDate`, `exitDate` | date, date \| null | staff | |
+| `exitReason` | `adopted` \| `transferred` \| `returned_to_owner` \| `died` \| `euthanized` \| `other` \| null | staff | Set together with `status: exited` |
+| `hold` | `{reason, note, since, setBy}` \| null | staff | Still in care but temporarily not open for adoption. `reason`: `medical` \| `behavior` \| `stray_hold` \| `foster` \| `other`; `note` ≤ 600 chars or null; `since` is the Chicago date it was set. Austin predictions keep updating. |
 | `daysInShelter` | int ≥ 0 | rule | Chicago calendar days since intake (to `exitDate` if exited); not capped |
 | `intakeMonth` | 1–12 | rule | Month of `intakeDate` |
 | `predictionInput` | object | staff | §6.1 |
@@ -449,6 +462,7 @@ Removed from the prototype: `priorityTier`, `estimatedRemainingDays`, `photoScor
 - Rule-generated suggestions come from Appendix C. The BFF re-evaluates the rules when data or predictions change:
   - If a condition holds and there is no open suggestion for that rule, it adds one, unless staff marked that rule's suggestion `done` or `dismissed` while the condition still holds (the rule stays quiet until the condition clears; unchecking a `done` lifts this).
   - If an `open` rule suggestion's condition no longer holds, it sets `status: "done"` and `resolvedBy: "system"`, and writes no action log.
+  - No rule suggestions are added while the animal has exited or is on `hold` (Appendix C); staff can still add their own.
   - Rule suggestion IDs are `rule-{ruleId}-{n}`, derived from the record, so records saved before the rules existed show the same suggestions on read as after their next write.
 - When staff change a suggestion, `resolvedBy` becomes `"staff"`. The monitoring feedback (§7.3) counts only staff-resolved changes.
 
@@ -483,14 +497,14 @@ There is no `tier` parameter.
 
 - `total` is the count after filtering; `pageCount` is 0 when nothing matches.
 - `openSuggestionCount` is the number of `open` suggestions across all animals matching the current filters, not just the current page (v0.1; used in the info banner).
-- `AnimalSummary` = `id, name, species, breed, ageGroup, daysInShelter, photoUrl, predictions{adoption30d, remainingStay, photoScore}`.
+- `AnimalSummary` = `id, name, species, breed, ageGroup, daysInShelter, photoUrl, status, exitDate, exitReason, hold, predictions{adoption30d, remainingStay, photoScore}`. The dashboard switches between `status=in_care` (In care) and `status=exited` (Past animals).
 
 ### 5.4 Other animal endpoints
 
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/v1/animals/{id}` | — | `200 Animal` |
-| PATCH | `/api/v1/animals/{id}` | Any of `revision` (workspace accounts), `name`, `intakeDate`, `coverPhotoId` (null removes the cover), `status:"exited"` + optional `exitDate` (default today), `predictionInput` (partial), `isMixed`, `ageGroup` (staff choice; null = derive again), `profile` (partial), `description: {text, source?, descriptionProof?}` (source defaults to `staff`; pass the proof to claim new unchanged LLM wording). Same length limits as §4.5; `name` ≤ 120. Sending `null` for `name`, `intakeDate`, `isMixed`, `status` or `predictionInput.species` returns `422`. | `200 Animal`. Every successful PATCH recomputes the Austin predictions synchronously (in care and *d* ≤ 60); a cover change also re-runs Pawpularity and breed. Any PATCH on an exited animal returns `409 ANIMAL_ALREADY_EXITED`. PATCH does not add `actionHistory` entries. |
+| PATCH | `/api/v1/animals/{id}` | Any of `revision` (workspace accounts), `name`, `intakeDate`, `coverPhotoId` (null removes the cover), `status:"exited"` + `exitReason` (sent together, otherwise `422`) + optional `exitDate` (default today; only with `status`; between `intakeDate` and today), `hold: {reason, note?}` (null releases it), `predictionInput` (partial), `isMixed`, `ageGroup` (staff choice; null = derive again), `profile` (partial), `description: {text, source?, descriptionProof?}` (source defaults to `staff`; pass the proof to claim new unchanged LLM wording). Same length limits as §4.5; `name` ≤ 120. Sending `null` for `name`, `intakeDate`, `isMixed`, `status` or `predictionInput.species` returns `422`. | `200 Animal`. Every successful PATCH recomputes the Austin predictions synchronously (in care and *d* ≤ 60); a cover change also re-runs Pawpularity and breed. On an exited animal only `status`, `exitReason` and `exitDate` are accepted: `status:"exited"` + `exitReason` changes the outcome, `status:"in_care"` (without reason or date) reverts the exit, clearing `exitDate`/`exitReason`, recomputing Austin and reopening the staff suggestions the exit dismissed; any other PATCH returns `409 ANIMAL_ALREADY_EXITED`. Recording an exit clears any `hold`. An exit or a new hold sets open suggestions to `dismissed` with `resolvedBy: "system"`. PATCH does not add `actionHistory` entries. |
 | POST | `/api/v1/animals/{id}/photo` | multipart `file` | `200 {"photoId", "photoUrl", "photoScore"}`: the v0.1 shape, minus `photoFeedback` (decision D1). Adds the photo, runs Pawpularity synchronously (Gateway timeout 85 s) and re-evaluates the rule suggestions. The cover is unchanged unless the animal has none (then breed also runs on it); the frontend re-fetches `GET /animals/{id}` for suggestion changes. At most 5 photos per animal (`422`); `409` for `VERSION_CONFLICT` or an exited animal. |
 | DELETE | `/api/v1/animals/{id}/photos/{photoId}` | query `revision` (workspace accounts) | `200 {"coverPhotoId", "revision"?}`. Removes the photo from the profile and storage (Edit profile page). If it was the cover, the highest-scoring remaining photo becomes the cover and Pawpularity + breed run on it; with no photos left the cover is `null`. `404 PHOTO_NOT_FOUND`, `409 VERSION_CONFLICT` / `ANIMAL_ALREADY_EXITED`. Re-adds the v0.2 delete, which v0.3 had dropped. |
 | POST | `/api/v1/animals/{id}/suggestions` | `{"message", "actionLabel"?}` (message 1–600, actionLabel ≤ 120 characters; at most 100 suggestions per animal) | `201 {"suggestion", "actionLog": null}` with `source: "staff"` |
@@ -527,7 +541,7 @@ A `status` equal to the current status changes nothing and returns `200` with `a
 
 Other `409` cases:
 - `INTAKE_ALREADY_PUBLISHED`: reading, changing or publishing an intake draft that is already published.
-- `ANIMAL_ALREADY_EXITED`: any PATCH, photo upload or photo removal on an animal that has already exited.
+- `ANIMAL_ALREADY_EXITED`: a PATCH other than an outcome change or revert, a photo upload or a photo removal on an animal that has already exited.
 
 **Side effects of a successful PATCH** (v0.1):
 1. Update the suggestion's `status` and set `resolvedBy: "staff"` (`null` for `open`).
@@ -574,10 +588,11 @@ Cox has no `Unknown` for condition, breed or color, so it encodes them as infreq
 ### 6.2 Austin rules
 
 - Use the Gateway's `POST /api/predict/austin` (both outputs in one call).
-- Call synchronously when an intake is published and on every successful `PATCH /animals/{id}`, for animals in care with 0 ≤ *d* ≤ 60.
+- Call synchronously when an intake is published and on every successful `PATCH /animals/{id}` (so edited model inputs take effect at once), for animals in care with 0 ≤ *d* ≤ 60.
+- A daily job in the BFF recomputes the values for every in-care animal whose values come from an earlier day, across the legacy staff space and all workspaces. It runs once at BFF startup and then daily at `FURCAST_PREDICTION_REFRESH` (default `00:05` America/Chicago; `off` disables it). Animals already past day 60 are skipped. The job writes only `daysInShelter` and `predictions`, keeps `revision`, and skips a record that was edited after it was read (that edit already recomputed it).
 - Do not call when `daysInShelter > 60` (status `outside_model_window`) or the animal has exited (status `not_available`).
 - The stored values are reused; there is no cache key, request limit or retry. A failed call gives `model_error` with null values; the last values are not kept.
-- `GET` endpoints never call models. When the Chicago day has changed since the values were computed, `GET` returns them as `not_available` (or `outside_model_window` past day 60) with null values until the next PATCH recomputes them (refresh strategy: T4).
+- `GET` endpoints never call models. If the values are still from an earlier Chicago day (for example, before the daily job has run or when the BFF was down), `GET` returns them as `not_available` (or `outside_model_window` past day 60) with null values until the job or the next PATCH recomputes them.
 
 ### 6.3 Breed and Pawpularity
 
@@ -764,7 +779,7 @@ The BFF serves the committed file [`src/firebase-bff/model_catalog.json`](../../
 | POST | `/api/v1/workspace/invitations` | 3.3 |
 | GET / DELETE | `/api/v1/workspace/members[/{uid}]` | 3.3 |
 | GET / POST | `/api/v1/intakes` | 4.1a, 4.1 |
-| GET / PUT | `/api/v1/intakes/{id}` | 4.1a |
+| GET / PUT / DELETE | `/api/v1/intakes/{id}` | 4.1a |
 | GET / POST / DELETE | `/api/v1/intakes/{id}/photos[/{photoId}]` | 4.1a, 4.2 |
 | POST | `/api/v1/intakes/{id}/photos/rate` | 4.3 |
 | POST | `/api/v1/intakes/{id}/estimate` | 4.4 |
@@ -799,13 +814,11 @@ The BFF serves the committed file [`src/firebase-bff/model_catalog.json`](../../
 
 ## 11. Open questions (TBD)
 
-Resolved in v0.4: T1 (Firestore for records, Cloud Storage for photos), T9 (models run as Gateway containers), T12 (frontend 3000, BFF 9000) and T15 (Firebase Authentication with owner-managed workspaces).
+Resolved in v0.4: T1 (Firestore for records, Cloud Storage for photos), T4 (daily refresh job, §6.2), T6 (`exitReason` on PATCH, §5.4), T9 (models run as Gateway containers), T12 (frontend 3000, BFF 9000) and T15 (Firebase Authentication with owner-managed workspaces).
 
 | # | Question | Owner |
 |---|---|---|
-| T4 | Prediction refresh: background on read vs nightly job | API owner |
 | T5 | Slow model calls: currently synchronous (85 s Gateway timeout per call); `202` + polling would change only §4.3, §4.4 and §5.4 | API owner |
-| T6 | Exit reason field | Team |
 | T8 | `lgbm` missing-value handling. Its `schema.json` (read 2026-11-28) shows categories Cox does not have (§6.1). Which value should the BFF send for an unknown `intakeCondition`, `breedAtIntake` or `colorAtIntake`? It currently sends `null` for every unknown input (§6.1). `"__MISSING__"` is a learned category only for `intake_condition`, while lgbm also learned `"Unknown"` for condition, breed and color. | Model owner |
 | T11 | Animals outside the training cohort (Euthanasia Request, DOA) | Team |
 | T13 | ~~Reconcile with v0.1~~ — done in v0.3 (see changelog). Open from v0.1: whether a dismiss `reason` should be a required dropdown (v0.1 Q4), and whether staff identity will come from the shelter's own account system (v0.1 Q3, after MS4). | Owner |
@@ -881,6 +894,8 @@ Added after review:
 | `ruleId` | Condition | `message` | `actionLabel` | Closed when |
 |---|---|---|---|---|
 | `missing_model_inputs_v1` | Any of `ageDaysApprox`, `intakeType`, `intakeCondition`, `sexAtIntake`, `breedAtIntake`, `colorAtIntake` is `null` or `"__MISSING__"`. Real values are **not** missing — including `sexAtIntake = "Unknown"`, which is a valid category in both models' training data. | "Some intake details are unknown ({fields}); adding them can make predictions more specific." | Complete intake details | No field is missing |
+
+No rule suggestions are created for an animal that has exited or is on `hold`. Recording the exit or setting the hold dismisses the suggestions that are open at that moment (`resolvedBy: "system"`, §5.4); staff suggestions added during a hold stay open. They come back when a hold is released and the condition still holds.
 
 Decided not to include:
 - `not_featured_v1` (the homepage feature was removed in rev. 6).

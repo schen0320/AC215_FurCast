@@ -7,8 +7,8 @@ Save the .drawio file as the master. Export SVG or PNG after edits; existing pre
 The supplied SVG is also vector-editable. PNG is a preview only.
 
 SCOPE
-The simplified diagram shows the three-model staff application implemented in repository snapshot
-19068e7, with CI integration 58a9f97. It describes implementation, not verified live cloud state.
+The simplified diagram shows the three-model staff application as implemented on the milestone4
+branch. It describes implementation, not verified live cloud state.
 React is built into the nginx image; it is not a separate Node server in the production Compose stack.
 nginx listens on container port 80, published on localhost:3000, and proxies /api/v1 to BFF :8000.
 The BFF verifies Firebase ID tokens and workspace permissions, persists records in Firestore,

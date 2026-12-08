@@ -9,13 +9,13 @@ src/distributed-inference/furcast_serving/http.py            87      4    95%   
 src/distributed-inference/furcast_serving/predictors.py      41     25    39%   26-33, 37-52, 56-66
 src/distributed-inference/furcast_serving/schemas.py         31      0   100%
 src/distributed-inference/furcast_serving/service.py         75      6    92%   60, 62, 94, 99-102
-src/firebase-bff/app.py                                     605    117    81%   65, 72-73, 93, 98, 100, 102-103, 120, 167, 170, 189-190, 202, 230, 251, 268, 274, 282, 286, 291, 301-302, 316, 321-325, 340, 342, 390, 397, 428, 447, 462, 469-472, 477-490, 518, 524, 562, 571, 578, 583, 587, 593, 596, 598, 604-609, 620, 622, 624, 638-640, 649, 651, 669-677, 685, 687, 689, 719, 733-747, 756-766, 776-788
-src/firebase-bff/domain.py                                   52      3    94%   41, 106-107
+src/firebase-bff/app.py                                     670    108    84%   79, 86-87, 107, 112, 114, 116-117, 134, 194, 197, 216-217, 259, 264-265, 274-275, 298, 321, 338, 344, 352, 356, 361, 371-372, 386, 411, 413, 462, 469, 500, 519, 534, 541-544, 549-562, 590, 596, 634, 650, 672, 678, 681, 683, 689-694, 705, 707, 709, 723-725, 734, 736, 757, 770, 772, 774, 804, 818-832, 841-851, 861-873
+src/firebase-bff/domain.py                                   58      0   100%
 src/firebase-bff/llm_text.py                                124     18    85%   38-55, 122, 149, 167, 173
-src/firebase-bff/models.py                                  130      0   100%
+src/firebase-bff/models.py                                  137      0   100%
 src/firebase-bff/smoke_staff_text.py                         18     18     0%   2-25
-src/firebase-bff/store.py                                   175    119    32%   38-40, 46, 49, 52-57, 60-87, 90-91, 94-104, 107-113, 123-138, 141-149, 152-154, 157, 160, 163, 166-167, 170, 173-182, 185-200, 203, 206-210, 213-219, 223
-src/firebase-bff/suggestion_rules.py                         44      1    98%   63
+src/firebase-bff/store.py                                   178    121    32%   38-40, 46, 49, 52-57, 60-87, 90-91, 94-104, 107-113, 123-138, 141-149, 152-154, 158-159, 162, 165, 168, 171-172, 175, 178-187, 190-205, 208, 211-215, 218-224, 228
+src/firebase-bff/suggestion_rules.py                         46      1    98%   63
 src/model-deploy/austin_los/__init__.py                       0      0   100%
 src/model-deploy/austin_los/prediction_schema.py             36      2    94%   35, 37
 src/model-deploy/austin_los/product_outputs.py               17      2    88%   14, 18
@@ -23,4 +23,4 @@ src/model-deploy/austin_los/scripts/predict_sample.py        98     80    18%   
 src/module-api/app.py                                        65      0   100%
 src/module-api/backends.py                                   36      0   100%
 ---------------------------------------------------------------------------------------
-TOTAL                                                      1950    466    76%
+TOTAL                                                      2033    456    78%

@@ -70,7 +70,7 @@ export default function AboutPredictionsDialog({ onClose }: { onClose: () => voi
                   <p className="mt-1 text-sm text-slate-600">{m.question}</p>
                   <p className="mt-2 text-xs text-slate-500">
                     Model <code>{m.model}</code>
-                    {m.wandbRun && <> · W&amp;B run <code>{m.wandbRun}</code></>} · Trained on {POPULATION_LABELS[m.population]}
+                    {" "}· Trained on {POPULATION_LABELS[m.population]}
                   </p>
                   <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-slate-600">
                     {m.limitations.map((l) => (

@@ -44,7 +44,7 @@ Run from the repository root on Linux with Python 3.12 and uv:
 ```sh
 uv sync --locked --project src/module-api --python 3.12
 uv sync --locked --project src/firebase-bff --python 3.12
-uv sync --locked --project src/model-training/austin_los --python 3.12
+uv sync --locked --project src/model-training/austin_los --python 3.12 --group ci
 bash scripts/run_ms4_backend_tests.sh
 ```
 

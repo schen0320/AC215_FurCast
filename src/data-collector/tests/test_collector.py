@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import cli
-import fetch_public
+from austin_los import legacy_cli as cli
+from austin_los import fetch_public
 
 
 class CollectorTests(unittest.TestCase):

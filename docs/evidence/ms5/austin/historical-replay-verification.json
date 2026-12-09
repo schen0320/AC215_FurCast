@@ -1,0 +1,234 @@
+{
+  "scope": "Austin pre-GKE historical replay; real source data, no independent new-test claim",
+  "run_id": "20261208T215703Z-53304dba",
+  "code_hash": "65256672655318f65bedee731fda5eb59b58f3087df467c95dd82e778d1c0db3",
+  "status": "historical_replay_completed",
+  "windows": {
+    "train": {
+      "from": "None",
+      "to_exclusive": "2026-04-03T00:00:00-05:00",
+      "observed_until": "2026-04-03T00:00:00-05:00",
+      "pairing": {
+        "paired": 9839,
+        "unmatched_unverified": 915,
+        "unresolved_before_reintake": 7
+      }
+    },
+    "validation": {
+      "from": "2026-04-03 00:00:00-05:00",
+      "to_exclusive": "2026-08-01T00:00:00-05:00",
+      "observed_until": "2026-08-01T00:00:00-05:00",
+      "pairing": {
+        "paired": 14593,
+        "unmatched_unverified": 1039,
+        "unresolved_before_reintake": 10,
+        "quarantine_time_order": 1
+      }
+    },
+    "test": {
+      "from": "2026-08-01 00:00:00-05:00",
+      "to_exclusive": "2026-09-01T00:00:00-05:00",
+      "observed_until": "2026-11-30T00:00:00-06:00",
+      "pairing": {
+        "paired": 18887,
+        "unmatched_unverified": 974,
+        "unresolved_before_reintake": 12,
+        "quarantine_time_order": 1
+      }
+    }
+  },
+  "split_counts": {
+    "train": 9742,
+    "validation": 3562,
+    "test": 1025
+  },
+  "metrics": {
+    "candidate": {
+      "cox_cs": {
+        "d0/c_index": 0.6521110563446801,
+        "d0/median_exceed_rate": 0.28992878942014244,
+        "d30/c_index": 0.5842080485203203,
+        "d30/median_exceed_rate": 0.5384615384615384
+      },
+      "lgbm": {
+        "d0/n": 1025.0,
+        "d0/n_adopt_30d": 395.0,
+        "d0/brier_adopt_30d": 0.1733312654241477,
+        "d0/bss_adopt_30d": 0.2847006087654935,
+        "d0/c_index_adopt_30d": 0.6930390786811313,
+        "d0/citl_adopt_30d": -0.09198394758154005,
+        "d0/auc_adopt_30d": 0.8325858951175407,
+        "d30/n": 192.0,
+        "d30/n_adopt_30d": 71.0,
+        "d30/brier_adopt_30d": 0.233623779424225,
+        "d30/bss_adopt_30d": 0.036419268440727626,
+        "d30/c_index_adopt_30d": 0.6048819624496762,
+        "d30/citl_adopt_30d": 0.017636951463589512,
+        "d30/auc_adopt_30d": 0.629554184611803
+      }
+    },
+    "incumbent": {
+      "cox_cs": {
+        "d0/c_index": 0.5959392662233219,
+        "d0/median_exceed_rate": 0.32195121951219513,
+        "d30/c_index": 0.5161287176139266,
+        "d30/median_exceed_rate": 0.6263157894736842
+      },
+      "lgbm": {
+        "d0/n": 1025.0,
+        "d0/n_adopt_30d": 395.0,
+        "d0/brier_adopt_30d": 0.17686684668196725,
+        "d0/bss_adopt_30d": 0.2701100551501956,
+        "d0/c_index_adopt_30d": 0.6626303029176964,
+        "d0/citl_adopt_30d": -0.07722598273909614,
+        "d0/auc_adopt_30d": 0.8152943540285312,
+        "d30/n": 192.0,
+        "d30/n_adopt_30d": 71.0,
+        "d30/brier_adopt_30d": 0.23038951395448515,
+        "d30/bss_adopt_30d": 0.049758988802539705,
+        "d30/c_index_adopt_30d": 0.6017173381565062,
+        "d30/citl_adopt_30d": 0.08361876954178349,
+        "d30/auc_adopt_30d": 0.6272261669188686
+      }
+    }
+  },
+  "gate": {
+    "policy_passed": false,
+    "eligible_for_deployment": false,
+    "simulated": false,
+    "reasons": [
+      "cox_cs/d0/median_exceed_rate: missing, invalid, below floor or regressed",
+      "lgbm/d0/citl_adopt_30d: missing, invalid, below floor or regressed",
+      "lgbm/d30/brier_adopt_30d: missing, invalid, below floor or regressed",
+      "Historical replay is not independent promotion evidence"
+    ],
+    "checks": [
+      {
+        "model": "cox_cs",
+        "metric": "d0/c_index",
+        "candidate": 0.6521110563446801,
+        "incumbent": 0.5959392662233219,
+        "passed": true
+      },
+      {
+        "model": "cox_cs",
+        "metric": "d0/median_exceed_rate",
+        "candidate": 0.28992878942014244,
+        "incumbent": 0.32195121951219513,
+        "passed": false
+      },
+      {
+        "model": "cox_cs",
+        "metric": "d30/c_index",
+        "candidate": 0.5842080485203203,
+        "incumbent": 0.5161287176139266,
+        "passed": true
+      },
+      {
+        "model": "cox_cs",
+        "metric": "d30/median_exceed_rate",
+        "candidate": 0.5384615384615384,
+        "incumbent": 0.6263157894736842,
+        "passed": true
+      },
+      {
+        "model": "lgbm",
+        "metric": "d0/brier_adopt_30d",
+        "candidate": 0.1733312654241477,
+        "incumbent": 0.17686684668196725,
+        "passed": true
+      },
+      {
+        "model": "lgbm",
+        "metric": "d0/bss_adopt_30d",
+        "candidate": 0.2847006087654935,
+        "incumbent": 0.2701100551501956,
+        "passed": true
+      },
+      {
+        "model": "lgbm",
+        "metric": "d0/citl_adopt_30d",
+        "candidate": -0.09198394758154005,
+        "incumbent": -0.07722598273909614,
+        "passed": false
+      },
+      {
+        "model": "lgbm",
+        "metric": "d30/brier_adopt_30d",
+        "candidate": 0.233623779424225,
+        "incumbent": 0.23038951395448515,
+        "passed": false
+      },
+      {
+        "model": "lgbm",
+        "metric": "d30/bss_adopt_30d",
+        "candidate": 0.036419268440727626,
+        "incumbent": 0.049758988802539705,
+        "passed": true
+      },
+      {
+        "model": "lgbm",
+        "metric": "d30/citl_adopt_30d",
+        "candidate": 0.017636951463589512,
+        "incumbent": 0.08361876954178349,
+        "passed": true
+      }
+    ],
+    "simulation_block": null,
+    "evaluation_purpose": "historical-replay"
+  },
+  "uncertainty": {
+    "method": "paired animal bootstrap, percentile 95%, IPCW Brier",
+    "repeats": 200,
+    "seed": 42,
+    "intervals": {
+      "d0/brier_improvement": {
+        "lower": 0.0004503123281559885,
+        "upper": 0.006214349816030407
+      },
+      "d30/brier_improvement": {
+        "lower": -0.026080979530042122,
+        "upper": 0.012644770348742505
+      }
+    },
+    "passed": true
+  },
+  "reference": {
+    "historical_release_commit": "d207fc7ca6a0bb6ae87276a4eecfd6df92b77eda",
+    "models": "DVC M1 and LightGBM dgc7360k",
+    "artifact_hashes_match_release": true,
+    "historical_commit_dvc_pointers_match": true,
+    "membership_files_match_published_manifest": true,
+    "known_fit_overlap": 0,
+    "runtime_bytes_attested": false,
+    "provenance_complete": false,
+    "accepted_only_for_historical_replay": true
+  },
+  "unchanged_input_run": "20261208T220013Z-92c3bf9a",
+  "unchanged_input_status": "skipped_no_meaningful_change",
+  "promotion_guard_run": "20261208T215752Z-bd108980",
+  "promotion_guard_status": "blocked before training",
+  "tests": {
+    "passed": 564,
+    "skipped": 7,
+    "warnings": 429,
+    "subtests_passed": 37
+  },
+  "kfp": "five-task pipeline compiled; not submitted",
+  "github_actions": "purpose and isolated state wiring updated; remote execution not performed",
+  "production_deployed": false,
+  "gcs_status": "gcs_roundtrip_verified",
+  "initial_attempts": [
+    "requested Austin as-of exceeded cached source day; correctly rejected",
+    "first training completed but scorer rejected historical role before replay opt-in fix; retained as failed run"
+  ],
+  "remaining": [
+    "actual GitHub Actions trigger evidence",
+    "GKE rollout, readiness checks and rollback evidence",
+    "new independent evaluation and complete incumbent provenance for real promotion"
+  ],
+  "gcs_uri": "gs://ac215-furcast/austin/ms5/real-historical-replay/runs/20261208T215703Z-53304dba",
+  "archive_manifest_sha256": "6a8181b3c5d1d9c4eb558a6a72f0615022ac0f0fb607bff2a58a4b3817394ede",
+  "archive_payload_files": 223,
+  "archive_payload_bytes": 391107076
+}

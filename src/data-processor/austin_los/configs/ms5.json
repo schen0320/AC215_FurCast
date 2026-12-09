@@ -1,0 +1,11 @@
+{
+  "schema_version": 2,
+  "cohorts": {
+    "followup_days": 90,
+    "promotion_not_before": "2026-10-12T00:00:00-05:00",
+    "validation_days": 120,
+    "minimum_rows": 30,
+    "minimum_landmark_rows": 20,
+    "minimum_adoptions": 5
+  }
+}

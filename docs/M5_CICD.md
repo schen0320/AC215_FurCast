@@ -112,3 +112,13 @@ delivery after merge is the chosen course setup.
 
 Until the GKE setup is ready and an actual main release succeeds, CD is configured
 but **not verified against the cloud**. Do not label that remaining acceptance step complete.
+
+## Updated Austin workflow integration
+
+The test branch integrates milestone5's login correction and adoption_prediction's
+Austin collection, training, release and storage changes. Austin deployment and
+workflow tests now contribute to combined backend coverage; new release/storage
+modules are not silently omitted. Collector unit tests import the owned
+`austin_los` modules so mocks reach the implementation behind the compatibility CLIs.
+The real/scheduled ML workflow remains unchanged and does not run on ms5-test pushes.
+The old 73% result belongs to the earlier code; use the new CI artifact for this revision.

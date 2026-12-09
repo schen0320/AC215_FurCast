@@ -1,0 +1,128 @@
+name: Austin ML workflow
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  push:
+    branches: [main, adoption_prediction]
+    paths:
+      - 'src/data-collector/**'
+      - 'src/data-processor/austin_los/**'
+      - 'src/model-training/austin_los/**'
+      - 'src/model-deploy/austin_los/**'
+      - 'src/ml-workflow/austin_los/**'
+      - 'src/deploy/cloud-run/austin/**'
+      - 'src/common/austin_artifacts.py'
+      - '.github/workflows/austin-ml.yml'
+      - '!**/*.md'
+      - '!**/tests/**'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [simulated, real]
+        default: simulated
+      evaluation_purpose:
+        type: choice
+        options: [promotion, historical-replay]
+        default: promotion
+      force:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+concurrency:
+  group: austin-ms5
+  cancel-in-progress: false
+jobs:
+  workflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MODE: ${{ inputs.mode || (github.ref_name == 'main' && 'real' || 'simulated') }}
+      EVALUATION_PURPOSE: ${{ inputs.evaluation_purpose || 'promotion' }}
+      STATE_NAMESPACE: ${{ format('{0}{1}', inputs.mode || (github.ref_name == 'main' && 'real' || 'simulated'), inputs.evaluation_purpose == 'historical-replay' && '-historical-replay' || '') }}
+      FORCE: ${{ inputs.force || 'false' }}
+      GCS_PREFIX: ${{ vars.AUSTIN_MS5_GCS_PREFIX }}
+      INCUMBENT_URI: ${{ vars.AUSTIN_MS5_INCUMBENT_URI }}
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MPLBACKEND: Agg
+      SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.9'
+      - run: uv sync --locked --project src/model-training/austin_los --python 3.12
+      - name: Authenticate for optional GCS archives
+        if: env.MODE == 'real' && env.GCS_PREFIX != ''
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.AUSTIN_MS5_WIF_PROVIDER }}
+          service_account: ${{ vars.AUSTIN_MS5_SERVICE_ACCOUNT }}
+      - name: Find last completed fingerprint
+        id: prior
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo, {
+              ...context.repo, name: `austin-ms5-state-${process.env.STATE_NAMESPACE}`, per_page: 100
+            });
+            const prior = artifacts.filter(a => !a.expired)
+              .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+            if (prior) {
+              core.setOutput('id', prior.id);
+              core.setOutput('run', prior.workflow_run.id);
+            }
+      - uses: actions/download-artifact@v4
+        if: steps.prior.outputs.id != ''
+        with:
+          artifact-ids: ${{ steps.prior.outputs.id }}
+          run-id: ${{ steps.prior.outputs.run }}
+          github-token: ${{ github.token }}
+          path: outputs/austin-ms5/${{ env.STATE_NAMESPACE }}
+          merge-multiple: true
+      - name: Run Austin training and validation (deployment disabled)
+        shell: bash
+        run: |
+          args=(--mode "$MODE" --evaluation-purpose "$EVALUATION_PURPOSE" --deploy dry-run --require-durable-state)
+          if [[ "$MODE" == real && -n "$GCS_PREFIX" ]]; then args+=(--gcs-prefix "$GCS_PREFIX"); fi
+          if [[ "$MODE" == real && -n "$INCUMBENT_URI" ]]; then
+            uv run --locked --project src/model-training/austin_los python -m los_cox_deploy.storage \
+              restore --uri "$INCUMBENT_URI" --out outputs/austin-baseline
+            args+=(--incumbent outputs/austin-baseline/release.json)
+          fi
+          if [[ "$FORCE" == true ]]; then args+=(--force); fi
+          uv run --locked --project src/model-training/austin_los \
+            python src/ml-workflow/austin_los/run_ms5.py "${args[@]}"
+      - name: Save completed fingerprint (not advanced on failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: austin-ms5-state-${{ env.STATE_NAMESPACE }}
+          path: |
+            outputs/austin-ms5/${{ env.STATE_NAMESPACE }}/state-schema.json
+            outputs/austin-ms5/${{ env.STATE_NAMESPACE }}/completed.json
+            outputs/austin-ms5/${{ env.STATE_NAMESPACE }}/batches/*/state.json
+            outputs/austin-ms5/${{ env.STATE_NAMESPACE }}/batches/*/consumed.json
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Save reports and candidate artifacts, excluding raw and row-level data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: austin-ms5-${{ github.run_id }}
+          path: |
+            outputs/austin-ms5/*/latest.json
+            outputs/austin-ms5/*/runs/*/run.json
+            outputs/austin-ms5/*/runs/*/release.json
+            outputs/austin-ms5/*/runs/*/metrics.json
+            outputs/austin-ms5/*/runs/*/gate.json
+            outputs/austin-ms5/*/runs/*/uncertainty.json
+            outputs/austin-ms5/*/runs/*/deployment-plan.json
+            outputs/austin-ms5/*/runs/*/publication.json
+            outputs/austin-ms5/*/runs/*/candidate/
+          if-no-files-found: warn
+          retention-days: 14

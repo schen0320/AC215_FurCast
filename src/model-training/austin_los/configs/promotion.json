@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "seed": 42,
+  "policy": {
+    "comparison_tolerance": 1e-10,
+    "description": "Both landmarks must pass point-metric guards; paired animal bootstrap lower 95% bound for d0 Brier improvement must exceed zero. Simulation never promotes.",
+    "bootstrap_repeats": 200
+  }
+}

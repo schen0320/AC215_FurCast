@@ -1,4 +1,4 @@
-name: M4 CI
+name: M5 CI
 on:
   push:
   pull_request:
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: m4-ci-${{ github.event_name }}-${{ github.ref }}
+  group: m5-ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/milestone4' && github.ref != 'refs/heads/main' }}
 defaults:
   run:
@@ -300,7 +300,7 @@ jobs:
           name: training-${{ matrix.component }}-reports
           path: reports/ci/training-*/
   gate:
-    name: M4 CI Gate
+    name: M5 CI Gate
     if: always()
     needs: [changes, policy, frontend, backend, infrastructure, austin-model, images, training, application, breed-model]
     runs-on: ubuntu-latest

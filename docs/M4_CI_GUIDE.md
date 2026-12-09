@@ -1,6 +1,6 @@
-# M4 CI Guide
+# M5 CI Guide
 
-FurCast's M4 CI checks the frontend, backend, model components, container images, and application integration. It selects checks from changed paths and combines their results in a single gate. CI does not deploy the application or replace acceptance testing with real cloud services and released model weights.
+FurCast's M5 CI checks the frontend, backend, model components, container images, and application integration. It selects checks from changed paths and combines their results in a single gate. CI does not deploy the application or replace acceptance testing with real cloud services and released model weights.
 
 ## Workflow and check selection
 
@@ -115,9 +115,9 @@ Test-report upload steps use `if: always()` so reports are collected after failu
 
 1. Open the GitHub Actions run and inspect **Select affected checks** or the `ci-selection-plan` artifact.
 2. Inspect failed jobs and download their report artifacts. For application failures, use `application-reports` for the browser screenshot and Compose logs.
-3. Check **M4 CI Gate**. Selection and policy must succeed, and every selected job must succeed. Only unselected jobs may be skipped; failed or cancelled jobs are rejected.
+3. Check **M5 CI Gate**. Selection and policy must succeed, and every selected job must succeed. Only unselected jobs may be skipped; failed or cancelled jobs are rejected.
 4. Verify the successful run belongs to the exact commit being reviewed or delivered.
 
-Repository administrators should require **M4 CI Gate** in branch protection. This is a recommendation, not confirmation that protection is configured. The gate validates the planned automated checks; real cloud and model acceptance remains separate.
+Repository administrators should require **M5 CI Gate** in branch protection. This is a recommendation, not confirmation that protection is configured. The gate validates the planned automated checks; real cloud and model acceptance remains separate.
 
 Monitoring evidence images (`ops/monitoring/evidence/*.png`, `*.jpg`, and `*.jpeg`, including subdirectories) do not select backend or application jobs on ordinary branch changes. Monitoring code and configuration still select both jobs. Policy checks and the final gate still run; full validation on `main`, `milestone4`, PRs targeting either branch, and manual runs remains unchanged. See [selection rules](../scripts/ci/impact.py) and [policy regression tests](../scripts/ci/tests/test_policy.py).

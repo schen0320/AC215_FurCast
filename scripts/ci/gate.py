@@ -24,7 +24,7 @@ def main():
     expected = json.loads(os.environ["EXPECTED_JSON"])
     results = json.loads(os.environ["NEEDS_JSON"])
     errors = failures(expected, results)
-    lines = ["## M4 CI Gate", "", "| Job | Planned | Result |", "| --- | --- | --- |"]
+    lines = ["## M5 CI Gate", "", "| Job | Planned | Result |", "| --- | --- | --- |"]
     for name, item in results.items():
         lines.append(f"| {name} | {expected.get(name, True)} | {item['result']} |")
     lines.extend(

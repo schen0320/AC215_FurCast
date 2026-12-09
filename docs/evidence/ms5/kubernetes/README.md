@@ -1,5 +1,7 @@
 # Milestone 5 Kubernetes audit
 
+The [application deployment and read-only smoke test](2026-12-08-gke-app-deployment.md) records six ready services, the programmed Gateway, and the remaining public DNS and TLS checks.
+
 The [infrastructure apply and GCP readback](2026-12-08-gke-infrastructure.md) records the running Autopilot cluster, IAM grants, static IP and certificate status.
 
 The [release verification and shared backend preview](2026-12-08-gke-preview.md) records nine verified model objects, the initialized demo stack, the actual preview and the operator IAM permission gaps.

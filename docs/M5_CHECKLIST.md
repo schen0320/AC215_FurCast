@@ -1,13 +1,13 @@
 # Milestone 5 验证状态
 
-最新进展见[GKE 基础设施与 IAM 实测](evidence/ms5/kubernetes/2026-12-08-gke-infrastructure.md)。`furcast-demo` 已运行，14 条 IAM 绑定均已回读核对。九个模型对象已通过字节校验，待审批镜像发布及应用部署。
+最新进展见[GKE 应用部署实测](evidence/ms5/kubernetes/2026-12-08-gke-app-deployment.md)。六个服务均为 `1/1 Ready`，Gateway 已在 `8.232.136.9` 编程。DNS、证书生效和真实登录后的业务验收待执行。
 
 | 当前交付项 | 状态 |
 |---|---|
 | 发布基线 | `f8525167e84c8055135c5056a9f018016a81cc4a` 包含队友的 Firebase 登录修复，通过 [M5 GKE 离线检查](https://github.com/schen0320/AC215_FurCast/actions/runs/48194238933)和[完整 M4 CI](https://github.com/schen0320/AC215_FurCast/actions/runs/48194239176)，后端合并行覆盖率 73% |
 | 基础设施 | `furcast-demo` Autopilot 为 `RUNNING`，计划的 27 项创建已完成，14 条 IAM 绑定均已回读 |
-| 模型与镜像 | 已校验 `distributed/2026-12-08-v1` 的九个真实对象，待审批发布六个镜像 |
-| 线上验收 | 待集群、Gateway、DNS/TLS、真实 Firebase 登录、Firestore/GCS 和三个模型输出 |
+| 模型与镜像 | 已校验 `distributed/2026-12-08-v1` 的九个真实对象，六个 amd64 镜像已发布，并按实测 digest 部署 |
+| 线上验收 | 集群内只读 smoke 已通过，三个 worker 已就绪。待 DNS/TLS、真实 Firebase 登录、Firestore/GCS 持久化和三个模型的业务输出验收 |
 | BFF 扩缩容 | 待健康基线和审批，执行 `1 → 2 → 1`，留三阶段 UTC 日志与截图 |
 | GitHub 交付 | 候选及证据已推送，见 [m5-gke-integration-local](https://github.com/schen0320/AC215_FurCast/tree/m5-gke-integration-local) |
 

@@ -1,6 +1,6 @@
 # FurCast GKE 演示部署手册
 
-2026-12-08 已按批准的计划创建基础设施与 IAM。GCP 回读确认 `furcast-demo` 已运行，14 条 IAM 绑定均存在，公网 IP `8.232.136.9` 已预留。发布前缀 `distributed/2026-12-08-v1` 的九个对象已通过字节校验。应用、DNS 和线上验收待执行。[实测部署与回读](evidence/ms5/kubernetes/2026-12-08-gke-infrastructure.md) · [发布验证和预览](evidence/ms5/kubernetes/2026-12-08-gke-preview.md)
+2026-12-08 已在 `furcast-demo` 部署六个服务，均为 `1/1 Ready`。公网 Gateway 已使用 `8.232.136.9`，负载均衡前端后端健康。发布前缀 `distributed/2026-12-08-v1` 的九个对象已通过字节校验，集群内只读 smoke 已通过。公网 DNS、证书生效及真实登录后的业务验收待执行。[应用部署实测](evidence/ms5/kubernetes/2026-12-08-gke-app-deployment.md) · [基础设施回读](evidence/ms5/kubernetes/2026-12-08-gke-infrastructure.md)
 
 ## 1. 部署结构与取舍
 

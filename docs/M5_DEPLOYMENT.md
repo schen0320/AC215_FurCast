@@ -1,6 +1,6 @@
 # FurCast GKE 演示部署手册
 
-2026-12-08 已启用 GKE API，并核实共享 Registry、GCS、Firebase Web App 和 Firestore。发布前缀 `distributed/2026-12-08-v1` 的九个对象通过字节校验。共享 GCS backend 的 `furcast-gke/demo` 已初始化，正式 preview 显示 27 项创建。集群列表仍为空，实际 apply 待有权身份和审批。[发布回读、preview 和 IAM 缺项](evidence/ms5/kubernetes/2026-12-08-gke-preview.md) · [初次预检和 API 启用记录](evidence/ms5/kubernetes/2026-12-08-preflight.md)
+2026-12-08 已按批准的计划创建基础设施与 IAM。GCP 回读确认 `furcast-demo` 已运行，14 条 IAM 绑定均存在，公网 IP `8.232.136.9` 已预留。发布前缀 `distributed/2026-12-08-v1` 的九个对象已通过字节校验。应用、DNS 和线上验收待执行。[实测部署与回读](evidence/ms5/kubernetes/2026-12-08-gke-infrastructure.md) · [发布验证和预览](evidence/ms5/kubernetes/2026-12-08-gke-preview.md)
 
 ## 1. 部署结构与取舍
 
@@ -65,7 +65,7 @@ Firebase 已授权 `furcast.dpdns.org`。Cloudflare 还没有 A 记录是正常�
 
 ## 4. 云基础设施与身份（需单独批准）
 
-管理员先核对 billing、配额、已有资源和网段，审核 `Pulumi.demo.yaml`。本项目已启用 `container.googleapis.com`，启用后的列表和精确名称查询确认当前没有可复用的 `furcast-demo`。确认团队的 Pulumi backend 和 `demo` stack 后先审查 preview。项目已启用 Compute、Artifact Registry、IAM、IAM Credentials、Logging、Monitoring 和 Storage。后续 API 变更依据 Pulumi 和身份流程的实际依赖核实。
+本次基础设施部署使用 `gs://ac215-508611-pulumi-state` 的 `furcast-gke/demo` stack。复用前从 GCP 核对集群、网络、身份和静态 IP。后续基础设施变更先审查 preview，再单独审批。
 
 如果项目中已有 `furcast-demo`，先核对区域、Autopilot、网络、控制面和 Workload Identity。获取连接信息后检查现有发布及影响扩缩容的 HPA。下列命令仅读取云端资源，`get-credentials` 更新本机 kubeconfig。
 

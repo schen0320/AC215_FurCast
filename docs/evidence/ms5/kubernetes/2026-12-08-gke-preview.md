@@ -1,5 +1,7 @@
 # FurCast GKE release and shared stack preview
 
+The subsequent [infrastructure apply](2026-12-08-gke-infrastructure.md) completed the approved plan after the integration CI passed.
+
 On December 8, 2026, all nine model files at `gs://ac215-furcast/distributed/2026-12-08-v1/` matched their approved SHA-256 digests. Pulumi then initialized the approved empty `furcast-gke/demo` stack and completed a preview against the shared GCS backend. After the reported IAM grants, the active operator passed the checks for all three previously missing permissions. A refreshed shared-backend preview still showed 27 creates and zero updates, replacements or deletes. [Post-grant readback](2026-12-08-iam-grant-verification.txt)
 
 ## Release verification

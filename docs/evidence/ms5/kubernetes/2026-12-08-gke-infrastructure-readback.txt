@@ -1,0 +1,26 @@
+2026-12-09T00:40:35.588409+00:00
+GKE ac215-508611/us-central1/furcast-demo: RUNNING, Autopilot, private nodes, public control plane, standard Gateway API, Dataplane V2, Workload Identity ac215-508611.svc.id.goog, master 1.36.4-gke.2377003
+Subnet furcast-demo: 10.86.0.0/20, pods 10.88.0.0/16, services 10.87.0.0/20
+Cloud NAT furcast-demo: AUTO_ONLY
+Static IPv4 8.232.136.9 (RESERVED)
+Managed certificate furcast-demo-tls: PROVISIONING, domains ['furcast.dpdns.org']
+GKE project: roles/container.defaultNodeServiceAccount → serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com
+GKE project: roles/serviceusage.serviceUsageConsumer → serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com
+Firebase project: roles/datastore.user → serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com
+Firebase project: roles/firebaseauth.viewer → serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com
+Firebase project: roles/serviceusage.serviceUsageConsumer → serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com
+Artifact Registry: roles/artifactregistry.reader → serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com
+GCS bucket: roles/storage.objectUser → serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com (furcast-photos-only)
+GCS bucket: roles/storage.objectViewer → serviceAccount:fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com (breed-releases)
+GCS bucket: roles/storage.objectViewer → serviceAccount:fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com (pawpularity-releases)
+GCS bucket: roles/storage.objectViewer → serviceAccount:fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com (austin-releases)
+firebase-bff: roles/iam.workloadIdentityUser → serviceAccount:ac215-508611.svc.id.goog[furcast/firebase-bff]
+breed: roles/iam.workloadIdentityUser → serviceAccount:ac215-508611.svc.id.goog[furcast/breed]
+pawpularity: roles/iam.workloadIdentityUser → serviceAccount:ac215-508611.svc.id.goog[furcast/pawpularity]
+austin: roles/iam.workloadIdentityUser → serviceAccount:ac215-508611.svc.id.goog[furcast/austin]
+Verified all 14 reviewed IAM grants.
+endTime: '2026-12-09T00:39:14.271759915Z'
+name: operation-1796776531499-313d86f6-9495-455f-af23-d4cc64bef506
+operationType: CREATE_CLUSTER
+startTime: '2026-12-09T00:35:31.499968722Z'
+status: DONE

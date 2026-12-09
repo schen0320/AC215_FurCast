@@ -42,8 +42,8 @@ class FirebaseStore:
             claims = auth.verify_id_token(token, app=self.app, check_revoked=True, clock_skew_seconds=10)
         except (ValueError, auth.InvalidIdTokenError, auth.ExpiredIdTokenError, auth.RevokedIdTokenError,
                 auth.UserDisabledError) as exc:
-            # Log only the failure class and reason, never the token itself.
-            log.warning("ID token rejected: %s: %s", type(exc).__name__, exc)
+            # SDK exception messages can include the rejected token.
+            log.warning("ID token rejected: %s", type(exc).__name__)
             raise ApiError(401, "UNAUTHORIZED", "Sign in with an authorized staff account.") from exc
         if claims.get("email_verified") is not True or not claims.get("uid"):
             raise ApiError(403, "UNAUTHORIZED", "Verify your email address before continuing.")

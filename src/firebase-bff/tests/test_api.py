@@ -175,6 +175,19 @@ class BffTests(unittest.TestCase):
                     store.staff("token")
                 self.assertEqual(e.exception.status, 403)
 
+    def test_rejected_id_token_is_redacted_from_logs(self):
+        store = FirebaseStore.__new__(FirebaseStore)
+        store.app = None
+        token = "malformed-test-token"
+        with (
+            patch("store.auth.verify_id_token", side_effect=ValueError(f"Invalid token: {token}")),
+            self.assertLogs("uvicorn.error", level="WARNING") as logs,
+            self.assertRaises(ApiError) as error,
+        ):
+            store.verified_account(token)
+        self.assertEqual(error.exception.status, 401)
+        self.assertEqual(logs.output, ["WARNING:uvicorn.error:ID token rejected: ValueError"])
+
     def test_photo_store_models_and_publish(self):
         key = self.client.post("/api/v1/intakes", headers=self.staff).json()["intakeId"]
         intake = f"/api/v1/intakes/{key}"

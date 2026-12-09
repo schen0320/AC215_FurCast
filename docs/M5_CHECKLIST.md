@@ -1,11 +1,11 @@
 # Milestone 5 验证状态
 
-最新进展见[发布和共享 stack 预览](evidence/ms5/kubernetes/2026-12-08-gke-preview.md)。GKE API 已启用，集群列表为空。九个模型对象已通过字节校验，共享 `demo` stack 已初始化，正式 preview 已保存。GKE 和 IAM 应用待具备所需权限的身份和审批。
+最新进展见[发布和共享 stack 预览](evidence/ms5/kubernetes/2026-12-08-gke-preview.md)。GKE API 已启用，集群列表为空。九个模型对象已通过字节校验，共享 `demo` stack 已初始化，正式 preview 已保存。当前账号已通过三项 IAM 补授权检查，待用户审批 apply。
 
 | 当前交付项 | 状态 |
 |---|---|
 | 发布基线 | `65266009879cba9f93805c58406d64f01e363b9c` 保留队友的应用更新和 GKE 校验。应用代码相同的 `89c48cd` 已通过 [M5 GKE 离线检查](https://github.com/schen0320/AC215_FurCast/actions/runs/48002456611)和[完整 M4 CI](https://github.com/schen0320/AC215_FurCast/actions/runs/48002456585)，后端合并行覆盖率 78% |
-| 基础设施 | 共享 `demo` 已初始化，preview 为 27 项创建。当前无集群，待解决 IAM 缺项并审批 apply |
+| 基础设施 | 共享 `demo` 已初始化，补授权后 preview 仍为 27 项创建。当前无集群，待审批 apply |
 | 模型与镜像 | 已校验 `distributed/2026-12-08-v1` 的九个真实对象，待审批发布六个镜像 |
 | 线上验收 | 待集群、Gateway、DNS/TLS、真实 Firebase 登录、Firestore/GCS 和三个模型输出 |
 | BFF 扩缩容 | 待健康基线和审批，执行 `1 → 2 → 1`，留三阶段 UTC 日志与截图 |

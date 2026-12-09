@@ -92,7 +92,7 @@ The [hooks](../../.pre-commit-config.yaml) check merge markers, selected YAML an
 
 ## Coverage and reports
 
-Coverage.py combines backend line coverage across distributed inference, the module API, Austin serving code, and the Firebase BFF. The run fails below **50%** total line coverage ([`coverage.ini`](../../src/distributed-inference/coverage.ini)). This measures code coverage, not model accuracy.
+Coverage.py combines backend line coverage across distributed inference, the module API, all model-deploy modules, Austin serving code, and the Firebase BFF. The run fails below **70%** total line coverage ([`coverage.ini`](../../src/distributed-inference/coverage.ini)). The backend artifact includes a generated `test-gaps.md` listing modules and functions with missing coverage. See [M5 CI/CD](../M5_CICD.md) for the current container checks and deployment handoff. This measures code coverage, not model accuracy.
 
 | Suite | Local output |
 | --- | --- |

@@ -1,0 +1,18 @@
+$ gcloud services enable container.googleapis.com --project=ac215-508611
+2026-12-08T06:28:04Z
+Operation "operations/acf.p2-62288061054-db223485-bc5b-42e2-ba1e-277801ad2d98" finished successfully.
+
+2026-12-08T06:28:25Z
+$ gcloud services list --enabled --project=ac215-508611 --filter=config.name=container.googleapis.com --format=value(config.name)
+container.googleapis.com
+
+$ gcloud container clusters list --project=ac215-508611
+2026-12-08T06:28:51Z
+$ gcloud container clusters list --project=ac215-508611 --format=json
+[]
+list exit=0
+
+$ gcloud container clusters describe furcast-demo --region=us-central1 --project=ac215-508611
+ERROR: (gcloud.container.clusters.describe) ResponseError: code=404, message=Not found: projects/ac215-508611/locations/us-central1/clusters/furcast-demo. This command is authenticated as [account redacted] which is the active account specified by the [core/account] property.
+No cluster named 'furcast-demo' in ac215-508611.
+describe exit=1

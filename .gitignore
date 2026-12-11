@@ -25,6 +25,7 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+/reports/ci/
 
 # PyInstaller
 #   Usually these files are written by a python script from a template
@@ -38,6 +39,8 @@ pip-delete-this-directory.txt
 
 # Unit test / coverage reports
 htmlcov/
+# Local output of scripts/ci/*.sh (CI uploads it as artifacts)
+reports/
 .tox/
 .nox/
 .coverage

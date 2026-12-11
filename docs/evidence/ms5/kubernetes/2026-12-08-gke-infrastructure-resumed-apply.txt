@@ -1,0 +1,727 @@
+2026-12-09T00:34:32Z
+Checked 14 already-created approved URNs. Remaining: 13.
+$ pulumi up --diff --refresh=false --yes --plan <temporary-directory>/f852516-remaining-pulumi-plan.json --stack demo --non-interactive --color never
+Previewing update (demo):
+  pulumi:pulumi:Stack: (same)
+    [urn=urn:pulumi:demo::furcast-gke::pulumi:pulumi:Stack::furcast-gke-demo]
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::node-runtime]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+        project   : "ac215-508611"
+        role      : "roles/container.defaultNodeServiceAccount"
+    + gcp:compute/subnetwork:Subnetwork: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/subnetwork:Subnetwork::subnet]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        ipCidrRange          : "10.86.0.0/20"
+        name                 : "furcast-demo"
+        network              : "projects/ac215-508611/global/networks/furcast-demo"
+        privateIpGoogleAccess: true
+        project              : "ac215-508611"
+        region               : "us-central1"
+        secondaryIpRanges    : [
+            [0]: {
+                ipCidrRange: "10.88.0.0/16"
+                rangeName  : "pods"
+            }
+            [1]: {
+                ipCidrRange: "10.87.0.0/20"
+                rangeName  : "services"
+            }
+        ]
+    + gcp:compute/router:Router: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/router:Router::router]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        name      : "furcast-demo"
+        network   : "projects/ac215-508611/global/networks/furcast-demo"
+        project   : "ac215-508611"
+        region    : "us-central1"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-firestore]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/datastore.user"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-quota]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/serviceusage.serviceUsageConsumer"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-auth]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/firebaseauth.viewer"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-storage-quota]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "ac215-508611"
+        role      : "roles/serviceusage.serviceUsageConsumer"
+    + gcp:compute/routerNat:RouterNat: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/routerNat:RouterNat::nat]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        icmpIdleTimeoutSec           : 30
+        name                         : "furcast-demo"
+        natIpAllocateOption          : "AUTO_ONLY"
+        project                      : "ac215-508611"
+        region                       : "us-central1"
+        router                       : "furcast-demo"
+        sourceSubnetworkIpRangesToNat: "LIST_OF_SUBNETWORKS"
+        subnetworks                  : [
+            [0]: {
+                name                : [unknown]
+                sourceIpRangesToNats: [
+                    [0]: "ALL_IP_RANGES"
+                ]
+            }
+        ]
+        tcpEstablishedIdleTimeoutSec : 1200
+        tcpTimeWaitTimeoutSec        : 120
+        tcpTransitoryIdleTimeoutSec  : 30
+        type                         : "PUBLIC"
+        udpIdleTimeoutSec            : 30
+    + gcp:container/cluster:Cluster: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:container/cluster:Cluster::cluster]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        clusterAutoscaling    : {
+            autoProvisioningDefaults: {
+                diskSize      : 100
+                diskType      : "pd-standard"
+                imageType     : "COS_CONTAINERD"
+                oauthScopes   : [
+                    [0]: "https://www.googleapis.com/auth/cloud-platform"
+                ]
+                serviceAccount: "fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+            }
+            autoscalingProfile      : "BALANCED"
+        }
+        deletionProtection    : true
+        enableAutopilot       : true
+        gatewayApiConfig      : {
+            channel   : "CHANNEL_STANDARD"
+        }
+        ipAllocationPolicy    : {
+            clusterSecondaryRangeName : "pods"
+            servicesSecondaryRangeName: "services"
+            stackType                 : "IPV4"
+        }
+        location              : "us-central1"
+        name                  : "furcast-demo"
+        network               : "projects/ac215-508611/global/networks/furcast-demo"
+        networkingMode        : "VPC_NATIVE"
+        privateClusterConfig  : {
+            enablePrivateEndpoint: false
+            enablePrivateNodes   : true
+        }
+        project               : "ac215-508611"
+        releaseChannel        : {
+            channel   : "REGULAR"
+        }
+        resourceLabels        : {
+            app        : "furcast"
+            environment: "demo"
+        }
+        subnetwork            : [unknown]
+        workloadIdentityConfig: {
+            workloadPool: "ac215-508611.svc.id.goog"
+        }
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::firebase-bff-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/firebase-bff]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: "projects/ac215-508611/serviceAccounts/fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::breed-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/breed]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: "projects/ac215-508611/serviceAccounts/fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com"
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::austin-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/austin]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: "projects/ac215-508611/serviceAccounts/fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com"
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::pawpularity-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/pawpularity]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: "projects/ac215-508611/serviceAccounts/fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com"
+    --outputs:--
+  + certificate    : "furcast-demo-tls"
+  + clusterName    : "furcast-demo"
+  + domain         : "furcast.dpdns.org"
+  + location       : "us-central1"
+  + publicIp       : "8.232.136.9"
+  + serviceAccounts: {
+      + austin      : "fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com"
+      + breed       : "fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com"
+      + firebase-bff: "fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+      + pawpularity : "fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com"
+    }
+Resources:
+    + 13 to create
+    14 unchanged
+Updating (demo):
+  pulumi:pulumi:Stack: (same)
+    [urn=urn:pulumi:demo::furcast-gke::pulumi:pulumi:Stack::furcast-gke-demo]
+    + gcp:compute/subnetwork:Subnetwork: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/subnetwork:Subnetwork::subnet]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        ipCidrRange          : "10.86.0.0/20"
+        name                 : "furcast-demo"
+        network              : "projects/ac215-508611/global/networks/furcast-demo"
+        privateIpGoogleAccess: true
+        project              : "ac215-508611"
+        region               : "us-central1"
+        secondaryIpRanges    : [
+            [0]: {
+                ipCidrRange: "10.88.0.0/16"
+                rangeName  : "pods"
+            }
+            [1]: {
+                ipCidrRange: "10.87.0.0/20"
+                rangeName  : "services"
+            }
+        ]
+    + gcp:compute/router:Router: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/router:Router::router]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        name      : "furcast-demo"
+        network   : "projects/ac215-508611/global/networks/furcast-demo"
+        project   : "ac215-508611"
+        region    : "us-central1"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::node-runtime]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+        project   : "ac215-508611"
+        role      : "roles/container.defaultNodeServiceAccount"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-firestore]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/datastore.user"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-quota]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/serviceusage.serviceUsageConsumer"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-auth]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/firebaseauth.viewer"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-storage-quota]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "ac215-508611"
+        role      : "roles/serviceusage.serviceUsageConsumer"
+        --outputs:--
+        etag                    : "BwZiKKBgMDs="
+        id                      : "ac215-508611/roles/serviceusage.serviceUsageConsumer/serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        --outputs:--
+        etag                    : "BwZiKKBgm6c="
+        id                      : "furcast-3ccfe/roles/firebaseauth.viewer/serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        --outputs:--
+        etag                    : "BwZiKKBgMDs="
+        id                      : "ac215-508611/roles/container.defaultNodeServiceAccount/serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+        --outputs:--
+        etag                    : "BwZiKKBgm6c="
+        id                      : "furcast-3ccfe/roles/datastore.user/serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        --outputs:--
+        etag                    : "BwZiKKBgm6c="
+        id                      : "furcast-3ccfe/roles/serviceusage.serviceUsageConsumer/serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        --outputs:--
+        creationTimestamp          : "2026-12-08T16:34:44.834-08:00"
+        deletionPolicy             : "DELETE"
+        encryptedInterconnectRouter: false
+        id                         : "projects/ac215-508611/regions/us-central1/routers/furcast-demo"
+        network                    : "https://www.googleapis.com/compute/v1/projects/ac215-508611/global/networks/furcast-demo"
+        selfLink                   : "https://www.googleapis.com/compute/v1/projects/ac215-508611/regions/us-central1/routers/furcast-demo"
+@ updating....
+        --outputs:--
+        allowSubnetCidrRoutesOverlap: false
+        creationTimestamp           : "2026-12-08T16:34:44.786-08:00"
+        deletionPolicy              : "DELETE"
+        gatewayAddress              : "10.86.0.1"
+        id                          : "projects/ac215-508611/regions/us-central1/subnetworks/furcast-demo"
+        network                     : "https://www.googleapis.com/compute/v1/projects/ac215-508611/global/networks/furcast-demo"
+        privateIpv6GoogleAccess     : "DISABLE_GOOGLE_ACCESS"
+        purpose                     : "PRIVATE"
+        secondaryIpRanges           : [
+            [0]: {
+                ipCidrRange          : "10.88.0.0/16"
+                ipCollection         : ""
+                ipVersion            : ""
+                rangeName            : "pods"
+                reservedInternalRange: ""
+            }
+            [1]: {
+                ipCidrRange          : "10.87.0.0/20"
+                ipCollection         : ""
+                ipVersion            : ""
+                rangeName            : "services"
+                reservedInternalRange: ""
+            }
+        ]
+        selfLink                    : "https://www.googleapis.com/compute/v1/projects/ac215-508611/regions/us-central1/subnetworks/furcast-demo"
+        stackType                   : "IPV4_ONLY"
+        subnetworkId                : 8705237643559246848
+    + gcp:compute/routerNat:RouterNat: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/routerNat:RouterNat::nat]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        icmpIdleTimeoutSec           : 30
+        name                         : "furcast-demo"
+        natIpAllocateOption          : "AUTO_ONLY"
+        project                      : "ac215-508611"
+        region                       : "us-central1"
+        router                       : "furcast-demo"
+        sourceSubnetworkIpRangesToNat: "LIST_OF_SUBNETWORKS"
+        subnetworks                  : [
+            [0]: {
+                name                : "projects/ac215-508611/regions/us-central1/subnetworks/furcast-demo"
+                sourceIpRangesToNats: [
+                    [0]: "ALL_IP_RANGES"
+                ]
+            }
+        ]
+        tcpEstablishedIdleTimeoutSec : 1200
+        tcpTimeWaitTimeoutSec        : 120
+        tcpTransitoryIdleTimeoutSec  : 30
+        type                         : "PUBLIC"
+        udpIdleTimeoutSec            : 30
+        --outputs:--
+        deletionPolicy                  : "DELETE"
+        enableDynamicPortAllocation     : false
+        enableEndpointIndependentMapping: false
+        endpointTypes                   : [
+            [0]: "ENDPOINT_TYPE_VM"
+        ]
+        id                              : "ac215-508611/us-central1/furcast-demo/furcast-demo"
+        maxPortsPerVm                   : 0
+        minPortsPerVm                   : 0
+        subnetworks                     : [
+            [0]: {
+                name                 : "projects/ac215-508611/regions/us-central1/subnetworks/furcast-demo"
+                secondaryIpRangeNames: []
+                sourceIpRangesToNats : [
+                    [0]: "ALL_IP_RANGES"
+                ]
+            }
+        ]
+    + gcp:container/cluster:Cluster: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:container/cluster:Cluster::cluster]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        clusterAutoscaling    : {
+            autoProvisioningDefaults: {
+                diskSize      : 100
+                diskType      : "pd-standard"
+                imageType     : "COS_CONTAINERD"
+                oauthScopes   : [
+                    [0]: "https://www.googleapis.com/auth/cloud-platform"
+                ]
+                serviceAccount: "fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+            }
+            autoscalingProfile      : "BALANCED"
+        }
+        deletionProtection    : true
+        enableAutopilot       : true
+        gatewayApiConfig      : {
+            channel   : "CHANNEL_STANDARD"
+        }
+        ipAllocationPolicy    : {
+            clusterSecondaryRangeName : "pods"
+            servicesSecondaryRangeName: "services"
+            stackType                 : "IPV4"
+        }
+        location              : "us-central1"
+        name                  : "furcast-demo"
+        network               : "projects/ac215-508611/global/networks/furcast-demo"
+        networkingMode        : "VPC_NATIVE"
+        privateClusterConfig  : {
+            enablePrivateEndpoint: false
+            enablePrivateNodes   : true
+        }
+        project               : "ac215-508611"
+        releaseChannel        : {
+            channel   : "REGULAR"
+        }
+        resourceLabels        : {
+            app        : "furcast"
+            environment: "demo"
+        }
+        subnetwork            : "projects/ac215-508611/regions/us-central1/subnetworks/furcast-demo"
+        workloadIdentityConfig: {
+            workloadPool: "ac215-508611.svc.id.goog"
+        }
+@ updating....
+@ updating....
+@ updating....
+@ updating....
+@ updating....
+@ updating....
+@ updating....
+@ updating....
+@ updating....
+@ updating....
+@ updating....
+@ updating....
+        --outputs:--
+        addonsConfig                           : {
+            agentSandboxConfig              : <null>
+            cloudrunConfig                  : <null>
+            configConnectorConfig           : <null>
+            dnsCacheConfig                  : {
+                enabled: true
+            }
+            gcePersistentDiskCsiDriverConfig: {
+                enabled: true
+            }
+            gcpFilestoreCsiDriverConfig     : {
+                enabled: true
+            }
+            gcsFuseCsiDriverConfig          : {
+                enabled: true
+            }
+            gkeBackupAgentConfig            : <null>
+            highScaleCheckpointingConfig    : <null>
+            horizontalPodAutoscaling        : <null>
+            httpLoadBalancing               : <null>
+            istioConfig                     : <null>
+            kalmConfig                      : <null>
+            lustreCsiDriverConfig           : <null>
+            networkPolicyConfig             : {
+                disabled: true
+            }
+            nodeReadinessConfig             : {
+                enabled: false
+            }
+            parallelstoreCsiDriverConfig    : {
+                enabled: true
+            }
+            podSnapshotConfig               : <null>
+            rayOperatorConfigs              : []
+            sliceControllerConfig           : <null>
+            slurmOperatorConfig             : {
+                enabled: false
+            }
+            statefulHaConfig                : {
+                enabled: true
+            }
+        }
+        anonymousAuthenticationConfig          : {
+            mode: "LIMITED"
+        }
+        binaryAuthorization                    : {
+            enabled       : false
+            evaluationMode: ""
+        }
+        clusterAutoscaling                     : {
+            autoProvisioningDefaults  : {
+                bootDiskKmsKey        : ""
+                diskSize              : 0
+                diskType              : ""
+                imageType             : "COS_CONTAINERD"
+                management            : {
+                    autoRepair    : true
+                    autoUpgrade   : true
+                    upgradeOptions: []
+                }
+                minCpuPlatform        : ""
+                oauthScopes           : [
+                    [0]: "https://www.googleapis.com/auth/cloud-platform"
+                ]
+                serviceAccount        : "fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+                shieldedInstanceConfig: <null>
+                upgradeSettings       : {
+                    blueGreenSettings: <null>
+                    maxSurge         : 1
+                    maxUnavailable   : 0
+                    strategy         : "SURGE"
+                }
+            }
+            autoProvisioningLocations : []
+            autoscalingProfile        : "OPTIMIZE_UTILIZATION"
+            defaultComputeClassEnabled: false
+            enabled                   : true
+            resourceLimits            : [
+                [0]: {
+                    maximum     : 1000000000
+                    minimum     : 0
+                    resourceType: "cpu"
+                }
+                [1]: {
+                    maximum     : 1000000000
+                    minimum     : 0
+                    resourceType: "memory"
+                }
+                [2]: {
+                    maximum     : 1000000000
+                    minimum     : 0
+                    resourceType: "nvidia-tesla-t4"
+                }
+                [3]: {
+                    maximum     : 1000000000
+                    minimum     : 0
+                    resourceType: "nvidia-tesla-a100"
+                }
+            ]
+        }
+        clusterIpv4Cidr                        : "10.88.0.0/16"
+        clusterTelemetry                       : {
+            type: "ENABLED"
+        }
+        controlPlaneEndpointsConfig            : {
+            dnsEndpointConfig: {
+                allowExternalTraffic : false
+                enableK8sCertsViaDns : false
+                enableK8sTokensViaDns: false
+                endpoint             : [redacted]
+            }
+            ipEndpointsConfig: {
+                enabled: true
+            }
+        }
+        databaseEncryption                     : {
+            keyName: ""
+            state  : "DECRYPTED"
+        }
+        datapathProvider                       : "ADVANCED_DATAPATH"
+        defaultMaxPodsPerNode                  : 110
+        defaultSnatStatus                      : {
+            disabled: false
+        }
+        deletionPolicy                         : "DELETE"
+        disableL4LbFirewallReconciliation      : false
+        dnsConfig                              : {
+            additiveVpcScopeDnsDomain: ""
+            clusterDns               : "CLOUD_DNS"
+            clusterDnsDomain         : "cluster.local"
+            clusterDnsScope          : "CLUSTER_SCOPE"
+        }
+        effectiveLabels                        : [secret]
+        enableCiliumClusterwideNetworkPolicy   : false
+        enableFqdnNetworkPolicy                : false
+        enableIntranodeVisibility              : true
+        enableKubernetesAlpha                  : false
+        enableL4IlbSubsetting                  : false
+        enableLegacyAbac                       : false
+        enableMultiNetworking                  : false
+        enableShieldedNodes                    : true
+        enableTpu                              : false
+        endpoint                               : [redacted]
+        enterpriseConfig                       : {
+            clusterTier: "STANDARD"
+            desiredTier: ""
+        }
+        id                                     : "projects/ac215-508611/locations/us-central1/clusters/furcast-demo"
+        initialNodeCount                       : 0
+        ipAllocationPolicy                     : {
+            additionalIpRangesConfigs : []
+            additionalPodRangesConfig : <null>
+            autoIpamConfig            : <null>
+            clusterIpv4CidrBlock      : "10.88.0.0/16"
+            clusterSecondaryRangeName : "pods"
+            networkTierConfig         : {
+                networkTier: "NETWORK_TIER_DEFAULT"
+            }
+            podCidrOverprovisionConfig: {
+                disabled: false
+            }
+            servicesIpv4CidrBlock     : "10.87.0.0/20"
+            servicesSecondaryRangeName: "services"
+            stackType                 : "IPV4"
+        }
+        labelFingerprint                       : "0627fe5d"
+        loggingConfig                          : {
+            enableComponents: [
+                [0]: "SYSTEM_COMPONENTS"
+                [1]: "WORKLOADS"
+            ]
+        }
+        loggingService                         : "logging.googleapis.com/kubernetes"
+        masterAuth                             : {
+            clientCertificate      : [redacted]
+            clientCertificateConfig: {
+                issueClientCertificate: false
+            }
+            clientKey              : [redacted]
+            clusterCaCertificate   : [redacted]
+        }
+        masterVersion                          : "1.36.4-gke.2377003"
+        monitoringConfig                       : {
+            advancedDatapathObservabilityConfig: {
+                enableMetrics: true
+                enableRelay  : false
+            }
+            enableComponents                   : [
+                [0]: "SYSTEM_COMPONENTS"
+                [1]: "STORAGE"
+                [2]: "HPA"
+                [3]: "POD"
+                [4]: "DAEMONSET"
+                [5]: "DEPLOYMENT"
+                [6]: "STATEFULSET"
+                [7]: "CADVISOR"
+                [8]: "KUBELET"
+                [9]: "DCGM"
+                [10]: "JOBSET"
+            ]
+            managedPrometheus                  : {
+                autoMonitoringConfig: <null>
+                enabled             : true
+            }
+        }
+        monitoringService                      : "monitoring.googleapis.com/kubernetes"
+        networkPolicy                          : {
+            enabled : false
+            provider: "PROVIDER_UNSPECIFIED"
+        }
+        nodeCreationConfig                     : {
+            nodeCreationMode: "VIA_KUBELET"
+        }
+        nodeLocations                          : [
+            [0]: "us-central1-a"
+            [1]: "us-central1-b"
+            [2]: "us-central1-c"
+            [3]: "us-central1-f"
+        ]
+        nodePoolAutoConfig                     : {
+            linuxNodeConfig    : <null>
+            networkTags        : <null>
+            nodeKubeletConfig  : {
+                insecureKubeletReadonlyPortEnabled: "FALSE"
+            }
+            resourceManagerTags: {}
+        }
+        nodePoolDefaults                       : {
+            nodeConfigDefaults: {
+                containerdConfig                  : <null>
+                gcfsConfig                        : {
+                    enabled: true
+                }
+                insecureKubeletReadonlyPortEnabled: "FALSE"
+                loggingVariant                    : "DEFAULT"
+            }
+        }
+        nodeVersion                            : "1.36.4-gke.2377003"
+        notificationConfig                     : {
+            pubsub: {
+                enabled: false
+                filter : <null>
+                topic  : ""
+            }
+        }
+        podAutoscaling                         : {
+            hpaProfile: "PERFORMANCE"
+        }
+        podSecurityPolicyConfig                : {
+            enabled: false
+        }
+        privateClusterConfig                   : {
+            enablePrivateEndpoint    : false
+            enablePrivateNodes       : true
+            masterGlobalAccessConfig : {
+                enabled: false
+            }
+            masterIpv4CidrBlock      : ""
+            peeringName              : ""
+            privateEndpoint          : [redacted]
+            privateEndpointSubnetwork: ""
+            publicEndpoint           : [redacted]
+        }
+        protectConfig                          : {
+            workloadConfig           : {
+                auditMode: "BASIC"
+            }
+            workloadVulnerabilityMode: "WORKLOAD_VULNERABILITY_MODE_UNSPECIFIED"
+        }
+        pulumiLabels                           : [secret]
+        rbacBindingConfig                      : {
+            enableInsecureBindingSystemAuthenticated  : false
+            enableInsecureBindingSystemUnauthenticated: false
+        }
+        secretManagerConfig                    : {
+            enabled       : false
+            rotationConfig: <null>
+        }
+        secretSyncConfig                       : {
+            enabled       : false
+            rotationConfig: <null>
+        }
+        securityPostureConfig                  : {
+            mode             : "BASIC"
+            vulnerabilityMode: "VULNERABILITY_MODE_UNSPECIFIED"
+        }
+        selfLink                               : "https://container.googleapis.com/v1beta1/projects/ac215-508611/locations/us-central1/clusters/furcast-demo"
+        serviceExternalIpsConfig               : {
+            enabled: false
+        }
+        servicesIpv4Cidr                       : "10.87.0.0/20"
+        verticalPodAutoscaling                 : {
+            enabled: true
+        }
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::firebase-bff-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/firebase-bff]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: "projects/ac215-508611/serviceAccounts/fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::breed-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/breed]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: "projects/ac215-508611/serviceAccounts/fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com"
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::austin-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/austin]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: "projects/ac215-508611/serviceAccounts/fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com"
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::pawpularity-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/pawpularity]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: "projects/ac215-508611/serviceAccounts/fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com"
+@ updating....
+        --outputs:--
+        etag                    : "BwZiKLByAFI="
+        id                      : "projects/ac215-508611/serviceAccounts/fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/serviceAccount:ac21..."
+        --outputs:--
+        etag                    : "BwZiKLB24OI="
+        id                      : "projects/ac215-508611/serviceAccounts/fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/serviceAccount:ac215-50861..."
+        --outputs:--
+        etag                    : "BwZiKLB6tow="
+        id                      : "projects/ac215-508611/serviceAccounts/fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/serviceAccount:ac215-5086..."
+        --outputs:--
+        etag                    : "BwZiKLCBb5M="
+        id                      : "projects/ac215-508611/serviceAccounts/fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/serviceAccount:ac215..."
+    --outputs:--
+  + certificate    : "furcast-demo-tls"
+  + clusterName    : "furcast-demo"
+  + domain         : "furcast.dpdns.org"
+  + location       : "us-central1"
+  + publicIp       : "8.232.136.9"
+  + serviceAccounts: {
+      + austin      : "fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com"
+      + breed       : "fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com"
+      + firebase-bff: "fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+      + pawpularity : "fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com"
+    }
+Resources:
+    + 13 created
+    14 unchanged
+
+Duration: 4m44s

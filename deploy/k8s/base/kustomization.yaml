@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: furcast
+resources:
+- namespace.yaml
+- serviceaccounts.yaml
+- config.yaml
+- frontend.yaml
+- firebase-bff.yaml
+- gateway.yaml
+- breed.yaml
+- pawpularity.yaml
+- austin.yaml
+- network-policy.yaml
+configMapGenerator:
+- name: frontend-nginx
+  files:
+  - default.conf=nginx.conf

@@ -44,3 +44,10 @@ export function formatAgeDays(days: number | null): string {
   const approx = years >= 1 ? `${years.toFixed(1)} yrs` : `${(days / 30).toFixed(0)} mo`;
   return `${Math.round(days)} days (≈ ${approx})`;
 }
+
+// Short, readable label for an animal ID. The BFF uses 32-character hex IDs, which are hard to
+// read aloud; show the first 6 characters in upper case ("3238073102fd…" → "323807"). The full ID
+// is still used for every request and can be shown in a tooltip. Other IDs (mock data) are kept.
+export function formatAnimalId(id: string): string {
+  return /^[0-9a-f]{32}$/i.test(id) ? id.slice(0, 6).toUpperCase() : id;
+}

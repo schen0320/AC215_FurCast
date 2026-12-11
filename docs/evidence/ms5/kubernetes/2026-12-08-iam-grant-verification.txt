@@ -1,0 +1,17 @@
+2026-12-09T00:06:31.427845+00:00
+ac215-508611 project HTTP 200
+ granted: iam.serviceAccounts.actAs, iam.serviceAccounts.setIamPolicy, resourcemanager.projects.setIamPolicy
+ missing: none of the checked permissions
+furcast215 repository HTTP 200
+ granted: artifactregistry.repositories.setIamPolicy, artifactregistry.repositories.uploadArtifacts
+ missing: none of the checked permissions
+furcast-3ccfe project HTTP 200
+ granted: resourcemanager.projects.getIamPolicy, resourcemanager.projects.setIamPolicy
+ missing: none of the checked permissions
+
+Refreshed preview against the shared demo backend
+2026-12-09T00:07:21Z
+Shared GCS backend preview after effective IAM grant. IaC files match GitHub integration head ed831e8.
+$ pulumi preview --stack demo --diff --refresh=true --non-interactive --color never
+Resources:
+    + 27 to create

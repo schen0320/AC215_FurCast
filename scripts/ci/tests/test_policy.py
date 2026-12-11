@@ -6,6 +6,11 @@ from impact import JOBS, event_diff, select
 
 
 class ImpactTests(unittest.TestCase):
+    def test_every_pr_runs_api_and_application_even_for_docs(self):
+        plan = select(["docs/notes.md"], require_api=True)
+        self.assertTrue(plan["jobs"]["backend"])
+        self.assertTrue(plan["jobs"]["application"])
+
     def test_frontend_does_not_build_models(self):
         plan = select(["src/frontend-app/my-app/src/App.tsx"])
         self.assertEqual([key for key, value in plan["jobs"].items() if value], ["frontend", "application"])
@@ -38,6 +43,20 @@ class ImpactTests(unittest.TestCase):
         self.assertFalse(any(select(["docs/notes.md"])["jobs"].values()))
         self.assertTrue(select(["docs/ms4/backend_api_contract.md"])["jobs"]["backend"])
 
+    def test_monitoring_evidence_does_not_skip_executable_changes(self):
+        screenshot = "ops/monitoring/evidence/alert-rehearsal-firing.png"
+        self.assertFalse(any(select([screenshot])["jobs"].values()))
+        self.assertTrue(all(select([screenshot], full=True)["jobs"].values()))
+        for path in (
+            "ops/monitoring/policy.json",
+            "ops/monitoring/test_configure.py",
+            "ops/monitoring/evidence/check.py",
+        ):
+            with self.subTest(path=path):
+                plan = select([screenshot, path])
+                self.assertTrue(plan["jobs"]["backend"])
+                self.assertTrue(plan["jobs"]["application"])
+
     def test_shared_and_unknown_paths_run_everything(self):
         for path in ("compose.yaml", ".github/workflows/m4-ci.yml", "src/new-component/app.py"):
             with self.subTest(path=path):
@@ -63,19 +82,18 @@ class ImpactTests(unittest.TestCase):
 
         self.assertTrue(event_diff("push", {"before": "abc", "after": "def"}, "", failed)[1])
 
-    def test_pr_uses_merge_base_and_preserves_deleted_paths(self):
-        calls = []
-
-        def fake_git(command, **kwargs):
-            calls.append(command)
-            return "ancestor\n" if command[1] == "merge-base" else b"src/frontend-app/my-app/deleted.ts\0"
+    def test_every_pr_runs_all_containers_even_for_feature_branch_or_docs(self):
+        def no_diff(*args, **kwargs):
+            raise AssertionError("PR requirements must not depend on changed paths")
 
         event = {"pull_request": {"base": {"ref": "feature", "sha": "base"}, "head": {"sha": "head"}}}
-        paths, full, _ = event_diff("pull_request", event, "", fake_git)
-        self.assertFalse(full)
-        self.assertEqual(paths, ["src/frontend-app/my-app/deleted.ts"])
-        self.assertIn("--no-renames", calls[-1])
-        self.assertEqual(calls[-1][-3:], ["ancestor", "head", "--"])
+        paths, full, _ = event_diff("pull_request", event, "", no_diff)
+        plan = select(paths, full=full)
+        self.assertTrue(all(plan["jobs"].values()))
+        self.assertEqual(set(plan["images"]), {"gateway", "breed", "pawpularity", "austin"})
+
+    def test_milestone5_push_runs_full_suite_before_main_integration(self):
+        self.assertTrue(event_diff("push", {}, "refs/heads/milestone5")[1])
 
 
 class GateTests(unittest.TestCase):

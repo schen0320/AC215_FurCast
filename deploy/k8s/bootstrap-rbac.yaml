@@ -1,0 +1,44 @@
+# Apply once as an operator AFTER reviewing IAM and substituting the approved deploy GSA.
+# Replace the subject placeholder before applying; this is not part of workload overlays.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: furcast-deployer
+  namespace: furcast
+rules:
+  - apiGroups: [""]
+    resources: [configmaps, services, serviceaccounts]
+    verbs: [get, list, watch, create, update, patch]
+  - apiGroups: [""]
+    resources: [pods, events]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [furcast-media]
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list, watch, create, update, patch]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, watch, create, update, patch]
+  - apiGroups: [gateway.networking.k8s.io]
+    resources: [gateways, httproutes]
+    verbs: [get, list, watch, create, update, patch]
+  - apiGroups: [networking.gke.io]
+    resources: [healthcheckpolicies, gcpbackendpolicies]
+    verbs: [get, list, watch, create, update, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: furcast-deployer
+  namespace: furcast
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: furcast-deployer
+subjects:
+  - kind: User
+    apiGroup: rbac.authorization.k8s.io
+    name: REPLACE_WITH_APPROVED_DEPLOY_SERVICE_ACCOUNT_EMAIL

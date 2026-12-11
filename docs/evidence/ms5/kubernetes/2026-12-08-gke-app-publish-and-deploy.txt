@@ -1,0 +1,74 @@
+2026-12-09T02:11:24Z
+Verified Firebase Web App project and auth domain. Runtime settings loaded in memory.
+Building and publishing six linux/amd64 images for f8525167e84c8055135c5056a9f018016a81cc4a.
+Verified SHA-256 bf48b4d645343c2e844a01ea24b1c087b8a2bdc5666a23f2c958b8809f4d2008  gs://ac215-furcast/distributed/2026-12-08-v1/breed/best_model.pth
+Verified SHA-256 d3b2c639702cd6e2169f32c1b3eed4143aea274d0669d1d487aa270d50c79e6b  gs://ac215-furcast/distributed/2026-12-08-v1/pawpularity/encoder.pt
+Verified SHA-256 c7f5025524146adac64cba15eab3c1e6aba37a20a92433282752ed2696968297  gs://ac215-furcast/distributed/2026-12-08-v1/pawpularity/head.npz
+Verified SHA-256 4f7fc3b7f233e498853caddfd7c712578c73cceb918daf418171e074fb29ac2f  gs://ac215-furcast/distributed/2026-12-08-v1/pawpularity/metrics.json
+Verified SHA-256 88eb5921114dd374d6acd624dc76ae1c9d86491e819d806568b8024b507d1746  gs://ac215-furcast/distributed/2026-12-08-v1/austin/M1.joblib
+Verified SHA-256 fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10  gs://ac215-furcast/distributed/2026-12-08-v1/austin/train_fitted_preprocessor.joblib
+Verified SHA-256 3749d7b003ee085f77ebc42099031ac67cf564c23eb7f3fc26aa29fa96be6ada  gs://ac215-furcast/distributed/2026-12-08-v1/austin/lgbm/model.joblib
+Verified SHA-256 f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e  gs://ac215-furcast/distributed/2026-12-08-v1/austin/lgbm/preprocessor.joblib
+Verified SHA-256 8dba08e8d18afcbc7c1a5ef7f7e8a20c0777906a3f92e5a3b58e057b3e8a03d6  gs://ac215-furcast/distributed/2026-12-08-v1/austin/lgbm/schema.json
+#17 pushing manifest for us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-gateway:f8525167e84c8055135c5056a9f018016a81cc4a@sha256:1349c82e785effcb57bf2c1bd5e814c6ba20de36440bdcffd537de25b10c16b6 0.9s done
+#22 pushing manifest for us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-breed:f8525167e84c8055135c5056a9f018016a81cc4a@sha256:89b74799fe943f143a858d787f97362b060562541e7de94f06517bcf74514e1a 0.9s done
+#20 pushing manifest for us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-pawpularity:f8525167e84c8055135c5056a9f018016a81cc4a@sha256:8653fedbb9bfc4744a53dc1f1f377a65b3c01bdca845b35407eb16bd14f99fb3 0.8s done
+#23 pushing manifest for us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-austin:f8525167e84c8055135c5056a9f018016a81cc4a@sha256:2917ace35398cb6a0f92915173bd180946ed3616fb5060c83671fdd9b7de65b0 0.9s done
+#13 pushing manifest for us-central1-docker.pkg.dev/ac215-508611/furcast215/firebase-bff:f8525167e84c8055135c5056a9f018016a81cc4a@sha256:39d58ae872d3f7e7fd1bb868b9127b1b42ee17006ea928b35c46566bdfee0561 0.9s done
+#15 pushing manifest for us-central1-docker.pkg.dev/ac215-508611/furcast215/frontend:f8525167e84c8055135c5056a9f018016a81cc4a@sha256:c1418c6aca174ef8732bcb56a7d69438e6702c15aed28408e200ff630dc88915 0.9s done
+
+2026-12-09T02:19:21Z
+2026-12-09T02:19:21.118624+00:00
+austin: us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-austin@sha256:2917ace35398cb6a0f92915173bd180946ed3616fb5060c83671fdd9b7de65b0 (linux/amd64 manifest sha256:4cf86e1369e31cc93c07b87724205b11c004d1d8b1df5d44e5c661602f2ee1bf)
+breed: us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-breed@sha256:89b74799fe943f143a858d787f97362b060562541e7de94f06517bcf74514e1a (linux/amd64 manifest sha256:047507bc5d3006ab34b9725d5a5dae1e59aed8763d1323fad1d48eab7e082cfb)
+gateway: us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-gateway@sha256:1349c82e785effcb57bf2c1bd5e814c6ba20de36440bdcffd537de25b10c16b6 (linux/amd64 manifest sha256:8a03edfb167bb3995e73cdc1e68768a49afcba56def09b1c41b39616da2f48af)
+pawpularity: us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-pawpularity@sha256:8653fedbb9bfc4744a53dc1f1f377a65b3c01bdca845b35407eb16bd14f99fb3 (linux/amd64 manifest sha256:75ccfda761af144dffc0f6cf17b2517438464f3181a13af1e21b976971b69836)
+frontend: us-central1-docker.pkg.dev/ac215-508611/furcast215/frontend@sha256:c1418c6aca174ef8732bcb56a7d69438e6702c15aed28408e200ff630dc88915 (linux/amd64 manifest sha256:5ca3d848847352abbefd732d1bf7098664902bd4aab50f96d081462c107bd7dc)
+firebase-bff: us-central1-docker.pkg.dev/ac215-508611/furcast215/firebase-bff@sha256:39d58ae872d3f7e7fd1bb868b9127b1b42ee17006ea928b35c46566bdfee0561 (linux/amd64 manifest sha256:056ba97080ba0e60acb96d71bc96dd9fde58e2629087aa5e4c88606af60875a5)
+Verified six published digest and platform records in Artifact Registry.
+Rendered offline: <temporary-directory>/production-f8525167e84c8055135c5056a9f018016a81cc4a/rendered
+Created namespace/furcast after a server-side dry run.
+Created secret/furcast-media after a server-side dry run.
+serviceaccount/austin created
+serviceaccount/breed created
+serviceaccount/firebase-bff created
+serviceaccount/frontend created
+serviceaccount/gateway created
+serviceaccount/pawpularity created
+configmap/austin-artifacts created
+configmap/bff-config created
+configmap/breed-artifacts created
+configmap/frontend-nginx-99h8b59tm8 created
+configmap/pawpularity-artifacts created
+service/austin created
+service/breed created
+service/firebase-bff created
+service/frontend created
+service/gateway created
+service/pawpularity created
+deployment.apps/austin created
+deployment.apps/breed created
+deployment.apps/firebase-bff created
+deployment.apps/frontend created
+deployment.apps/gateway created
+deployment.apps/pawpularity created
+gateway.gateway.networking.k8s.io/furcast created
+httproute.gateway.networking.k8s.io/furcast created
+gcpbackendpolicy.networking.gke.io/frontend created
+healthcheckpolicy.networking.gke.io/frontend created
+networkpolicy.networking.k8s.io/allow-austin created
+networkpolicy.networking.k8s.io/allow-breed created
+networkpolicy.networking.k8s.io/allow-firebase-bff created
+networkpolicy.networking.k8s.io/allow-frontend created
+networkpolicy.networking.k8s.io/allow-gateway created
+networkpolicy.networking.k8s.io/allow-pawpularity created
+networkpolicy.networking.k8s.io/default-deny-ingress created
+Waiting for deployment "breed" rollout to finish: 0 of 1 updated replicas are available...
+deployment "breed" successfully rolled out
+deployment "pawpularity" successfully rolled out
+deployment "austin" successfully rolled out
+deployment "gateway" successfully rolled out
+deployment "firebase-bff" successfully rolled out
+deployment "frontend" successfully rolled out
+gateway.gateway.networking.k8s.io/furcast condition met
+Rollouts complete. Run verify.sh and authenticated browser smoke before declaring success.

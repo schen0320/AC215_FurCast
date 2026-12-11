@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import IntakeEditor from "@/components/intake/IntakeEditor";
-import { createInitialState, createStateFromDraft } from "@/lib/intakeReducer";
+import { bestPhotoId, createInitialState, createStateFromDraft } from "@/lib/intakeReducer";
 import { loadDraft } from "@/lib/draftStorage";
 import { USE_MOCK } from "@/config/env";
 import { getIntakePhotos, getSharedDraft, type SharedDraft } from "@/services/api";
@@ -43,10 +43,13 @@ function SharedIntake({ id }: { id: string }) {
   </div>;
   const initial = createInitialState().draft;
   const photos = result.photos.map((photo) => ({
-    id: photo.photoId, fileName: photo.fileName, previewUrl: photo.url, rating: null,
+    id: photo.photoId, fileName: photo.fileName, previewUrl: photo.url, rating: photo.photoScore ?? null,
   }));
   return <IntakeEditor mode="new" sharedVersion={result.version} initialState={createStateFromDraft({
     ...initial, ...result.fields, intakeId: id, photos,
+    // Model results the BFF kept: the breed estimate, and the highest-scoring photo as the suggestion
+    estimate: result.estimate ?? null,
+    aiSuggestedCoverId: bestPhotoId(photos),
     coverPhotoId: photos.some((p) => p.id === result.fields.coverPhotoId) ? result.fields.coverPhotoId! : photos[0]?.id ?? null,
   })} />;
 }
@@ -79,7 +82,7 @@ function LocalIntake() {
     if (remote) {
       const photos = remote.photos.map((item) => ({
         id: item.photoId, fileName: item.fileName, previewUrl: item.url,
-        rating: saved.photos.find((photo) => photo.id === item.photoId)?.rating ?? null,
+        rating: saved.photos.find((photo) => photo.id === item.photoId)?.rating ?? item.photoScore ?? null,
       }));
       const coverPhotoId = photos.some((photo) => photo.id === saved.coverPhotoId) ? saved.coverPhotoId : null;
       return { state: createStateFromDraft({ ...saved, photos, coverPhotoId }), notice: undefined };

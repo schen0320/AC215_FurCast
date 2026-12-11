@@ -17,7 +17,11 @@ On 2 December 2026 at 03:47 UTC, the installer created and read back these resou
 - HTTPS check `projects/ac215-508611/uptimeCheckConfigs/furcast-austin-https-readiness-zFaPh6slpD8`.
 - Target `https://furcast-austin-los-kfdpaun62a-uc.a.run.app/health`, verified to return `{"status": "ready"}`.
 
-The notification recipient was explicitly approved by the operator. The recipient address is stored in the Monitoring notification channel. An authorized delivery rehearsal on 2 December 2026 used a separate uptime check with a deliberately mismatched response marker. The probe interval, regions, two-checker quorum and five-minute retest window matched production. The production health endpoint remained ready throughout the checks. Monitoring opened rehearsal incident `projects/ac215-508611/alerts/0.ofq9l1xxay3l` at `2026-12-02T04:13:08Z`. The rehearsal policy and check were removed after the incident opened, and the production configuration passed `--check` again. Receipt of the notification email has not yet been acknowledged by the recipient.
+The notification recipient was explicitly approved by the operator. The recipient address is stored in the Monitoring notification channel. An authorized delivery rehearsal on 2 December 2026 used a separate uptime check with a deliberately mismatched response marker. The probe interval, regions, two-checker quorum and five-minute retest window matched production. The production health endpoint remained ready throughout the checks. Monitoring opened rehearsal incident `projects/ac215-508611/alerts/0.ofq9l1xxay3l` at `2026-12-02T04:13:08Z`. The rehearsal policy and check were removed after the incident opened, and the production configuration passed `--check` again. The recipient supplied screenshots confirming receipt of both the firing notification and the subsequent closed/recovered notification. The email reports an incident duration of 2 minutes 36 seconds. The recovered notification follows cleanup of the rehearsal resources.
+
+![Rehearsal alert firing email](evidence/alert-rehearsal-firing.png)
+
+![Rehearsal alert closed email](evidence/alert-rehearsal-closed.png)
 
 ## Install on GCP
 

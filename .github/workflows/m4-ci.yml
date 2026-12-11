@@ -85,6 +85,8 @@ jobs:
         run: bash scripts/ci/frontend.sh
       - name: Build production frontend without mock responses
         run: |
+          docker build --target build -t furcast-frontend:unit src/frontend-app/my-app
+          docker run --rm --network none furcast-frontend:unit npm test
           docker build --build-arg VITE_USE_MOCK=false --build-arg VITE_API_BASE_URL=/api/v1 \
             -t furcast-frontend:ci src/frontend-app/my-app 2>&1 | tee reports/ci/frontend/image.log
       - uses: actions/upload-artifact@v4
@@ -98,7 +100,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -117,8 +119,14 @@ jobs:
             src/module-api src/distributed-inference src/firebase-bff infrastructure/firebase ops/monitoring scripts/ci 2>&1 | tee reports/ci/backend/lint.log
           for script in scripts/ci/*.sh; do bash -n "$script"; done
       - name: Monitoring configuration regressions (offline)
-        run: python3 -m unittest discover -s ops/monitoring -p 'test_*.py' -v
+        run: |
+          python3 -m unittest discover -s ops/monitoring -p 'test_*.py' -v \
+            2>&1 | tee reports/ci/backend/monitoring-tests.log
       - run: bash scripts/run_ms4_backend_tests.sh
+      - name: Unit tests inside BFF and collector containers (no cloud)
+        run: |
+          bash scripts/ci/container-unit.sh firebase-bff 2>&1 | tee reports/ci/backend/bff-container-tests.log
+          bash scripts/ci/container-unit.sh collector 2>&1 | tee reports/ci/backend/collector-container-tests.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -175,16 +183,29 @@ jobs:
           docker compose -f compose.inference.yaml config -q
           docker compose -f compose.yaml config -q
           docker compose -f compose.ms4-test.yaml config -q
-      - name: Validate production Firebase Compose with placeholder configuration
+      - name: Test the Kubernetes release code before it can reach CD
+        run: |
+          uv sync --locked --project infrastructure/gke --python 3.12
+          uv run --locked --project infrastructure/gke python -m unittest discover -s infrastructure/gke/tests -v \
+            2>&1 | tee reports/ci/infrastructure/gke-topology.log
+          uv run --locked --project infrastructure/gke python -m unittest discover -s scripts/gke/tests -v \
+            2>&1 | tee reports/ci/infrastructure/gke-release.log
+          for script in scripts/gke/*.sh; do bash -n "$script"; done
+          kubectl kustomize deploy/k8s/overlays/demo > reports/ci/infrastructure/kubernetes.yaml
+      - name: Validate application and model-fetch Compose with placeholder configuration
         env:
           VITE_FIREBASE_PROJECT_ID: fixture-project
           VITE_FIREBASE_AUTH_DOMAIN: fixture-project.firebaseapp.com
           VITE_FIREBASE_API_KEY: fixture-key
           VITE_FIREBASE_APP_ID: fixture-app
           FURCAST_GCS_BUCKET: fixture-private-photos
+          FURCAST_GCS_PROJECT_ID: fixture-project
+          GOOGLE_CLOUD_QUOTA_PROJECT: fixture-project
           FURCAST_MEDIA_SIGNING_KEY: fixture-only-media-key-for-compose-validation
           FURCAST_ADC_FILE: /tmp/furcast-fixture-adc.json
-        run: docker compose -f compose.inference.yaml -f compose.firebase.yaml config -q
+        run: |
+          docker compose -f compose.inference.yaml -f compose.firebase.yaml config -q
+          docker compose -f compose.models.yaml config -q
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -251,6 +272,7 @@ jobs:
         run: |
           mkdir -p reports/ci/images
           bash scripts/ci/runtime-import.sh "$TARGET" 2>&1 | tee reports/ci/images/import.log
+          bash scripts/ci/container-unit.sh "$TARGET" 2>&1 | tee reports/ci/images/unit-tests.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

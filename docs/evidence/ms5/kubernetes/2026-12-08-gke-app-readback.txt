@@ -1,0 +1,47 @@
+2026-12-09T02:24:53.931055+00:00
+austin: 1/1 Ready, 1 ready endpoints, Pods austin-6fb585dbdb-8trk7
+breed: 1/1 Ready, 1 ready endpoints, Pods breed-6699c95d87-9n67c
+gateway: 1/1 Ready, 1 ready endpoints, Pods gateway-76fc676587-lxfgb
+pawpularity: 1/1 Ready, 1 ready endpoints, Pods pawpularity-68c8664d69-tg2qz
+frontend: 1/1 Ready, 1 ready endpoints, Pods frontend-bd5748c7d-xmb2x
+firebase-bff: 1/1 Ready, 1 ready endpoints, Pods firebase-bff-77f7b6ddd4-ddq2l
+Gateway furcast: Accepted, Programmed, address 8.232.136.9.
+HTTPRoute furcast: Accepted, ResolvedRefs.
+managed:
+  domainStatus:
+    furcast.dpdns.org: FAILED_NOT_VISIBLE
+  status: PROVISIONING
+name: furcast-demo-tls
+
+; <<>> DiG 9.10.6 <<>> furcast.dpdns.org A +noall +comments +answer
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 60216
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
+
+;; OPT PSEUDOSECTION:
+; EDNS: version: 0, flags:; udp: 512
+
+2026-12-09T02:24:56.245048+00:00
+/healthz: HTTP 200
+/api/v1/health: HTTP 200
+/api/v1/animals: HTTP 401
+GKE frontend sign-in screen rendered in a real browser.
+/api/ready: HTTP 200
+Inference gateway reached all three ready model workers.
+
+2026-12-09T02:25:11Z
+NAME                                      IP_ADDRESS   PORT_RANGE  TARGET
+gkegw1-m9zv-furcast-furcast-tujm7hp81nae  8.232.136.9  443-443     https://www.googleapis.com/compute/v1/projects/ac215-508611/global/targetHttpsProxies/gkegw1-m9zv-furcast-furcast-b9afmj28mjbw
+name: gkegw1-m9zv-furcast-furcast-b9afmj28mjbw
+sslCertificates:
+- https://www.googleapis.com/compute/v1/projects/ac215-508611/global/sslCertificates/furcast-demo-tls
+urlMap: https://www.googleapis.com/compute/v1/projects/ac215-508611/global/urlMaps/gkegw1-m9zv-furcast-furcast-b9afmj28mjbw
+---
+backend: https://www.googleapis.com/compute/v1/projects/ac215-508611/zones/us-central1-a/networkEndpointGroups/k8s1-2f433038-furcast-frontend-80-55c11563
+---
+backend: https://www.googleapis.com/compute/v1/projects/ac215-508611/zones/us-central1-b/networkEndpointGroups/k8s1-2f433038-furcast-frontend-80-55c11563
+---
+backend: https://www.googleapis.com/compute/v1/projects/ac215-508611/zones/us-central1-c/networkEndpointGroups/k8s1-2f433038-furcast-frontend-80-55c11563
+
+Frontend load balancer backend endpoints: [('us-central1-c', 'HEALTHY', 80)]

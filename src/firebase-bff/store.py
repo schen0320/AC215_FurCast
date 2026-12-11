@@ -1,5 +1,6 @@
 """Firebase Admin access and staff authorization for the FurCast BFF."""
 
+import logging
 import os
 import time
 from copy import copy
@@ -10,6 +11,8 @@ from firebase_admin import auth, firestore
 from firebase_admin.exceptions import FirebaseError
 from google.cloud.firestore_v1.base_query import FieldFilter
 from google.cloud import storage
+
+log = logging.getLogger("uvicorn.error")
 
 
 class ApiError(Exception):
@@ -25,8 +28,8 @@ class FirebaseStore:
         storage_project = os.getenv("FURCAST_GCS_PROJECT_ID") or project
         self.app = firebase_admin.initialize_app(options={"projectId": project})
         self.db = firestore.client(self.app)
-        # Bill GCS to the bucket's own project; GOOGLE_CLOUD_QUOTA_PROJECT points at the
-        # Firebase project, which has no billing account, and GCS rejects that with a 403.
+        # Bill GCS to the bucket's own project explicitly, whatever GOOGLE_CLOUD_QUOTA_PROJECT
+        # is set to (a project without billing makes GCS return 403).
         self.bucket = storage.Client(
             project=storage_project, client_options={"quota_project_id": storage_project}
         ).bucket(bucket_name)
@@ -34,9 +37,13 @@ class FirebaseStore:
 
     def verified_account(self, token):
         try:
-            claims = auth.verify_id_token(token, app=self.app, check_revoked=True)
+            # Tolerate small clock drift (e.g. Docker VM after host sleep); otherwise a fresh
+            # token can be rejected as "used too early".
+            claims = auth.verify_id_token(token, app=self.app, check_revoked=True, clock_skew_seconds=10)
         except (ValueError, auth.InvalidIdTokenError, auth.ExpiredIdTokenError, auth.RevokedIdTokenError,
                 auth.UserDisabledError) as exc:
+            # SDK exception messages can include the rejected token.
+            log.warning("ID token rejected: %s", type(exc).__name__)
             raise ApiError(401, "UNAUTHORIZED", "Sign in with an authorized staff account.") from exc
         if claims.get("email_verified") is not True or not claims.get("uid"):
             raise ApiError(403, "UNAUTHORIZED", "Verify your email address before continuing.")
@@ -152,6 +159,11 @@ class FirebaseStore:
         scoped = copy(self)
         scoped.root = self.organization(workspace_id)
         return scoped
+
+    def scopes(self):
+        """The legacy staff root plus every workspace, for jobs that span all records."""
+        workspaces = self.db.collection("furcast").document("organizations").collection("workspaces")
+        return [self, *(self.scoped(entry.id) for entry in workspaces.select([]).stream())]
 
     def ref(self, collection, key):
         return self.root.collection(collection).document(key)

@@ -12,10 +12,10 @@ import subprocess
 JOBS = ("frontend", "backend", "infrastructure", "austin-model", "images", "training", "application", "breed-model")
 TARGETS = ("gateway", "breed", "pawpularity", "austin")
 TRAINING = ("preprocessing", "photo-training")
-FINAL_BRANCHES = {"milestone4", "main"}
+FINAL_BRANCHES = {"milestone4", "milestone5", "main"}
 
 
-def select(paths, full=False, reason="changed paths"):
+def select(paths, full=False, reason="changed paths", require_api=False):
     selected, images, training = set(), set(), set()
     reasons = []
     for path in paths:
@@ -31,6 +31,8 @@ def select(paths, full=False, reason="changed paths"):
             images.add("gateway")
         elif path.startswith(("src/firebase-bff/", "infrastructure/firebase/", "tests/ms4/")):
             selected.update(("backend", "frontend", "application", "infrastructure"))
+        elif path.startswith("ops/monitoring/evidence/") and Path(path).suffix.lower() in {".png", ".jpg", ".jpeg"}:
+            continue  # Alert screenshots are documentation; full runs still select every job.
         elif path.startswith("ops/monitoring/"):
             selected.add("backend")
         elif path.startswith(("src/data-collector/", "src/common/")):
@@ -80,6 +82,8 @@ def select(paths, full=False, reason="changed paths"):
             # Shared Compose, configs, CI, collectors, unknown files: fail safe.
             full = True
             reasons.append(f"shared or unmapped: {path}")
+    if require_api:
+        selected.add("backend")
     if full:
         selected.update(JOBS)
         images.update(TARGETS)
@@ -107,6 +111,8 @@ def event_diff(event_name, event, ref, git=subprocess.check_output):
     target = event.get("pull_request", {}).get("base", {}).get("ref")
     if event_name in {"workflow_dispatch", "merge_group"}:
         return [], True, event_name
+    if event_name == "pull_request":
+        return [], True, "every PR runs all container and API checks"
     if branch in FINAL_BRANCHES or target in FINAL_BRANCHES:
         return [], True, "final branch or PR targeting final branch"
     try:
@@ -137,7 +143,7 @@ def main():
     else:
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
         paths, full, reason = event_diff(os.environ["GITHUB_EVENT_NAME"], event, os.getenv("GITHUB_REF", ""))
-    plan = select(paths, full, reason)
+    plan = select(paths, full, reason, require_api=os.getenv("GITHUB_EVENT_NAME") == "pull_request")
     destination = Path(args.plan)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(plan, indent=2) + "\n")

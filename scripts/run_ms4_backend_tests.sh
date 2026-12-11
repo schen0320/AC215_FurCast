@@ -21,6 +21,9 @@ PYTHONPATH="src/module-api${PYTHONPATH:+:$PYTHONPATH}" \
 PYTHONPATH="src/firebase-bff${PYTHONPATH:+:$PYTHONPATH}" \
   "$bff_python" -m coverage run -m unittest discover -s src/firebase-bff/tests -v 2>&1 | tee "$report_dir/bff-tests.log" || status=1
 "$module_python" -m coverage combine || status=1
+"$module_python" -m coverage json -o "$report_dir/coverage.json" || status=1
+"$module_python" scripts/ci/coverage_gaps.py "$report_dir/coverage.json" "$report_dir/test-gaps.md" \
+  --revision "$(git rev-parse HEAD)" || status=1
 # Keep repository-relative paths so both BFF and module API app.py appear in XML.
 printf '[run]\nrelative_files = True\n' > "$report_dir/xml.ini"
 "$module_python" -m coverage xml --rcfile="$report_dir/xml.ini" -o "$report_dir/coverage.xml" || status=1

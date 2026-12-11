@@ -1,6 +1,10 @@
 # FurCast — Milestone 4: APIs & Frontend Implementation
 
+Milestone 5: [CI/CD, coverage and deployment handoff](docs/M5_CICD.md).
+
 FurCast helps animal shelter staff register animals at intake and see each animal's predicted adoption chances. Milestone 4 adds a staff web app and a backend-for-frontend (BFF) API, containerized together with the model services from Milestones 2 and 3.
+
+Milestone 5: [GKE deployment runbook](docs/M5_DEPLOYMENT.md) · [requirements and verification status](docs/M5_CHECKLIST.md). The GKE configuration is prepared for local review; a live deployment has not yet been verified.
 
 1. [Application components](#1-application-components)
 2. [Setup instructions](#2-setup-instructions)
@@ -36,7 +40,7 @@ A single-page web app where shelter staff register animals, see their predicted 
 |---|---|
 | `/` | Landing page |
 | `/login`, `/register`, `/invite` | Sign in (email and password, or Google), create a workspace, accept a teammate's invitation |
-| `/dashboard` | Today's Priorities: animals in care with their predictions, and a detail panel per animal |
+| `/dashboard` | Today's Priorities: animals in care with their predictions (or past animals), and a detail panel per animal |
 | `/intake/new` | Register a new animal in five steps |
 | `/animals/:animalId/edit` | Edit a saved animal (same five steps) |
 | `/monitoring` | Model Monitoring: prediction status, distributions, model descriptions, staff feedback |
@@ -55,7 +59,7 @@ The BFF is the only service the browser calls. It exposes 34 operations under `/
 
 - **Authenticates staff:** it verifies the Firebase ID token on every request and resolves the caller's organization workspace.
 - **Stores records:** intakes, drafts, animals, suggestions and the shelter profile go to Firestore. Photos go to a private Cloud Storage bucket and are served through signed links that expire within 10 minutes.
-- **Runs the models:** it calls the Gateway for photo scores, breed candidates, and the 30-day adoption probability and remaining stay, then returns display-ready values with a source badge. When a model fails, that value becomes `model_error`; the request still succeeds.
+- **Runs the models:** it calls the Gateway for photo scores, breed candidates, and the 30-day adoption probability and remaining stay, then returns display-ready values with a source badge. When a model fails, that value becomes `model_error`; the request still succeeds. The Austin predictions are recomputed every day and after each profile edit, so they match the animal's current days in shelter.
 - **Drafts descriptions:** it writes an adoption description from the confirmed intake fields. This uses Vertex AI when enabled and labeled templates otherwise ([details](docs/ms4/staff_text_assistance.md)).
 
 Reference: [API contract](docs/ms4/backend_api_contract.md) and [OpenAPI specification](docs/ms4/openapi.yaml).
@@ -81,7 +85,7 @@ See [serving and artifact versions](docs/distributed-inference.md).
 **Prerequisites**
 
 - Docker and the Google Cloud CLI.
-- A Google account with access to the team's GCP projects `ac215-508611` (model weights and the photo bucket `gs://ac215-furcast`) and `furcast-3ccfe` (Firebase Auth and Firestore). Ask a project owner to add your account.
+- A Google account with access to the team's GCP projects `ac215-508611` (model weights, the photo bucket `gs://ac215-furcast`, and billing for Firebase and Gemini calls) and `furcast-3ccfe` (Firebase Auth and Firestore data). On `ac215-508611` the account needs permission to use the project for billing (`serviceusage.services.use`, included in Editor and Owner). Ask a project owner to add your account.
 - Sign in once per machine with that account:
 
   ```sh
@@ -114,7 +118,7 @@ This builds and starts the frontend, the BFF, the Gateway and the model services
 **Troubleshooting**
 
 - **Port already in use:** set `FRONTEND_PORT=3001` or `BFF_PORT=9001`.
-- **`/api/v1/auth/session` returns 503:** your Google account lacks access to `furcast-3ccfe`. IAM changes can take a few minutes to apply.
+- **`/api/v1/auth/session` returns 503:** your Google account lacks access to `furcast-3ccfe`, or lacks `serviceusage.services.use` on `ac215-508611`, which the BFF uses as its billing project. IAM changes can take a few minutes to apply.
 - **Apple Silicon:** the model services run as `linux/amd64` under emulation, so they start more slowly.
 
 ### 2.2 Run without GCP access
@@ -159,7 +163,7 @@ npm --prefix src/frontend-app/my-app test
 bash scripts/run_ms4_backend_tests.sh
 ```
 
-The guide also covers the browser and six-container system tests. See [M4 CI](.github/workflows/m4-ci.yml) and the [CI evidence](docs/evidence/ms4/tests/ci-results.md) for results.
+The guide also covers the browser and six-container system tests. The [CI guide](docs/M4_CI_GUIDE.md) explains which checks [M4 CI](.github/workflows/m4-ci.yml) runs for each change and how to read a run; the [CI evidence](docs/evidence/ms4/tests/ci-results.md) records the results.
 
 ---
 
@@ -169,7 +173,7 @@ The guide also covers the browser and six-container system tests. See [M4 CI](.g
 
 **Sign in.** Register at `/register` with an email and password or with Google, verify your email, and create your organization. The owner invites staff from `/workspace`; invited staff open the link and sign in with the invited email.
 
-**Dashboard (`/dashboard`).** The table lists the animals in care with three predictions: the chance of adoption in the next 30 days, the expected remaining stay, and the photo score. Search by name or breed, filter by species and age group, or sort by any prediction. Click an animal to open its detail panel, which shows its photos, its predictions and suggestions such as "Add a description". Mark a suggestion done or dismiss it, or add your own. **About these predictions** explains what the numbers mean.
+**Dashboard (`/dashboard`).** The table lists the animals in care with two predictions: the chance of adoption in the next 30 days and the expected remaining stay. Search by name or breed, filter by species and age group, or sort by name, days in shelter or either prediction. Click an animal to open its detail panel, which shows its photos, photo score, predictions and suggestions such as "Add a description". Mark a suggestion done or dismiss it, or add your own. **Put on hold** marks an animal that is still in care but not open for adoption: it is not counted as available and gets no suggestions until the hold is released. **Record outcome** records when and why the animal left the shelter (adopted, transferred, returned to owner, died, euthanized or other); it then moves to **Past animals**. **About these predictions** explains what the numbers mean.
 
 **Register a new animal (`/intake/new`).** **Save Draft** keeps your progress if you leave the page.
 
@@ -200,7 +204,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:9000/api/v1/auth/session
 curl -H "Authorization: Bearer $TOKEN" "http://localhost:9000/api/v1/animals?sort=pAdoptNext30&order=desc&pageSize=5"
 ```
 
-Every model value carries a `sourceInfo` object with the model name, version and computation time. To call the models directly with a photo or JSON input, use the Gateway's interactive docs at http://localhost:8080/docs.
+Every model value carries a `sourceInfo` object with the model name, training population and computation time; breed results also include the model version. To call the models directly with a photo or JSON input, use the Gateway's interactive docs at http://localhost:8080/docs.
 
 **More documentation:** [CI guide](docs/M4_CI_GUIDE.md) · [application design](APPLICATION_DESIGN.md) · [API contract](docs/ms4/backend_api_contract.md) · [testing guide](docs/ms4/testing.md)
 

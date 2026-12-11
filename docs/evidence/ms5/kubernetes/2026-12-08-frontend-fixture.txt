@@ -1,0 +1,101 @@
+
+> my-app@0.0.0 lint
+> eslint .
+
+npm notice
+npm notice New minor version of npm available! 11.5.1 -> 11.21.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.21.3
+npm notice To update run: npm install -g npm@11.21.3
+npm notice
+
+> my-app@0.0.0 test
+> node --experimental-vm-modules --test tests/*.test.mjs tests/unit/*.test.mjs
+
+✔ send the staff-entered profile facts only, never intake dates or type; fallback is labeled (18.2805ms)
+✔ late AI responses cannot overwrite staff text or generate from obsolete form values (0.277ms)
+✔ publish uses the exact generated text and proof, manual edits lose AI attribution, revert restores it (0.385708ms)
+✔ accept legacy saved templates; an invalid AI response never earns an AI label (0.085459ms)
+✔ editing a published AI bio preserves unchanged provenance; new exact draft is attested, staff edit isn't (0.3555ms)
+(node:23885) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:23885) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+✔ animal list filters use the BFF contract's comma-separated query format (54.480167ms)
+✔ intake photo uploads encode the ID and send one files part per photo (3.327625ms)
+✔ validation errors preserve code, message and field paths (4.242208ms)
+✔ transport failures and upstream timeouts map to different UI errors (5.196ms)
+✔ the intake date rolls over at Chicago midnight, even in summer (27.450083ms)
+✔ malformed and impossible dates are rejected (0.4635ms)
+✔ shelter days and Monday are computed by calendar date across DST (0.216666ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 131.310458
+
+> my-app@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.4 building client environment for production...
+transforming...
+✓ 2311 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              0.45 kB │ gzip:   0.29 kB
+dist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+dist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+dist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+dist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+dist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+dist/assets/index-DM9h4Ic5.css                              51.21 kB │ gzip:  10.28 kB
+dist/assets/browser-BQi-eeSw.js                            474.16 kB │ gzip: 175.08 kB
+dist/assets/index-BO3Gq2LN.js                              545.04 kB │ gzip: 165.76 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 343ms
+curl: (7) Failed to connect to 127.0.0.1 port 4173 after 0 ms: Couldn't connect to server
+test_animal_deep_link_loads_details_and_can_close (test_mock_browser.MockBrowserTest.test_animal_deep_link_loads_details_and_can_close) ... ok
+test_failed_dashboard_requests_show_retry_and_a_clean_visit_recovers (test_mock_browser.MockBrowserTest.test_failed_dashboard_requests_show_retry_and_a_clean_visit_recovers) ... ok
+test_hold_and_recorded_outcome_move_the_animal_between_views (test_mock_browser.MockBrowserTest.test_hold_and_recorded_outcome_move_the_animal_between_views) ... ok
+test_monitoring_link_selects_dashboard_review_filter (test_mock_browser.MockBrowserTest.test_monitoring_link_selects_dashboard_review_filter) ... ok
+test_new_intake_upload_displays_photo_score_and_breed_results (test_mock_browser.MockBrowserTest.test_new_intake_upload_displays_photo_score_and_breed_results) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 20.506s
+
+OK
+
+2026-12-08T06:22:47Z
+65266009879cba9f93805c58406d64f01e363b9c
+Local production-mode build using placeholder Firebase Web config
+
+> my-app@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.4 building client environment for production...
+transforming...
+✓ 2311 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              0.45 kB │ gzip:   0.29 kB
+dist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+dist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+dist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+dist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+dist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+dist/assets/index-DM9h4Ic5.css                              51.21 kB │ gzip:  10.28 kB
+dist/assets/browser-Dj31acA7.js                            474.16 kB │ gzip: 175.08 kB
+dist/assets/index-G_ej12nP.js                              589.21 kB │ gzip: 177.61 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 311ms

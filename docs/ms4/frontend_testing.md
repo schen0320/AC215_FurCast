@@ -2,8 +2,9 @@
 
 `M4 CI` runs ESLint, the Node unit suite, a Vite production build, the backend
 suites and coverage, and Chromium browser tests. It selects relevant jobs on
-development branches and runs the full set on `milestone4` pushes and pull
-requests targeting `milestone4`. The workflow uploads the test logs, coverage
+development branches and runs the full set for pushes to `main` or `milestone4`,
+pull requests targeting either branch, manual runs, and merge queues; see the
+[CI guide](../M4_CI_GUIDE.md) for the selection rules. The workflow uploads the test logs, coverage
 reports, and browser screenshots.
 
 | Suite | Path exercised |

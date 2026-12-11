@@ -12,6 +12,7 @@ import StepSection from "@/components/intake/StepSection";
 import IntakeFooter from "@/components/intake/IntakeFooter";
 import ProfileSummary from "@/components/intake/ProfileSummary";
 import UnsavedChangesDialog from "@/components/intake/UnsavedChangesDialog";
+import { useConfirm } from "@/hooks/useConfirm";
 import UploadPhotosStep from "@/components/intake/steps/UploadPhotosStep";
 import AttributeEstimatesStep from "@/components/intake/steps/AttributeEstimatesStep";
 import ProfileDetailsStep from "@/components/intake/steps/ProfileDetailsStep";
@@ -59,6 +60,7 @@ export default function IntakeEditor(props: IntakeEditorProps) {
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(savedVersion);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedEdit, setSavedEdit] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
 
   // Edit mode: unsaved = the PATCH body would not be empty
   const pendingUpdate = animal ? draftToAnimalUpdate({ ...animal, coverPhotoId: serverCoverId }, initialDraft, draft) : null;
@@ -98,15 +100,27 @@ export default function IntakeEditor(props: IntakeEditorProps) {
     return true;
   }
 
-  function handleDiscard() {
+  async function handleDiscard() {
     if (sharedVersion !== undefined) {
-      if (window.confirm("Leave this draft and discard your unsaved changes? Saved details stay available to the team.")) {
+      const leave = await confirm({
+        title: "Leave this draft?",
+        message: "Your unsaved changes are discarded. Saved details stay available to the team.",
+        confirmLabel: "Leave draft",
+        danger: true,
+      });
+      if (leave) {
         discarding.current = true;
         navigate("/workspace");
       }
       return;
     }
-    if (!window.confirm("Discard this draft? Photos and details will be removed.")) return;
+    const discard = await confirm({
+      title: "Discard this draft?",
+      message: "Photos and details will be removed.",
+      confirmLabel: "Discard",
+      danger: true,
+    });
+    if (!discard) return;
     clearDraft();
     dispatch({ type: "draft/reset" });
     setSavedVersion(null);
@@ -237,6 +251,7 @@ export default function IntakeEditor(props: IntakeEditorProps) {
 
   return (
     <main className="flex flex-1 flex-col overflow-hidden bg-slate-50">
+      {confirmDialog}
       <header className="shrink-0 border-b border-slate-200 bg-white px-10 py-5">
         {animal && (
           <Link to={`/dashboard?animal=${encodeURIComponent(animal.id)}`} className="mb-1 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">

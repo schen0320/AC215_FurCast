@@ -3,10 +3,9 @@
 Use Python 3.12 and run from the repository root:
 
 ```sh
-uv sync --locked --project src/module-api
-uv sync --locked --project src/model-training/austin_los
-uv sync --locked --project src/firebase-bff
-uv pip install --python src/firebase-bff/.venv/bin/python --index-url https://pypi.org/simple --no-deps coverage==7.10.6
+uv sync --locked --project src/module-api --python 3.12
+uv sync --locked --project src/model-training/austin_los --python 3.12
+uv sync --locked --project src/firebase-bff --python 3.12
 bash scripts/run_ms4_backend_tests.sh
 ```
 
@@ -14,7 +13,7 @@ bash scripts/run_ms4_backend_tests.sh
 | --- | --- |
 | Unit | Serving schemas, invalid inputs, model adapter arguments, response routing and artifact checks. |
 | Integration | Austin response calculations, FastAPI requests, staff auth and access checks, photo upload and storage, publishing, and model gateway responses. |
-| System | Real TCP requests through the distributed gateway and four fixture workers, including worker recovery, timeouts and readiness. |
+| System | Real TCP requests through the distributed gateway and three fixture workers (Breed, Pawpularity, Austin), including worker recovery, timeouts and readiness. |
 
 The runner uses pytest and Python's `unittest`. Coverage.py combines line
 coverage for the gateway, serving adapters, module API, Austin HTTP and

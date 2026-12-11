@@ -122,3 +122,12 @@ modules are not silently omitted. Collector unit tests import the owned
 `austin_los` modules so mocks reach the implementation behind the compatibility CLIs.
 The real/scheduled ML workflow remains unchanged and does not run on ms5-test pushes.
 The old 73% result belongs to the earlier code; use the new CI artifact for this revision.
+
+## GitHub validation and deployment setup
+
+The GitHub-hosted PR suite passed all 15 jobs; combined coverage is **71.56%**.
+See [measured evidence](evidence/ms5/ci/README.md) and its function-level gap inventory.
+The workflow file is now `.github/workflows/m5-ci.yml`.
+The reviewed model release manifest from the GKE integration branch is included.
+Use [M5_CD_SETUP.md](M5_CD_SETUP.md) for the exact remaining cloud identity and
+GitHub Settings setup. A local Google login does not authenticate GitHub runners.

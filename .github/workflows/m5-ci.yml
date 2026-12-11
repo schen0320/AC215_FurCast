@@ -81,7 +81,7 @@ jobs:
           npm ci --prefix src/frontend-app/my-app 2>&1 | tee reports/ci/frontend/npm-install.log
           uv sync --locked --project src/module-api --python 3.12 --group browser
           uv run --locked --project src/module-api --group browser playwright install --with-deps chromium
-      - name: React tests from ms4-test (MSW mode)
+      - name: React browser integration tests (MSW mode)
         run: bash scripts/ci/frontend.sh
       - name: Build production frontend without mock responses
         run: |

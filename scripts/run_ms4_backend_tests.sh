@@ -18,6 +18,11 @@ PYTHONPATH="src/distributed-inference:src/distributed-inference/tests:src/module
 PYTHONPATH="src/module-api${PYTHONPATH:+:$PYTHONPATH}" \
   "$module_python" -m coverage run -m pytest src/module-api/tests --junitxml="$report_dir/module-api.xml" -v 2>&1 | tee "$report_dir/module-api-tests.log" || status=1
 "$austin_python" -m coverage run -m unittest discover -s src/deploy/cloud-run/austin -v 2>&1 | tee "$report_dir/austin-tests.log" || status=1
+# These modules are included in the backend coverage denominator; execute their
+# existing deployment and orchestration regressions in the same coverage run.
+"$austin_python" -m coverage run -m pytest -c src/model-training/austin_los/pyproject.toml \
+  src/model-deploy/austin_los/tests src/ml-workflow/austin_los/tests \
+  --junitxml="$report_dir/austin-release.xml" -v 2>&1 | tee "$report_dir/austin-release-tests.log" || status=1
 PYTHONPATH="src/firebase-bff${PYTHONPATH:+:$PYTHONPATH}" \
   "$bff_python" -m coverage run -m unittest discover -s src/firebase-bff/tests -v 2>&1 | tee "$report_dir/bff-tests.log" || status=1
 "$module_python" -m coverage combine || status=1

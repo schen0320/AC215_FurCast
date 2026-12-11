@@ -1,5 +1,7 @@
 # FurCast GKE 演示部署手册
 
+2026-12-11 更新：GKE 分支已合并到 `adoption_prediction`，新增同一 commit 的 CI 门控、健康检查失败恢复与回滚演练。当前公网 HTTPS health 已通过；测试分支云端发布仍因管理员配置未完成而关闭。具体步骤与证据见 [Austin 测试分支操作手册](M5_GKE_AUSTIN_BRANCH.md)。
+
 2026-12-08 已在 `furcast-demo` 部署六个服务，均为 `1/1 Ready`。公网 Gateway 已使用 `8.232.136.9`，负载均衡前端后端健康。发布前缀 `distributed/2026-12-08-v1` 的九个对象已通过字节校验，集群内只读 smoke 已通过。公网 DNS、证书生效及真实登录后的业务验收待执行。[应用部署实测](evidence/ms5/kubernetes/2026-12-08-gke-app-deployment.md) · [基础设施回读](evidence/ms5/kubernetes/2026-12-08-gke-infrastructure.md)
 
 ## 1. 部署结构与取舍

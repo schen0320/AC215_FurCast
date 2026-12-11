@@ -1,5 +1,7 @@
 # Milestone 5 CI/CD
 
+2026-12-11 更新：GKE 分支已合并到 `adoption_prediction`，新增同一 commit 的 CI 门控、健康检查失败恢复与回滚演练。当前公网 HTTPS health 已通过；测试分支云端发布仍因管理员配置未完成而关闭。具体步骤与证据见 [Austin 测试分支操作手册](M5_GKE_AUSTIN_BRANCH.md)。
+
 This change builds on `m5-gke-integration-local` at `11dbf4f` so the deployment
 workflow uses the same release scripts and Kubernetes resources as the GKE work.
 It does not create a cluster or change IAM.

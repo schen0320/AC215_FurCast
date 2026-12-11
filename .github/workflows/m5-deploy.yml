@@ -1,5 +1,15 @@
 name: M5 GKE application release
 on:
+  push:
+    branches: [adoption_prediction]
+    paths:
+      - 'src/**'
+      - 'deploy/**'
+      - 'scripts/gke/**'
+      - 'infrastructure/gke/**'
+      - 'config/gke-model-release.json'
+      - '.github/workflows/m5-deploy.yml'
+      - '!**/*.md'
   workflow_run:
     workflows: [M4 CI]
     types: [completed]
@@ -14,32 +24,57 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    # Enable once the deployment owner has bootstrapped GKE, IAM and gke-demo.
     if: >-
-      vars.ENABLE_GKE_DEPLOY == 'true' &&
+      (github.event_name == 'push' && vars.ENABLE_GKE_BRANCH_DEPLOY == 'true') ||
+      (github.event_name == 'workflow_run' && vars.ENABLE_GKE_DEPLOY == 'true' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    env:
+      TESTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      TESTED_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
     runs-on: ubuntu-latest
     environment: gke-demo
     timeout-minutes: 90
     permissions:
       contents: read
       id-token: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
+      - name: Wait for this exact commit's M4 CI
+        id: tested_ci
+        if: github.event_name == 'push'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            for (let attempt = 0; attempt < 90; attempt++) {
+              const {data} = await github.rest.actions.listWorkflowRuns({
+                ...context.repo, workflow_id: 'm4-ci.yml', head_sha: context.sha, event: 'push', per_page: 10
+              });
+              const run = data.workflow_runs.find(r => r.head_sha === context.sha);
+              if (run?.status === 'completed') {
+                if (run.conclusion !== 'success') throw new Error(`M4 CI failed: ${run.html_url}`);
+                core.notice(`Verified M4 CI: ${run.html_url}`);
+                core.setOutput('url', run.html_url);
+                return;
+              }
+              await new Promise(resolve => setTimeout(resolve, 20000));
+            }
+            throw new Error('Timed out waiting for M4 CI; refusing deployment');
       - name: Reject superseded commits
         env:
-          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$TESTED_SHA"
+          git fetch origin "$TESTED_BRANCH"
+          test "$(git rev-parse "origin/$TESTED_BRANCH")" = "$TESTED_SHA"
       - name: Check deployment configuration
         env:
-          GKE_WIF_PROVIDER: ${{ vars.GKE_WIF_PROVIDER }}
+          TESTED_CI_URL: ${{ steps.tested_ci.outputs.url || github.event.workflow_run.html_url }}
+          GKE_WIF_PROVIDER: ${{ github.event_name == 'push' && vars.GKE_WIF_PROVIDER_BRANCH || vars.GKE_WIF_PROVIDER }}
           GKE_DEPLOY_SERVICE_ACCOUNT: ${{ vars.GKE_DEPLOY_SERVICE_ACCOUNT }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
@@ -50,7 +85,7 @@ jobs:
           : "${VITE_FIREBASE_APP_ID:?Configure VITE_FIREBASE_APP_ID in gke-demo}"
           test -f config/gke-model-release.json
           mkdir -p build/gke
-          printf '%s\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/${{ github.event.workflow_run.id }}" > build/gke/tested-ci-run.txt
+          printf '%s\n' "$TESTED_CI_URL" > build/gke/tested-ci-run.txt
       - uses: astral-sh/setup-uv@v6
         with:
           version: '0.12.9'
@@ -61,7 +96,7 @@ jobs:
           test -f config/gke-model-release.json
       - uses: google-github-actions/auth@v3
         with:
-          workload_identity_provider: ${{ vars.GKE_WIF_PROVIDER }}
+          workload_identity_provider: ${{ github.event_name == 'push' && vars.GKE_WIF_PROVIDER_BRANCH || vars.GKE_WIF_PROVIDER }}
           service_account: ${{ vars.GKE_DEPLOY_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@v3
         with:
@@ -71,7 +106,7 @@ jobs:
       - name: Build and publish the tested commit
         env:
           FURCAST_APPROVE_PUBLISH: furcast-demo
-          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
         run: |
@@ -87,14 +122,21 @@ jobs:
           context_name: gke_ac215-508611_us-central1_furcast-demo
       - name: Apply and verify
         env:
-          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           FURCAST_APPROVE_DEPLOY: furcast-demo
           FURCAST_DEPLOY_PYTHON: infrastructure/gke/.venv/bin/python
         run: |
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$TESTED_SHA"
+          git fetch origin "$TESTED_BRANCH"
+          test "$(git rev-parse "origin/$TESTED_BRANCH")" = "$TESTED_SHA"
           bash scripts/gke/deploy.sh build/gke/rendered 2>&1 | tee build/gke/deploy.log
           bash scripts/gke/verify.sh 2>&1 | tee build/gke/verify.log
+      - name: Exercise rollback after a deliberate post-health failure
+        if: github.event_name == 'push' && vars.GKE_REHEARSE_ROLLBACK == 'true'
+        env:
+          FURCAST_APPROVE_DEPLOY: furcast-demo
+          FURCAST_DEPLOY_PYTHON: infrastructure/gke/.venv/bin/python
+          FURCAST_ROLLOUT_OUTPUT: build/gke/rollback-rehearsal
+        run: bash scripts/gke/deploy.sh build/gke/rendered --rehearse-rollback 2>&1 | tee build/gke/rollback-rehearsal.log
       - name: Collect rollout diagnostics
         if: failure() && steps.gke.outcome == 'success'
         run: |
@@ -103,6 +145,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gke-release-${{ github.event.workflow_run.head_sha }}
+          name: gke-release-${{ github.event.workflow_run.head_sha || github.sha }}
           path: build/gke/
           retention-days: 30

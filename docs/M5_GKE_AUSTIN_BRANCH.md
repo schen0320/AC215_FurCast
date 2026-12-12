@@ -21,7 +21,7 @@
 | 应用与模型回滚 | `scripts/gke/rollout.py` | 保存现有对象到 `previous.json`，目标到 `target.json`；server dry-run、apply、等待就绪、执行 `verify.sh`；失败恢复旧对象并复查，记录 `result.json` |
 | Austin 新模型接口 | `src/model-deploy/austin_los/gke_release.py` | 再次验证真实 promotion/门槛/文件；转成 serving 格式并归档 GCS；只改 Austin ConfigMap 与 Deployment，保持其他模型不变 |
 
-应用发布沿用已批准模型。若 Austin 已有独立晋级后的模型绑定，应用发布保留该绑定，避免旧应用配置覆盖新模型。失败回滚恢复前一版 Deployment 与 ConfigMap 引用，不只是把镜像 tag 改回去。正常发布失败即使恢复成功，Actions 仍失败；只有明确开启的回滚演练在恢复验证通过后成功。
+应用发布沿用已批准模型。若 Austin 已有独立晋级后的模型绑定，应用发布保留该绑定，避免旧应用配置覆盖新模型。失败回滚恢复前一版 Deployment 与 ConfigMap 引用，不只是把镜像 tag 改回去。正常发布失败即使恢复成功，Actions 仍失败；只有明确开启的回滚演练在恢复验证通过后成功。该恢复逻辑处理脚本收到的 apply、就绪和健康检查异常；runner 被强制终止或失联时仍需人工核查，不能保证脚本继续执行恢复。
 
 `verify.sh` 的公网检查是 BFF `/api/v1/health`，各推理服务另由 Pod readiness 检查。它不等于真实登录、领养业务、所有预测质量的端到端测试。新模型是否更好由独立模型评估负责。
 

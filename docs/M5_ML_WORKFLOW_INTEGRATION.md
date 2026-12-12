@@ -19,6 +19,7 @@ Cox 在 d0/d30 的 C-index 须高于 0.5 且不低于旧模型；中位数校准
 - collector 变更同时触发 Austin 和 backend 容器测试。保留 70% coverage 门槛。
 - 应用 CD 保持 `M5 CI` 完成事件、`milestone5` 分支、`ENABLE_GKE_DEPLOY` 开关、同 commit 校验。没有引入 adoption_prediction 专用 push 发布通道。
 - `scripts/gke/deploy.sh` 调用 `rollout.py`：保存前版、server dry-run、部署、就绪/公网健康检查；异常恢复前版并复查。`GKE_REHEARSE_ROLLBACK=true` 才执行实际回滚演练。
+- 训练 job 不绑定部署环境；通过门槛的真实候选由独立 deploy job 下载已校验的候选 artifact，再进入受保护的 `gke-demo`。环境分支规则仍可能拒绝 milestone5，需管理员配置，不绕过保护。
 - 应用镜像发布继续使用 `config/gke-model-release.json`。Austin 新模型发布额外受 `ENABLE_AUSTIN_GKE_DEPLOY`、可信旧版本绑定、独立评估及专用身份限制。
 
 ## 保存位置及如何找证据

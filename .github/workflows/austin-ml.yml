@@ -37,8 +37,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   workflow:
+    outputs:
+      eligible: ${{ steps.train.outputs.eligible }}
+      release: ${{ steps.train.outputs.release }}
+      previous: ${{ steps.train.outputs.previous }}
     runs-on: ubuntu-latest
-    environment: gke-demo
     timeout-minutes: 30
     env:
       MODE: ${{ inputs.mode || (github.ref_name == 'main' && 'real' || 'simulated') }}
@@ -111,41 +114,6 @@ jobs:
                   stream.write('release=' + str(root / 'runs' / report['run_id'] / 'release.json') + '\n')
                   stream.write('previous=' + hashlib.sha256(Path('outputs/austin-baseline/release.json').read_bytes()).hexdigest() + '\n')
           PYOUTPUT
-      - name: Authenticate eligible model deployment
-        if: steps.train.outputs.eligible == 'true' && vars.ENABLE_AUSTIN_GKE_DEPLOY == 'true'
-        uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ vars.GKE_ML_WIF_PROVIDER }}
-          service_account: ${{ vars.GKE_DEPLOY_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v3
-        if: steps.train.outputs.eligible == 'true' && vars.ENABLE_AUSTIN_GKE_DEPLOY == 'true'
-        with:
-          install_components: gke-gcloud-auth-plugin
-      - uses: google-github-actions/get-gke-credentials@v3
-        if: steps.train.outputs.eligible == 'true' && vars.ENABLE_AUSTIN_GKE_DEPLOY == 'true'
-        with:
-          cluster_name: furcast-demo
-          location: us-central1
-          project_id: ac215-508611
-          context_name: gke_ac215-508611_us-central1_furcast-demo
-      - name: Deploy eligible Austin pair with health check and rollback
-        if: steps.train.outputs.eligible == 'true' && vars.ENABLE_AUSTIN_GKE_DEPLOY == 'true'
-        env:
-          RELEASE: ${{ steps.train.outputs.release }}
-          EXPECTED_PREVIOUS: ${{ steps.train.outputs.previous }}
-        run: |
-          uv run --locked --project src/model-training/austin_los python -m los_cox_deploy.gke_release \
-            --release "$RELEASE" --expected-previous "$EXPECTED_PREVIOUS" --out outputs/austin-gke
-      - name: Save model rollout evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: austin-gke-${{ github.run_id }}
-          path: |
-            outputs/austin-gke/rollout/
-            outputs/austin-gke/staged/model-release.json
-          if-no-files-found: ignore
-          retention-days: 30
       - name: Save completed fingerprint (not advanced on failure)
         if: always()
         uses: actions/upload-artifact@v4
@@ -175,3 +143,50 @@ jobs:
             outputs/austin-ms5/*/runs/*/candidate/
           if-no-files-found: warn
           retention-days: 14
+  deploy:
+    needs: workflow
+    if: needs.workflow.outputs.eligible == 'true' && vars.ENABLE_AUSTIN_GKE_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    environment: gke-demo
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.9'
+      - run: uv sync --locked --project src/model-training/austin_los --python 3.12
+      - uses: actions/download-artifact@v4
+        with:
+          name: austin-ms5-${{ github.run_id }}
+          path: outputs/austin-ms5
+      - name: Authenticate eligible model deployment
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GKE_ML_WIF_PROVIDER }}
+          service_account: ${{ vars.GKE_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: gke-gcloud-auth-plugin
+      - uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: furcast-demo
+          location: us-central1
+          project_id: ac215-508611
+          context_name: gke_ac215-508611_us-central1_furcast-demo
+      - name: Deploy eligible Austin pair with health check and rollback
+        env:
+          RELEASE: ${{ needs.workflow.outputs.release }}
+          EXPECTED_PREVIOUS: ${{ needs.workflow.outputs.previous }}
+        run: |
+          uv run --locked --project src/model-training/austin_los python -m los_cox_deploy.gke_release \
+            --release "$RELEASE" --expected-previous "$EXPECTED_PREVIOUS" --out outputs/austin-gke
+      - name: Save model rollout evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: austin-gke-${{ github.run_id }}
+          path: |
+            outputs/austin-gke/rollout/
+            outputs/austin-gke/staged/model-release.json
+          if-no-files-found: ignore
+          retention-days: 30

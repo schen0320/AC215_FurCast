@@ -28,7 +28,7 @@ def module(name, path):
 
 def test_three_stage_dag_calls_entrypoint_and_passes_outputs(tmp_path):
     target = tmp_path/'pipeline.yaml'
-    subprocess.run([sys.executable, str(WORKFLOW/'cli.py'), '--pipeline', '--compile-only',
+    subprocess.run([sys.executable, str(WORKFLOW/'cli.py'), '--legacy-v2', '--pipeline', '--compile-only',
                     '--output', str(target)], check=True)
     doc = yaml.safe_load(target.read_text())
     tasks = doc['root']['dag']['tasks']
@@ -94,7 +94,7 @@ def test_raw_hash_mismatch_blocks_processing(tmp_path):
 
 def test_collector_failure_never_replaces_previous_zip():
     sys.path.insert(0, str(ROOT/'src/data-collector'))
-    collector = module('collector_v2', ROOT/'src/data-collector/cli.py')
+    collector = module('collector_v2', ROOT/'src/data-collector/austin_los/legacy_cli.py')
     with patch.object(collector, 'fetch_public', side_effect=RuntimeError('source changed')):
         with patch.object(collector, 'publish_zip') as upload:
             with pytest.raises(RuntimeError):
@@ -103,7 +103,7 @@ def test_collector_failure_never_replaces_previous_zip():
 
 
 def test_collector_detects_changing_api(tmp_path):
-    public = module('fetch_v2', ROOT/'src/data-collector/fetch_public.py')
+    public = module('fetch_v2', ROOT/'src/data-collector/austin_los/fetch_public.py')
     replies = [b'{"rowsUpdatedAt":1}', b'[{"count":"1"}]', b'[{"id":1}]',
                b'{"rowsUpdatedAt":2}', b'[{"count":"1"}]']
     with patch.object(public, 'get', side_effect=replies):

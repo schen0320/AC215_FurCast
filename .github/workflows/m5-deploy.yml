@@ -1,7 +1,7 @@
 name: M5 GKE application release
 on:
   workflow_run:
-    workflows: [M4 CI]
+    workflows: [M5 CI]
     types: [completed]
     branches: [main]
 permissions:

@@ -1,4 +1,4 @@
-name: M4 CI
+name: M5 CI
 on:
   push:
   pull_request:
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: m4-ci-${{ github.event_name }}-${{ github.ref }}
+  group: m5-ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/milestone4' && github.ref != 'refs/heads/main' }}
 defaults:
   run:
@@ -81,7 +81,7 @@ jobs:
           npm ci --prefix src/frontend-app/my-app 2>&1 | tee reports/ci/frontend/npm-install.log
           uv sync --locked --project src/module-api --python 3.12 --group browser
           uv run --locked --project src/module-api --group browser playwright install --with-deps chromium
-      - name: React tests from ms4-test (MSW mode)
+      - name: React browser integration tests (MSW mode)
         run: bash scripts/ci/frontend.sh
       - name: Build production frontend without mock responses
         run: |
@@ -111,7 +111,7 @@ jobs:
         run: |
           mkdir -p reports/ci/backend
           uv sync --locked --project src/module-api --python 3.12
-          uv sync --locked --project src/model-training/austin_los --python 3.12
+          uv sync --locked --project src/model-training/austin_los --python 3.12 --group ci
           uv sync --locked --project src/firebase-bff --python 3.12
       - name: Lint serving code and CI scripts
         run: |
@@ -300,7 +300,7 @@ jobs:
           name: training-${{ matrix.component }}-reports
           path: reports/ci/training-*/
   gate:
-    name: M4 CI Gate
+    name: M5 CI Gate
     if: always()
     needs: [changes, policy, frontend, backend, infrastructure, austin-model, images, training, application, breed-model]
     runs-on: ubuntu-latest

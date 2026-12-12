@@ -393,3 +393,41 @@ uv run pytest tests/test_train_smoke.py tests/test_data_splits.py
 See [Austin MS4 training and testing](../../../docs/austin_ms4_training.md) for the optional IPCW
 LightGBM candidate, matched baseline/validation comparison command and preprocessor audit.
 Real-data results are pending; the current served models are unchanged.
+
+## MS5 retraining and promotion evaluation
+
+`retrain.py` trains both Austin models **from scratch** using the existing `scripts/train.py`.
+No deployed checkpoint is used as initialization. Cox uses current train; LightGBM uses the
+existing combined adapter in real mode, current fixtures only in simulation.
+
+```bash
+uv run --locked --project src/model-training/austin_los python -m los_cox.retrain \
+  --prepared outputs/austin-task-demo/prepared --out outputs/austin-task-demo/candidate
+```
+
+Each model directory includes model/preprocessor/schema/config/validation metrics and
+`fit_provenance.json`: hashed animal IDs from **both training and validation**, because early stopping
+and alpha selection use validation. Source IDs do not provide a verified cross-system legacy crosswalk.
+A historical model needs genuine fit provenance; do not mark an inferred membership list complete.
+
+`promotion.py` owns matched new/incumbent scoring, overlap checks and the validation gate.
+`configs/promotion.json` owns its thresholds. Same raw evaluation animals, each model's own preprocessor,
+and the same training reference are used. Historical final-test labels are never loaded by this workflow.
+
+Both d0/d30 must pass Brier/BSS, C-index and calibration guards; at least one primary metric improves.
+Additionally, 200 paired animal-cluster bootstrap draws compute 95% percentile intervals for IPCW Brier
+improvement. The preselected d0 interval must have lower bound > 0. The d30 interval is reported;
+this is not a simultaneous significance claim for all metrics or a substitute for power analysis.
+No incumbent, missing/invalid metrics, overlapping animals or unsupported follow-up fail closed.
+Simulation can never be eligible, regardless of scores.
+
+Training writes `candidate/<model>/local/metrics.json` (validation metrics). Release evaluation writes
+run-level `metrics.json` (candidate/incumbent comparison), `uncertainty.json`, and `gate.json`.
+See [workflow guide](../../ml-workflow/austin_los/README.md) for full local/GCS examples.
+
+
+MS5 historical replay is explicitly separated from real promotion. See
+[workflow replay instructions](../../ml-workflow/austin_los/README.md#2026-12-08-run-a-complete-historical-replay-now).
+Replay uses real past data, may reuse historical evaluation animals only for evaluation,
+and can never authorize deployment. Training remains from scratch; both releases are
+scored on the same rows using their own preprocessing.

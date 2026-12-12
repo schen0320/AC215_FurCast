@@ -1,0 +1,4 @@
+{
+  "preprocessing_config": "src/data-processor/austin_los/configs/ms5.json",
+  "validation_config": "src/model-training/austin_los/configs/promotion.json"
+}

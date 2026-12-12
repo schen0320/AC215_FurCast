@@ -10,9 +10,7 @@ This is a personal repository: `schen0320` must configure its Settings.
 - On 2026-12-11, readback found the existing `furcast-github` pool, `github-main` provider, and `furcast-github-deploy` service account. Inspect them before setup; do not recreate them. A milestone5-specific trust configuration has not been verified.
 - The verified model release from `m5-gke-integration-local` is now included as
   `config/gke-model-release.json`; its production code and source branch are unchanged.
-- The CI configuration uses `m5-ci.yml`; CD listens for the workflow name **M5 CI**.
-- CD deploys from `milestone5` (the branch used for submission), not `main`.
-  The repository default branch must contain this `workflow_run` configuration. Making `milestone5` the default is one option; maintaining the matching listener on the existing default branch is another.
+- A push to `milestone5` starts `m5-deploy.yml`. Its first job calls the full `m5-ci.yml` suite from the pushed commit. Its deployment job requires that suite to pass.
 
 ## GCP operator: review and provision the deployment identity
 
@@ -30,7 +28,7 @@ Verify the existing service-account federation binding, Artifact Registry writer
 
 ## Repository owner: configure GitHub Settings
 
-Ensure the default branch contains the milestone5 M5 CI completion listener. Create environment **gke-demo**, restrict deployment branches to **milestone5**, and add these environment variables:
+Create environment **gke-demo**, restrict deployment branches to **milestone5**, and add these environment variables:
 
 | Variable | Value |
 | --- | --- |
@@ -50,8 +48,7 @@ For delivery without a manual approval step, do not add required environment rev
 ## Final cloud acceptance
 
 1. Review PR #17 and integrate the tested M5 application into milestone5 through a PR.
-2. The milestone5 push must pass the full M5 CI, then automatically start
-   **M5 GKE application release** for the same commit.
+2. The milestone5 push must automatically start **M5 GKE application release**. In that run, confirm the full M5 CI succeeded and the deployment job applied the same commit.
 3. Retain the successful release URL and its `gke-release-<sha>` artifact:
    image digests, rendered resources, CI provenance, rollout and public health logs.
 4. A skipped deployment does not satisfy this requirement. A manual deployment

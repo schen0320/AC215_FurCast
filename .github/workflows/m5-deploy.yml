@@ -3,7 +3,7 @@ on:
   workflow_run:
     workflows: [M5 CI]
     types: [completed]
-    branches: [main]
+    branches: [milestone5]
 permissions:
   contents: read
 defaults:
@@ -15,6 +15,8 @@ concurrency:
 jobs:
   deploy:
     # Enable once the deployment owner has bootstrapped GKE, IAM and gke-demo.
+    # workflow_run always uses the default branch's copy of this file, so milestone5
+    # must be the repository default branch for this trigger to fire.
     if: >-
       vars.ENABLE_GKE_DEPLOY == 'true' &&
       github.event.workflow_run.conclusion == 'success' &&
@@ -35,8 +37,8 @@ jobs:
         env:
           TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$TESTED_SHA"
+          git fetch origin milestone5
+          test "$(git rev-parse origin/milestone5)" = "$TESTED_SHA"
       - name: Check deployment configuration
         env:
           GKE_WIF_PROVIDER: ${{ vars.GKE_WIF_PROVIDER }}
@@ -91,8 +93,8 @@ jobs:
           FURCAST_APPROVE_DEPLOY: furcast-demo
           FURCAST_DEPLOY_PYTHON: infrastructure/gke/.venv/bin/python
         run: |
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$TESTED_SHA"
+          git fetch origin milestone5
+          test "$(git rev-parse origin/milestone5)" = "$TESTED_SHA"
           bash scripts/gke/deploy.sh build/gke/rendered 2>&1 | tee build/gke/deploy.log
           bash scripts/gke/verify.sh 2>&1 | tee build/gke/verify.log
       - name: Collect rollout diagnostics

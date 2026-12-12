@@ -69,10 +69,11 @@ model bundles. Low-level scientific model code outside the serving scope has
 component tests but does not have a combined coverage claim. AST function ranges
 can overlap for nested functions; consult the HTML report for exact execution.
 
-## Automatic delivery after main updates
+## Automatic delivery after milestone5 updates
 
-`m5-deploy.yml` listens for successful **M5 CI** push runs on `main` from this
-repository. PR runs and failing CI runs cannot deploy. It checks out that run's
+`m5-deploy.yml` listens for successful **M5 CI** push runs on `milestone5` from this
+repository. Because it is a `workflow_run` workflow, GitHub only runs the copy on the
+default branch, so `milestone5` must be the repository default branch. PR runs and failing CI runs cannot deploy. It checks out that run's
 exact SHA and rejects a superseded commit before publishing and before applying.
 Release digests, rollout/health logs and the originating CI URL are uploaded as
 `gke-release-<sha>`. Deployment failure makes the run fail and collects diagnostics.
@@ -88,7 +89,7 @@ Then configure:
 | Scope | Setting | Value |
 | --- | --- | --- |
 | Repository Actions variable | `ENABLE_GKE_DEPLOY` | `true`, after bootstrap is ready |
-| `gke-demo` environment variable | `GKE_WIF_PROVIDER` | Workload Identity provider restricted to this repository/main |
+| `gke-demo` environment variable | `GKE_WIF_PROVIDER` | Workload Identity provider restricted to this repository/milestone5 (`github-milestone5`) |
 | `gke-demo` environment variable | `GKE_DEPLOY_SERVICE_ACCOUNT` | Existing deployment service account email |
 | `gke-demo` environment variable | `VITE_FIREBASE_API_KEY` | Public Firebase Web configuration |
 | `gke-demo` environment variable | `VITE_FIREBASE_APP_ID` | Public Firebase Web configuration |
@@ -105,12 +106,12 @@ delivery after merge is the chosen course setup.
 
 1. PR run for the final SHA: M5 CI Gate succeeds; inspect test counts and skip reasons.
 2. Backend report: coverage at least 70%; attach `test-gaps.md` to the submission.
-3. Once bootstrap is ready, merge reviewed work into main and retain the resulting
+3. Once bootstrap is ready, merge reviewed work into milestone5 and retain the resulting
    successful release workflow, digest manifest, rollout and public health logs.
 4. Separately verify real login, upload, persistence and model output in a test
    workspace. The CD health check is read-only and does not prove those write paths.
 
-Until the GKE setup is ready and an actual main release succeeds, CD is configured
+Until the GKE setup is ready and an actual milestone5 release succeeds, CD is configured
 but **not verified against the cloud**. Do not label that remaining acceptance step complete.
 
 ## Updated Austin workflow integration

@@ -7,70 +7,30 @@ This is a personal repository: `schen0320` must configure its Settings.
 ## Current verified state (2026-12-11)
 
 - Project `ac215-508611` exists; GKE `furcast-demo` is RUNNING.
-- There is no user-managed Workload Identity Federation pool or dedicated GitHub deploy service account.
+- On 2026-12-11, readback found the existing `furcast-github` pool, `github-main` provider, and `furcast-github-deploy` service account. Inspect them before setup; do not recreate them. A milestone5-specific trust configuration has not been verified.
 - The verified model release from `m5-gke-integration-local` is now included as
   `config/gke-model-release.json`; its production code and source branch are unchanged.
 - The CI configuration uses `m5-ci.yml`; CD listens for the workflow name **M5 CI**.
 - CD deploys from `milestone5` (the branch used for submission), not `main`.
-  The repository default branch must be `milestone5`, because `workflow_run` only uses the default branch's workflow file.
+  The repository default branch must contain this `workflow_run` configuration. Making `milestone5` the default is one option; maintaining the matching listener on the existing default branch is another.
 
 ## GCP operator: review and provision the deployment identity
 
-These commands change IAM. Review the exact permissions before running them.
-They create no cluster, service-account key, or model objects. Existing identities are not reused.
+The existing pool and deployment service account are reused. An administrator must inspect their permissions and create the milestone5 provider if absent. This is a separate branch trust from the previously approved adoption_prediction provider. This merge does not execute IAM changes.
 
 ```bash
-set -euo pipefail
-project=ac215-508611
-number=62288061054
-sa=furcast-github-deploy@$project.iam.gserviceaccount.com
-pool=furcast-github
-provider=github-milestone5
-
-gcloud iam service-accounts create furcast-github-deploy --project="$project" \
-  --display-name="FurCast main GitHub Actions deployment"
-
-gcloud iam workload-identity-pools create "$pool" --project="$project" \
-  --location=global --display-name="FurCast GitHub Actions"
-
-gcloud iam workload-identity-pools providers create-oidc "$provider" \
-  --project="$project" --location=global --workload-identity-pool="$pool" \
+gcloud iam workload-identity-pools providers create-oidc github-milestone5 \
+  --project=ac215-508611 --location=global --workload-identity-pool=furcast-github \
   --issuer-uri=https://token.actions.githubusercontent.com \
   --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" \
   --attribute-condition="assertion.repository_owner_id == '129431284' && assertion.repository_id == '1420585970' && assertion.ref == 'refs/heads/milestone5' && assertion.workflow_ref == 'schen0320/AC215_FurCast/.github/workflows/m5-deploy.yml@refs/heads/milestone5'"
-
-gcloud iam service-accounts add-iam-policy-binding "$sa" --project="$project" \
-  --role=roles/iam.workloadIdentityUser \
-  --member="principalSet://iam.googleapis.com/projects/$number/locations/global/workloadIdentityPools/$pool/attribute.repository_id/1420585970"
-
-gcloud artifacts repositories add-iam-policy-binding furcast215 \
-  --project="$project" --location=us-central1 \
-  --member="serviceAccount:$sa" --role=roles/artifactregistry.writer
-
-gcloud projects add-iam-policy-binding "$project" \
-  --member="serviceAccount:$sa" --role=roles/container.clusterViewer
-
-gcloud storage buckets add-iam-policy-binding gs://ac215-furcast \
-  --member="serviceAccount:$sa" --role=roles/storage.objectViewer \
-  --condition="expression=resource.name.startsWith('projects/_/buckets/ac215-furcast/objects/distributed/2026-12-08-v1/'),title=furcast-reviewed-model-release"
-
-gcloud container clusters get-credentials furcast-demo --region=us-central1 --project="$project"
-sed "s/REPLACE_WITH_APPROVED_DEPLOY_SERVICE_ACCOUNT_EMAIL/$sa/" \
-  deploy/k8s/bootstrap-rbac.yaml > /tmp/furcast-github-rbac.yaml
-kubectl --context=gke_ac215-508611_us-central1_furcast-demo \
-  apply --dry-run=server -f /tmp/furcast-github-rbac.yaml
-kubectl --context=gke_ac215-508611_us-central1_furcast-demo \
-  apply -f /tmp/furcast-github-rbac.yaml
 ```
 
-If a resource already exists, inspect its configuration before reusing it.
-The namespace Role allows application updates and readback; it does not allow
-changing RBAC, deleting resources, creating namespaces, or writing Secrets.
-Deployment access still permits changing application workloads, so only reviewed milestone5 commits should merge.
+Verify the existing service-account federation binding, Artifact Registry writer access, cluster viewer access, read access to approved model objects, and namespace RBAC before enabling delivery. Do not expand roles automatically. This provider accepts only the application release workflow; Austin model deployment uses a separately authorized identity.
 
 ## Repository owner: configure GitHub Settings
 
-Set the repository default branch to **milestone5**. Create environment **gke-demo**, restrict deployment branches to **milestone5**, and add these environment variables:
+Ensure the default branch contains the milestone5 M5 CI completion listener. Create environment **gke-demo**, restrict deployment branches to **milestone5**, and add these environment variables:
 
 | Variable | Value |
 | --- | --- |

@@ -1,5 +1,7 @@
 # FurCast GKE 演示部署手册
 
+2026-12-12 更新：Austin ML workflow 与发布回滚实现已合并到 `milestone5`，CI/CD 以 `ms5-test` 的 M5 CI 为基础。当前云端发布仍待管理员配置，详见 [合并与验收说明](M5_ML_WORKFLOW_INTEGRATION.md)。
+
 2026-12-08 已在 `furcast-demo` 部署六个服务，均为 `1/1 Ready`。公网 Gateway 已使用 `8.232.136.9`，负载均衡前端后端健康。发布前缀 `distributed/2026-12-08-v1` 的九个对象已通过字节校验，集群内只读 smoke 已通过。公网 DNS、证书生效及真实登录后的业务验收待执行。[应用部署实测](evidence/ms5/kubernetes/2026-12-08-gke-app-deployment.md) · [基础设施回读](evidence/ms5/kubernetes/2026-12-08-gke-infrastructure.md)
 
 ## 1. 部署结构与取舍
@@ -172,14 +174,14 @@ Firebase Auth、Firestore、GCS 及真实推理必须实测，fixture 测试不�
 
 ## 7. CI/CD 与 M5 剩余工作
 
-PR 强制选择 backend/application 测试，coverage 门槛从 50% 提高到 70%。`M5 GKE offline checks` 无云凭据。应用发布工作流等待 `M4 CI` 的 main push 成功，检出相同 SHA，发布前后检查 main 未被更新；构建上传六镜像，固定 digest 后部署并保存自包含发布目录 30 天。
+PR 强制选择 backend/application 测试，coverage 门槛从 50% 提高到 70%。`M5 GKE offline checks` 无云凭据。应用发布工作流等待 `M5 CI` 的 milestone5 push 成功，检出相同 SHA，发布前再次检查 milestone5 未被更新；构建上传六镜像，固定 digest 后部署并保存自包含发布目录 30 天。
 
 启用之前：
 
 1. 设置 GitHub OIDC provider，条件必须限制 repository/owner 数字 ID、该仓库 `refs/heads/main` 与预期部署 workflow；不要仅检查仓库名称。批准具体 IAM 后创建 deploy SA 和 federation 绑定。
 2. 替换 `deploy/k8s/bootstrap-rbac.yaml` 的 subject 为获批 deploy SA email，由管理员 apply。它不授予更改 RBAC、namespace、Secret 或删除资源的权限。
 3. 在 `gke-demo` Environment 配置 protection/reviewers、仅 main 可部署，添加 variables：`GKE_WIF_PROVIDER`、`GKE_DEPLOY_SERVICE_ACCOUNT`、`VITE_FIREBASE_API_KEY`、`VITE_FIREBASE_APP_ID`。
-4. 保护 main，要求 `M4 CI` 和 `M5 GKE offline checks` 成功；实际 required check 名称按首次 GitHub run 的 job 名设置。
+4. 保护 milestone5，要求 `M5 CI Gate` 和 `M5 GKE offline checks` 成功；实际 required check 名称按首次 GitHub run 的 job 名设置。
 5. 首次云端验收及自动发布单独获批后，将仓库 variable `ENABLE_GKE_DEPLOY=true`。当前没有设置它。
 
 尚未实现自动数据触发重训、质量阈值验证及候选模型晋级。当前应用 CD 只消费已审核的模型版本。Austin v2 和历史 v1 的评估口径不同，必须先确认每个模型的验证集、指标和阈值，不能把旧指标直接作为新模型门禁。
@@ -214,7 +216,7 @@ curl -fsS https://furcast.dpdns.org/api/v1/health
 | 证书未签发 | DNS 是否灰云且指向正确 IP、冲突 AAAA、证书是否绑定、CAA 限制 |
 | Firebase 401/403 | 授权域名、正确 Web App config、BFF 跨项目 Auth/Firestore IAM |
 
-回滚需要单独授权云端写入。保留上一次成功的完整 rendered 目录和 release.json，重新对该目录运行 `deploy.sh` 与验收。单独 `kubectl rollout undo` 不能保证六服务和模型配置一致回退。脚本不会自动回滚，失败后停止并保留日志；哈希命名的旧 ConfigMap 会保留以支持回滚，之后经审核清理。
+回滚需要单独授权云端写入。保留上一次成功的完整 rendered 目录和 release.json，重新对该目录运行 `deploy.sh` 与验收。单独 `kubectl rollout undo` 不能保证六服务和模型配置一致回退。当前脚本在部署、就绪或健康检查异常时自动恢复发布前快照，再次验证并保留日志；runner 被强制终止时需要人工恢复；哈希命名的旧 ConfigMap 会保留以支持回滚，之后经审核清理。
 
 ## 9. 演示成本和展示后清理
 

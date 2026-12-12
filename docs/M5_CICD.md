@@ -1,5 +1,7 @@
 # Milestone 5 CI/CD
 
+2026-12-12 更新：Austin ML workflow 与发布回滚实现已合并到 `milestone5`，CI/CD 以 `ms5-test` 的 M5 CI 为基础。当前云端发布仍待管理员配置，详见 [合并与验收说明](M5_ML_WORKFLOW_INTEGRATION.md)。
+
 This change builds on `m5-gke-integration-local` at `11dbf4f` so the deployment
 workflow uses the same release scripts and Kubernetes resources as the GKE work.
 It does not create a cluster or change IAM.

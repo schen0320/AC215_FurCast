@@ -15,8 +15,7 @@ concurrency:
 jobs:
   deploy:
     # Enable once the deployment owner has bootstrapped GKE, IAM and gke-demo.
-    # workflow_run always uses the default branch's copy of this file, so milestone5
-    # must be the repository default branch for this trigger to fire.
+    # The repository default branch must contain this workflow_run configuration.
     if: >-
       vars.ENABLE_GKE_DEPLOY == 'true' &&
       github.event.workflow_run.conclusion == 'success' &&
@@ -97,6 +96,13 @@ jobs:
           test "$(git rev-parse origin/milestone5)" = "$TESTED_SHA"
           bash scripts/gke/deploy.sh build/gke/rendered 2>&1 | tee build/gke/deploy.log
           bash scripts/gke/verify.sh 2>&1 | tee build/gke/verify.log
+      - name: Exercise rollback after a deliberate post-health failure
+        if: vars.GKE_REHEARSE_ROLLBACK == 'true'
+        env:
+          FURCAST_APPROVE_DEPLOY: furcast-demo
+          FURCAST_DEPLOY_PYTHON: infrastructure/gke/.venv/bin/python
+          FURCAST_ROLLOUT_OUTPUT: build/gke/rollback-rehearsal
+        run: bash scripts/gke/deploy.sh build/gke/rendered --rehearse-rollback 2>&1 | tee build/gke/rollback-rehearsal.log
       - name: Collect rollout diagnostics
         if: failure() && steps.gke.outcome == 'success'
         run: |

@@ -1,8 +1,8 @@
-name: MS2 checks (use M4 CI)
+name: MS2 checks (use M5 CI)
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   current-checks:
-    uses: ./.github/workflows/m4-ci.yml
+    uses: ./.github/workflows/m5-ci.yml

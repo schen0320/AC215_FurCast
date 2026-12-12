@@ -53,5 +53,5 @@ package-dir = { los_cox = "." }
 los_cox = ["configs/*.yaml", "reference/*.json"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "../../data-processor/austin_los/tests", "../../model-deploy/austin_los/tests", "../../ml-workflow/austin_los/tests"]
+testpaths = ["tests", "../../data-collector/austin_los/tests", "../../data-processor/austin_los/tests", "../../model-deploy/austin_los/tests", "../../ml-workflow/austin_los/tests"]
 addopts = "--import-mode=importlib"

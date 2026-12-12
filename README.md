@@ -207,3 +207,5 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:9000/api/v1/animals?sor
 Every model value carries a `sourceInfo` object with the model name, training population and computation time; breed results also include the model version. To call the models directly with a photo or JSON input, use the Gateway's interactive docs at http://localhost:8080/docs.
 
 **More documentation:** [CI guide](docs/M4_CI_GUIDE.md) · [application design](APPLICATION_DESIGN.md) · [API contract](docs/ms4/backend_api_contract.md) · [testing guide](docs/ms4/testing.md)
+
+Austin M5: [workflow and model validation](src/ml-workflow/austin_los/README.md).

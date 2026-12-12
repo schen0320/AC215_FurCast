@@ -7,9 +7,9 @@ It does not create a cluster or change IAM.
 ## Pull requests and tests
 
 Every pull request, including documentation-only PRs and PRs to feature branches,
-runs the full M4 CI suite. Pushes to `main`, `milestone4`, and `milestone5` also
+runs the full M5 CI suite. Pushes to `main`, `milestone4`, and `milestone5` also
 run the full suite. Ordinary branch pushes retain affected-path selection.
-Require **M4 CI Gate** before merging; a repository administrator configures that
+Require **M5 CI Gate** before merging; a repository administrator configures that
 rule. The gate rejects failed, cancelled, missing, or unexpectedly skipped jobs.
 
 | Active component | Automated tests | Execution |
@@ -44,7 +44,7 @@ Run from the repository root on Linux with Python 3.12 and uv:
 ```sh
 uv sync --locked --project src/module-api --python 3.12
 uv sync --locked --project src/firebase-bff --python 3.12
-uv sync --locked --project src/model-training/austin_los --python 3.12
+uv sync --locked --project src/model-training/austin_los --python 3.12 --group ci
 bash scripts/run_ms4_backend_tests.sh
 ```
 
@@ -71,12 +71,12 @@ can overlap for nested functions; consult the HTML report for exact execution.
 
 ## Automatic delivery after main updates
 
-`m5-deploy.yml` listens for successful **M4 CI** push runs on `main` from this
+`m5-deploy.yml` listens for successful **M5 CI** push runs on `main` from this
 repository. PR runs and failing CI runs cannot deploy. It checks out that run's
 exact SHA and rejects a superseded commit before publishing and before applying.
 Release digests, rollout/health logs and the originating CI URL are uploaded as
 `gke-release-<sha>`. Deployment failure makes the run fail and collects diagnostics.
-GKE release/topology tests are part of M4 CI, so they also gate delivery.
+GKE release/topology tests are part of M5 CI, so they also gate delivery.
 
 The GKE owner must finish the existing bootstrap described in
 [M5_DEPLOYMENT.md](M5_DEPLOYMENT.md), including cluster, namespace, runtime service
@@ -103,7 +103,7 @@ delivery after merge is the chosen course setup.
 
 ## Acceptance evidence
 
-1. PR run for the final SHA: M4 CI Gate succeeds; inspect test counts and skip reasons.
+1. PR run for the final SHA: M5 CI Gate succeeds; inspect test counts and skip reasons.
 2. Backend report: coverage at least 70%; attach `test-gaps.md` to the submission.
 3. Once bootstrap is ready, merge reviewed work into main and retain the resulting
    successful release workflow, digest manifest, rollout and public health logs.
@@ -112,3 +112,22 @@ delivery after merge is the chosen course setup.
 
 Until the GKE setup is ready and an actual main release succeeds, CD is configured
 but **not verified against the cloud**. Do not label that remaining acceptance step complete.
+
+## Updated Austin workflow integration
+
+The test branch integrates milestone5's login correction and adoption_prediction's
+Austin collection, training, release and storage changes. Austin deployment and
+workflow tests now contribute to combined backend coverage; new release/storage
+modules are not silently omitted. Collector unit tests import the owned
+`austin_los` modules so mocks reach the implementation behind the compatibility CLIs.
+The real/scheduled ML workflow remains unchanged and does not run on ms5-test pushes.
+The old 73% result belongs to the earlier code; use the new CI artifact for this revision.
+
+## GitHub validation and deployment setup
+
+The GitHub-hosted PR suite passed all 15 jobs; combined coverage is **71.56%**.
+See [measured evidence](evidence/ms5/ci/README.md) and its function-level gap inventory.
+The workflow file is now `.github/workflows/m5-ci.yml`.
+The reviewed model release manifest from the GKE integration branch is included.
+Use [M5_CD_SETUP.md](M5_CD_SETUP.md) for the exact remaining cloud identity and
+GitHub Settings setup. A local Google login does not authenticate GitHub runners.

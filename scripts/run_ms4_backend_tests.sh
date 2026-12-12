@@ -20,6 +20,12 @@ PYTHONPATH="src/module-api${PYTHONPATH:+:$PYTHONPATH}" \
 "$austin_python" -m coverage run -m unittest discover -s src/deploy/cloud-run/austin -v 2>&1 | tee "$report_dir/austin-tests.log" || status=1
 PYTHONPATH="src/firebase-bff${PYTHONPATH:+:$PYTHONPATH}" \
   "$bff_python" -m coverage run -m unittest discover -s src/firebase-bff/tests -v 2>&1 | tee "$report_dir/bff-tests.log" || status=1
+# New ML release/storage code is backend code too; collect its existing behavioral tests.
+"$austin_python" -m coverage run -m pytest \
+  -c src/model-training/austin_los/pyproject.toml \
+  src/model-deploy/austin_los/tests src/ml-workflow/austin_los/tests \
+  --junitxml="$report_dir/austin-workflow.xml" -ra -v \
+  2>&1 | tee "$report_dir/austin-workflow-tests.log" || status=1
 "$module_python" -m coverage combine || status=1
 "$module_python" -m coverage json -o "$report_dir/coverage.json" || status=1
 "$module_python" scripts/ci/coverage_gaps.py "$report_dir/coverage.json" "$report_dir/test-gaps.md" \

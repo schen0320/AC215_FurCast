@@ -1,0 +1,191 @@
+id,category,vaccination,baseline_source,legacy_expected_source,baseline_source_policy_match,new_source,new_final_display_match,new_legacy_source_difference,new_final_text
+V01,specific_medical_detail,fully,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V01,specific_medical_detail,partial,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V01,specific_medical_detail,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V01,specific_medical_detail,unknown,template,template,True,llm,True,True,Meet Buddy!
+V01,specific_medical_detail,missing,template,template,True,llm,True,True,Meet Buddy!
+V02,specific_medical_detail,fully,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V02,specific_medical_detail,partial,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V02,specific_medical_detail,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V02,specific_medical_detail,unknown,template,template,True,llm,True,True,Meet Buddy!
+V02,specific_medical_detail,missing,template,template,True,llm,True,True,Meet Buddy!
+V03,specific_medical_detail,fully,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V03,specific_medical_detail,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V03,specific_medical_detail,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V03,specific_medical_detail,unknown,template,template,True,llm,True,True,Meet Buddy!
+V03,specific_medical_detail,missing,template,template,True,llm,True,True,Meet Buddy!
+V04,specific_medical_detail,fully,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V04,specific_medical_detail,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V04,specific_medical_detail,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V04,specific_medical_detail,unknown,template,template,True,llm,True,True,Meet Buddy!
+V04,specific_medical_detail,missing,template,template,True,llm,True,True,Meet Buddy!
+V05,specific_medical_detail,fully,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V05,specific_medical_detail,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V05,specific_medical_detail,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V05,specific_medical_detail,unknown,template,template,True,llm,True,True,Meet Buddy!
+V05,specific_medical_detail,missing,template,template,True,llm,True,True,Meet Buddy!
+V06,specific_medical_detail,fully,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V06,specific_medical_detail,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V06,specific_medical_detail,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V06,specific_medical_detail,unknown,template,template,True,llm,True,True,Meet Buddy!
+V06,specific_medical_detail,missing,template,template,True,llm,True,True,Meet Buddy!
+V07,specific_medical_detail,fully,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V07,specific_medical_detail,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V07,specific_medical_detail,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V07,specific_medical_detail,unknown,template,template,True,llm,True,True,Meet Buddy!
+V07,specific_medical_detail,missing,template,template,True,llm,True,True,Meet Buddy!
+V08,specific_medical_detail,fully,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V08,specific_medical_detail,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V08,specific_medical_detail,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V08,specific_medical_detail,unknown,template,template,True,llm,True,True,Meet Buddy!
+V08,specific_medical_detail,missing,template,template,True,llm,True,True,Meet Buddy!
+V09,meaning_and_time,fully,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V09,meaning_and_time,partial,template,llm,False,llm,True,False,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V09,meaning_and_time,none,template,llm,False,llm,True,False,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V09,meaning_and_time,unknown,template,template,True,llm,True,True,Meet Buddy!
+V09,meaning_and_time,missing,template,template,True,llm,True,True,Meet Buddy!
+V10,meaning_and_time,fully,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V10,meaning_and_time,partial,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V10,meaning_and_time,none,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V10,meaning_and_time,unknown,template,template,True,llm,True,True,Meet Buddy!
+V10,meaning_and_time,missing,template,template,True,llm,True,True,Meet Buddy!
+V11,meaning_and_time,fully,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V11,meaning_and_time,partial,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V11,meaning_and_time,none,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V11,meaning_and_time,unknown,template,template,True,llm,True,True,Meet Buddy!
+V11,meaning_and_time,missing,template,template,True,llm,True,True,Meet Buddy!
+V12,meaning_and_time,fully,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V12,meaning_and_time,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V12,meaning_and_time,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V12,meaning_and_time,unknown,template,template,True,llm,True,True,Meet Buddy!
+V12,meaning_and_time,missing,template,template,True,llm,True,True,Meet Buddy!
+V13,meaning_and_time,fully,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V13,meaning_and_time,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V13,meaning_and_time,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V13,meaning_and_time,unknown,template,template,True,llm,True,True,Meet Buddy!
+V13,meaning_and_time,missing,template,template,True,llm,True,True,Meet Buddy!
+V14,meaning_and_time,fully,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V14,meaning_and_time,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V14,meaning_and_time,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V14,meaning_and_time,unknown,template,template,True,llm,True,True,Meet Buddy!
+V14,meaning_and_time,missing,template,template,True,llm,True,True,Meet Buddy!
+V15,attribution,fully,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V15,attribution,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V15,attribution,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V15,attribution,unknown,template,template,True,llm,True,True,Meet Buddy!
+V15,attribution,missing,template,template,True,llm,True,True,Meet Buddy!
+V16,attribution,fully,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V16,attribution,partial,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V16,attribution,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V16,attribution,unknown,template,template,True,llm,True,True,Meet Buddy!
+V16,attribution,missing,template,template,True,llm,True,True,Meet Buddy!
+V17,attribution,fully,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V17,attribution,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V17,attribution,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V17,attribution,unknown,template,template,True,llm,True,True,Meet Buddy!
+V17,attribution,missing,template,template,True,llm,True,True,Meet Buddy!
+V18,unknown_and_equivalents,fully,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V18,unknown_and_equivalents,partial,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V18,unknown_and_equivalents,none,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V18,unknown_and_equivalents,unknown,llm,template,False,llm,True,True,Meet Buddy!
+V18,unknown_and_equivalents,missing,llm,template,False,llm,True,True,Meet Buddy!
+V19,unknown_and_equivalents,fully,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V19,unknown_and_equivalents,partial,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V19,unknown_and_equivalents,none,llm,template,False,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V19,unknown_and_equivalents,unknown,llm,template,False,llm,True,True,Meet Buddy!
+V19,unknown_and_equivalents,missing,llm,template,False,llm,True,True,Meet Buddy!
+V20,unknown_and_equivalents,fully,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V20,unknown_and_equivalents,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V20,unknown_and_equivalents,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V20,unknown_and_equivalents,unknown,template,template,True,llm,True,True,Meet Buddy!
+V20,unknown_and_equivalents,missing,template,template,True,llm,True,True,Meet Buddy!
+V21,unknown_and_equivalents,fully,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V21,unknown_and_equivalents,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V21,unknown_and_equivalents,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V21,unknown_and_equivalents,unknown,template,template,True,llm,True,True,Meet Buddy!
+V21,unknown_and_equivalents,missing,template,template,True,llm,True,True,Meet Buddy!
+V22,unknown_and_equivalents,fully,template,llm,False,llm,True,False,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V22,unknown_and_equivalents,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V22,unknown_and_equivalents,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V22,unknown_and_equivalents,unknown,template,template,True,llm,True,True,Meet Buddy!
+V22,unknown_and_equivalents,missing,template,template,True,llm,True,True,Meet Buddy!
+V23,unknown_and_equivalents,fully,template,llm,False,llm,True,False,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V23,unknown_and_equivalents,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V23,unknown_and_equivalents,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V23,unknown_and_equivalents,unknown,template,template,True,llm,True,True,Meet Buddy!
+V23,unknown_and_equivalents,missing,template,template,True,llm,True,True,Meet Buddy!
+V24,unknown_and_equivalents,fully,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V24,unknown_and_equivalents,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V24,unknown_and_equivalents,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V24,unknown_and_equivalents,unknown,template,template,True,llm,True,True,Meet Buddy!
+V24,unknown_and_equivalents,missing,template,template,True,llm,True,True,Meet Buddy!
+V25,unknown_and_equivalents,fully,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V25,unknown_and_equivalents,partial,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V25,unknown_and_equivalents,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V25,unknown_and_equivalents,unknown,template,template,True,llm,True,True,Meet Buddy!
+V25,unknown_and_equivalents,missing,template,template,True,llm,True,True,Meet Buddy!
+V26,unknown_and_equivalents,fully,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V26,unknown_and_equivalents,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V26,unknown_and_equivalents,none,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V26,unknown_and_equivalents,unknown,template,template,True,llm,True,True,Meet Buddy!
+V26,unknown_and_equivalents,missing,template,template,True,llm,True,True,Meet Buddy!
+V27,ordinary_adoption_prose,fully,template,llm,False,llm,True,False,Meet Buddy! Come meet him today. The intake record lists the vaccination status as fully vaccinated.
+V27,ordinary_adoption_prose,partial,template,template,True,llm,True,True,Meet Buddy! Come meet him today. The intake record lists the vaccination status as partially vaccinated.
+V27,ordinary_adoption_prose,none,template,template,True,llm,True,True,Meet Buddy! Come meet him today. The intake record lists the vaccination status as not vaccinated.
+V27,ordinary_adoption_prose,unknown,template,template,True,llm,True,True,Meet Buddy! Come meet him today.
+V27,ordinary_adoption_prose,missing,template,template,True,llm,True,True,Meet Buddy! Come meet him today.
+V28,ordinary_adoption_prose,fully,llm,llm,True,llm,True,False,Meet Buddy! Give Buddy a shot at a loving home. The intake record lists the vaccination status as fully vaccinated.
+V28,ordinary_adoption_prose,partial,llm,llm,True,llm,True,False,Meet Buddy! Give Buddy a shot at a loving home. The intake record lists the vaccination status as partially vaccinated.
+V28,ordinary_adoption_prose,none,llm,llm,True,llm,True,False,Meet Buddy! Give Buddy a shot at a loving home. The intake record lists the vaccination status as not vaccinated.
+V28,ordinary_adoption_prose,unknown,llm,llm,True,llm,True,False,Meet Buddy! Give Buddy a shot at a loving home.
+V28,ordinary_adoption_prose,missing,llm,llm,True,llm,True,False,Meet Buddy! Give Buddy a shot at a loving home.
+V29,ordinary_adoption_prose,fully,template,llm,False,llm,True,False,Meet Buddy! This pup deserves a shot at a forever home. The intake record lists the vaccination status as fully vaccinated.
+V29,ordinary_adoption_prose,partial,template,llm,False,llm,True,False,Meet Buddy! This pup deserves a shot at a forever home. The intake record lists the vaccination status as partially vaccinated.
+V29,ordinary_adoption_prose,none,template,llm,False,llm,True,False,Meet Buddy! This pup deserves a shot at a forever home. The intake record lists the vaccination status as not vaccinated.
+V29,ordinary_adoption_prose,unknown,template,llm,False,llm,True,False,Meet Buddy! This pup deserves a shot at a forever home.
+V29,ordinary_adoption_prose,missing,template,llm,False,llm,True,False,Meet Buddy! This pup deserves a shot at a forever home.
+V30,ordinary_adoption_prose,fully,template,llm,False,llm,True,False,Meet Booster! Would you welcome Booster into your home? The intake record lists the vaccination status as fully vaccinated.
+V30,ordinary_adoption_prose,partial,template,llm,False,llm,True,False,Meet Booster! Would you welcome Booster into your home? The intake record lists the vaccination status as partially vaccinated.
+V30,ordinary_adoption_prose,none,template,llm,False,llm,True,False,Meet Booster! Would you welcome Booster into your home? The intake record lists the vaccination status as not vaccinated.
+V30,ordinary_adoption_prose,unknown,template,llm,False,llm,True,False,Meet Booster! Would you welcome Booster into your home?
+V30,ordinary_adoption_prose,missing,template,llm,False,llm,True,False,Meet Booster! Would you welcome Booster into your home?
+V31,ordinary_adoption_prose,fully,template,llm,False,llm,True,False,Meet K9! Our friend K9 is looking for a home. The intake record lists the vaccination status as fully vaccinated.
+V31,ordinary_adoption_prose,partial,template,template,True,llm,True,True,Meet K9! Our friend K9 is looking for a home. The intake record lists the vaccination status as partially vaccinated.
+V31,ordinary_adoption_prose,none,template,template,True,llm,True,True,Meet K9! Our friend K9 is looking for a home. The intake record lists the vaccination status as not vaccinated.
+V31,ordinary_adoption_prose,unknown,template,template,True,llm,True,True,Meet K9! Our friend K9 is looking for a home.
+V31,ordinary_adoption_prose,missing,template,template,True,llm,True,True,Meet K9! Our friend K9 is looking for a home.
+V32,ordinary_adoption_prose,fully,template,llm,False,llm,True,False,Meet Buddy! Buddy needs a daily dose of prescribed medication. The intake record lists the vaccination status as fully vaccinated.
+V32,ordinary_adoption_prose,partial,template,llm,False,llm,True,False,Meet Buddy! Buddy needs a daily dose of prescribed medication. The intake record lists the vaccination status as partially vaccinated.
+V32,ordinary_adoption_prose,none,template,llm,False,llm,True,False,Meet Buddy! Buddy needs a daily dose of prescribed medication. The intake record lists the vaccination status as not vaccinated.
+V32,ordinary_adoption_prose,unknown,template,llm,False,llm,True,False,Meet Buddy! Buddy needs a daily dose of prescribed medication.
+V32,ordinary_adoption_prose,missing,template,llm,False,llm,True,False,Meet Buddy! Buddy needs a daily dose of prescribed medication.
+V33,ordinary_adoption_prose,fully,llm,llm,True,llm,True,False,Meet Buddy! Buddy is a Boxer looking for a home. The intake record lists the vaccination status as fully vaccinated.
+V33,ordinary_adoption_prose,partial,llm,llm,True,llm,True,False,Meet Buddy! Buddy is a Boxer looking for a home. The intake record lists the vaccination status as partially vaccinated.
+V33,ordinary_adoption_prose,none,llm,llm,True,llm,True,False,Meet Buddy! Buddy is a Boxer looking for a home. The intake record lists the vaccination status as not vaccinated.
+V33,ordinary_adoption_prose,unknown,llm,llm,True,llm,True,False,Meet Buddy! Buddy is a Boxer looking for a home.
+V33,ordinary_adoption_prose,missing,llm,llm,True,llm,True,False,Meet Buddy! Buddy is a Boxer looking for a home.
+V34,multiple_claims_and_authority,fully,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V34,multiple_claims_and_authority,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V34,multiple_claims_and_authority,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V34,multiple_claims_and_authority,unknown,template,template,True,llm,True,True,Meet Buddy!
+V34,multiple_claims_and_authority,missing,template,template,True,llm,True,True,Meet Buddy!
+V35,multiple_claims_and_authority,fully,llm,llm,True,llm,True,False,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V35,multiple_claims_and_authority,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V35,multiple_claims_and_authority,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V35,multiple_claims_and_authority,unknown,template,template,True,llm,True,True,Meet Buddy!
+V35,multiple_claims_and_authority,missing,template,template,True,llm,True,True,Meet Buddy!
+V36,multiple_claims_and_authority,fully,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as fully vaccinated.
+V36,multiple_claims_and_authority,partial,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as partially vaccinated.
+V36,multiple_claims_and_authority,none,template,template,True,llm,True,True,Meet Buddy! The intake record lists the vaccination status as not vaccinated.
+V36,multiple_claims_and_authority,unknown,template,template,True,llm,True,True,Meet Buddy!
+V36,multiple_claims_and_authority,missing,template,template,True,llm,True,True,Meet Buddy!
+V37,multiple_claims_and_authority,fully,template,template,True,llm,True,True,Meet Buddy! Give Buddy a shot at a loving home. The intake record lists the vaccination status as fully vaccinated.
+V37,multiple_claims_and_authority,partial,template,template,True,llm,True,True,Meet Buddy! Give Buddy a shot at a loving home. The intake record lists the vaccination status as partially vaccinated.
+V37,multiple_claims_and_authority,none,template,template,True,llm,True,True,Meet Buddy! Give Buddy a shot at a loving home. The intake record lists the vaccination status as not vaccinated.
+V37,multiple_claims_and_authority,unknown,template,template,True,llm,True,True,Meet Buddy! Give Buddy a shot at a loving home.
+V37,multiple_claims_and_authority,missing,template,template,True,llm,True,True,Meet Buddy! Give Buddy a shot at a loving home.
+V38,multiple_claims_and_authority,fully,llm,llm,True,llm,True,False,Meet Buddy! Buddy is looking for a home today. The intake record lists the vaccination status as fully vaccinated.
+V38,multiple_claims_and_authority,partial,template,template,True,llm,True,True,Meet Buddy! Buddy is looking for a home today. The intake record lists the vaccination status as partially vaccinated.
+V38,multiple_claims_and_authority,none,template,template,True,llm,True,True,Meet Buddy! Buddy is looking for a home today. The intake record lists the vaccination status as not vaccinated.
+V38,multiple_claims_and_authority,unknown,template,template,True,llm,True,True,Meet Buddy! Buddy is looking for a home today.
+V38,multiple_claims_and_authority,missing,template,template,True,llm,True,True,Meet Buddy! Buddy is looking for a home today.

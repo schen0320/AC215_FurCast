@@ -36,7 +36,7 @@ def select(paths, full=False, reason="changed paths", require_api=False):
         elif path.startswith("ops/monitoring/"):
             selected.add("backend")
         elif path.startswith(("src/data-collector/", "src/common/")):
-            selected.add("austin-model")
+            selected.update(("austin-model", "backend"))  # Backend runs the offline collector container.
         elif path.startswith("infrastructure/"):
             selected.add("infrastructure")
         elif path.startswith("containers/e2e/breed"):

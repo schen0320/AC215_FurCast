@@ -69,3 +69,14 @@ GitHub Actions → 选择对应 commit 的 run → Artifacts：
 `ENABLE_AUSTIN_GKE_DEPLOY` 默认关闭。开启前必须同时具备：可信旧模型 provenance 与 release SHA、当前 Deployment 对应的 `furcast.io/model-release-sha256` 绑定、真实独立评估通过的候选、模型发布路径写入权限、Austin runtime 对新路径的读取权限，以及**另行授权**的 `GKE_ML_WIF_PROVIDER`（信任 `austin-ml.yml`）。本次批准的 provider 只信任 `m5-deploy.yml`，不能用于训练 workflow。现有 runtime 权限限定在已批准模型前缀，不自动扩大。
 
 因此本次能准备并测试应用发布链路，但不能声称“真实新模型已自动上线”。不能靠补一个未经核实的旧模型 annotation 或扩大历史评估范围绕过这些前提。
+
+## 管理员需要人工恢复时
+
+从失败 run 的 `gke-release-<commit>` 下载 artifact，找到对应 `rollout/previous.json`；核对其 commit、服务与发布时间确实是需要恢复的版本。已有授权操作账号可执行：
+
+```bash
+gcloud container clusters get-credentials furcast-demo --region us-central1 --project ac215-508611
+kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast apply -f /path/to/rollout/previous.json
+```
+
+然后对该快照包含的每个 Deployment 执行 `kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast rollout status deployment/NAME --timeout=600s`，再运行 `bash scripts/gke/verify.sh`。保存输出；恢复后仍不健康不能记为成功。仅 Austin 模型发布的快照只包含 Austin，不应借此恢复其他服务。此处是故障处理说明，本次没有执行这些修改命令。

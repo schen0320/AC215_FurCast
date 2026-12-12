@@ -73,13 +73,12 @@ can overlap for nested functions; consult the HTML report for exact execution.
 
 ## Automatic delivery after milestone5 updates
 
-`m5-deploy.yml` listens for successful **M5 CI** push runs on `milestone5` from this
-repository. Because it is a `workflow_run` workflow, GitHub only runs the copy on the
-default branch, so `milestone5` must be the repository default branch. PR runs and failing CI runs cannot deploy. It checks out that run's
-exact SHA and rejects a superseded commit before publishing and before applying.
-Release digests, rollout/health logs and the originating CI URL are uploaded as
-`gke-release-<sha>`. Deployment failure makes the run fail and collects diagnostics.
-GKE release/topology tests are part of M5 CI, so they also gate delivery.
+A push to `milestone5` starts **M5 GKE application release**. The first job calls
+`m5-ci.yml` from the same commit. The deployment job runs after the CI gate passes
+and uses the push SHA for checkout, image builds and rollout. It checks the branch tip
+before publishing and again before applying the release. Pull requests run the CI suite separately.
+The release artifact `gke-release-<sha>` includes image digests, rollout and health logs,
+and the URL of the run that executed CI.
 
 The GKE owner must finish the existing bootstrap described in
 [M5_DEPLOYMENT.md](M5_DEPLOYMENT.md), including cluster, namespace, runtime service

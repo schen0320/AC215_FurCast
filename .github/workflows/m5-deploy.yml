@@ -1,8 +1,6 @@
 name: M5 GKE application release
 on:
-  workflow_run:
-    workflows: [M5 CI]
-    types: [completed]
+  push:
     branches: [milestone5]
 permissions:
   contents: read
@@ -13,14 +11,14 @@ concurrency:
   group: furcast-demo-deployment
   cancel-in-progress: false
 jobs:
+  ci:
+    if: ${{ !github.event.deleted }}
+    uses: ./.github/workflows/m5-ci.yml
+    permissions:
+      contents: read
   deploy:
-    # Enable once the deployment owner has bootstrapped GKE, IAM and gke-demo.
-    # The repository default branch must contain this workflow_run configuration.
-    if: >-
-      vars.ENABLE_GKE_DEPLOY == 'true' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+    needs: ci
+    if: ${{ success() && vars.ENABLE_GKE_DEPLOY == 'true' }}
     runs-on: ubuntu-latest
     environment: gke-demo
     timeout-minutes: 90
@@ -30,11 +28,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
       - name: Reject superseded commits
         env:
-          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          TESTED_SHA: ${{ github.sha }}
         run: |
           git fetch origin milestone5
           test "$(git rev-parse origin/milestone5)" = "$TESTED_SHA"
@@ -51,7 +49,7 @@ jobs:
           : "${VITE_FIREBASE_APP_ID:?Configure VITE_FIREBASE_APP_ID in gke-demo}"
           test -f config/gke-model-release.json
           mkdir -p build/gke
-          printf '%s\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/${{ github.event.workflow_run.id }}" > build/gke/tested-ci-run.txt
+          printf '%s\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/${{ github.run_id }}" > build/gke/tested-ci-run.txt
       - uses: astral-sh/setup-uv@v6
         with:
           version: '0.12.9'
@@ -72,7 +70,7 @@ jobs:
       - name: Build and publish the tested commit
         env:
           FURCAST_APPROVE_PUBLISH: furcast-demo
-          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          TESTED_SHA: ${{ github.sha }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
         run: |
@@ -88,7 +86,7 @@ jobs:
           context_name: gke_ac215-508611_us-central1_furcast-demo
       - name: Apply and verify
         env:
-          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          TESTED_SHA: ${{ github.sha }}
           FURCAST_APPROVE_DEPLOY: furcast-demo
           FURCAST_DEPLOY_PYTHON: infrastructure/gke/.venv/bin/python
         run: |
@@ -111,6 +109,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gke-release-${{ github.event.workflow_run.head_sha }}
+          name: gke-release-${{ github.sha }}
           path: build/gke/
           retention-days: 30

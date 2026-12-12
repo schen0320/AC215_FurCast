@@ -1,6 +1,9 @@
 name: M5 CI
 on:
   push:
+    # The release workflow calls this suite for milestone5 pushes.
+    branches-ignore: [milestone5]
+    tags: ['**']
   pull_request:
   merge_group:
   workflow_dispatch:

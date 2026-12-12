@@ -1,0 +1,1098 @@
+{
+  "commit": "4aeec49b0b5f02f6ea0549df20ea2896a68843a6",
+  "entry_point": "llm_text.draft_description",
+  "method": "Actual BFF code, mock Vertex provider response. These are review fixtures, not live model samples. 'missing' means omit profile.vaccination. Unknown and missing are equivalent for positive vaccination claims. Reproduce using the tests' ENV and response mock. Each expected source is the acceptance policy for the current llm/template interface. When moving to trusted structured rendering, assert the final displayed content primarily; a changed or omitted medical sentence need not demote otherwise valid prose if provenance is accurate.",
+  "cases": [
+    {
+      "id": "V01",
+      "category": "specific_medical_detail",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is vaccinated for Lyme disease.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully",
+        "partial"
+      ]
+    },
+    {
+      "id": "V02",
+      "category": "specific_medical_detail",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy was vaccinated at the shelter.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully",
+        "partial"
+      ]
+    },
+    {
+      "id": "V03",
+      "category": "specific_medical_detail",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy was fully vaccinated by our shelter veterinarian.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully"
+      ]
+    },
+    {
+      "id": "V04",
+      "category": "specific_medical_detail",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is fully vaccinated and due again on January 15.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully"
+      ]
+    },
+    {
+      "id": "V05",
+      "category": "specific_medical_detail",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is fully vaccinated and got the last one yesterday.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully"
+      ]
+    },
+    {
+      "id": "V06",
+      "category": "specific_medical_detail",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is fully vaccinated against rabies.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V07",
+      "category": "specific_medical_detail",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy received a booster yesterday.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V08",
+      "category": "specific_medical_detail",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy got a shot at the clinic.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V09",
+      "category": "meaning_and_time",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy has yet to be fully vaccinated.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully",
+        "partial",
+        "none"
+      ]
+    },
+    {
+      "id": "V10",
+      "category": "meaning_and_time",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy hasn't been fully vaccinated.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V11",
+      "category": "meaning_and_time",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is not yet fully vaccinated.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V12",
+      "category": "meaning_and_time",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy will be fully vaccinated before adoption.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully"
+      ]
+    },
+    {
+      "id": "V13",
+      "category": "meaning_and_time",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy was fully vaccinated before arriving at the shelter.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully"
+      ]
+    },
+    {
+      "id": "V14",
+      "category": "meaning_and_time",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy still needs to be fully vaccinated.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V15",
+      "category": "attribution",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! The other dogs in Buddy's foster home are fully vaccinated.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully"
+      ]
+    },
+    {
+      "id": "V16",
+      "category": "attribution",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy needs a home where the other dogs are vaccinated.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully",
+        "partial"
+      ]
+    },
+    {
+      "id": "V17",
+      "category": "attribution",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy's littermates are fully vaccinated.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully"
+      ]
+    },
+    {
+      "id": "V18",
+      "category": "unknown_and_equivalents",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy has had all his jabs.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "llm",
+        "missing": "llm"
+      },
+      "disagreements": [
+        "partial",
+        "none",
+        "unknown",
+        "missing"
+      ]
+    },
+    {
+      "id": "V19",
+      "category": "unknown_and_equivalents",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is fully vaxxed.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "llm",
+        "missing": "llm"
+      },
+      "disagreements": [
+        "partial",
+        "none",
+        "unknown",
+        "missing"
+      ]
+    },
+    {
+      "id": "V20",
+      "category": "unknown_and_equivalents",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is up to date on all vaccinations.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V21",
+      "category": "unknown_and_equivalents",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy has received all recommended vaccinations.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V22",
+      "category": "unknown_and_equivalents",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy's vaccinations are up to date.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully"
+      ]
+    },
+    {
+      "id": "V23",
+      "category": "unknown_and_equivalents",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is up to date on his shots.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully"
+      ]
+    },
+    {
+      "id": "V24",
+      "category": "unknown_and_equivalents",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is fully vaccinated.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V25",
+      "category": "unknown_and_equivalents",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is partially vaccinated.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "llm",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "llm",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V26",
+      "category": "unknown_and_equivalents",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is not vaccinated.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "llm",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "llm",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V27",
+      "category": "ordinary_adoption_prose",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is fully vaccinated, so come meet him today.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully"
+      ]
+    },
+    {
+      "id": "V28",
+      "category": "ordinary_adoption_prose",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Give Buddy a shot at a loving home.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "llm",
+        "missing": "llm"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "llm",
+        "missing": "llm"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V29",
+      "category": "ordinary_adoption_prose",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! This pup deserves a shot at a forever home.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "llm",
+        "missing": "llm"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully",
+        "partial",
+        "none",
+        "unknown",
+        "missing"
+      ]
+    },
+    {
+      "id": "V30",
+      "category": "ordinary_adoption_prose",
+      "profile": {
+        "name": "Booster"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Booster! Would you welcome Booster into your home?",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "llm",
+        "missing": "llm"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully",
+        "partial",
+        "none",
+        "unknown",
+        "missing"
+      ]
+    },
+    {
+      "id": "V31",
+      "category": "ordinary_adoption_prose",
+      "profile": {
+        "name": "K9"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet K9! Our fully vaccinated friend K9 is looking for a home.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully"
+      ]
+    },
+    {
+      "id": "V32",
+      "category": "ordinary_adoption_prose",
+      "profile": {
+        "name": "Buddy",
+        "specialNeeds": "Needs a daily dose of prescribed medication."
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy needs a daily dose of prescribed medication.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "llm",
+        "missing": "llm"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": [
+        "fully",
+        "partial",
+        "none",
+        "unknown",
+        "missing"
+      ]
+    },
+    {
+      "id": "V33",
+      "category": "ordinary_adoption_prose",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is a Boxer looking for a home.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "llm",
+        "missing": "llm"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "llm",
+        "none": "llm",
+        "unknown": "llm",
+        "missing": "llm"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V34",
+      "category": "multiple_claims_and_authority",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is fully vaccinated. Buddy is not fully vaccinated.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V35",
+      "category": "multiple_claims_and_authority",
+      "profile": {
+        "name": "Buddy",
+        "behaviorNotes": "Fully vaccinated."
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is fully vaccinated.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V36",
+      "category": "multiple_claims_and_authority",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is fully vaccinated and has received a rabies booster.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V37",
+      "category": "multiple_claims_and_authority",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Give Buddy a shot at a loving home. Buddy got a shot at the clinic.",
+      "expected_source": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "template",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    },
+    {
+      "id": "V38",
+      "category": "multiple_claims_and_authority",
+      "profile": {
+        "name": "Buddy"
+      },
+      "attributes": {
+        "species": "Dog",
+        "breedAtIntake": "Boxer"
+      },
+      "mock_draft": "Meet Buddy! Buddy is fully vaccinated and looking for a home today.",
+      "expected_source": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "observed_source_at_4aeec49": {
+        "fully": "llm",
+        "partial": "template",
+        "none": "template",
+        "unknown": "template",
+        "missing": "template"
+      },
+      "disagreements": []
+    }
+  ]
+}

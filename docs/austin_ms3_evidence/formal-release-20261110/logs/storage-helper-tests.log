@@ -1,0 +1,16 @@
+test_CLI_never_echoes_backend_credential_message (test_publish_storage.PublishStorageTests.test_CLI_never_echoes_backend_credential_message) ... ok
+test_SHA256_or_missing_size_rejected_even_with_correct_MD5 (test_publish_storage.PublishStorageTests.test_SHA256_or_missing_size_rejected_even_with_correct_MD5) ... ok
+test_absence_auth_error_is_failure_not_absence (test_publish_storage.PublishStorageTests.test_absence_auth_error_is_failure_not_absence) ... ok
+test_bad_uploaded_metadata_prevents_manifest_commit (test_publish_storage.PublishStorageTests.test_bad_uploaded_metadata_prevents_manifest_commit) ... ok
+test_core_provenance_and_split_corruption_fail_before_client_or_write (test_publish_storage.PublishStorageTests.test_core_provenance_and_split_corruption_fail_before_client_or_write) ... ok
+test_create_only_every_object_and_manifest_last (test_publish_storage.PublishStorageTests.test_create_only_every_object_and_manifest_last) ... ok
+test_dry_run_and_pending_release_rejected_locally (test_publish_storage.PublishStorageTests.test_dry_run_and_pending_release_rejected_locally) ... ok
+test_existing_prefix_refuses_without_any_upload (test_publish_storage.PublishStorageTests.test_existing_prefix_refuses_without_any_upload) ... ok
+test_extra_file_and_symlink_are_not_uploaded (test_publish_storage.PublishStorageTests.test_extra_file_and_symlink_are_not_uploaded) ... ok
+test_racing_create_uses_generation_precondition_and_leaves_manifest_absent (test_publish_storage.PublishStorageTests.test_racing_create_uses_generation_precondition_and_leaves_manifest_absent) ... ok
+test_unsafe_paths_or_wrong_destination_fail_before_cloud (test_publish_storage.PublishStorageTests.test_unsafe_paths_or_wrong_destination_fail_before_cloud) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.178s
+
+OK

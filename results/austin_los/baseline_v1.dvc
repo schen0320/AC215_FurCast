@@ -1,0 +1,7 @@
+outs:
+- md5: 1778a0d4de44de98dc2a912cb02bed6e.dir
+  size: 76153740
+  nfiles: 58
+  hash: md5
+  path: baseline_v1
+  remote: austin_los

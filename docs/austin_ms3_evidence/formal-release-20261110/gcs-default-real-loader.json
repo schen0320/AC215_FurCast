@@ -1,0 +1,68 @@
+{
+  "URI": "gs://ac215-furcast/processed/austin_los/combined_competing/v1/",
+  "actual_loader": "los_cox.data.load_splits(include_test=False)",
+  "actual_materializer": "los_cox.data.materialize_data(include_test=False)",
+  "aiohttp_session_trust_env": true,
+  "downloaded_top_level_files": [
+    "X_train.npz",
+    "X_validation.npz",
+    "audit.json",
+    "feature_names.json",
+    "intake_features.csv",
+    "labels_train.csv",
+    "labels_validation.csv",
+    "manifest.json",
+    "train_fitted_preprocessor.joblib"
+  ],
+  "environment_install_or_training_code_change": false,
+  "fit_or_scoring": false,
+  "gcsfs_module": "$USER_HOME/.local/share/uv/tools/dvc/lib/python3.12/site-packages/gcsfs/__init__.py",
+  "gcsfs_version": "2026.10.1",
+  "manifest_sha256": "e8aa7b632c205943ca64e06f6a9b81f4887b71513e7b138434f67a043cc999f8",
+  "materialized_directory": "$GCS_MATERIALIZED_DIR",
+  "scoped_proxy_present": true,
+  "source_commit": "f445d9e3e8ab9356ff45be1c193dc0b57a28bef3",
+  "status": "passed",
+  "test_loaded": false,
+  "test_or_master_data_downloaded": false,
+  "train_shape": [
+    166910,
+    90
+  ],
+  "used_file_fingerprints": {
+    "X_train.npz": {
+      "md5": "3bae8fb12af9852ea028b3d097d6bc84",
+      "sha256": "a555c7ee1afa67c0f312188a10b32de117001d0c52cdb657d11e83f60657dea8",
+      "size": 814840
+    },
+    "X_validation.npz": {
+      "md5": "3deeebadd4cc94c5b6b14fdb0e7a7010",
+      "sha256": "6eeb9ca5fbe4ffaaf149edf376c9c4234b3a4c41fe6340e01490f0160b185cf7",
+      "size": 64140
+    },
+    "feature_names.json": {
+      "md5": "ee0c96bef12449e2f140aa3f51544c4b",
+      "sha256": "b59fcf936108f7317f26c82f475f267897145bd55edda914c83e8a2f06967914",
+      "size": 3368
+    },
+    "intake_features.csv": {
+      "md5": "0b0fb33edcf77d0bde00bf6e38ccfff5",
+      "sha256": "da16e8af7849dec22d0acbf7701674e3cbca7912a01b04d5dbf161ae312776bc",
+      "size": 19515283
+    },
+    "labels_train.csv": {
+      "md5": "2999d8eb8db4baebc731f7682f87e11a",
+      "sha256": "5e582eeddf6ee86766227a19678928f4622bb85848c0b3065cc8fbb26a4a2944",
+      "size": 28813583
+    },
+    "labels_validation.csv": {
+      "md5": "95a8a5416b6ba2ff99d36b9abad072ac",
+      "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+      "size": 891360
+    }
+  },
+  "validation_shape": [
+    5755,
+    90
+  ]
+}

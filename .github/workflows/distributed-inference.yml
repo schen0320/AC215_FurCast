@@ -1,0 +1,8 @@
+name: MS4 full CI (manual)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  current-checks:
+    uses: ./.github/workflows/m5-ci.yml

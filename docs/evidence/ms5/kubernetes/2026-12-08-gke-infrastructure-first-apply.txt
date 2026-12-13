@@ -1,0 +1,853 @@
+2026-12-09T00:32:03Z
+Approved commit f8525167e84c8055135c5056a9f018016a81cc4a. M4 CI 48194239176 and M5 GKE checks 48194238933 passed.
+$ pulumi stack ls --json --non-interactive
+[
+  {
+    "name": "demo",
+    "current": true,
+    "lastUpdate": "2026-12-08T23:28:58.253Z",
+    "resourceCount": 0
+  }
+]
+$ pulumi up --diff --refresh=false --yes --plan <temporary-directory>/f852516-approved-pulumi-plan.json --stack demo --non-interactive --color never
+Previewing update (demo):
++ pulumi:pulumi:Stack: (create)
+    [urn=urn:pulumi:demo::furcast-gke::pulumi:pulumi:Stack::furcast-gke-demo]
+    + gcp:serviceaccount/account:Account: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/account:Account::nodes]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        accountId : "fc-gke-demo-nodes"
+        project   : "ac215-508611"
+    + gcp:compute/network:Network: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/network:Network::network]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        autoCreateSubnetworks                : false
+        name                                 : "furcast-demo"
+        networkFirewallPolicyEnforcementOrder: "AFTER_CLASSIC_FIREWALL"
+        project                              : "ac215-508611"
+    + gcp:serviceaccount/account:Account: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/account:Account::firebase-bff]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        accountId : "fc-gke-demo-firebase-bff"
+        project   : "ac215-508611"
+    + gcp:serviceaccount/account:Account: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/account:Account::breed]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        accountId : "fc-gke-demo-breed"
+        project   : "ac215-508611"
+    + gcp:serviceaccount/account:Account: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/account:Account::pawpularity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        accountId : "fc-gke-demo-pawpularity"
+        project   : "ac215-508611"
+    + gcp:serviceaccount/account:Account: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/account:Account::austin]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        accountId : "fc-gke-demo-austin"
+        project   : "ac215-508611"
+    + gcp:compute/managedSslCertificate:ManagedSslCertificate: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/managedSslCertificate:ManagedSslCertificate::certificate]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        managed   : {
+            domains   : [
+                [0]: "furcast.dpdns.org"
+            ]
+        }
+        name      : "furcast-demo-tls"
+        project   : "ac215-508611"
+        type      : "MANAGED"
+    + gcp:compute/globalAddress:GlobalAddress: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/globalAddress:GlobalAddress::ip]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        addressType: "EXTERNAL"
+        name       : "furcast-demo-ip"
+        project    : "ac215-508611"
+    + gcp:compute/subnetwork:Subnetwork: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/subnetwork:Subnetwork::subnet]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        ipCidrRange          : "10.86.0.0/20"
+        name                 : "furcast-demo"
+        network              : [unknown]
+        privateIpGoogleAccess: true
+        project              : "ac215-508611"
+        region               : "us-central1"
+        secondaryIpRanges    : [
+            [0]: {
+                ipCidrRange: "10.88.0.0/16"
+                rangeName  : "pods"
+            }
+            [1]: {
+                ipCidrRange: "10.87.0.0/20"
+                rangeName  : "services"
+            }
+        ]
+    + gcp:compute/router:Router: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/router:Router::router]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        name      : "furcast-demo"
+        network   : [unknown]
+        project   : "ac215-508611"
+        region    : "us-central1"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-firestore]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/datastore.user"
+    + gcp:storage/bucketIAMMember:BucketIAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:storage/bucketIAMMember:BucketIAMMember::bff-photos]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        bucket    : "ac215-furcast"
+        condition : {
+            expression: "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/furcast/\")"
+            title     : "furcast-photos-only"
+        }
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        role      : "roles/storage.objectUser"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-auth]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/firebaseauth.viewer"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-storage-quota]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "ac215-508611"
+        role      : "roles/serviceusage.serviceUsageConsumer"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-quota]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/serviceusage.serviceUsageConsumer"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::node-runtime]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        member    : "serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+        project   : "ac215-508611"
+        role      : "roles/container.defaultNodeServiceAccount"
+    + gcp:artifactregistry/repositoryIamMember:RepositoryIamMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:artifactregistry/repositoryIamMember:RepositoryIamMember::node-images]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        location  : "us-central1"
+        member    : "serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+        project   : "ac215-508611"
+        repository: "furcast215"
+        role      : "roles/artifactregistry.reader"
+    + gcp:storage/bucketIAMMember:BucketIAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:storage/bucketIAMMember:BucketIAMMember::breed-models]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        bucket    : "ac215-furcast"
+        condition : {
+            expression: "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/distributed/\") && resource.name.extract(\"/objects/distributed/{release}/breed/\") !=..."
+            title     : "breed-releases"
+        }
+        member    : "serviceAccount:fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com"
+        role      : "roles/storage.objectViewer"
+    + gcp:storage/bucketIAMMember:BucketIAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:storage/bucketIAMMember:BucketIAMMember::pawpularity-models]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        bucket    : "ac215-furcast"
+        condition : {
+            expression: "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/distributed/\") && resource.name.extract(\"/objects/distributed/{release}/pawpularity..."
+            title     : "pawpularity-releases"
+        }
+        member    : "serviceAccount:fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com"
+        role      : "roles/storage.objectViewer"
+    + gcp:storage/bucketIAMMember:BucketIAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:storage/bucketIAMMember:BucketIAMMember::austin-models]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        bucket    : "ac215-furcast"
+        condition : {
+            expression: "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/distributed/\") && resource.name.extract(\"/objects/distributed/{release}/austin/\") !..."
+            title     : "austin-releases"
+        }
+        member    : "serviceAccount:fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com"
+        role      : "roles/storage.objectViewer"
+    + gcp:compute/routerNat:RouterNat: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/routerNat:RouterNat::nat]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        icmpIdleTimeoutSec           : 30
+        name                         : "furcast-demo"
+        natIpAllocateOption          : "AUTO_ONLY"
+        project                      : "ac215-508611"
+        region                       : "us-central1"
+        router                       : "furcast-demo"
+        sourceSubnetworkIpRangesToNat: "LIST_OF_SUBNETWORKS"
+        subnetworks                  : [
+            [0]: {
+                name                : [unknown]
+                sourceIpRangesToNats: [
+                    [0]: "ALL_IP_RANGES"
+                ]
+            }
+        ]
+        tcpEstablishedIdleTimeoutSec : 1200
+        tcpTimeWaitTimeoutSec        : 120
+        tcpTransitoryIdleTimeoutSec  : 30
+        type                         : "PUBLIC"
+        udpIdleTimeoutSec            : 30
+    + gcp:container/cluster:Cluster: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:container/cluster:Cluster::cluster]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        clusterAutoscaling    : {
+            autoProvisioningDefaults: {
+                diskSize      : 100
+                diskType      : "pd-standard"
+                imageType     : "COS_CONTAINERD"
+                oauthScopes   : [
+                    [0]: "https://www.googleapis.com/auth/cloud-platform"
+                ]
+                serviceAccount: "fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+            }
+            autoscalingProfile      : "BALANCED"
+        }
+        deletionProtection    : true
+        enableAutopilot       : true
+        gatewayApiConfig      : {
+            channel   : "CHANNEL_STANDARD"
+        }
+        ipAllocationPolicy    : {
+            clusterSecondaryRangeName : "pods"
+            servicesSecondaryRangeName: "services"
+            stackType                 : "IPV4"
+        }
+        location              : "us-central1"
+        name                  : "furcast-demo"
+        network               : [unknown]
+        networkingMode        : "VPC_NATIVE"
+        privateClusterConfig  : {
+            enablePrivateEndpoint: false
+            enablePrivateNodes   : true
+        }
+        project               : "ac215-508611"
+        releaseChannel        : {
+            channel   : "REGULAR"
+        }
+        resourceLabels        : {
+            app        : "furcast"
+            environment: "demo"
+        }
+        subnetwork            : [unknown]
+        workloadIdentityConfig: {
+            workloadPool: "ac215-508611.svc.id.goog"
+        }
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::firebase-bff-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/firebase-bff]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: [unknown]
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::breed-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/breed]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: [unknown]
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::austin-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/austin]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: [unknown]
+    + gcp:serviceaccount/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::pawpularity-identity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::04da6b54-80e4-46f7-96ec-b56ff0331ba9]
+        member          : "serviceAccount:ac215-508611.svc.id.goog[furcast/pawpularity]"
+        role            : "roles/iam.workloadIdentityUser"
+        serviceAccountId: [unknown]
+    --outputs:--
+    certificate    : "furcast-demo-tls"
+    clusterName    : "furcast-demo"
+    domain         : "furcast.dpdns.org"
+    location       : "us-central1"
+    publicIp       : [unknown]
+    serviceAccounts: {
+        austin      : "fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com"
+        breed       : "fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com"
+        firebase-bff: "fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        pawpularity : "fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com"
+    }
+Resources:
+    + 27 to create
+Updating (demo):
++ pulumi:pulumi:Stack: (create)
+    [urn=urn:pulumi:demo::furcast-gke::pulumi:pulumi:Stack::furcast-gke-demo]
+    + gcp:serviceaccount/account:Account: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/account:Account::nodes]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        accountId : "fc-gke-demo-nodes"
+        project   : "ac215-508611"
+    + gcp:serviceaccount/account:Account: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/account:Account::firebase-bff]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        accountId : "fc-gke-demo-firebase-bff"
+        project   : "ac215-508611"
+    + gcp:compute/network:Network: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/network:Network::network]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        autoCreateSubnetworks                : false
+        name                                 : "furcast-demo"
+        networkFirewallPolicyEnforcementOrder: "AFTER_CLASSIC_FIREWALL"
+        project                              : "ac215-508611"
+    + gcp:serviceaccount/account:Account: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/account:Account::austin]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        accountId : "fc-gke-demo-austin"
+        project   : "ac215-508611"
+    + gcp:serviceaccount/account:Account: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/account:Account::breed]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        accountId : "fc-gke-demo-breed"
+        project   : "ac215-508611"
+    + gcp:serviceaccount/account:Account: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:serviceaccount/account:Account::pawpularity]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        accountId : "fc-gke-demo-pawpularity"
+        project   : "ac215-508611"
+    + gcp:compute/globalAddress:GlobalAddress: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/globalAddress:GlobalAddress::ip]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        addressType: "EXTERNAL"
+        name       : "furcast-demo-ip"
+        project    : "ac215-508611"
+    + gcp:compute/managedSslCertificate:ManagedSslCertificate: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:compute/managedSslCertificate:ManagedSslCertificate::certificate]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        managed   : {
+            domains   : [
+                [0]: "furcast.dpdns.org"
+            ]
+        }
+        name      : "furcast-demo-tls"
+        project   : "ac215-508611"
+        type      : "MANAGED"
+        --outputs:--
+        deletionPolicy           : "DELETE"
+        disabled                 : false
+        email                    : "fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        id                       : "projects/ac215-508611/serviceAccounts/fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        member                   : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        name                     : "projects/ac215-508611/serviceAccounts/fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        uniqueId                 : "113655919151929505834"
+        --outputs:--
+        deletionPolicy           : "DELETE"
+        disabled                 : false
+        email                    : "fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+        id                       : "projects/ac215-508611/serviceAccounts/fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+        member                   : "serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+        name                     : "projects/ac215-508611/serviceAccounts/fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+        uniqueId                 : "117046724510795146841"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-firestore]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/datastore.user"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-auth]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/firebaseauth.viewer"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-quota]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "furcast-3ccfe"
+        role      : "roles/serviceusage.serviceUsageConsumer"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::bff-storage-quota]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        project   : "ac215-508611"
+        role      : "roles/serviceusage.serviceUsageConsumer"
+    + gcp:storage/bucketIAMMember:BucketIAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:storage/bucketIAMMember:BucketIAMMember::bff-photos]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        bucket    : "ac215-furcast"
+        condition : {
+            expression: "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/furcast/\")"
+            title     : "furcast-photos-only"
+        }
+        member    : "serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com"
+        role      : "roles/storage.objectUser"
+    + gcp:projects/iAMMember:IAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:projects/iAMMember:IAMMember::node-runtime]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        member    : "serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+        project   : "ac215-508611"
+        role      : "roles/container.defaultNodeServiceAccount"
+    + gcp:artifactregistry/repositoryIamMember:RepositoryIamMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:artifactregistry/repositoryIamMember:RepositoryIamMember::node-images]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        location  : "us-central1"
+        member    : "serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com"
+        project   : "ac215-508611"
+        repository: "furcast215"
+        role      : "roles/artifactregistry.reader"
+        --outputs:--
+        deletionPolicy           : "DELETE"
+        disabled                 : false
+        email                    : "fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com"
+        id                       : "projects/ac215-508611/serviceAccounts/fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com"
+        member                   : "serviceAccount:fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com"
+        name                     : "projects/ac215-508611/serviceAccounts/fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com"
+        uniqueId                 : "108342985967852257835"
+        --outputs:--
+        certificateId           : 696580669814677376
+        creationTimestamp       : "2026-12-08T16:32:16.205-08:00"
+        deletionPolicy          : "DELETE"
+        id                      : "projects/ac215-508611/global/sslCertificates/furcast-demo-tls"
+        selfLink                : "https://www.googleapis.com/compute/v1/projects/ac215-508611/global/sslCertificates/furcast-demo-tls"
+        --outputs:--
+        deletionPolicy           : "DELETE"
+        disabled                 : false
+        email                    : "fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com"
+        id                       : "projects/ac215-508611/serviceAccounts/fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com"
+        member                   : "serviceAccount:fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com"
+        name                     : "projects/ac215-508611/serviceAccounts/fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com"
+        uniqueId                 : "117872634652876930534"
+        --outputs:--
+        deletionPolicy           : "DELETE"
+        disabled                 : false
+        email                    : "fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com"
+        id                       : "projects/ac215-508611/serviceAccounts/fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com"
+        member                   : "serviceAccount:fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com"
+        name                     : "projects/ac215-508611/serviceAccounts/fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com"
+        uniqueId                 : "105815734764595311499"
+        --outputs:--
+        address                 : "8.232.136.9"
+        creationTimestamp       : "2026-12-08T16:32:15.964-08:00"
+        deletionPolicy          : "DELETE"
+        effectiveLabels         : [secret]
+        id                      : "projects/ac215-508611/global/addresses/furcast-demo-ip"
+        labelFingerprint        : "sspB3Mrk_qU="
+        prefixLength            : 0
+        pulumiLabels            : [secret]
+        selfLink                : "https://www.googleapis.com/compute/v1/projects/ac215-508611/global/addresses/furcast-demo-ip"
+    + gcp:storage/bucketIAMMember:BucketIAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:storage/bucketIAMMember:BucketIAMMember::austin-models]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        bucket    : "ac215-furcast"
+        condition : {
+            expression: "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/distributed/\") && resource.name.extract(\"/objects/distributed/{release}/austin/\") !..."
+            title     : "austin-releases"
+        }
+        member    : "serviceAccount:fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com"
+        role      : "roles/storage.objectViewer"
+    + gcp:storage/bucketIAMMember:BucketIAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:storage/bucketIAMMember:BucketIAMMember::breed-models]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        bucket    : "ac215-furcast"
+        condition : {
+            expression: "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/distributed/\") && resource.name.extract(\"/objects/distributed/{release}/breed/\") !=..."
+            title     : "breed-releases"
+        }
+        member    : "serviceAccount:fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com"
+        role      : "roles/storage.objectViewer"
+@ updating....
+    + gcp:storage/bucketIAMMember:BucketIAMMember: (create)
+        [urn=urn:pulumi:demo::furcast-gke::gcp:storage/bucketIAMMember:BucketIAMMember::pawpularity-models]
+        [provider=urn:pulumi:demo::furcast-gke::pulumi:providers:gcp::default_9_37_5::449104c8-3320-40c8-b5af-41c42b2c054d]
+        bucket    : "ac215-furcast"
+        condition : {
+            expression: "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/distributed/\") && resource.name.extract(\"/objects/distributed/{release}/pawpularity..."
+            title     : "pawpularity-releases"
+        }
+        member    : "serviceAccount:fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com"
+        role      : "roles/storage.objectViewer"
+error:   sdk-v2/provider2.go:571: sdk.helper_schema: Request `Create IAM Members roles/datastore.user serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project "furcast-3ccfe"` returned error: Batch request and retried single request "Create IAM Members roles/datastore.user serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project \"furcast-3ccfe\"" both failed. Final error: Error retrieving IAM policy for project "furcast-3ccfe": googleapi: Error 403: Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "googleapis.com",
+    "metadata": {
+      "activationUrl": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611",
+      "consumer": "projects/ac215-508611",
+      "containerInfo": "ac215-508611",
+      "service": "cloudresourcemanager.googleapis.com",
+      "serviceTitle": "Cloud Resource Manager API"
+    },
+    "reason": "SERVICE_DISABLED"
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+    "locale": "en-US",
+    "message": "Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.Help",
+    "links": [
+      {
+        "description": "Google developers console API activation",
+        "url": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611"
+      }
+    ]
+  }
+]
+, accessNotConfigured: provider=google-beta@9.37.5
+error: 1 error occurred:
+	* Request `Create IAM Members roles/datastore.user serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project "furcast-3ccfe"` returned error: Batch request and retried single request "Create IAM Members roles/datastore.user serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project \"furcast-3ccfe\"" both failed. Final error: Error retrieving IAM policy for project "furcast-3ccfe": googleapi: Error 403: Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "googleapis.com",
+    "metadata": {
+      "activationUrl": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611",
+      "consumer": "projects/ac215-508611",
+      "containerInfo": "ac215-508611",
+      "service": "cloudresourcemanager.googleapis.com",
+      "serviceTitle": "Cloud Resource Manager API"
+    },
+    "reason": "SERVICE_DISABLED"
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+    "locale": "en-US",
+    "message": "Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.Help",
+    "links": [
+      {
+        "description": "Google developers console API activation",
+        "url": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611"
+      }
+    ]
+  }
+]
+, accessNotConfigured
+
+
+error:   sdk-v2/provider2.go:571: sdk.helper_schema: Request `Create IAM Members roles/firebaseauth.viewer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project "furcast-3ccfe"` returned error: Batch request and retried single request "Create IAM Members roles/firebaseauth.viewer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project \"furcast-3ccfe\"" both failed. Final error: Error retrieving IAM policy for project "furcast-3ccfe": googleapi: Error 403: Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "googleapis.com",
+    "metadata": {
+      "activationUrl": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611",
+      "consumer": "projects/ac215-508611",
+      "containerInfo": "ac215-508611",
+      "service": "cloudresourcemanager.googleapis.com",
+      "serviceTitle": "Cloud Resource Manager API"
+    },
+    "reason": "SERVICE_DISABLED"
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+    "locale": "en-US",
+    "message": "Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.Help",
+    "links": [
+      {
+        "description": "Google developers console API activation",
+        "url": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611"
+      }
+    ]
+  }
+]
+, accessNotConfigured: provider=google-beta@9.37.5
+error: 1 error occurred:
+	* Request `Create IAM Members roles/firebaseauth.viewer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project "furcast-3ccfe"` returned error: Batch request and retried single request "Create IAM Members roles/firebaseauth.viewer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project \"furcast-3ccfe\"" both failed. Final error: Error retrieving IAM policy for project "furcast-3ccfe": googleapi: Error 403: Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "googleapis.com",
+    "metadata": {
+      "activationUrl": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611",
+      "consumer": "projects/ac215-508611",
+      "containerInfo": "ac215-508611",
+      "service": "cloudresourcemanager.googleapis.com",
+      "serviceTitle": "Cloud Resource Manager API"
+    },
+    "reason": "SERVICE_DISABLED"
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+    "locale": "en-US",
+    "message": "Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.Help",
+    "links": [
+      {
+        "description": "Google developers console API activation",
+        "url": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611"
+      }
+    ]
+  }
+]
+, accessNotConfigured
+
+
+error:   sdk-v2/provider2.go:571: sdk.helper_schema: Request `Create IAM Members roles/serviceusage.serviceUsageConsumer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project "furcast-3ccfe"` returned error: Batch request and retried single request "Create IAM Members roles/serviceusage.serviceUsageConsumer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project \"furcast-3ccfe\"" both failed. Final error: Error retrieving IAM policy for project "furcast-3ccfe": googleapi: Error 403: Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "googleapis.com",
+    "metadata": {
+      "activationUrl": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611",
+      "consumer": "projects/ac215-508611",
+      "containerInfo": "ac215-508611",
+      "service": "cloudresourcemanager.googleapis.com",
+      "serviceTitle": "Cloud Resource Manager API"
+    },
+    "reason": "SERVICE_DISABLED"
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+    "locale": "en-US",
+    "message": "Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.Help",
+    "links": [
+      {
+        "description": "Google developers console API activation",
+        "url": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611"
+      }
+    ]
+  }
+]
+, accessNotConfigured: provider=google-beta@9.37.5
+error: 1 error occurred:
+	* Request `Create IAM Members roles/serviceusage.serviceUsageConsumer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project "furcast-3ccfe"` returned error: Batch request and retried single request "Create IAM Members roles/serviceusage.serviceUsageConsumer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project \"furcast-3ccfe\"" both failed. Final error: Error retrieving IAM policy for project "furcast-3ccfe": googleapi: Error 403: Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "googleapis.com",
+    "metadata": {
+      "activationUrl": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611",
+      "consumer": "projects/ac215-508611",
+      "containerInfo": "ac215-508611",
+      "service": "cloudresourcemanager.googleapis.com",
+      "serviceTitle": "Cloud Resource Manager API"
+    },
+    "reason": "SERVICE_DISABLED"
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+    "locale": "en-US",
+    "message": "Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.Help",
+    "links": [
+      {
+        "description": "Google developers console API activation",
+        "url": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611"
+      }
+    ]
+  }
+]
+, accessNotConfigured
+
+
+error:   sdk-v2/provider2.go:571: sdk.helper_schema: Request `Create IAM Members roles/serviceusage.serviceUsageConsumer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project "ac215-508611"` returned error: Batch request and retried single request "Create IAM Members roles/serviceusage.serviceUsageConsumer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project \"ac215-508611\"" both failed. Final error: Error retrieving IAM policy for project "ac215-508611": googleapi: Error 403: Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "googleapis.com",
+    "metadata": {
+      "activationUrl": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611",
+      "consumer": "projects/ac215-508611",
+      "containerInfo": "ac215-508611",
+      "service": "cloudresourcemanager.googleapis.com",
+      "serviceTitle": "Cloud Resource Manager API"
+    },
+    "reason": "SERVICE_DISABLED"
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+    "locale": "en-US",
+    "message": "Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.Help",
+    "links": [
+      {
+        "description": "Google developers console API activation",
+        "url": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611"
+      }
+    ]
+  }
+]
+, accessNotConfigured: provider=google-beta@9.37.5
+error: 1 error occurred:
+	* Request `Create IAM Members roles/serviceusage.serviceUsageConsumer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project "ac215-508611"` returned error: Batch request and retried single request "Create IAM Members roles/serviceusage.serviceUsageConsumer serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com for project \"ac215-508611\"" both failed. Final error: Error retrieving IAM policy for project "ac215-508611": googleapi: Error 403: Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "googleapis.com",
+    "metadata": {
+      "activationUrl": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611",
+      "consumer": "projects/ac215-508611",
+      "containerInfo": "ac215-508611",
+      "service": "cloudresourcemanager.googleapis.com",
+      "serviceTitle": "Cloud Resource Manager API"
+    },
+    "reason": "SERVICE_DISABLED"
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+    "locale": "en-US",
+    "message": "Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.Help",
+    "links": [
+      {
+        "description": "Google developers console API activation",
+        "url": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611"
+      }
+    ]
+  }
+]
+, accessNotConfigured
+
+
+error:   sdk-v2/provider2.go:571: sdk.helper_schema: Request `Create IAM Members roles/container.defaultNodeServiceAccount serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com for project "ac215-508611"` returned error: Batch request and retried single request "Create IAM Members roles/container.defaultNodeServiceAccount serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com for project \"ac215-508611\"" both failed. Final error: Error retrieving IAM policy for project "ac215-508611": googleapi: Error 403: Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "googleapis.com",
+    "metadata": {
+      "activationUrl": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611",
+      "consumer": "projects/ac215-508611",
+      "containerInfo": "ac215-508611",
+      "service": "cloudresourcemanager.googleapis.com",
+      "serviceTitle": "Cloud Resource Manager API"
+    },
+    "reason": "SERVICE_DISABLED"
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+    "locale": "en-US",
+    "message": "Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.Help",
+    "links": [
+      {
+        "description": "Google developers console API activation",
+        "url": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611"
+      }
+    ]
+  }
+]
+, accessNotConfigured: provider=google-beta@9.37.5
+error: 1 error occurred:
+	* Request `Create IAM Members roles/container.defaultNodeServiceAccount serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com for project "ac215-508611"` returned error: Batch request and retried single request "Create IAM Members roles/container.defaultNodeServiceAccount serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gserviceaccount.com for project \"ac215-508611\"" both failed. Final error: Error retrieving IAM policy for project "ac215-508611": googleapi: Error 403: Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.
+Details:
+[
+  {
+    "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+    "domain": "googleapis.com",
+    "metadata": {
+      "activationUrl": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611",
+      "consumer": "projects/ac215-508611",
+      "containerInfo": "ac215-508611",
+      "service": "cloudresourcemanager.googleapis.com",
+      "serviceTitle": "Cloud Resource Manager API"
+    },
+    "reason": "SERVICE_DISABLED"
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.LocalizedMessage",
+    "locale": "en-US",
+    "message": "Cloud Resource Manager API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."
+  },
+  {
+    "@type": "type.googleapis.com/google.rpc.Help",
+    "links": [
+      {
+        "description": "Google developers console API activation",
+        "url": "https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=ac215-508611"
+      }
+    ]
+  }
+]
+, accessNotConfigured
+
+
+        --outputs:--
+        etag                    : "BwZiKJgOjf4="
+        id                      : "projects/ac215-508611/locations/us-central1/repositories/furcast215/roles/artifactregistry.reader/serviceAccount:fc-gke-demo-nodes@ac215-508611.iam.gs..."
+        repository              : "projects/ac215-508611/locations/us-central1/repositories/furcast215"
+        --outputs:--
+        bgpAlwaysCompareMed                  : false
+        bgpBestPathSelectionMode             : "LEGACY"
+        deleteBgpAlwaysCompareMed            : false
+        deleteDefaultRoutesOnCreate          : false
+        deletionPolicy                       : "DELETE"
+        enableUlaInternalIpv6                : false
+        id                                   : "projects/ac215-508611/global/networks/furcast-demo"
+        mtu                                  : 0
+        networkId                            : "1317294407199039329"
+        numericId                            : "1317294407199039329"
+        routingMode                          : "REGIONAL"
+        selfLink                             : "https://www.googleapis.com/compute/v1/projects/ac215-508611/global/networks/furcast-demo"
+        --outputs:--
+        bucket                  : "b/ac215-furcast"
+        condition               : {
+            description: ""
+            expression : "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/furcast/\")"
+            title      : "furcast-photos-only"
+        }
+        etag                    : "CA4="
+        id                      : "b/ac215-furcast/roles/storage.objectUser/serviceAccount:fc-gke-demo-firebase-bff@ac215-508611.iam.gserviceaccount.com/furcast-photos-only//resource.na..."
+        --outputs:--
+        bucket                  : "b/ac215-furcast"
+        condition               : {
+            description: ""
+            expression : "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/distributed/\") && resource.name.extract(\"/objects/distributed/{release}/austin/\") !..."
+            title      : "austin-releases"
+        }
+        etag                    : "CA4="
+        id                      : "b/ac215-furcast/roles/storage.objectViewer/serviceAccount:fc-gke-demo-austin@ac215-508611.iam.gserviceaccount.com/austin-releases//resource.name.start..."
+        --outputs:--
+        bucket                  : "b/ac215-furcast"
+        condition               : {
+            description: ""
+            expression : "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/distributed/\") && resource.name.extract(\"/objects/distributed/{release}/breed/\") !=..."
+            title      : "breed-releases"
+        }
+        etag                    : "CA4="
+        id                      : "b/ac215-furcast/roles/storage.objectViewer/serviceAccount:fc-gke-demo-breed@ac215-508611.iam.gserviceaccount.com/breed-releases//resource.name.startsW..."
+        --outputs:--
+        bucket                  : "b/ac215-furcast"
+        condition               : {
+            description: ""
+            expression : "resource.name.startsWith(\"projects/_/buckets/ac215-furcast/objects/distributed/\") && resource.name.extract(\"/objects/distributed/{release}/pawpularity..."
+            title      : "pawpularity-releases"
+        }
+        etag                    : "CA4="
+        id                      : "b/ac215-furcast/roles/storage.objectViewer/serviceAccount:fc-gke-demo-pawpularity@ac215-508611.iam.gserviceaccount.com/pawpularity-releases//resource...."
+error: expected resource operations for urn:pulumi:demo::furcast-gke::gcp:compute/router:Router::router but none were seen
+error: expected resource operations for urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::pawpularity-identity but none were seen
+error: expected resource operations for urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::breed-identity but none were seen
+error: expected resource operations for urn:pulumi:demo::furcast-gke::gcp:compute/routerNat:RouterNat::nat but none were seen
+error: expected resource operations for urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::firebase-bff-identity but none were seen
+error: expected resource operations for urn:pulumi:demo::furcast-gke::gcp:container/cluster:Cluster::cluster but none were seen
+error: expected resource operations for urn:pulumi:demo::furcast-gke::gcp:serviceaccount/iAMMember:IAMMember::austin-identity but none were seen
+error: expected resource operations for urn:pulumi:demo::furcast-gke::gcp:compute/subnetwork:Subnetwork::subnet but none were seen
+error: Resource monitor has terminated, shutting down
+Resources:
+    + 14 created
+    5 errored
+
+Duration: 37s

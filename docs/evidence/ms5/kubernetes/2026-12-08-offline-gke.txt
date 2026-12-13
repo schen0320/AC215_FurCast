@@ -1,0 +1,80 @@
+2026-12-08T06:19:40Z
+65266009879cba9f93805c58406d64f01e363b9c
+Shell syntax checks passed
+     852 <temp>/candidate-base.yaml
+     922 <temp>/candidate-demo.yaml
+    1774 total
+test_isolated_keyless_private_cluster (test_topology.TopologyTests.test_isolated_keyless_private_cluster) ... <checkout>/infrastructure/gke/.venv/lib/python3.12/site-packages/pulumi_gcp/compute/manged_ssl_certificate.py:383: DeprecationWarning: gcp.compute.MangedSslCertificate has been deprecated in favor of gcp.compute.ManagedSslCertificate
+  warnings.warn("""gcp.compute.MangedSslCertificate has been deprecated in favor of gcp.compute.ManagedSslCertificate""", DeprecationWarning)
+<checkout>/infrastructure/gke/.venv/lib/python3.12/site-packages/pulumi_gcp/compute/manged_ssl_certificate.py:388: DeprecationWarning: gcp.compute.MangedSslCertificate has been deprecated in favor of gcp.compute.ManagedSslCertificate
+  warnings.warn("""gcp.compute.MangedSslCertificate has been deprecated in favor of gcp.compute.ManagedSslCertificate""", DeprecationWarning)
+<checkout>/infrastructure/gke/.venv/lib/python3.12/site-packages/pulumi_gcp/compute/router_status.py:25: DeprecationWarning: gcp.compute.RouterStatus has been deprecated in favor of gcp.compute.getRouterStatus
+  warnings.warn("""gcp.compute.RouterStatus has been deprecated in favor of gcp.compute.getRouterStatus""", DeprecationWarning)
+<checkout>/infrastructure/gke/.venv/lib/python3.12/site-packages/pulumi_gcp/storage/get_transfer_project_servie_account.py:24: DeprecationWarning: gcp.storage.getTransferProjectServieAccount has been deprecated in favor of gcp.storage.getTransferProjectServiceAccount
+  warnings.warn("""gcp.storage.getTransferProjectServieAccount has been deprecated in favor of gcp.storage.getTransferProjectServiceAccount""", DeprecationWarning)
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.804s
+
+OK
+test_model_preflight_reads_every_staged_object (test_release.ReleaseTests.test_model_preflight_reads_every_staged_object) ... ok
+test_model_preflight_rejects_unreadable_and_mismatched_objects (test_release.ReleaseTests.test_model_preflight_rejects_unreadable_and_mismatched_objects) ... ok
+test_nginx_base_matches_compose (test_release.ReleaseTests.test_nginx_base_matches_compose) ... ok
+test_rejects_mutable_untrusted_missing_and_example_inputs (test_release.ReleaseTests.test_rejects_mutable_untrusted_missing_and_example_inputs) ... ok
+test_render_preserves_rollback_and_binds_model_config (test_release.ReleaseTests.test_render_preserves_rollback_and_binds_model_config) ... ok
+test_unconfigured_base_cannot_deploy (test_release.ReleaseTests.test_unconfigured_base_cannot_deploy) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.231s
+
+OK
+test_bad_plan_fails_closed (test_policy.GateTests.test_bad_plan_fails_closed) ... ok
+test_planned_skip_passes_but_policy_failure_does_not (test_policy.GateTests.test_planned_skip_passes_but_policy_failure_does_not) ... ok
+test_required_failure_cancel_skip_and_missing_all_fail (test_policy.GateTests.test_required_failure_cancel_skip_and_missing_all_fail) ... ok
+test_austin_upstream_includes_downstream (test_policy.ImpactTests.test_austin_upstream_includes_downstream) ... ok
+test_backend_shared_environment_rebuilds_all_targets (test_policy.ImpactTests.test_backend_shared_environment_rebuilds_all_targets) ... ok
+test_bff_and_identity_changes_require_application (test_policy.ImpactTests.test_bff_and_identity_changes_require_application) ... ok
+test_breed_and_collector_tests_are_selected (test_policy.ImpactTests.test_breed_and_collector_tests_are_selected) ... ok
+test_docs_and_contract_have_different_effects (test_policy.ImpactTests.test_docs_and_contract_have_different_effects) ... ok
+test_every_pr_runs_api_and_application_even_for_docs (test_policy.ImpactTests.test_every_pr_runs_api_and_application_even_for_docs) ... ok
+test_final_push_and_pr_force_full (test_policy.ImpactTests.test_final_push_and_pr_force_full) ... ok
+test_frontend_does_not_build_models (test_policy.ImpactTests.test_frontend_does_not_build_models) ... ok
+test_monitoring_evidence_does_not_skip_executable_changes (test_policy.ImpactTests.test_monitoring_evidence_does_not_skip_executable_changes) ... ok
+test_multiple_paths_union_dependencies (test_policy.ImpactTests.test_multiple_paths_union_dependencies) ... ok
+test_new_branch_and_unavailable_diff_force_full (test_policy.ImpactTests.test_new_branch_and_unavailable_diff_force_full) ... ok
+test_pr_uses_merge_base_and_preserves_deleted_paths (test_policy.ImpactTests.test_pr_uses_merge_base_and_preserves_deleted_paths) ... ok
+test_shared_and_unknown_paths_run_everything (test_policy.ImpactTests.test_shared_and_unknown_paths_run_everything) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.001s
+
+OK
+test_channel_must_be_usable (test_configure.DeploymentTest.test_channel_must_be_usable) ... ok
+test_checked_absence_does_not_write (test_configure.DeploymentTest.test_checked_absence_does_not_write) ... ok
+test_default_preview_never_authenticates_or_contacts_service (test_configure.DeploymentTest.test_default_preview_never_authenticates_or_contacts_service) ... ok
+test_duplicate_owned_checks_and_existing_drift_fail_closed (test_configure.DeploymentTest.test_duplicate_owned_checks_and_existing_drift_fail_closed) ... ok
+test_email_creates_exact_recipient_once_and_check_never_writes (test_configure.DeploymentTest.test_email_creates_exact_recipient_once_and_check_never_writes) ... ok
+test_gcloud_reports_a_missing_cli_before_running_a_command (test_configure.DeploymentTest.test_gcloud_reports_a_missing_cli_before_running_a_command) ... ok
+test_gcloud_uses_the_resolved_cli_path (test_configure.DeploymentTest.test_gcloud_uses_the_resolved_cli_path) ... ok
+test_installs_exact_scope_and_reuses_resources_on_second_apply (test_configure.DeploymentTest.test_installs_exact_scope_and_reuses_resources_on_second_apply) ... ok
+test_name_collision_stops_before_first_creation (test_configure.DeploymentTest.test_name_collision_stops_before_first_creation) ... ok
+test_unverified_and_duplicate_email_channels_are_not_recreated (test_configure.DeploymentTest.test_unverified_and_duplicate_email_channels_are_not_recreated) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.006s
+
+OK
+All checks passed!
+All checks passed!
+
+Local candidate M4 pre-commit hooks (2026-12-08T06:23:03Z)
+check for merge conflicts................................................Passed
+check yaml...............................................................Passed
+check json...............................................................Passed
+trim trailing whitespace.................................................Passed
+fix end of files.........................................................Passed
+ruff check...............................................................Passed
+ruff format..............................................................Passed
+Frontend ESLint (Node 24 and npm ci required)............................Passed
+Shell syntax.............................................................Passed

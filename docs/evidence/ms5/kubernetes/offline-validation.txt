@@ -1,0 +1,65 @@
+Tue Dec  8 05:56:49 UTC 2026
+Base source: 50c3b0da8cdb7fdef4379b6205b72a5f37c7ecfc with the audit branch changes
+test_isolated_keyless_private_cluster (test_topology.TopologyTests.test_isolated_keyless_private_cluster) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.400s
+
+OK
+test_model_preflight_reads_every_staged_object (test_release.ReleaseTests.test_model_preflight_reads_every_staged_object) ... ok
+test_model_preflight_rejects_unreadable_and_mismatched_objects (test_release.ReleaseTests.test_model_preflight_rejects_unreadable_and_mismatched_objects) ... ok
+test_nginx_base_matches_compose (test_release.ReleaseTests.test_nginx_base_matches_compose) ... ok
+test_rejects_mutable_untrusted_missing_and_example_inputs (test_release.ReleaseTests.test_rejects_mutable_untrusted_missing_and_example_inputs) ... ok
+test_render_preserves_rollback_and_binds_model_config (test_release.ReleaseTests.test_render_preserves_rollback_and_binds_model_config) ... ok
+test_unconfigured_base_cannot_deploy (test_release.ReleaseTests.test_unconfigured_base_cannot_deploy) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.290s
+
+OK
+test_bad_plan_fails_closed (test_policy.GateTests.test_bad_plan_fails_closed) ... ok
+test_planned_skip_passes_but_policy_failure_does_not (test_policy.GateTests.test_planned_skip_passes_but_policy_failure_does_not) ... ok
+test_required_failure_cancel_skip_and_missing_all_fail (test_policy.GateTests.test_required_failure_cancel_skip_and_missing_all_fail) ... ok
+test_austin_upstream_includes_downstream (test_policy.ImpactTests.test_austin_upstream_includes_downstream) ... ok
+test_backend_shared_environment_rebuilds_all_targets (test_policy.ImpactTests.test_backend_shared_environment_rebuilds_all_targets) ... ok
+test_bff_and_identity_changes_require_application (test_policy.ImpactTests.test_bff_and_identity_changes_require_application) ... ok
+test_breed_and_collector_tests_are_selected (test_policy.ImpactTests.test_breed_and_collector_tests_are_selected) ... ok
+test_docs_and_contract_have_different_effects (test_policy.ImpactTests.test_docs_and_contract_have_different_effects) ... ok
+test_every_pr_runs_api_and_application_even_for_docs (test_policy.ImpactTests.test_every_pr_runs_api_and_application_even_for_docs) ... ok
+test_final_push_and_pr_force_full (test_policy.ImpactTests.test_final_push_and_pr_force_full) ... ok
+test_frontend_does_not_build_models (test_policy.ImpactTests.test_frontend_does_not_build_models) ... ok
+test_multiple_paths_union_dependencies (test_policy.ImpactTests.test_multiple_paths_union_dependencies) ... ok
+test_new_branch_and_unavailable_diff_force_full (test_policy.ImpactTests.test_new_branch_and_unavailable_diff_force_full) ... ok
+test_pr_uses_merge_base_and_preserves_deleted_paths (test_policy.ImpactTests.test_pr_uses_merge_base_and_preserves_deleted_paths) ... ok
+test_shared_and_unknown_paths_run_everything (test_policy.ImpactTests.test_shared_and_unknown_paths_run_everything) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.001s
+
+OK
+Shell syntax and Kustomize render passed
+
+Backend test summary
+Ran 10 tests in 8.859s
+OK
+============== 18 passed, 1 warning, 20 subtests passed in 3.52s ===============
+Ran 17 tests in 2.710s
+OK
+Ran 27 tests in 1.347s
+OK
+TOTAL                                                      1950    466    76%
+
+Monitoring test summary
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.004s
+
+OK
+
+VM Pulumi mock test summary
+test_private_four_vm_topology (test_topology.InfrastructureTests.test_private_four_vm_topology) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.046s
+
+OK

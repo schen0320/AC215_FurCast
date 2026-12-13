@@ -1,0 +1,47 @@
+{
+  "checked_utc": "2026-11-10T04:08:39.215743+00:00",
+  "fixed_verified_commit": "f445d9e3e8ab9356ff45be1c193dc0b57a28bef3",
+  "interpretation": "The two ID CSVs are tracked in the remote Muxin fixed commit. Local PR worktree imported CSV byte identity is separately proved; local index tracking status is not used to invent remote tracking or change the PR index.",
+  "live_remote_branch_head": "e1ede8c58384d0297f106974741003485c761e32",
+  "local_PR_HEAD": "4214ba9d380d2a93751609ca879fac4edd0bd6a9",
+  "models_fitted_or_scored": false,
+  "mutated_source_or_git_index": false,
+  "remote_branch": "milestone3-gcpsetup",
+  "split_files": {
+    "test": {
+      "current_local_CSV_exists": true,
+      "current_local_CSV_identical_bytes_to_remote": true,
+      "current_local_CSV_md5": "cb7c94c42dcbd29355ba16cc108e26e8",
+      "current_local_CSV_sha256": "892acef54d04b2574ebc269f82a267003c36b44d887b01d7c4521dac2a413a43",
+      "local_PR_branch_tracked_in_index": false,
+      "local_git_ls_files_exit": 1,
+      "remote_bytes": 161688,
+      "remote_git_blob_sha": "84d4e8dc3623b93259a9c030d5fe374954ed69b1",
+      "remote_md5": "cb7c94c42dcbd29355ba16cc108e26e8",
+      "remote_repository_path": "src/model-training/austin_los/splits/test_ids_v1.csv",
+      "remote_same_episode_set_as_MS2": true,
+      "remote_same_physical_order_as_MS2": true,
+      "remote_sha256": "892acef54d04b2574ebc269f82a267003c36b44d887b01d7c4521dac2a413a43",
+      "row_count": 3440,
+      "tracked_in_remote_fixed_commit": true
+    },
+    "val": {
+      "current_local_CSV_exists": true,
+      "current_local_CSV_identical_bytes_to_remote": true,
+      "current_local_CSV_md5": "5daef46b7cea071dc7a5d673c692458b",
+      "current_local_CSV_sha256": "9f00b7bd29ccfd3de615861d43999ac3e25b13f50ae1b9b21056bae600c60fc4",
+      "local_PR_branch_tracked_in_index": false,
+      "local_git_ls_files_exit": 1,
+      "remote_bytes": 270487,
+      "remote_git_blob_sha": "29670cd2352c47966965e5905b1e69729e47e58c",
+      "remote_md5": "5daef46b7cea071dc7a5d673c692458b",
+      "remote_repository_path": "src/model-training/austin_los/splits/val_ids_v1.csv",
+      "remote_same_episode_set_as_MS2": true,
+      "remote_same_physical_order_as_MS2": true,
+      "remote_sha256": "9f00b7bd29ccfd3de615861d43999ac3e25b13f50ae1b9b21056bae600c60fc4",
+      "row_count": 5755,
+      "tracked_in_remote_fixed_commit": true
+    }
+  },
+  "status": "passed"
+}

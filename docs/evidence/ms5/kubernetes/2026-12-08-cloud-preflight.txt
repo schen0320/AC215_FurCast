@@ -1,0 +1,38 @@
+2026-12-08T06:18:41Z
+$ gcloud auth list --filter=status:ACTIVE --format=value(account) --project=ac215-508611
+[active account redacted]
+
+$ gcloud container clusters list --project=ac215-508611
+ERROR: (gcloud.container.clusters.list) ResponseError: code=403, message=Kubernetes Engine API has not been used in project ac215-508611 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/container.googleapis.com/overview?project=ac215-508611 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry. This command is authenticated as [account redacted] which is the active account specified by the [core/account] property.
+exit=1
+
+$ gcloud artifacts repositories describe furcast215 --project=ac215-508611 --location=us-central1
+Encryption: Google-managed key
+Repository Size: 3963.271MB
+cleanupPolicyDryRun: true
+createTime: '2026-11-07T04:14:59.219482Z'
+dockerConfig: {}
+format: DOCKER
+mode: STANDARD_REPOSITORY
+name: projects/ac215-508611/locations/us-central1/repositories/furcast215
+registryUri: us-central1-docker.pkg.dev/ac215-508611/furcast215
+satisfiesPzi: true
+updateTime: '2026-11-11T20:20:06.763982Z'
+vulnerabilityScanningConfig:
+  enablementConfig: INHERITED
+  enablementState: SCANNING_DISABLED
+  enablementStateReason: API containerscanning.googleapis.com is not enabled.
+  lastEnableTime: '2026-11-07T04:14:50.980607038Z'
+exit=0
+
+$ gcloud storage ls --recursive gs://ac215-furcast/distributed/ --project=ac215-508611
+ERROR: (gcloud.storage.ls) One or more URLs matched no objects.
+exit=1
+
+Cloud Storage objects.list, bucket ac215-furcast, prefix distributed/, quota project ac215-508611
+HTTP 200 visible object count in first page: 0
+Additional pages: False
+
+$ curl --silent --show-error --output /dev/null --max-time 15 https://furcast.dpdns.org/api/v1/health
+curl: (6) Could not resolve host: furcast.dpdns.org
+exit=6

@@ -1,0 +1,14 @@
+{
+  "source": "Local historical oxford_b0_corrected run; imported unchanged",
+  "purpose": "B0 comparison evidence, not the deployment checkpoint",
+  "checkpoint_sha256": "f4f80ac5d26e0c30d3f6cfdd248570d19157bfb94e2c55518df65953e2f57287",
+  "manifest_sha256": "1d742907e880ea6a4219ca08a6c41126f8a8ff4f336f17daa93cdac245389ae6",
+  "note": "The old B0 checkpoint did not embed a manifest hash; this sidecar records the team's documented split and copied evidence, not a new full B0 evaluation.",
+  "files": {
+    "classification_report.json": "7092118e7583d403c94953626a72ac47b7eebac725f9eb5e2ce632712ffa7c3d",
+    "config.json": "f01ed1ed4df0f2d377fecffdafee46649b811c1d5b450b6511937daa6685dc52",
+    "history.json": "b04c456aceb965593f922651bc193c003283b867f997e2fb5fd68c9a145f33ea",
+    "test_metrics.json": "00e94411b8ce0da8777d8e848239135a193cbb0c7883982e3e24a025f457ecb9",
+    "training_curves.png": "00a6934b66b779a21065a03a49cc6d85ffa615844bc91fc2e90e273d46e895c0"
+  }
+}

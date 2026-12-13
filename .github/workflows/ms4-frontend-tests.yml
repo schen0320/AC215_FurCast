@@ -1,0 +1,8 @@
+name: MS4 application checks (use M5 CI)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  current-checks:
+    uses: ./.github/workflows/m5-ci.yml

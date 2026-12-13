@@ -25,6 +25,7 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+/reports/ci/
 
 # PyInstaller
 #   Usually these files are written by a python script from a template
@@ -38,6 +39,8 @@ pip-delete-this-directory.txt
 
 # Unit test / coverage reports
 htmlcov/
+# Local output of scripts/ci/*.sh (CI uploads it as artifacts)
+reports/
 .tox/
 .nox/
 .coverage
@@ -242,10 +245,8 @@ access_token
 *.key
 
 # Source data, outputs, images and fitted artifacts stay outside Git.
-raw/
 data/
 snapshots/
-results/
 results_*/
 outputs/
 downloads/
@@ -261,7 +262,6 @@ downloads/
 *.h5
 *.jpg
 *.jpeg
-*.png
 *.webp
 *.zip
 *.tar
@@ -271,14 +271,25 @@ downloads/
 *.partial
 *.assembling
 
-# Runtime artifacts stay local; DVC pointer files remain visible.
-/artifacts/*
-!/artifacts/*.dvc
-!/artifacts/.gitignore
-!/artifacts/inputs/
-/artifacts/inputs/*
-!/artifacts/inputs/*.dvc
-!/artifacts/inputs/.gitignore
-/team_components/
-.venv-*
 
+.git/
+*.pyc
+
+# Local Adoption tools
+.tools/
+# Local generated data, model inputs, and runtime evidence.
+/artifacts/
+/team_components/
+
+# Weights & Biases local run files
+wandb/
+
+# Austin LOS frozen split IDs (episode_id only) are versioned in git; see src/model-training/austin_los/README.md
+!src/model-training/austin_los/splits/*_ids_*.csv
+
+/.furcast-serving/
+/.firebase-admin/
+
+# Local full-stack runtime (make up)
+/.furcast-cache/
+/.furcast-local.env

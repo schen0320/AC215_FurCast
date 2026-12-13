@@ -1,0 +1,55 @@
+FurCast Technical Architecture — editing and scope
+
+EDIT
+Open furcast-technical-architecture.drawio in diagrams.net (File > Open From > Device).
+Boxes, labels and connectors are native editable objects. Main connectors are attached to nodes.
+Save the .drawio file as the master. Export SVG or PNG after edits; existing previews do not auto-update.
+The supplied SVG is also vector-editable. PNG is a preview only.
+
+SCOPE
+The simplified diagram shows the three-model staff application as implemented on the milestone4
+branch. It describes implementation, not verified live cloud state.
+React is built into the nginx image; it is not a separate Node server in the production Compose stack.
+nginx listens on container port 80, published on localhost:3000, and proxies /api/v1 to BFF :8000.
+The BFF verifies Firebase ID tokens and workspace permissions, persists records in Firestore,
+stores photos in private GCS, and calls Gateway :8080. Each model worker listens on :8080.
+The browser also communicates directly with Firebase Auth for sign-in; the bottom cloud bus
+summarizes dependencies rather than every request. Solid connectors show the principal flow;
+dashed connectors summarize managed-service dependencies.
+
+MODEL LIFECYCLE
+Workflow orchestration is summarized by the model lifecycle lane. Austin has KFP/Vertex AI
+collection, processing and training; Breed and Pawpularity have their own workflow implementations.
+Selected model artifacts are handed to serving explicitly. Training does not auto-promote a model.
+Breed: EfficientNet-B3, 37 classes. Pawpularity: frozen EfficientNet-B0 features plus Ridge.
+Austin: LightGBM adoption probability and cause-specific Cox remaining stay.
+Artifact Registry stores images; GCS/DVC hold data and model artifacts. The photo bucket is a
+separate logical application-storage responsibility. Gemini is optional text assistance, not a
+replacement for the predictive models. Template fallback works without Gemini.
+
+DEPLOYMENT AND LEGACY LIMITS
+Compose defines the local/test-VM application topology shown. Separate Pulumi code defines
+inference VMs with private networking and IAP; this is an alternative topology, not a Kubernetes cluster.
+CI performs tests/build checks and uploads reports; it does not automatically deploy the app.
+The legacy module API and standalone Austin Cloud Run entry point also remain outside the main path.
+
+IMPLEMENTATION REFERENCES (paths from repository root)
+APPLICATION_DESIGN.md
+compose.firebase.yaml
+compose.inference.yaml
+src/frontend-app/my-app/nginx.firebase.conf
+src/firebase-bff/app.py
+src/firebase-bff/store.py
+src/firebase-bff/llm_text.py
+src/distributed-inference/furcast_serving/gateway.py
+src/distributed-inference/furcast_serving/predictors.py
+src/distributed-inference/stage_artifacts.py
+src/ml-workflow/austin_los/README.md
+src/ml-workflow/breed_identification/README.md
+src/ml-workflow/pawpularity/README.md
+infrastructure/gcp/__main__.py
+scripts/deploy-vm-frontend.sh
+.github/workflows/m4-ci.yml
+.pre-commit-config.yaml
+scripts/ci/impact.py
+scripts/ci/gate.py

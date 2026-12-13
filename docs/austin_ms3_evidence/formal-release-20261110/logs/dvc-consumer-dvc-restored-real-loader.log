@@ -1,0 +1,40 @@
+{
+  "status": "passed",
+  "splits": {
+    "train": {
+      "rows": 166910,
+      "shape": [
+        166910,
+        90
+      ],
+      "dtype": "float64",
+      "all_loader_values_and_label_fields_equal_source": true,
+      "full_transform_rows": 166910,
+      "maximum_absolute_transform_error": 4.926614671774132e-16
+    },
+    "validation": {
+      "rows": 5755,
+      "shape": [
+        5755,
+        90
+      ],
+      "dtype": "float64",
+      "all_loader_values_and_label_fields_equal_source": true,
+      "full_transform_rows": 5755,
+      "maximum_absolute_transform_error": 4.926614671774132e-16
+    },
+    "test": {
+      "rows": 3440,
+      "shape": [
+        3440,
+        90
+      ],
+      "dtype": "float64",
+      "all_loader_values_and_label_fields_equal_source": true,
+      "full_transform_rows": 3440,
+      "maximum_absolute_transform_error": 6.661338147750939e-16
+    }
+  },
+  "processor_fit_called": false,
+  "prediction_or_performance_scoring": false
+}

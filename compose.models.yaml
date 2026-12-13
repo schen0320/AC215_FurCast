@@ -1,0 +1,27 @@
+# One-shot job that stages the released model weights into .furcast-cache/serving.
+# `make up` runs it automatically when .furcast-serving/ is missing.
+name: furcast-models
+services:
+  models-fetch:
+    build:
+      context: .
+      dockerfile: containers/dvc/models.Dockerfile
+    image: furcast-models-fetch:local
+    user: "${FURCAST_RUN_UID:-1000}:${FURCAST_RUN_GID:-1000}"
+    init: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - type: bind
+        source: .
+        target: /source
+        read_only: true
+      - type: bind
+        source: ./.furcast-cache
+        target: /out
+      - type: bind
+        source: "${FURCAST_ADC_FILE:?Set the absolute path to your local Google ADC file}"
+        target: /gcp/application_default_credentials.json
+        read_only: true
+        bind:
+          create_host_path: false

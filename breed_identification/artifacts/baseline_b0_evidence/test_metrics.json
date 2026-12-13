@@ -1,8 +1,0 @@
-{
-  "samples": 3669,
-  "accuracy": 0.9253202507495231,
-  "top3_accuracy": 0.99373126192423,
-  "macro_f1": 0.9239713597709542,
-  "checkpoint_epoch": 3,
-  "dataset_version": "oxford_clean_split_v1"
-}

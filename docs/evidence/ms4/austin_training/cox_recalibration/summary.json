@@ -1,0 +1,652 @@
+{
+  "commit_9084779_read_only_review": {
+    "all_files_UTF8_text": true,
+    "binary_NUL_files": 0,
+    "changed_files": 7,
+    "commit": "9084779016ed25416ad85f85bb75a634703e6ce6",
+    "credential_pattern_matches": 0,
+    "files_over_1MiB": 0,
+    "largest_file_bytes": 18236,
+    "local_absolute_path_pattern_matches": 0,
+    "method": "Inspected all seven exact Git blobs; checked local absolute paths, private-key delimiters, Google/GitHub token patterns and quoted hardcoded secret assignments.",
+    "total_bytes": 78230
+  },
+  "data": {
+    "data_version": "v1",
+    "dataset": "austin_los/current_competing",
+    "dvc_file": "results/austin_los/austin_current_competing.dvc",
+    "dvc_md5": "56c23527573b6ccb47d1503dbf5ebf6e.dir",
+    "dvc_nfiles": 11,
+    "dvc_path": "results/austin_los/austin_current_competing.dvc",
+    "dvc_size": 10211738,
+    "gcs_uri": "gs://ac215-furcast/processed/austin_los/current_competing/v1/",
+    "git_commit": "cb4d49deb5482f65f7e221e4016199408a0fabec",
+    "published_at": "2026-11-09T18:42:52+00:00",
+    "uri": "gs://ac215-furcast/processed/austin_los/current_competing/v1"
+  },
+  "execution": {
+    "code_commit": "9084779016ed25416ad85f85bb75a634703e6ce6",
+    "elapsed_seconds": 26.448900352,
+    "end_utc": "2026-11-29T12:54:32.928103+00:00",
+    "exit_code": 0,
+    "start_utc": "2026-11-29T12:54:06.479230+00:00",
+    "status": "completed"
+  },
+  "experiment_compute_seconds": 20.75229610599854,
+  "included_payload_policy": "Aggregate JSON/CSV and a short README only; no model weights, raw data, per-animal predictions, large logs or credentials.",
+  "integrity": {
+    "API_median_and_bound_parity": "Exact dictionary equality asserted in the main run.",
+    "API_probability_parity_tolerances": {
+      "atol": 1e-12,
+      "rtol": 1e-10
+    },
+    "frozen_input_bytes_unchanged": true,
+    "independent_verification": {
+      "actual_checkpoint_parameter_hashes": {
+        "original_baseline": "46cfd4f1d39570bdb826a27a38a765a4695e0fa9ba252a914475530a38e1984d",
+        "recent_baseline": "46cfd4f1d39570bdb826a27a38a765a4695e0fa9ba252a914475530a38e1984d"
+      },
+      "checks_passed": 87,
+      "compatibility_note": "The first audit direct joblib load hit a legacy preprocessor module alias. Existing load_artifact resolved it; the audit then passed. The failed audit remains local; formal run01 succeeded independently.",
+      "independent_excluded_rows": {
+        "inner_holdout": 49,
+        "recent": 68
+      },
+      "scope": "Artifact bytes, checkpoint/schema metadata, paired validation record identity/order and cohort counts were checked without new fit, prediction or metric scoring.",
+      "status": "passed"
+    },
+    "main_guard": {
+      "all_passed": true,
+      "dataset_file_open_counts": {
+        "X_train.npz": 6,
+        "X_validation.npz": 6,
+        "feature_names.json": 12,
+        "intake_features.csv": 9,
+        "labels_train.csv": 6,
+        "labels_validation.csv": 8,
+        "manifest.json": 2,
+        "train_fitted_preprocessor.joblib": 8
+      },
+      "forbidden_target_attempt_count": 0
+    },
+    "native_curve_max_abs_error": 6.661338147750939e-16,
+    "raw_transform_saved_matrix_max_abs_error": 1.1102230246251565e-15,
+    "raw_transform_tolerances": {
+      "atol": 1e-12,
+      "rtol": 1e-10
+    },
+    "saved_reloaded_prediction_arrays_exact_in_main_run": true,
+    "test_loaded_or_scored": false,
+    "training_Breslow_reconstruction_max_abs_error": 1.1102230246251565e-15
+  },
+  "limitations": [
+    "Fixed 86-column representation and frozen cohort exclusions are retrospective.",
+    "No historical ingestion timestamps exist; event-date censoring cannot prove a backfilled event was recorded at that historical time.",
+    "Recent-cohort 90-day tail may have very few animals at risk; constant baseline continuation is not evidence of mature follow-up.",
+    "The fulltrain served reference has different coefficients from this temporal control; comparisons must stay within the same-beta pair.",
+    "Day30 finite-median masks differ (880 versus876); common-finite n=876 is separately reported.",
+    "Day30 lower-bound subgroups have1 versus5 animals. The unnormalized IPCW/HT exceed estimator may exceed1 (original value2.0931396488573437); it is not a literal probability and is not silently clipped.",
+    "Median calibration moves closer to0.5 in this run, while C-index slightly decreases and Brier improves only at day30; no blanket superiority or online deployment claim is made."
+  ],
+  "representation": {
+    "both_arms_use_identical_preprocessor_and_feature_order": true,
+    "encoded_features": 86,
+    "feature_names_sha256": "4cde785a348a7a1242c5895ef156875041bbd689b2d10ce64fc40bbd0a13319a",
+    "frozen_validation_labels_md5": "95a8a5416b6ba2ff99d36b9abad072ac",
+    "frozen_validation_labels_sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246",
+    "policy": "Keep the trusted current-v1 86-column preprocessor for representation compatibility in both arms; it used all original train covariates, so this is not a fully prospective preprocessing backtest.",
+    "preprocessor_sha256": "fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10"
+  },
+  "schema_version": 1,
+  "served_fulltrain_reference": {
+    "Cox_run": "jdimt3hz",
+    "M1_identical_at_both_landmarks": true,
+    "actual_median_exceed_rate": {
+      "0": 0.3635714868385962,
+      "30": 0.5688578145014962
+    },
+    "data_dvc_md5": "56c23527573b6ccb47d1503dbf5ebf6e.dir",
+    "expected_median_exceed_rate": {
+      "0": 0.3635714868385962,
+      "30": 0.5688578145014962
+    },
+    "fulltrain_coefficient_selection_note": "Version and served-prediction reproduction only; the served coefficients used all train and alpha selection used frozen validation.",
+    "model_sha256": "05b7c724d69bc524270c86a25d997266fd869f282cdad3a022b525fb03761450",
+    "model_source_commit": "b75cb47401d6a5498f00eaabcb4a7bb50ab49116",
+    "receipt_file": "served_reference_check.json",
+    "receipt_status": "historical_verified_receipt",
+    "reproduction_code_commit": "ed9264b36219f02640ce608e928dc737e506f064",
+    "reproduction_execution": {
+      "elapsed_seconds": 67.82573531,
+      "end_utc": "2026-11-29T12:40:50.970065+00:00",
+      "exit_code": 0,
+      "start_utc": "2026-11-29T12:39:43.146541+00:00",
+      "status": "completed"
+    },
+    "role": "Historical verified model/data/API reproduction; not a direct comparator of the temporal pair."
+  },
+  "sources": {
+    "artifacts": [
+      {
+        "bytes": 20504,
+        "sha256": "98fb5095628c8cec5279896fa2f1577b31b479cd23b4416fbaae3ac17eb3379b",
+        "task_relative_path": "temporal-run01/result.json"
+      },
+      {
+        "bytes": 6409,
+        "sha256": "0069694a8389033469bb51dcc072a0256e5d862836a065e80718fc1a40a6ef5e",
+        "task_relative_path": "temporal-run01/cohorts.json"
+      },
+      {
+        "bytes": 3799,
+        "sha256": "0b2908947c6bdc7067999b5c7bc0e53ba091a6a0141a5cc3311c6d1f12b38889",
+        "task_relative_path": "temporal-run01/protocol.json"
+      },
+      {
+        "bytes": 8981,
+        "sha256": "198dbc5eabda6ec4630a8723b97aace97ef268ad70068baf5e1889ad76f3d6f2",
+        "task_relative_path": "temporal-run01/validation/metrics.json"
+      },
+      {
+        "bytes": 10010,
+        "sha256": "a47a5105ace812ce01581699fc49a2149aeb11cfd5ea08face5b0c9a4324bd25",
+        "task_relative_path": "temporal-run01/recent_riskset_support.csv"
+      },
+      {
+        "bytes": 783,
+        "sha256": "d4a433350499a01b9d5707e73d52f186dd7e82042396492ea600bc9ffea50296",
+        "task_relative_path": "reports/served-reproduction-check.json"
+      },
+      {
+        "bytes": 6149,
+        "sha256": "611c09922db3b43dcf9197a457abadff61a64cb9c801e1c6b87a5c37801fd75d",
+        "task_relative_path": "served-reproduction/served_median_metrics.json"
+      },
+      {
+        "bytes": 20285,
+        "sha256": "d1bc283003597a212ebbcae19477d419b87408f3205d11eecbb6c9b8909ac5ff",
+        "task_relative_path": "reports/temporal-artifact-verification.json"
+      },
+      {
+        "bytes": 1954,
+        "sha256": "9ecb2ad6eb08d606f58d2e69859100c27d1757fc128a7ad149797bdd8ad553c5",
+        "task_relative_path": "logs/temporal-cox-run01.json"
+      },
+      {
+        "bytes": 1696,
+        "sha256": "034e27e7ce67806dbf0c3949990766ad3a8e66fa3a78e5cd7166ceb20c467a68",
+        "task_relative_path": "logs/reproduce-served.json"
+      },
+      {
+        "bytes": 279,
+        "sha256": "694ab3f521e77712ac7b42f5bb97450872482f2f444a30dae32afa92db87810e",
+        "task_relative_path": "temporal-run01/validation/deciles_original_baseline_d0.csv"
+      },
+      {
+        "bytes": 277,
+        "sha256": "ff625dce19f568fae7447bc67603ffbc877f07268d398233ab9da63115481c9f",
+        "task_relative_path": "temporal-run01/validation/deciles_recent_baseline_d0.csv"
+      },
+      {
+        "bytes": 279,
+        "sha256": "695175975d8829a5e5e100be02a34555a976716303e88a7736ea10948575dac1",
+        "task_relative_path": "temporal-run01/validation/deciles_original_baseline_d30.csv"
+      },
+      {
+        "bytes": 279,
+        "sha256": "c2f8eab6767c0e44557dd66928382c15b7eaad0b1f084df4caa4f56bee671e10",
+        "task_relative_path": "temporal-run01/validation/deciles_recent_baseline_d30.csv"
+      }
+    ],
+    "namespace": "Paths below are relative to the local experiment handoff task, not absolute workstation paths."
+  },
+  "temporal_pair": {
+    "alphas": {
+      "adopt": 0.01462318133907192,
+      "other": 0.013583603104762783
+    },
+    "animal_exclusions": {
+      "inner_holdout": {
+        "excluded_calibration_animals_seen_in_fit": 47,
+        "excluded_calibration_rows_seen_in_fit": 49,
+        "fit_animals": 3370,
+        "fit_rows_unchanged": true,
+        "identity_rule": "Exact opaque source animal_id; no new cross-system identity proof.",
+        "input_calibration_rows": 1804,
+        "repeat_intakes_not_deduplicated_by_animal": true,
+        "retained_calibration_animals": 1735,
+        "retained_calibration_rows": 1755
+      },
+      "recent": {
+        "excluded_calibration_animals_seen_in_fit": 63,
+        "excluded_calibration_rows_seen_in_fit": 68,
+        "fit_animals": 5105,
+        "fit_rows_unchanged": true,
+        "identity_rule": "Exact opaque source animal_id; no new cross-system identity proof.",
+        "input_calibration_rows": 2173,
+        "repeat_intakes_not_deduplicated_by_animal": true,
+        "retained_calibration_animals": 2070,
+        "retained_calibration_rows": 2105
+      }
+    },
+    "checkpoint_metadata_not_model_payloads": {
+      "original_baseline": {
+        "coefficient_offset_alpha_sha256": "46cfd4f1d39570bdb826a27a38a765a4695e0fa9ba252a914475530a38e1984d",
+        "sha256": "ea38081ee4ab407085d28add5f28b4d76382454be2f615354924b5b5fba895ad"
+      },
+      "recent_baseline": {
+        "coefficient_offset_alpha_sha256": "46cfd4f1d39570bdb826a27a38a765a4695e0fa9ba252a914475530a38e1984d",
+        "sha256": "6149a8a2ff9610cb0b16edc5ab152f5146729da219e2acd854a2a03be67532b2"
+      }
+    },
+    "cohort_counts": {
+      "inner_alpha_holdout": {
+        "animals": 1735,
+        "event_counts": {
+          "0": 649,
+          "1": 551,
+          "2": 555
+        },
+        "intake_end": "2025-09-30 16:30:00-05:00",
+        "intake_start": "2025-08-01 08:53:00-05:00",
+        "max_followup_days": 60.5125,
+        "rows": 1755
+      },
+      "inner_fit": {
+        "animals": 3370,
+        "event_counts": {
+          "0": 932,
+          "1": 1255,
+          "2": 1234
+        },
+        "intake_end": "2025-07-31 20:28:00-05:00",
+        "intake_start": "2025-05-04 20:45:00-05:00",
+        "max_followup_days": 87.56597222222223,
+        "rows": 3421
+      },
+      "main_fit": {
+        "animals": 5105,
+        "event_counts": {
+          "0": 885,
+          "1": 2426,
+          "2": 1914
+        },
+        "intake_end": "2025-09-30 16:30:00-05:00",
+        "intake_start": "2025-05-04 20:45:00-05:00",
+        "max_followup_days": 148.56597222222223,
+        "rows": 5225
+      },
+      "recent_calibration": {
+        "animals": 2070,
+        "event_counts": {
+          "0": 385,
+          "1": 809,
+          "2": 911
+        },
+        "intake_end": "2025-12-31 23:36:00-06:00",
+        "intake_start": "2025-10-01 09:05:00-05:00",
+        "max_followup_days": 91.56736111111111,
+        "rows": 2105
+      }
+    },
+    "control_definition": "Coefficients refitted using admissions/outcomes known as of the main-fit cutoff, with alpha chosen on the internal training holdout; this is not the served fulltrain model.",
+    "no_window_search_on_frozen_validation": true,
+    "nonzero_coefficients": [
+      42,
+      40
+    ],
+    "protocol_sha256": "0b2908947c6bdc7067999b5c7bc0e53ba091a6a0141a5cc3311c6d1f12b38889",
+    "recensoring": {
+      "inner": {
+        "effective_cutoffs": [
+          "2025-08-01T00:00:00-05:00"
+        ],
+        "excluded_intake_at_or_after_requested_cutoff": 0,
+        "historical_ingestion_availability_established": false,
+        "index_preserved_for_feature_alignment": true,
+        "input_rows": 3421,
+        "known_event_floor_capped_by_followup": 0,
+        "known_events_actual_duration_below_half_day": 266,
+        "observed_events_known_by_cutoff": 2489,
+        "observed_events_recensored_after_cutoff": 862,
+        "original_censored_remaining_censored": 70,
+        "original_censored_retained": 70,
+        "original_censored_snapshot_duration_and_cause_used": false,
+        "original_censored_time_shortened": 70,
+        "original_observed_retained": 3351,
+        "output_times_below_half_day": 36,
+        "requested_cutoff": "2025-08-01T00:00:00-05:00",
+        "retained_rows": 3421,
+        "rows_source_cutoff_earlier_than_requested": 0,
+        "snapshot_columns_preserved_as_original_trace_only": true,
+        "status": "event_time_asof_recensoring_complete"
+      },
+      "inner_holdout": {
+        "effective_cutoffs": [
+          "2025-10-01T00:00:00-05:00"
+        ],
+        "excluded_intake_at_or_after_requested_cutoff": 0,
+        "historical_ingestion_availability_established": false,
+        "index_preserved_for_feature_alignment": true,
+        "input_rows": 1804,
+        "known_event_floor_capped_by_followup": 1,
+        "known_events_actual_duration_below_half_day": 123,
+        "observed_events_known_by_cutoff": 1139,
+        "observed_events_recensored_after_cutoff": 578,
+        "original_censored_remaining_censored": 87,
+        "original_censored_retained": 87,
+        "original_censored_snapshot_duration_and_cause_used": false,
+        "original_censored_time_shortened": 87,
+        "original_observed_retained": 1717,
+        "output_times_below_half_day": 21,
+        "requested_cutoff": "2025-10-01T00:00:00-05:00",
+        "retained_rows": 1804,
+        "rows_source_cutoff_earlier_than_requested": 0,
+        "snapshot_columns_preserved_as_original_trace_only": true,
+        "status": "event_time_asof_recensoring_complete"
+      },
+      "main": {
+        "effective_cutoffs": [
+          "2025-10-01T00:00:00-05:00"
+        ],
+        "excluded_intake_at_or_after_requested_cutoff": 0,
+        "historical_ingestion_availability_established": false,
+        "index_preserved_for_feature_alignment": true,
+        "input_rows": 5225,
+        "known_event_floor_capped_by_followup": 1,
+        "known_events_actual_duration_below_half_day": 389,
+        "observed_events_known_by_cutoff": 4340,
+        "observed_events_recensored_after_cutoff": 728,
+        "original_censored_remaining_censored": 157,
+        "original_censored_retained": 157,
+        "original_censored_snapshot_duration_and_cause_used": false,
+        "original_censored_time_shortened": 157,
+        "original_observed_retained": 5068,
+        "output_times_below_half_day": 21,
+        "requested_cutoff": "2025-10-01T00:00:00-05:00",
+        "retained_rows": 5225,
+        "rows_source_cutoff_earlier_than_requested": 0,
+        "snapshot_columns_preserved_as_original_trace_only": true,
+        "status": "event_time_asof_recensoring_complete"
+      },
+      "recent": {
+        "effective_cutoffs": [
+          "2026-01-01T00:00:00-06:00"
+        ],
+        "excluded_intake_at_or_after_requested_cutoff": 0,
+        "historical_ingestion_availability_established": false,
+        "index_preserved_for_feature_alignment": true,
+        "input_rows": 2173,
+        "known_event_floor_capped_by_followup": 0,
+        "known_events_actual_duration_below_half_day": 130,
+        "observed_events_known_by_cutoff": 1768,
+        "observed_events_recensored_after_cutoff": 0,
+        "original_censored_remaining_censored": 405,
+        "original_censored_retained": 405,
+        "original_censored_snapshot_duration_and_cause_used": false,
+        "original_censored_time_shortened": 34,
+        "original_observed_retained": 1768,
+        "output_times_below_half_day": 8,
+        "requested_cutoff": "2026-01-01T00:00:00-06:00",
+        "retained_rows": 2173,
+        "rows_source_cutoff_earlier_than_requested": 0,
+        "snapshot_columns_preserved_as_original_trace_only": true,
+        "status": "event_time_asof_recensoring_complete"
+      }
+    },
+    "recent_arm_change": "Re-estimate only two Breslow baselines on the recent animal-disjoint cohort; coefficients, offsets and alphas are held identical between experimental arms.",
+    "recent_riskset_support": {
+      "adopt": {
+        "day90_supported": false,
+        "last_day_minimum_riskset_30_met": 79,
+        "n_at_risk_by_day": {
+          "0": 2105,
+          "30": 435,
+          "60": 132,
+          "90": 3
+        }
+      },
+      "other": {
+        "day90_supported": false,
+        "last_day_minimum_riskset_30_met": 79,
+        "n_at_risk_by_day": {
+          "0": 2105,
+          "30": 435,
+          "60": 132,
+          "90": 3
+        }
+      }
+    },
+    "shared_coefficient_offset_alpha_sha256": "46cfd4f1d39570bdb826a27a38a765a4695e0fa9ba252a914475530a38e1984d",
+    "support_flag_policy": "Risk-set size 30 is a reporting flag only; it does not change predictions, labels, cohorts, or select a window.",
+    "time_plan": {
+      "calibration_asof": "2026-01-01T00:00:00-06:00",
+      "inner_fit_asof": "2025-08-01T00:00:00-05:00",
+      "main_fit_asof": "2025-10-01T00:00:00-05:00",
+      "timezone": "America/Chicago"
+    }
+  },
+  "temporal_source_commit": "9084779016ed25416ad85f85bb75a634703e6ce6",
+  "title": "Austin Cox remaining-stay baseline recalibration: offline frozen validation evidence",
+  "validation_evaluation": {
+    "API_path_is_local_functions_not_HTTP_service_test": true,
+    "Brier_definition": "All-at-risk conditional survival S(90)/S(d), horizon90-d, with common validation censoring KM and unchanged G_FLOOR.",
+    "coverage_definition": "Finite-median and lower-bound counts are separate; common-finite comparison uses the intersection of both finite-median masks.",
+    "g_floor": 0.05,
+    "grid_max": 90,
+    "landmarks": [
+      0,
+      30
+    ],
+    "metrics": {
+      "d0": {
+        "arms": {
+          "original_baseline": {
+            "all_ranked_predictions_finite": true,
+            "all_served_outputs_valid": true,
+            "api_matrix_product_parity": true,
+            "brier_conditional_still_to_day90": {
+              "n": 5755,
+              "score": 0.05875596725453597,
+              "status": "estimated",
+              "tau": 90
+            },
+            "c_index_any_exit_ranked_median": {
+              "c_index": 0.5755735284514734,
+              "n_concordant": 8032687.0,
+              "n_discordant": 5728937.0,
+              "n_events": 4768,
+              "n_tied_risk": 973196.0,
+              "n_used": 5755,
+              "status": "estimated",
+              "tied_risk_share": 0.06604736264168819
+            },
+            "finite_median": {
+              "absolute_error_from_half": 0.15095606606589262,
+              "exceed_rate": 0.3490439339341074,
+              "n": 5755
+            },
+            "lower_bound": {
+              "absolute_error_from_half": null,
+              "exceed_rate": null,
+              "n": 0
+            },
+            "median_of_predicted_medians": 16.0,
+            "median_of_ranked_predictions": 16.0,
+            "n": 5755,
+            "n_finite_median": 5755,
+            "n_invalid": 0,
+            "n_lower_bound": 0
+          },
+          "recent_baseline": {
+            "all_ranked_predictions_finite": true,
+            "all_served_outputs_valid": true,
+            "api_matrix_product_parity": true,
+            "brier_conditional_still_to_day90": {
+              "n": 5755,
+              "score": 0.0590446725870612,
+              "status": "estimated",
+              "tau": 90
+            },
+            "c_index_any_exit_ranked_median": {
+              "c_index": 0.5726639135566863,
+              "n_concordant": 7834375.0,
+              "n_discordant": 5612441.0,
+              "n_events": 4768,
+              "n_tied_risk": 1288004.0,
+              "n_used": 5755,
+              "status": "estimated",
+              "tied_risk_share": 0.08741226564016391
+            },
+            "finite_median": {
+              "absolute_error_from_half": 0.11802173326739562,
+              "exceed_rate": 0.3819782667326044,
+              "n": 5755
+            },
+            "lower_bound": {
+              "absolute_error_from_half": null,
+              "exceed_rate": null,
+              "n": 0
+            },
+            "median_of_predicted_medians": 14.0,
+            "median_of_ranked_predictions": 14.0,
+            "n": 5755,
+            "n_finite_median": 5755,
+            "n_invalid": 0,
+            "n_lower_bound": 0
+          }
+        },
+        "censoring_G_tau": 0.35416819249504367,
+        "common_finite": {
+          "arms": {
+            "original_baseline": {
+              "absolute_error_from_half": 0.15095606606589262,
+              "exceed_rate": 0.3490439339341074,
+              "n": 5755
+            },
+            "recent_baseline": {
+              "absolute_error_from_half": 0.11802173326739562,
+              "exceed_rate": 0.3819782667326044,
+              "n": 5755
+            }
+          },
+          "n": 5755
+        },
+        "landmark_day": 0,
+        "n_at_risk": 5755,
+        "rank_spearman": {
+          "n": 5755,
+          "rho": 0.9539975635625044,
+          "status": "estimated"
+        },
+        "reference_train_n_at_risk": 5225,
+        "tau": 90,
+        "warnings": []
+      },
+      "d30": {
+        "arms": {
+          "original_baseline": {
+            "all_ranked_predictions_finite": true,
+            "all_served_outputs_valid": true,
+            "api_matrix_product_parity": true,
+            "brier_conditional_still_to_day90": {
+              "n": 881,
+              "score": 0.2158753292187481,
+              "status": "estimated",
+              "tau": 60
+            },
+            "c_index_any_exit_ranked_median": {
+              "c_index": 0.5386692008760867,
+              "n_concordant": 127962.0,
+              "n_discordant": 110131.0,
+              "n_events": 484,
+              "n_tied_risk": 16383.0,
+              "n_used": 881,
+              "status": "estimated",
+              "tied_risk_share": 0.06437935208035335
+            },
+            "finite_median": {
+              "absolute_error_from_half": 0.08447324150869762,
+              "exceed_rate": 0.5844732415086976,
+              "n": 880
+            },
+            "lower_bound": {
+              "absolute_error_from_half": 1.5931396488573437,
+              "exceed_rate": 2.0931396488573437,
+              "n": 1
+            },
+            "median_of_predicted_medians": 26.0,
+            "median_of_ranked_predictions": 26.0,
+            "n": 881,
+            "n_finite_median": 880,
+            "n_invalid": 0,
+            "n_lower_bound": 1
+          },
+          "recent_baseline": {
+            "all_ranked_predictions_finite": true,
+            "all_served_outputs_valid": true,
+            "api_matrix_product_parity": true,
+            "brier_conditional_still_to_day90": {
+              "n": 881,
+              "score": 0.21010451945752373,
+              "status": "estimated",
+              "tau": 60
+            },
+            "c_index_any_exit_ranked_median": {
+              "c_index": 0.5373971044647574,
+              "n_concordant": 128331.0,
+              "n_discordant": 111378.0,
+              "n_events": 484,
+              "n_tied_risk": 14767.0,
+              "n_used": 881,
+              "status": "estimated",
+              "tied_risk_share": 0.05802904792593408
+            },
+            "finite_median": {
+              "absolute_error_from_half": 0.023132823606471398,
+              "exceed_rate": 0.5231328236064714,
+              "n": 876
+            },
+            "lower_bound": {
+              "absolute_error_from_half": 0.08137207022853127,
+              "exceed_rate": 0.41862792977146873,
+              "n": 5
+            },
+            "median_of_predicted_medians": 31.0,
+            "median_of_ranked_predictions": 31.0,
+            "n": 881,
+            "n_finite_median": 876,
+            "n_invalid": 0,
+            "n_lower_bound": 5
+          }
+        },
+        "censoring_G_tau": 0.47775121002839227,
+        "common_finite": {
+          "arms": {
+            "original_baseline": {
+              "absolute_error_from_half": 0.08714206909549538,
+              "exceed_rate": 0.5871420690954954,
+              "n": 876
+            },
+            "recent_baseline": {
+              "absolute_error_from_half": 0.023132823606471398,
+              "exceed_rate": 0.5231328236064714,
+              "n": 876
+            }
+          },
+          "n": 876
+        },
+        "landmark_day": 30,
+        "n_at_risk": 881,
+        "rank_spearman": {
+          "n": 881,
+          "rho": 0.9890745234903403,
+          "status": "estimated"
+        },
+        "reference_train_n_at_risk": 1535,
+        "tau": 60,
+        "warnings": []
+      }
+    }
+  }
+}

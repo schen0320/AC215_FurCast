@@ -1,0 +1,226 @@
+{
+  "description": "Served median remaining stay (any exit) on the API 0..90 day grid, validation split",
+  "data_uri": "gs://ac215-furcast/processed/austin_los/current_competing/v1",
+  "model_runs": {
+    "cox_cs": "jdimt3hz",
+    "km_baseline": "y8eveyni"
+  },
+  "model_uris": {
+    "cox_cs": "gs://ac215-furcast/models/austin_los/cox_cs/jdimt3hz",
+    "km_baseline": "gs://ac215-furcast/models/austin_los/km_baseline/y8eveyni"
+  },
+  "grid_max": 90,
+  "landmarks": [
+    0,
+    30
+  ],
+  "target_median_exceed_rate": 0.5,
+  "km_baseline_c_index_note": "km_baseline gives every animal the same median, so its C is 0.5 by construction",
+  "git_sha": "824a19648bcc0931ec5a2725de6ae893f4cbfd61",
+  "metrics": {
+    "cox_cs/d0/n": 5755,
+    "cox_cs/d0/n_within_window": 5755,
+    "cox_cs/d0/n_lower_bound": 0,
+    "cox_cs/d0/median_exceed_rate": 0.3635714868385962,
+    "cox_cs/d0/lower_bound_exceed_rate": null,
+    "cox_cs/d0/median_of_pred_medians": 15.0,
+    "cox_cs/d0/km_median_observed": 8.0,
+    "cox_cs/d0/c_index": 0.5851159783288248,
+    "cox_cs/d0/c_index_tied_risk_share": 0.050195251791335084,
+    "cox_cs/d0/c_index_tau": 90,
+    "km_baseline/d0/n": 5755,
+    "km_baseline/d0/n_within_window": 5755,
+    "km_baseline/d0/n_lower_bound": 0,
+    "km_baseline/d0/median_exceed_rate": 0.3631900564459733,
+    "km_baseline/d0/lower_bound_exceed_rate": null,
+    "km_baseline/d0/median_of_pred_medians": 13.0,
+    "km_baseline/d0/km_median_observed": 8.0,
+    "cox_cs/d30/n": 881,
+    "cox_cs/d30/n_within_window": 863,
+    "cox_cs/d30/n_lower_bound": 18,
+    "cox_cs/d30/median_exceed_rate": 0.5688578145014962,
+    "cox_cs/d30/lower_bound_exceed_rate": 0.2325710720952604,
+    "cox_cs/d30/median_of_pred_medians": 27.0,
+    "cox_cs/d30/km_median_observed": 34.0,
+    "cox_cs/d30/c_index": 0.5575512826639717,
+    "cox_cs/d30/c_index_tied_risk_share": 0.041791760323173895,
+    "cox_cs/d30/c_index_tau": 60,
+    "km_baseline/d30/n": 881,
+    "km_baseline/d30/n_within_window": 881,
+    "km_baseline/d30/n_lower_bound": 0,
+    "km_baseline/d30/median_exceed_rate": 0.5581293935931456,
+    "km_baseline/d30/lower_bound_exceed_rate": null,
+    "km_baseline/d30/median_of_pred_medians": 26.0,
+    "km_baseline/d30/km_median_observed": 34.0
+  },
+  "deciles": {
+    "d0": {
+      "cox_cs": [
+        {
+          "n": 576,
+          "median_pred_median": 4.0,
+          "min_pred": 1.0,
+          "max_pred": 5.0,
+          "km_median": 3.0
+        },
+        {
+          "n": 576,
+          "median_pred_median": 8.0,
+          "min_pred": 5.0,
+          "max_pred": 9.0,
+          "km_median": 6.0
+        },
+        {
+          "n": 576,
+          "median_pred_median": 10.0,
+          "min_pred": 9.0,
+          "max_pred": 12.0,
+          "km_median": 8.0
+        },
+        {
+          "n": 576,
+          "median_pred_median": 12.0,
+          "min_pred": 12.0,
+          "max_pred": 13.0,
+          "km_median": 7.0
+        },
+        {
+          "n": 576,
+          "median_pred_median": 14.0,
+          "min_pred": 13.0,
+          "max_pred": 15.0,
+          "km_median": 9.0
+        },
+        {
+          "n": 575,
+          "median_pred_median": 15.0,
+          "min_pred": 15.0,
+          "max_pred": 16.0,
+          "km_median": 8.0
+        },
+        {
+          "n": 575,
+          "median_pred_median": 16.0,
+          "min_pred": 16.0,
+          "max_pred": 17.0,
+          "km_median": 11.0
+        },
+        {
+          "n": 575,
+          "median_pred_median": 18.0,
+          "min_pred": 17.0,
+          "max_pred": 19.0,
+          "km_median": 10.0
+        },
+        {
+          "n": 575,
+          "median_pred_median": 20.0,
+          "min_pred": 19.0,
+          "max_pred": 22.0,
+          "km_median": 11.0
+        },
+        {
+          "n": 575,
+          "median_pred_median": 27.0,
+          "min_pred": 22.0,
+          "max_pred": 54.0,
+          "km_median": 14.0
+        }
+      ],
+      "km_baseline": [
+        {
+          "n": 5755,
+          "median_pred_median": 13.0,
+          "min_pred": 13.0,
+          "max_pred": 13.0,
+          "km_median": 8.0
+        }
+      ]
+    },
+    "d30": {
+      "cox_cs": [
+        {
+          "n": 87,
+          "median_pred_median": 18.0,
+          "min_pred": 9.0,
+          "max_pred": 20.0,
+          "km_median": 24.0
+        },
+        {
+          "n": 87,
+          "median_pred_median": 21.0,
+          "min_pred": 20.0,
+          "max_pred": 22.0,
+          "km_median": 30.0
+        },
+        {
+          "n": 87,
+          "median_pred_median": 23.0,
+          "min_pred": 22.0,
+          "max_pred": 24.0,
+          "km_median": 24.0
+        },
+        {
+          "n": 86,
+          "median_pred_median": 25.0,
+          "min_pred": 24.0,
+          "max_pred": 25.0,
+          "km_median": 25.0
+        },
+        {
+          "n": 86,
+          "median_pred_median": 26.0,
+          "min_pred": 25.0,
+          "max_pred": 27.0,
+          "km_median": 23.0
+        },
+        {
+          "n": 86,
+          "median_pred_median": 27.0,
+          "min_pred": 27.0,
+          "max_pred": 28.0,
+          "km_median": 38.0
+        },
+        {
+          "n": 86,
+          "median_pred_median": 29.0,
+          "min_pred": 28.0,
+          "max_pred": 31.0,
+          "km_median": 30.0
+        },
+        {
+          "n": 86,
+          "median_pred_median": 32.0,
+          "min_pred": 31.0,
+          "max_pred": 34.0,
+          "km_median": 38.0
+        },
+        {
+          "n": 86,
+          "median_pred_median": 36.0,
+          "min_pred": 34.0,
+          "max_pred": 41.0,
+          "km_median": 50.0
+        },
+        {
+          "n": 86,
+          "median_pred_median": 47.5,
+          "min_pred": 41.0,
+          "max_pred": 60.0,
+          "km_median": 65.0
+        }
+      ],
+      "km_baseline": [
+        {
+          "n": 881,
+          "median_pred_median": 26.0,
+          "min_pred": 26.0,
+          "max_pred": 26.0,
+          "km_median": 34.0
+        }
+      ]
+    }
+  },
+  "served_m1_identical_d0": true,
+  "served_m1_identical_d30": true
+}

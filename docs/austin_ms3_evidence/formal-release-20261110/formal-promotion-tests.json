@@ -1,0 +1,56 @@
+{
+  "recorded_at_utc": "2026-11-10T03:50:53.466237+00:00",
+  "command": "$TASK/.venv/bin/python -m pytest -q src/data-processor/austin_los/tests/test_contract_release.py",
+  "working_directory": "$REPO",
+  "exit_code": 0,
+  "passed": 24,
+  "elapsed_seconds": 8.96,
+  "runtime_scope": "Synthetic sklearn 90-coordinate bundle only. All-row transform and corruption/failure paths exercised; no production promotion or preprocessing refit/model training/cloud write.",
+  "files_sha256": {
+    "src/data-processor/austin_los/release_contract.py": "c3c9fb00c5080138b562de53fe4c602f895d1da7daeac5bfc76809894654b557",
+    "src/data-processor/austin_los/configs/combined_release_v1.json": "8e05d63edfbe0fd88aa3d973e0ec5523aa7104463bb3d153cb196a27ff021083",
+    "src/data-processor/austin_los/tests/test_contract_release.py": "9803616be33d26baf499bee9eb75cbb21367be7484f80487e3f811527d5a3b7c"
+  },
+  "api": "promote_release(preview_dir, raw_dir, frozen_dir, review_dir, out_dir, provenance_dir, *, config, frozen_ids_dir=None) -> local-only result dict",
+  "real_cli_argv_NOT_EXECUTED": [
+    "$TASK/.venv/bin/python",
+    "-m",
+    "los_cox_data.release_contract",
+    "--preview-dir",
+    "$TASK/merge-contract-20261110/real-preflight/retain_eod",
+    "--raw-dir",
+    "$MS2_REPO/raw/austin_los/raw_austin",
+    "--frozen-dir",
+    "$MS2_REPO/results/austin_los/austin_current_competing",
+    "--review-dir",
+    "$REPO/results/austin_los/austin_merged_competing_v1_review",
+    "--out",
+    "$REPO/results/austin_los/combined_competing/v1",
+    "--provenance-out",
+    "$REPO/results/austin_los/combined_competing/v1_provenance",
+    "--config",
+    "$REPO/src/data-processor/austin_los/configs/combined_release_v1.json"
+  ],
+  "real_promotion_executed_by_this_agent": false,
+  "checks": [
+    "Exact11core, ten approved data/preprocessor files byte-identical and audit refreshed with true policy source.",
+    "24 synthetic tests cover approval scope/identity-proof refusal, stale inputs, frozen ID hashes, ordered90schema, full processor-to-matrix row matching, sourceC/time/rawID validation, safe provenance column allowlist.",
+    "Source mutation during transform is caught before rename; copy failure cleans stage; second sibling rename failure rolls back our first rename.",
+    "No new preprocessor fit; every active split row is transformed and finite.",
+    "Separate8file provenance includes original safe record index/trace, assignments, mappings, input/decision/artifact manifests and reproducibility README.",
+    "Core audit references companion DVC target name without its future hash; provenance hashes all final11core files without self-hash cycle."
+  ],
+  "previous_test_runs": [
+    {
+      "exit_code": 2,
+      "detail": "Initial fixture imported sibling test by bare module name under importlib mode; corrected to los_cox_data.tests.test_contract_plan."
+    },
+    {
+      "exit_code": 0,
+      "passed": 22,
+      "elapsed_seconds": 9.84,
+      "warnings": "pandas object fillna future warning; replaced with explicit boolean flag validation/equality count, added mid-run-source-change and rename-rollback tests."
+    }
+  ],
+  "run_boundary": "Root must review then execute real promotion. GCS/DVC push, empty-cache recovery and training-loader validation remain separate actual execution receipts."
+}

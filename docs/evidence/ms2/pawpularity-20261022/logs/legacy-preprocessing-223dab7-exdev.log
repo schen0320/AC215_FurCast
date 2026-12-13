@@ -1,0 +1,26 @@
+# HISTORICAL FAILURE, not the successful fixed preprocessing run.
+# Runtime source_commit=223dab75725bb3b2488a7de2d42943c97d801291
+# Error: cross-filesystem os.replace from /tmp to /outputs; container actually exited1.
+# source_artifact=<FURCAST_HANDOFF_ROOT>/reports/raw-container-complete-logs.log
+# original_source_sha256=ecf4f29685b48a380bb26579a05e2b4be925aa6ff16817b203953e30031f5bf3
+# one_based_line_ranges=[[14, 31]]
+# redaction=none in original excerpt lines; only provenance host root is replaced.
+# --- original excerpt lines 14-31 ---
+2026-10-21T19:32:57.499189442Z Traceback (most recent call last):
+2026-10-21T19:32:57.499228317Z   File "/app/prepare_pawpularity.py", line 220, in <module>
+2026-10-21T19:32:57.512900255Z     if __name__=='__main__':main()
+2026-10-21T19:32:57.514690043Z                             ^^^^^^
+2026-10-21T19:32:57.515735255Z   File "/app/prepare_pawpularity.py", line 217, in main
+2026-10-21T19:32:57.516921347Z     print(json.dumps(prepare(a.raw,a.out,a.external_manifest,a.export_images,a.size,a.workers),indent=2,default=int))
+2026-10-21T19:32:57.516934477Z                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-10-21T19:32:57.518210775Z   File "/app/prepare_pawpularity.py", line 200, in prepare
+2026-10-21T19:32:57.518222835Z     os.replace(tmp,export)
+2026-10-21T19:32:57.520426541Z OSError: [Errno 18] Invalid cross-device link: '/tmp/tmppaqau4nj.zip' -> '/outputs/bundle/Pawpularity_Photos_300.zip'
+2026-10-21T19:33:38.854170831Z Traceback (most recent call last):
+2026-10-21T19:33:38.858844533Z   File "/app/container_prepare.py", line 37, in <module>
+2026-10-21T19:33:38.892588562Z     main()
+2026-10-21T19:33:38.896511670Z   File "/app/container_prepare.py", line 27, in main
+2026-10-21T19:33:38.898720326Z     subprocess.run([sys.executable,str(source/'prepare_pawpularity.py'),
+2026-10-21T19:33:38.899904748Z   File "/usr/local/lib/python3.12/subprocess.py", line 571, in run
+2026-10-21T19:33:38.904025005Z     raise CalledProcessError(retcode, process.args,
+2026-10-21T19:33:38.921559010Z subprocess.CalledProcessError: Command '['/app/.venv/bin/python', '/app/prepare_pawpularity.py', '--raw', '/tmp/tmpr4ia4_5a/raw', '--external-manifest', '/reference/breed_fingerprints.csv', '--external-manifest', '/reference/petfinder_fingerprints.csv', '--out', '/outputs/bundle/processed', '--export-images', '/outputs/bundle/Pawpularity_Photos_300.zip', '--size', '300', '--workers', '4']' returned non-zero exit status 1.

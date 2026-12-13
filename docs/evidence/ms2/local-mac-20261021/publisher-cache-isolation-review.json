@@ -1,0 +1,17 @@
+{
+  "network_commands_run": false,
+  "push_or_pull_commands_run": false,
+  "effective_remote_url_override_rejected": true,
+  "status": "passed",
+  "installed_dvc_local_override_verified": true,
+  "global_shared_default_confirmed": true,
+  "project_shared_cache_overridden": true,
+  "consumer_cache_empty": true,
+  "config_local_and_source_cache_not_copied": true,
+  "pointer_and_versioned_config_bytes_preserved": true,
+  "consumer_metadata": {
+    "explicit_local_cache": true,
+    "empty_before_pull": true,
+    "resolved_to_isolated_cache": true
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "status": "passed",
+  "scope": "Native Python HTTP service with restored real frozen model, not Docker",
+  "checks": {
+    "/health": {
+      "status": 200,
+      "body": {
+        "status": "ready",
+        "model": "Frozen EfficientNet-B0 + Ridge",
+        "metrics": {
+          "rmse": 19.14807802050714,
+          "mae": 14.06694547024182,
+          "r2": 0.1927984551317794,
+          "spearman": 0.3951007044127937
+        },
+        "test_evaluated": false,
+        "meaning": "Photo/profile engagement, not adoption probability or LOS."
+      }
+    },
+    "/": {
+      "status": 200
+    },
+    "/api/metrics": {
+      "status": 200
+    },
+    "real_photo": {
+      "status": 200,
+      "image": "validation/0023b8a3abc93c712edd6120867deb53.jpg",
+      "result": {
+        "pawpularity_prediction_raw": 34.57625018009081,
+        "display_score_1_100": 34.57625018009081,
+        "meaning": "Estimated photo/profile engagement; not adoption probability."
+      }
+    },
+    "text/plain": {
+      "status": 415,
+      "body": {
+        "error": "Choose a JPEG or PNG image."
+      }
+    },
+    "image/jpeg": {
+      "status": 400,
+      "body": {
+        "error": "Invalid or unreadable image."
+      }
+    }
+  }
+}

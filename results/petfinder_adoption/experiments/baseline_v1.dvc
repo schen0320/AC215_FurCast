@@ -1,0 +1,7 @@
+outs:
+- md5: 1fd539c827c5e88094cfe028eab86b9f.dir
+  size: 320371
+  nfiles: 12
+  hash: md5
+  path: baseline_v1
+  remote: adoption

@@ -1,0 +1,15 @@
+2026-12-08T23:29:28Z
+$ gcloud storage ls --recursive gs://ac215-508611-pulumi-state/ --project=ac215-508611
+gs://ac215-508611-pulumi-state/:
+
+gs://ac215-508611-pulumi-state/.pulumi/:
+gs://ac215-508611-pulumi-state/.pulumi/meta.yaml
+
+gs://ac215-508611-pulumi-state/.pulumi/stacks/:
+
+gs://ac215-508611-pulumi-state/.pulumi/stacks/furcast-gke/:
+gs://ac215-508611-pulumi-state/.pulumi/stacks/furcast-gke/demo.json
+gs://ac215-508611-pulumi-state/.pulumi/stacks/furcast-gke/demo.json.bak
+
+$ gcloud container clusters list --project=ac215-508611 --format=json
+[]

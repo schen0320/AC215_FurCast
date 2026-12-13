@@ -1,0 +1,7 @@
+outs:
+- md5: df52068e8b35603e6c9320104f056292.dir
+  size: 125867109
+  nfiles: 4
+  hash: md5
+  path: raw_austin
+  remote: austin_los

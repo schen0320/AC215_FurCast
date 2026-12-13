@@ -1,0 +1,204 @@
+2026-12-08T06:19:46Z
+65266009879cba9f93805c58406d64f01e363b9c
+<checkout>/src/module-api/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_austin_schema_proxy (test_network.LiveNetwork.test_austin_schema_proxy) ... ok
+test_concurrent_requests_overlap (test_network.LiveNetwork.test_concurrent_requests_overlap) ... ok
+test_multipart_and_frontend_contract (test_network.LiveNetwork.test_multipart_and_frontend_contract) ... ok
+test_timeout_unavailable_and_recovery (test_network.LiveNetwork.test_timeout_unavailable_and_recovery) ... ok
+test_validation_and_stable_error_messages (test_network.LiveNetwork.test_validation_and_stable_error_messages) ... ok
+test_breed_adapter_reuses_checkpoint_and_requests_three_candidates (test_unit.AdapterTests.test_breed_adapter_reuses_checkpoint_and_requests_three_candidates) ... ok
+test_verified_download_and_no_corrupt_file_replacement (test_unit.ArtifactTests.test_verified_download_and_no_corrupt_file_replacement) ... ok
+test_routes_to_prepared_backend_and_maps_bad_responses (test_unit.GatewayTests.test_routes_to_prepared_backend_and_maps_bad_responses) ... {"event":"http_request","service":"gateway","route":"/api/predict/austin","status":200,"request_id":"3ffa0ca74c674040b623f90b29e7f5e8","duration_ms":1.94}
+{"event":"http_request","service":"gateway","route":"/api/predict/austin","status":422,"request_id":"6694dd8bc65c4497a850dae52b1df3c4","duration_ms":0.75}
+{"event":"http_request","service":"gateway","route":"/api/predict/austin","status":502,"request_id":"6b1653d8190042f2b1816015d5fcbb3f","duration_ms":0.79}
+{"event":"http_request","service":"gateway","route":"/api/predict/austin","status":502,"request_id":"6b79d265cf3a447799c63b614c187303","duration_ms":0.85}
+{"event":"http_request","service":"gateway","route":"/api/predict/austin","status":502,"request_id":"988710bddf4f4ac1a50abd03b11b1bee","duration_ms":0.77}
+ok
+test_model_loaded_once_and_internal_errors_sanitized (test_unit.ModelTests.test_model_loaded_once_and_internal_errors_sanitized) ... {"event":"model_loaded","service":"austin","duration_ms":0.84}
+{"event":"http_request","service":"austin","route":"/ready","status":200,"request_id":"7b070a6e724c4bfda53c2287d825d447","duration_ms":1.64}
+{"event":"model_inference","service":"austin","request_id":"5c5fe0e62da2433292666f0fe1135d34","duration_ms":0.33}
+{"event":"http_request","service":"austin","route":"/predict","status":200,"request_id":"5c5fe0e62da2433292666f0fe1135d34","duration_ms":1.14}
+{"event":"model_inference","service":"austin","request_id":"87732042f71f462d8dc6feaa9d300482","duration_ms":0.28}
+{"event":"http_request","service":"austin","route":"/predict","status":200,"request_id":"87732042f71f462d8dc6feaa9d300482","duration_ms":0.9}
+{"event":"prediction_failed","service":"austin","request_id":"6faa37cdbc7d43d2819f0de058e9b3ba","error_type":"RuntimeError"}
+{"event":"model_inference","service":"austin","request_id":"6faa37cdbc7d43d2819f0de058e9b3ba","duration_ms":0.51}
+{"event":"http_request","service":"austin","route":"/predict","status":500,"request_id":"6faa37cdbc7d43d2819f0de058e9b3ba","duration_ms":1.37}
+ok
+test_startup_failure_reserves_health_but_not_readiness (test_unit.ModelTests.test_startup_failure_reserves_health_but_not_readiness) ... {"event":"model_load_failed","service":"breed","error_type":"OSError","duration_ms":0.78}
+{"event":"http_request","service":"breed","route":"/health","status":200,"request_id":"1d5388f6d33e49d0aae440a9089a3359","duration_ms":1.26}
+{"event":"http_request","service":"breed","route":"/ready","status":503,"request_id":"ab8d903ab6254e0a99fb8e81a53a9ede","duration_ms":1.01}
+ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 11.068s
+
+OK
+============================= test session starts ==============================
+platform darwin -- Python 3.12.12, pytest-9.2.0, pluggy-1.7.0 -- <checkout>/src/module-api/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: <checkout>/src/module-api
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.16.0
+collecting ... collected 18 items
+
+src/module-api/tests/test_integration.py::ModuleIntegrationTests::test_adoption_speed_request_reaches_worker_and_returns_contract PASSED [  5%]
+src/module-api/tests/test_integration.py::ModuleIntegrationTests::test_breed_upload_reaches_worker_and_does_not_expose_server_path PASSED [ 11%]
+src/module-api/tests/test_integration.py::ModuleIntegrationTests::test_image_routes_reject_invalid_uploads_before_worker
+src/module-api/tests/test_integration.py::ModuleIntegrationTests::test_image_routes_reject_invalid_uploads_before_worker PASSED [ 16%]
+src/module-api/tests/test_integration.py::ModuleIntegrationTests::test_image_worker_timeout_returns_504_and_cleans_files
+src/module-api/tests/test_integration.py::ModuleIntegrationTests::test_image_worker_timeout_returns_504_and_cleans_files PASSED [ 22%]
+src/module-api/tests/test_integration.py::ModuleIntegrationTests::test_invalid_adoption_input_does_not_launch_worker
+src/module-api/tests/test_integration.py::ModuleIntegrationTests::test_invalid_adoption_input_does_not_launch_worker PASSED [ 27%]
+src/module-api/tests/test_integration.py::ModuleIntegrationTests::test_liveness_and_documented_routes PASSED [ 33%]
+src/module-api/tests/test_integration.py::ModuleIntegrationTests::test_pawpularity_upload_reaches_worker_and_cleans_temp_file PASSED [ 38%]
+src/module-api/tests/test_integration.py::ModuleIntegrationTests::test_worker_failure_returns_generic_503 PASSED [ 44%]
+src/module-api/tests/test_system.py::test_live_adoption_and_worker_failure PASSED [ 50%]
+src/module-api/tests/test_system.py::test_live_upload[/predict/pawpularity-display_score_1_100] PASSED [ 55%]
+src/module-api/tests/test_system.py::test_live_upload[/predict/breed-predictions] PASSED [ 61%]
+src/module-api/tests/test_unit.py::BackendUnitTests::test_adoption_passes_prepared_row_and_model_arguments PASSED [ 66%]
+src/module-api/tests/test_unit.py::BackendUnitTests::test_adoption_rejects_invalid_rows_extra_fields_and_test_split
+src/module-api/tests/test_unit.py::BackendUnitTests::test_adoption_rejects_invalid_rows_extra_fields_and_test_split PASSED [ 72%]
+src/module-api/tests/test_unit.py::BackendUnitTests::test_breed_uses_shared_namespace_and_removes_temporary_path PASSED [ 77%]
+src/module-api/tests/test_unit.py::BackendUnitTests::test_image_decoder_accepts_png_and_rejects_corruption_or_disguised_gif PASSED [ 83%]
+src/module-api/tests/test_unit.py::BackendUnitTests::test_pawpularity_passes_image_and_artifacts PASSED [ 88%]
+src/module-api/tests/test_unit.py::BackendUnitTests::test_timeout_maps_to_504_and_unavailable_to_503
+src/module-api/tests/test_unit.py::BackendUnitTests::test_timeout_maps_to_504_and_unavailable_to_503 PASSED [ 94%]
+src/module-api/tests/test_unit.py::BackendUnitTests::test_worker_failures_and_invalid_json_are_unavailable
+src/module-api/tests/test_unit.py::BackendUnitTests::test_worker_failures_and_invalid_json_are_unavailable PASSED [100%]
+
+=============================== warnings summary ===============================
+src/module-api/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  <checkout>/src/module-api/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: <checkout>/reports/ci/backend/module-api.xml -
+============== 18 passed, 1 warning, 20 subtests passed in 4.08s ===============
+test_bad_inputs_are_rejected_before_inference (test_cloud_run.APITest.test_bad_inputs_are_rejected_before_inference) ... ok
+test_health_and_prediction_use_the_repository_schema (test_cloud_run.APITest.test_health_and_prediction_use_the_repository_schema) ... ok
+test_internal_prediction_failure_returns_generic_error (test_cloud_run.APITest.test_internal_prediction_failure_returns_generic_error) ... prediction failed error_type=RuntimeError
+ok
+test_remaining_stay_preserves_beyond_window_lower_bound (test_cloud_run.APITest.test_remaining_stay_preserves_beyond_window_lower_bound) ... ok
+test_separate_endpoints_return_only_the_requested_output (test_cloud_run.APITest.test_separate_endpoints_return_only_the_requested_output) ... ok
+test_fetches_only_the_named_object_and_checks_its_hash (test_cloud_run.DVCTest.test_fetches_only_the_named_object_and_checks_its_hash) ... ok
+test_lightgbm_loader_rejects_a_mismatched_preprocessor (test_cloud_run.DualModelTest.test_lightgbm_loader_rejects_a_mismatched_preprocessor) ... ok
+test_lightgbm_probability_and_cox_stay_use_their_own_inputs (test_cloud_run.DualModelTest.test_lightgbm_probability_and_cox_stay_use_their_own_inputs) ... ok
+test_adoption_conditional_probability_over_http (test_endpoint_integration.EndpointIntegrationTest.test_adoption_conditional_probability_over_http) ... ok
+test_both_routes_validate_inputs_before_curve_calculation (test_endpoint_integration.EndpointIntegrationTest.test_both_routes_validate_inputs_before_curve_calculation) ... ok
+test_remaining_stay_beyond_window_over_http (test_endpoint_integration.EndpointIntegrationTest.test_remaining_stay_beyond_window_over_http) ... ok
+test_remaining_stay_conditional_median_over_http (test_endpoint_integration.EndpointIntegrationTest.test_remaining_stay_conditional_median_over_http) ... ok
+test_split_outputs_match_combined_endpoint_at_window_boundaries (test_endpoint_integration.EndpointIntegrationTest.test_split_outputs_match_combined_endpoint_at_window_boundaries) ... ok
+test_adoption_contract_and_validated_input (test_endpoint_unit.EndpointUnitTest.test_adoption_contract_and_validated_input) ... ok
+test_both_endpoints_hide_inference_errors (test_endpoint_unit.EndpointUnitTest.test_both_endpoints_hide_inference_errors) ... prediction failed error_type=RuntimeError
+prediction failed error_type=RuntimeError
+ok
+test_both_endpoints_reject_invalid_input_without_inference (test_endpoint_unit.EndpointUnitTest.test_both_endpoints_reject_invalid_input_without_inference) ... ok
+test_remaining_stay_contract (test_endpoint_unit.EndpointUnitTest.test_remaining_stay_contract) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 2.711s
+
+OK
+<checkout>/src/firebase-bff/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_authorization_and_intake_visibility (test_api.BffTests.test_authorization_and_intake_visibility) ... ok
+test_daily_refresh_recomputes_predictions_from_earlier_days (test_api.BffTests.test_daily_refresh_recomputes_predictions_from_earlier_days) ... ok
+test_delete_animal_photo_moves_cover (test_api.BffTests.test_delete_animal_photo_moves_cover) ... ok
+test_exit_can_be_changed_or_reverted (test_api.BffTests.test_exit_can_be_changed_or_reverted) ... ok
+test_exit_records_reason_and_closes_the_record (test_api.BffTests.test_exit_records_reason_and_closes_the_record) ... ok
+test_gcs_bucket_can_use_separate_project (test_api.BffTests.test_gcs_bucket_can_use_separate_project) ... ok
+test_hold_keeps_animal_in_care_but_not_available (test_api.BffTests.test_hold_keeps_animal_in_care_but_not_available) ... ok
+test_invited_staff_shares_drafts_and_cannot_overwrite_newer_edits (test_api.BffTests.test_invited_staff_shares_drafts_and_cannot_overwrite_newer_edits) ... ok
+test_photo_store_models_and_publish (test_api.BffTests.test_photo_store_models_and_publish) ... ok
+test_real_id_token_verification_boundary (test_api.BffTests.test_real_id_token_verification_boundary) ... ok
+test_records_saved_before_exit_reasons_still_render (test_api.BffTests.test_records_saved_before_exit_reasons_still_render) ... ok
+test_refresh_schedule_uses_shelter_local_time (test_api.BffTests.test_refresh_schedule_uses_shelter_local_time) ... ok
+test_registration_scopes_workspace_data_and_preserves_legacy_workspace (test_api.BffTests.test_registration_scopes_workspace_data_and_preserves_legacy_workspace) ... ok
+test_removing_the_estimated_photo_drops_the_stored_estimate (test_api.BffTests.test_removing_the_estimated_photo_drops_the_stored_estimate) ... ok
+test_shared_draft_can_be_deleted (test_api.BffTests.test_shared_draft_can_be_deleted) ... ok
+test_shelter_persists (test_api.BffTests.test_shelter_persists) ... ok
+test_validation_errors_list_invalid_fields (test_api.BffTests.test_validation_errors_list_invalid_fields) ... ok
+test_apply_rates_unscored_photos_and_keeps_revision (test_backfill.BackfillTests.test_apply_rates_unscored_photos_and_keeps_revision) ... ok
+test_dry_run_writes_nothing (test_backfill.BackfillTests.test_dry_run_writes_nothing) ... ok
+test_draft_endpoint_auth_schema_and_real_template_fallback (test_llm_routes.LanguageRoutesTests.test_draft_endpoint_auth_schema_and_real_template_fallback) ... ok
+test_exact_text_and_workspace_provenance_on_publish_and_edit (test_llm_routes.LanguageRoutesTests.test_exact_text_and_workspace_provenance_on_publish_and_edit) ... ok
+test_shared_draft_keeps_anchor_and_supports_staff_edits (test_llm_routes.LanguageRoutesTests.test_shared_draft_keeps_anchor_and_supports_staff_edits) ... ok
+test_bio_only_confirmed_facts_and_template_when_disabled (test_llm_text.TextTests.test_bio_only_confirmed_facts_and_template_when_disabled) ... ok
+test_request_sends_allowlisted_facts_with_rules_kept_separate (test_llm_text.TextTests.test_request_sends_allowlisted_facts_with_rules_kept_separate) ... ok
+test_timeout_and_invalid_configuration_keep_the_ui_usable (test_llm_text.TextTests.test_timeout_and_invalid_configuration_keep_the_ui_usable) ... FurCast text generation used fallback (error=TimeoutError)
+FurCast text generation has incomplete or invalid server configuration
+ok
+test_unknown_values_are_left_out (test_llm_text.TextTests.test_unknown_values_are_left_out) ... ok
+test_unusable_or_unsafe_output_falls_back_to_template (test_llm_text.TextTests.test_unusable_or_unsafe_output_falls_back_to_template) ... FurCast text generation used fallback (error=ValueError)
+FurCast text generation used fallback (error=ValueError)
+FurCast text generation used fallback (error=ValueError)
+FurCast text generation used fallback (error=ValueError)
+FurCast text generation used fallback (error=ValueError)
+FurCast text generation used fallback (error=ValueError)
+FurCast text generation used fallback (error=ValueError)
+ok
+test_confirm_breed_done_then_unchecked_reverts (test_suggestion_rules.RuleApiTests.test_confirm_breed_done_then_unchecked_reverts) ... ok
+test_dismissed_rule_is_not_recreated_and_cannot_change (test_suggestion_rules.RuleApiTests.test_dismissed_rule_is_not_recreated_and_cannot_change) ... ok
+test_edit_closes_rule_by_system_and_system_closed_cannot_change (test_suggestion_rules.RuleApiTests.test_edit_closes_rule_by_system_and_system_closed_cannot_change) ... ok
+test_publish_generates_rules_and_hides_bookkeeping (test_suggestion_rules.RuleApiTests.test_publish_generates_rules_and_hides_bookkeeping) ... ok
+test_record_saved_before_rules_gets_stable_ids_on_read_and_write (test_suggestion_rules.RuleApiTests.test_record_saved_before_rules_gets_stable_ids_on_read_and_write) ... ok
+test_staff_breed_edit_confirms_breed (test_suggestion_rules.RuleApiTests.test_staff_breed_edit_confirms_breed) ... ok
+test_complete_record_has_no_rule_suggestions (test_suggestion_rules.RuleTests.test_complete_record_has_no_rule_suggestions) ... ok
+test_condition_clearing_closes_by_system_and_reappearing_adds_a_new_one (test_suggestion_rules.RuleTests.test_condition_clearing_closes_by_system_and_reappearing_adds_a_new_one) ... ok
+test_each_condition (test_suggestion_rules.RuleTests.test_each_condition) ... ok
+test_snooze_holds_until_condition_clears (test_suggestion_rules.RuleTests.test_snooze_holds_until_condition_clears) ... ok
+test_unknown_sex_and_single_scored_photo_do_not_fire (test_suggestion_rules.RuleTests.test_unknown_sex_and_single_scored_photo_do_not_fire) ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 1.618s
+
+OK
+Combined data file reports/ci/backend/.coverage.<local-host>.24083.XufuHmqx
+Combined data file reports/ci/backend/.coverage.<local-host>.24087.XxVPopCx
+Combined data file reports/ci/backend/.coverage.<local-host>.24101.XiWASvTx
+Combined data file reports/ci/backend/.coverage.<local-host>.24105.XKMStTOx
+Combined data file reports/ci/backend/.coverage.<local-host>.24118.XyVTmuhx
+Skipping duplicate data reports/ci/backend/.coverage.<local-host>.24131.XwGVMPDx
+Skipping duplicate data reports/ci/backend/.coverage.<local-host>.24143.XWcpNBpx
+Combined data file reports/ci/backend/.coverage.<local-host>.24155.XsBJWQlx
+Combined data file reports/ci/backend/.coverage.<local-host>.24172.XosSqqjx
+Skipping duplicate data reports/ci/backend/.coverage.<local-host>.24173.XxVoXQRx
+Skipping duplicate data reports/ci/backend/.coverage.<local-host>.24185.XYeyguIx
+Skipping duplicate data reports/ci/backend/.coverage.<local-host>.24186.XbBYFutx
+Combined data file reports/ci/backend/.coverage.<local-host>.24188.XdcagHHx
+Skipping duplicate data reports/ci/backend/.coverage.<local-host>.24189.XiFpoJYx
+Skipping duplicate data reports/ci/backend/.coverage.<local-host>.24190.XviOqWyx
+Skipping duplicate data reports/ci/backend/.coverage.<local-host>.24191.XfbOURHx
+Skipping duplicate data reports/ci/backend/.coverage.<local-host>.24203.Xxmndtsx
+Combined data file reports/ci/backend/.coverage.<local-host>.24204.XQYdzFjx
+Combined data file reports/ci/backend/.coverage.<local-host>.24230.XaOOAHcx
+Wrote XML report to <checkout>/reports/ci/backend/coverage.xml
+Wrote HTML report to <checkout>/reports/ci/backend/html/index.html
+Name                                                      Stmts   Miss  Cover   Missing
+---------------------------------------------------------------------------------------
+src/deploy/cloud-run/austin/artifacts.py                     81     47    42%   14, 25, 29, 32, 40-65, 76-94, 98-113
+src/deploy/cloud-run/austin/server.py                        99     17    83%   45, 49, 53, 59, 62, 66-67, 121-130, 134
+src/distributed-inference/furcast_serving/__init__.py         0      0   100%
+src/distributed-inference/furcast_serving/artifacts.py       44      2    95%   32, 38
+src/distributed-inference/furcast_serving/gateway.py         92      5    95%   40, 51, 73, 78-79
+src/distributed-inference/furcast_serving/http.py            87      4    95%   62, 65, 70, 84
+src/distributed-inference/furcast_serving/predictors.py      41     25    39%   26-33, 37-52, 56-66
+src/distributed-inference/furcast_serving/schemas.py         31      0   100%
+src/distributed-inference/furcast_serving/service.py         75      6    92%   60, 62, 94, 99-102
+src/firebase-bff/app.py                                     715     97    86%   79, 86-87, 109, 114, 116, 118-119, 136, 196, 199, 218-219, 261, 266-267, 276-277, 300, 323, 340, 346, 354, 358, 363, 373-374, 388, 413, 415, 471, 503, 532-533, 549, 564, 571-574, 642, 648, 692, 710, 739, 745, 748, 750, 756-761, 772, 774, 776, 790-792, 801, 803, 824, 837, 839, 841, 871, 885-899, 908-918, 928-940
+src/firebase-bff/backfill_photo_scores.py                    69     21    70%   28-35, 45, 64, 70, 77, 87-96, 101
+src/firebase-bff/domain.py                                   58      0   100%
+src/firebase-bff/llm_text.py                                124     18    85%   38-55, 122, 149, 167, 173
+src/firebase-bff/models.py                                  137      0   100%
+src/firebase-bff/smoke_staff_text.py                         18     18     0%   2-25
+src/firebase-bff/store.py                                   178    121    32%   38-40, 46, 49, 52-57, 60-87, 90-91, 94-104, 107-113, 123-138, 141-149, 152-154, 158-159, 162, 165, 168, 171-172, 175, 178-187, 190-205, 208, 211-215, 218-224, 228
+src/firebase-bff/suggestion_rules.py                         46      1    98%   63
+src/model-deploy/austin_los/__init__.py                       0      0   100%
+src/model-deploy/austin_los/prediction_schema.py             36      2    94%   35, 37
+src/model-deploy/austin_los/product_outputs.py               17      2    88%   14, 18
+src/model-deploy/austin_los/scripts/predict_sample.py        98     80    18%   26-42, 55-83, 88-100, 106-158, 162, 166
+src/module-api/app.py                                        65      0   100%
+src/module-api/backends.py                                   36      0   100%
+---------------------------------------------------------------------------------------
+TOTAL                                                      2147    466    78%

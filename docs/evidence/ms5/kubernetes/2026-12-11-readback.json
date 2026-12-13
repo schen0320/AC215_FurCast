@@ -1,0 +1,60 @@
+{
+  "checked_at": "2026-12-11T20:34:16.650084+00:00",
+  "new_release_deployed": false,
+  "rollback_rehearsal_executed": false,
+  "public_health": {
+    "status": "ok",
+    "time": "2026-12-11T20:34:16.584175+00:00",
+    "version": "firebase-v1"
+  },
+  "deployments": [
+    {
+      "name": "austin",
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-austin@sha256:2917ace35398cb6a0f92915173bd180946ed3616fb5060c83671fdd9b7de65b0"
+      ]
+    },
+    {
+      "name": "breed",
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-breed@sha256:89b74799fe943f143a858d787f97362b060562541e7de94f06517bcf74514e1a"
+      ]
+    },
+    {
+      "name": "firebase-bff",
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "us-central1-docker.pkg.dev/ac215-508611/furcast215/firebase-bff@sha256:39d58ae872d3f7e7fd1bb868b9127b1b42ee17006ea928b35c46566bdfee0561"
+      ]
+    },
+    {
+      "name": "frontend",
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "us-central1-docker.pkg.dev/ac215-508611/furcast215/frontend@sha256:c1418c6aca174ef8732bcb56a7d69438e6702c15aed28408e200ff630dc88915"
+      ]
+    },
+    {
+      "name": "gateway",
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-gateway@sha256:1349c82e785effcb57bf2c1bd5e814c6ba20de36440bdcffd537de25b10c16b6"
+      ]
+    },
+    {
+      "name": "pawpularity",
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-pawpularity@sha256:8653fedbb9bfc4744a53dc1f1f377a65b3c01bdca845b35407eb16bd14f99fb3"
+      ]
+    }
+  ]
+}

@@ -1,6 +1,0 @@
-outputs/
-*.pt
-*.npz
-validation_predictions.csv
-__pycache__/
-.venv/

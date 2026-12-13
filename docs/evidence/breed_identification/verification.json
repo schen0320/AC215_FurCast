@@ -1,0 +1,37 @@
+{
+  "validation_date": "2026-10-21",
+  "source_commit": "9d01a19bcccff8a13d2634a6f585f79c68ae34d8",
+  "run_id": "breed-validation-20261021-5",
+  "software_tests": {
+    "passed": 14,
+    "failed": 0
+  },
+  "checkpoint_sha256": "bf48b4d645343c2e844a01ea24b1c087b8a2bdc5666a23f2c958b8809f4d2008",
+  "oxford_manifest_sha256": "1d742907e880ea6a4219ca08a6c41126f8a8ff4f336f17daa93cdac245389ae6",
+  "external_manifest_sha256": "f353d3f0686c3bb17c6557b1d185e24aea82ae102b5007707600944799eeaa14",
+  "oxford_test": {
+    "samples": 3669,
+    "classes": 37,
+    "top1_correct": 3443,
+    "top1_accuracy": 0.9384028345598255,
+    "top3_correct": 3644,
+    "top3_accuracy": 0.9931861542654674,
+    "macro_f1": 0.937952848751029,
+    "misclassified": 226
+  },
+  "external_commons": {
+    "downloaded": 95,
+    "scored": 86,
+    "excluded": 9,
+    "classes": 37,
+    "top1_correct": 76,
+    "top1_accuracy": 0.8837209302325582,
+    "top3_correct": 84,
+    "top3_accuracy": 0.9767441860465116,
+    "macro_f1": 0.8754826254826256
+  },
+  "docker_runtime_executed": true,
+  "docker_run_id": "breed-validation-20261021-5",
+  "docker_exit_code": 0,
+  "docker_runtime_note": "All Breed Compose services were run directly in PowerShell against the pinned snapshot. The bash wrapper was not invoked. Tests, audit, external evaluation, held-out test evaluation, and error analysis completed; this run evaluated the saved model and did not train it."
+}

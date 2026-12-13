@@ -1,0 +1,7 @@
+outs:
+- md5: 2d618e2bb10ecff9adb3b5fdcec94c89.dir
+  size: 14496161
+  nfiles: 99
+  hash: md5
+  path: external_photos
+  remote: breed-gcs

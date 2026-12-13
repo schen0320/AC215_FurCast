@@ -1,0 +1,99 @@
+$REPO/src/data-processor/austin_los/export_merged_competing.py:52: DtypeWarning: Columns (3,6,9,24,25) have mixed types. Specify dtype option on import or set low_memory=False.
+  return pd.read_csv(path, dtype={'episode_id': str, 'animal_id': str})
+$REPO/src/data-processor/austin_los/release_contract.py:62: DtypeWarning: Columns (9) have mixed types. Specify dtype option on import or set low_memory=False.
+  return pd.read_csv(path, dtype={'episode_id': str, 'animal_id': str,
+{
+  "status": "local_formal_release_prepared",
+  "core_files": {
+    "X_test.npz": {
+      "size": 38140,
+      "sha256": "c4350d375337d84ce4c528b9208f846b6b0db26c514eba8a7d0f973fc45ddfd4"
+    },
+    "X_train.npz": {
+      "size": 814840,
+      "sha256": "a555c7ee1afa67c0f312188a10b32de117001d0c52cdb657d11e83f60657dea8"
+    },
+    "X_validation.npz": {
+      "size": 64140,
+      "sha256": "6eeb9ca5fbe4ffaaf149edf376c9c4234b3a4c41fe6340e01490f0160b185cf7"
+    },
+    "audit.json": {
+      "size": 8426,
+      "sha256": "08766ea91953c5eaaf5776df1213388d7361b8d05328263b6c689e475da43af8"
+    },
+    "feature_names.json": {
+      "size": 3368,
+      "sha256": "b59fcf936108f7317f26c82f475f267897145bd55edda914c83e8a2f06967914"
+    },
+    "intake_features.csv": {
+      "size": 19515283,
+      "sha256": "da16e8af7849dec22d0acbf7701674e3cbca7912a01b04d5dbf161ae312776bc"
+    },
+    "labels_and_splits.csv": {
+      "size": 70505504,
+      "sha256": "ff268a2683f22c7cd2affc12553673cbdae46ffca5a07c592980d06a20095d72"
+    },
+    "labels_test.csv": {
+      "size": 524330,
+      "sha256": "5b78c6cc62988483fc81d299ddfa804c6bdb9eae1bec7f1f37b63c60c551530b"
+    },
+    "labels_train.csv": {
+      "size": 28813583,
+      "sha256": "5e582eeddf6ee86766227a19678928f4622bb85848c0b3065cc8fbb26a4a2944"
+    },
+    "labels_validation.csv": {
+      "size": 891360,
+      "sha256": "b5fca124fc7a9925f788ee65b3f31519d523af31980da5ed02f8544675a04246"
+    },
+    "train_fitted_preprocessor.joblib": {
+      "size": 14464,
+      "sha256": "f8e47126fcb57450d8bc69396eb6c319c02560cf4e9c03ed64fe2e23b622699e"
+    }
+  },
+  "core_file_count": 11,
+  "provenance_file_count": 8,
+  "checks": {
+    "all_rows_transformed_without_fit": {
+      "train": 166910,
+      "validation": 5755,
+      "test": 3440
+    },
+    "ordered_feature_names_preserved": true,
+    "current_features_labels_splits_order_preserved": true,
+    "legacy_source_cutoff_verified": true,
+    "within_system_animal_disjoint": true,
+    "cross_system_identity_proof_claimed": false,
+    "retained_censor_reintake_assumptions": 37
+  },
+  "decision_confirmation": {
+    "approval_date": "2026-11-10",
+    "confirmation_source": "user relayed Muxin confirmation in Codex chat 2026-11-10",
+    "confirmed": true,
+    "feature_dimension": 90,
+    "identity_crosswalk_confirmed": false,
+    "legacy_cutoff": "2025-05-05T23:59:59.999999-05:00",
+    "migration_policy": "retain_all_current",
+    "reference": "user relayed Muxin confirmation in Codex chat 2026-11-10"
+  },
+  "preprocessor_refit_executed": false,
+  "split_event_counts": {
+    "train": {
+      "1": 85307,
+      "2": 79797,
+      "0": 1806
+    },
+    "validation": {
+      "2": 2735,
+      "1": 2081,
+      "0": 939
+    },
+    "test": {
+      "2": 1544,
+      "1": 1268,
+      "0": 628
+    }
+  },
+  "model_training_executed": false,
+  "cloud_publication_executed": false,
+  "DVC_push_or_empty_cache_recovery_claimed": false
+}

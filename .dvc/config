@@ -1,2 +1,13 @@
 [core]
+    remote = gcs
     analytics = false
+['remote "gcs"']
+    url = gs://ac215-furcast/dvc-store
+['remote "austin_los"']
+    url = gs://ac215-furcast/austin-los
+['remote "breed-gcs"']
+    url = gs://ac215-furcast/breed-identification
+['remote "pawpularity"']
+    url = gs://ac215-furcast/pawpularity
+['remote "adoption"']
+    url = gs://ac215-furcast/petfinder-adoption

@@ -1,0 +1,7 @@
+outs:
+- md5: 5d55c7d164fe343392ee948d7df01ad9.dir
+  size: 46361356
+  nfiles: 8
+  hash: md5
+  path: baseline_v1
+  remote: pawpularity

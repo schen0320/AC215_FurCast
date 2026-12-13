@@ -1,0 +1,57 @@
+[project]
+name = "furcast-los-cox-training"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "furcast-los-cox-data",
+  "numpy",
+  "scipy",
+  "pandas==2.2.3",
+  "scikit-learn==1.9.1",
+  "joblib",
+  "PyYAML==6.0.2",
+  "scikit-survival",
+  "lifelines==0.30.3",
+  "matplotlib",
+  "wandb>=0.31.0",
+  "gcsfs>=2026.10.1",
+  "google-cloud-storage>=3.17.1",
+  "google-cloud-secret-manager>=2.32.0",
+  "lightgbm>=4.7.0",
+]
+
+[project.scripts]
+los-cox-train = "los_cox.scripts.train:main"
+
+[dependency-groups]
+ci = [
+    "kfp==2.18.0",
+]
+dev = [
+    "coverage==7.10.6",
+    "pytest",
+    "dvc[gs]>=3.67.1",
+    "furcast-los-cox-deploy",
+    "furcast-los-cox-workflow",
+    "google-cloud-aiplatform>=2.7.0",
+]
+
+[tool.uv.sources]
+furcast-los-cox-data = { path = "../../data-processor/austin_los", editable = true }
+furcast-los-cox-deploy = { path = "../../model-deploy/austin_los", editable = true }
+furcast-los-cox-workflow = { path = "../../ml-workflow/austin_los", editable = true }
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["los_cox", "los_cox.models", "los_cox.scripts"]
+package-dir = { los_cox = "." }
+
+[tool.setuptools.package-data]
+los_cox = ["configs/*.yaml", "reference/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "../../data-collector/austin_los/tests", "../../data-processor/austin_los/tests", "../../model-deploy/austin_los/tests", "../../ml-workflow/austin_los/tests"]
+addopts = "--import-mode=importlib"

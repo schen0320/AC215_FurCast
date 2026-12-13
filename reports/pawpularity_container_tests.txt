@@ -1,9 +1,0 @@
-test_does_not_require_test_labels (test_data_guards.DataGuards.test_does_not_require_test_labels) ... ok
-test_rejects_duplicate_group_across_splits (test_data_guards.DataGuards.test_rejects_duplicate_group_across_splits) ... ok
-test_rejects_invalid_scores (test_data_guards.DataGuards.test_rejects_invalid_scores) ... ok
-test_rejects_label_ids_from_other_split (test_data_guards.DataGuards.test_rejects_label_ids_from_other_split) ... ok
-
-----------------------------------------------------------------------
-Ran 4 tests in 0.154s
-
-OK

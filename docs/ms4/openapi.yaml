@@ -1,0 +1,1795 @@
+openapi: 3.1.0
+info:
+  title: FurCast BFF API
+  version: 0.4.8
+  description: >
+    Backend-for-frontend for the FurCast staff app (src/firebase-bff/app.py). v0.4 matches the Firebase BFF:
+    the browser signs in with Firebase Authentication and sends the Firebase ID token as a Bearer token on every
+    call except /health and /media. Every authenticated call also accepts the optional X-FurCast-Workspace header.
+    Data is scoped to the caller's organization workspace (Firestore), photos are
+    stored in a private Cloud Storage bucket, and predictions come from the inference Gateway.
+    Request bodies reject unknown fields. Any validation failure, including an invalid query parameter or record ID,
+    returns 422 VALIDATION_ERROR.
+    Prose, rule tables (Appendix A-F) and the changelog are in backend_api_contract.md; keep both in sync.
+    JSON keys are camelCase; enum values are snake_case. Every displayed value carries SourceInfo.
+    Models: Austin (lgbm, cox_cs), breed and Pawpularity, all behind the Gateway.
+    Pawpularity is a PetFinder.my photo-engagement score, not an adoption probability.
+servers:
+  - url: http://localhost:9000/api/v1
+    description: Local stack (./furcast up), BFF published directly
+  - url: http://localhost:3000/api/v1
+    description: Local stack, through the frontend's nginx proxy (what the browser uses)
+security:
+  - FirebaseIDToken: []
+tags:
+  - name: auth
+  - name: workspace
+  - name: intake
+  - name: dashboard
+  - name: animals
+  - name: monitoring
+  - name: models
+  - name: shelter
+
+paths:
+  # ---------------- Auth and workspaces ----------------
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: registerOrganization
+      summary: Create an organization workspace owned by the signed-in, email-verified Firebase user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegistrationRequest" }
+      responses:
+        "204": { description: Workspace created (or already exists for this user) }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /auth/session:
+    get:
+      tags: [auth]
+      operationId: getSession
+      summary: The signed-in staff member and the workspace the request resolves to
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Current session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /auth/workspaces:
+    get:
+      tags: [auth]
+      operationId: listWorkspaces
+      summary: Workspaces the signed-in user owns or belongs to
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Workspaces
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/WorkspaceRef" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /auth/accept-invitation:
+    post:
+      tags: [auth]
+      operationId: acceptInvitation
+      summary: Join a workspace with an invitation code sent to the signed-in user's verified email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationAcceptance" }
+      responses:
+        "204": { description: Joined the workspace as Staff }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /workspace/invitations:
+    post:
+      tags: [workspace]
+      operationId: inviteMember
+      summary: Owner only. Create a 7-day, single-use invitation for an email address
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationRequest" }
+      responses:
+        "201":
+          description: Invitation created; the frontend builds the /invite link from these values
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InvitationCreated" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /workspace/members:
+    get:
+      tags: [workspace]
+      operationId: listMembers
+      summary: Owner only. Staff members of the workspace (the owner is not listed)
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/WorkspaceMember" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /workspace/members/{uid}:
+    delete:
+      tags: [workspace]
+      operationId: removeMember
+      summary: Owner only. Remove a staff member; the owner cannot be removed
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+        - { name: uid, in: path, required: true, schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$" } }
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /health:
+    get:
+      tags: [monitoring]
+      operationId: getBffHealth
+      summary: BFF liveness; does not call any dependency. No authentication.
+      security: []
+      responses:
+        "200":
+          description: Alive
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BffHealth" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  # ---------------- Intake ----------------
+  /intakes:
+    get:
+      tags: [intake]
+      operationId: listIntakeDrafts
+      summary: Unpublished intake drafts shared in the workspace, most recently updated first
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Drafts
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/IntakeDraftSummary" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [intake]
+      operationId: createIntake
+      summary: Create an empty intake draft (no request body)
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "201":
+          description: Draft created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeCreated" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /intakes/description-draft:
+    post:
+      tags: [intake]
+      operationId: generateIntakeDescription
+      summary: Prepare an editable adoption bio from the staff-entered profile
+      description: Accepts unsaved fields from intake or edit. Does not publish, update a record, or require an intake ID.
+      security: [{ FirebaseIDToken: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BioDraftInput" }
+      responses:
+        "200":
+          description: Completed, including when the provider is unavailable and a template is returned.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BioDraftOutput" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /intakes/{intakeId}:
+    parameters: [{ $ref: "#/components/parameters/IntakeId" }]
+    get:
+      tags: [intake]
+      operationId: getIntakeDraft
+      summary: Load a shared draft so a teammate can continue it
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeDraft" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [intake]
+      operationId: saveIntakeDraft
+      summary: Save draft fields with optimistic locking on version (Save Draft)
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntakeDraftUpdate" }
+      responses:
+        "200":
+          description: Saved; send the returned version on the next save
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [version]
+                properties:
+                  version: { type: integer, minimum: 1 }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [intake]
+      operationId: deleteIntakeDraft
+      summary: Delete a shared draft; it leaves the draft list and its photos are removed from storage
+      description: Afterwards every request on this draft returns 404 INTAKE_NOT_FOUND; a published intake returns 409.
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /intakes/{intakeId}/photos:
+    parameters: [{ $ref: "#/components/parameters/IntakeId" }]
+    get:
+      tags: [intake]
+      operationId: listIntakePhotos
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Photos already uploaded to the draft, with fresh signed URLs
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [photos]
+                properties:
+                  photos: { type: array, items: { $ref: "#/components/schemas/UploadedPhoto" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [intake]
+      operationId: uploadIntakePhotos
+      summary: Upload 1-5 JPEG/PNG photos (each <= 8 MiB, <= 20 MP; at most 5 per draft)
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  minItems: 1
+                  items: { type: string, contentMediaType: application/octet-stream }
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [photos]
+                properties:
+                  photos: { type: array, items: { $ref: "#/components/schemas/UploadedPhoto" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /intakes/{intakeId}/photos/{photoId}:
+    parameters:
+      - { $ref: "#/components/parameters/IntakeId" }
+      - { $ref: "#/components/parameters/PhotoId" }
+    delete:
+      tags: [intake]
+      operationId: deleteIntakePhoto
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /intakes/{intakeId}/photos/rate:
+    parameters: [{ $ref: "#/components/parameters/IntakeId" }]
+    post:
+      tags: [intake]
+      operationId: rateIntakePhotos
+      summary: Pawpularity for each photo, one at a time (Gateway timeout 85 s per call)
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        description: A JSON body is required; send {} to rate every photo in the draft.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                photoIds:
+                  type: [array, "null"]
+                  maxItems: 5
+                  items: { type: string }
+                  description: Photos to rate; omitted or null rates every photo in the draft (already rated ones included)
+      responses:
+        "200":
+          description: Ratings (model failures appear as status model_error, not HTTP errors)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RatePhotosResponse" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /intakes/{intakeId}/estimate:
+    parameters: [{ $ref: "#/components/parameters/IntakeId" }]
+    post:
+      tags: [intake]
+      operationId: estimateIntake
+      summary: Breed model on the cover photo (Gateway timeout 85 s). The species and Austin breed rules run in the frontend.
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [coverPhotoId]
+              properties:
+                coverPhotoId: { type: string }
+      responses:
+        "200":
+          description: Estimate
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EstimateResponse" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /intakes/{intakeId}/publish:
+    parameters: [{ $ref: "#/components/parameters/IntakeId" }]
+    post:
+      tags: [intake]
+      operationId: publishIntake
+      summary: Create the animal, run the Austin models once (if 0 <= d <= 60), generate rule suggestions
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntakeSubmission" }
+      responses:
+        "201":
+          description: Animal created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Animal" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  # ---------------- Dashboard / animals ----------------
+  /dashboard/summary:
+    get:
+      tags: [dashboard]
+      operationId: getDashboardSummary
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DashboardSummary" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /animals:
+    get:
+      tags: [animals]
+      operationId: listAnimals
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+        - { name: status, in: query, schema: { type: string, enum: [in_care, exited, all], default: in_care } }
+        - { name: search, in: query, description: Case-insensitive substring of name or breed, schema: { type: string } }
+        - name: species
+          in: query
+          description: Comma-separated (v0.1), e.g. Dog,Cat
+          style: form
+          explode: false
+          schema: { type: array, items: { $ref: "#/components/schemas/Species" } }
+        - name: ageGroup
+          in: query
+          description: Comma-separated (v0.1), e.g. Adult,Senior
+          style: form
+          explode: false
+          schema: { type: array, items: { $ref: "#/components/schemas/AgeGroup" } }
+        - name: predictionStatus
+          in: query
+          description: Comma-separated statuses of predictions.adoption30d (rev. 5), e.g. outside_model_window,model_error
+          style: form
+          explode: false
+          schema: { type: array, items: { $ref: "#/components/schemas/PredictionStatus" } }
+        - { name: hasPhoto, in: query, description: "true = has a cover photo; false = no cover photo (rev. 5)", schema: { type: boolean } }
+        - name: sort
+          in: query
+          description: "remainingStay sorts by estimatedDays only; a lower-bound-only median has no estimatedDays and goes last"
+          schema: { type: string, enum: [name, daysInShelter, pAdoptNext30, remainingStay, photoScore], default: name }
+        - { name: order, in: query, schema: { type: string, enum: [asc, desc], default: asc } }
+        - { name: page, in: query, description: "A page past the last one returns an empty items list", schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200":
+          description: "Page of animals; null sort values last in both directions, ties broken by id"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnimalList" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /animals/{animalId}:
+    parameters: [{ $ref: "#/components/parameters/AnimalId" }]
+    get:
+      tags: [animals]
+      operationId: getAnimal
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Animal
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Animal" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    patch:
+      tags: [animals]
+      operationId: updateAnimal
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnimalUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Animal" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /animals/{animalId}/photo:
+    parameters: [{ $ref: "#/components/parameters/AnimalId" }]
+    post:
+      tags: [animals]
+      operationId: uploadAnimalPhoto
+      summary: Add a photo and run Pawpularity (Gateway timeout 85 s); cover unchanged unless none (v0.1 response shape)
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+        - { name: revision, in: query, required: false, schema: { type: integer }, description: Required for workspace accounts }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, contentMediaType: application/octet-stream }
+      responses:
+        "200":
+          description: Photo stored and scored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnimalPhotoUploadResponse" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /animals/{animalId}/photos/{photoId}:
+    parameters:
+      - { $ref: "#/components/parameters/AnimalId" }
+      - { name: photoId, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [animals]
+      operationId: deleteAnimalPhoto
+      summary: Remove a photo; if it was the cover, the highest-scoring remaining photo becomes the cover
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+        - { name: revision, in: query, required: false, schema: { type: integer }, description: Required for workspace accounts }
+      responses:
+        "200":
+          description: Photo removed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [coverPhotoId]
+                properties:
+                  coverPhotoId: { type: [string, "null"] }
+                  revision: { type: integer }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /animals/{animalId}/suggestions:
+    parameters: [{ $ref: "#/components/parameters/AnimalId" }]
+    post:
+      tags: [animals]
+      operationId: addSuggestion
+      summary: Staff adds a suggestion (source staff)
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [message]
+              properties:
+                message: { type: string, minLength: 1, maxLength: 600 }
+                actionLabel: { type: [string, "null"], maxLength: 120 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuggestionChangeResponse" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /animals/{animalId}/suggestions/{suggestionId}:
+    parameters:
+      - { $ref: "#/components/parameters/AnimalId" }
+      - { name: suggestionId, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [animals]
+      operationId: updateSuggestion
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: { $ref: "#/components/schemas/SuggestionStatus" }
+                expectedStatus:
+                  description: The status the client last saw; null or omitted skips the check
+                  oneOf:
+                    - { $ref: "#/components/schemas/SuggestionStatus" }
+                    - { type: "null" }
+      responses:
+        "200":
+          description: "Updated (v0.1); actionLog null when re-opening, or when status equals the current status (no change). Side effects in contract §5.5."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuggestionChangeResponse" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409":
+          description: SUGGESTION_CONFLICT (expectedStatus mismatch, disallowed transition, or closed by the system)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuggestionConflict" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /media/{photoId}:
+    parameters: [{ $ref: "#/components/parameters/PhotoId" }]
+    get:
+      tags: [animals]
+      operationId: getPhoto
+      summary: Photo bytes through a signed link that expires within 10 minutes
+      description: >
+        Photo URLs in API responses (photoUrl, photos[].url) already carry expires and sig, so an <img> tag can load
+        them without an Authorization header. An invalid or expired link returns 404.
+      security: []
+      parameters:
+        - { name: expires, in: query, required: true, schema: { type: integer }, description: Unix time; at most 600 s ahead }
+        - { name: sig, in: query, required: true, schema: { type: string, pattern: "^[a-f0-9]{64}$" }, description: HMAC-SHA256 of photoId and expires }
+      responses:
+        "200":
+          description: Image bytes
+          content:
+            image/jpeg: {}
+            image/png: {}
+        "404": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+
+  # ---------------- Monitoring ----------------
+  /monitoring/services:
+    get:
+      tags: [monitoring]
+      operationId: getServiceHealth
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: "Model readiness from one Gateway GET /api/ready call (5 s timeout, not cached); the BFF entry is always up"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServiceHealth" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /monitoring/predictions:
+    get:
+      tags: [monitoring]
+      operationId: getPredictionDistribution
+      summary: Binned distribution of current predictions for animals in care (not drift)
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Distribution
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PredictionDistribution" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /monitoring/feedback:
+    get:
+      tags: [monitoring]
+      operationId: getStaffFeedback
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+        - { name: window, in: query, schema: { type: string, enum: [all_time, recent], default: all_time } }
+      responses:
+        "200":
+          description: Staff feedback counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffFeedback" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  # ---------------- Models / shelter ----------------
+  /models:
+    get:
+      tags: [models]
+      operationId: listModels
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: Static model catalog (src/firebase-bff/model_catalog.json; values copied from reports)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModelCatalog" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /shelter:
+    get:
+      tags: [shelter]
+      operationId: getShelter
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      responses:
+        "200":
+          description: "Workspace shelter profile; until saved, name is the organization name and the other fields are null"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shelter" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [shelter]
+      operationId: updateShelter
+      parameters:
+        - { $ref: "#/components/parameters/SelectedWorkspace" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShelterUpdate" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shelter" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    FirebaseIDToken:
+      type: http
+      scheme: bearer
+      bearerFormat: Firebase ID token
+  parameters:
+    SelectedWorkspace:
+      name: X-FurCast-Workspace
+      in: header
+      required: false
+      schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$" }
+      description: Authorized workspace when selected; the existing Firebase workspace resolution applies.
+    IntakeId: { name: intakeId, in: path, required: true, schema: { type: string } }
+    AnimalId: { name: animalId, in: path, required: true, schema: { type: string } }
+    PhotoId: { name: photoId, in: path, required: true, schema: { type: string } }
+
+  responses:
+    Error:
+      description: Error (contract §3.1)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    # ---------- common ----------
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [BAD_IMAGE, UNAUTHORIZED, ANIMAL_NOT_FOUND, SUGGESTION_NOT_FOUND, INTAKE_NOT_FOUND,
+                     PHOTO_NOT_FOUND, SUGGESTION_CONFLICT, INTAKE_ALREADY_PUBLISHED, ANIMAL_ALREADY_EXITED,
+                     PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, VALIDATION_ERROR, INTERNAL_ERROR,
+                     WORKSPACE_REQUIRED, OWNER_REQUIRED, INVITE_UNAVAILABLE, VERSION_CONFLICT]
+            message: { type: string }
+            fields:
+              type: array
+              items: { type: string }
+              description: >
+                Only on 422 VALIDATION_ERROR from request validation: dotted paths of the invalid body, query or
+                path fields (for example "phone" or "profile.name"), without the body/query prefix; a missing
+                request body is reported as "body".
+                Values are not echoed.
+
+    Species: { type: string, enum: [Dog, Cat] }
+    SexAtIntake: { type: [string, "null"], enum: [Female, Male, Unknown, null] }
+    AgeGroup: { type: string, enum: [Puppy, Kitten, Young, Adult, Senior] }
+    YesNoUnknown: { type: string, enum: ["yes", "no", "unknown"] }
+    Population: { type: string, enum: [austin_animal_center, petfinder_my, oxford_iiit_pet] }
+    NullableDateTime: { type: [string, "null"], format: date-time }
+
+    SourceInfo:
+      description: Provenance shown in the UI source badge (contract §3.2)
+      type: object
+      additionalProperties: false
+      required: [source]
+      properties:
+        source: { type: string, enum: [model, rule, staff, template, llm] }
+        model: { type: [string, "null"] }
+        modelVersion: { type: [string, "null"] }
+        population:
+          oneOf:
+            - { $ref: "#/components/schemas/Population" }
+            - { type: "null" }
+        computedAt: { $ref: "#/components/schemas/NullableDateTime" }
+        ruleId: { type: [string, "null"] }
+        basedOn: { type: [string, "null"] }
+        updatedAt: { $ref: "#/components/schemas/NullableDateTime" }
+      allOf:
+        - if: { properties: { source: { const: model } } }
+          then: { required: [model, modelVersion, population, computedAt] }
+        - if: { properties: { source: { enum: [rule, template] } } }
+          then: { required: [ruleId] }
+
+    PredictionStatus:
+      type: string
+      enum: [ok, not_available, outside_model_window, no_photo, model_error]
+
+    BioDraftInput:
+      type: object
+      additionalProperties: false
+      required: [profile]
+      properties:
+        profile:
+          type: object
+          required: [name]
+          additionalProperties: false
+          properties:
+            name: { type: string, minLength: 1, maxLength: 120 }
+            sexAtIntake: { type: string, enum: ["", Unknown, Male, Female], default: "" }
+            goodWithKids: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+            goodWithDogs: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+            goodWithCats: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+            spayedNeutered: { type: [boolean, "null"], default: null }
+            vaccination: { type: string, enum: [fully, partial, none, unknown], default: unknown }
+            specialNeeds: { type: string, maxLength: 2000, default: "" }
+            behaviorNotes: { type: string, maxLength: 2000, default: "" }
+        attributes:
+          type: [object, "null"]
+          additionalProperties: false
+          properties:
+            species: { type: [string, "null"], enum: [Dog, Cat, null] }
+            breedAtIntake: { type: string, maxLength: 160, default: "" }
+            isMixed: { type: boolean, default: false }
+            colorAtIntake: { type: string, maxLength: 160, default: "" }
+        ageGroup: { oneOf: [{ $ref: "#/components/schemas/AgeGroup" }, { type: "null" }] }
+
+    BioDraftOutput:
+      type: object
+      additionalProperties: false
+      required: [description, source]
+      properties:
+        description: { type: string }
+        source: { type: string, enum: [llm, template] }
+        descriptionProof: { type: string, pattern: "^[a-f0-9]{64}$" }
+      if: { properties: { source: { const: llm } } }
+      then: { required: [descriptionProof] }
+      else: { not: { required: [descriptionProof] } }
+
+    # ---------- auth and workspaces ----------
+    RegistrationRequest:
+      type: object
+      additionalProperties: false
+      required: [organizationName]
+      properties:
+        organizationName: { type: string, minLength: 1, maxLength: 120 }
+
+    Session:
+      type: object
+      additionalProperties: false
+      required: [name, role, workspaceId, organizationName]
+      properties:
+        name: { type: string, description: "Firebase display name, or the email address" }
+        role: { type: string, enum: [Owner, Staff] }
+        workspaceId: { type: string, description: "The owner's Firebase UID, or legacy for accounts with the staff custom claim" }
+        organizationName: { type: [string, "null"] }
+
+    WorkspaceRef:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: [string, "null"] }
+
+    InvitationRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { type: string, minLength: 3, maxLength: 254 }
+
+    InvitationCreated:
+      type: object
+      additionalProperties: false
+      required: [workspaceId, code, expiresAt]
+      properties:
+        workspaceId: { type: string }
+        code: { type: string, pattern: "^[a-f0-9]{32}$" }
+        expiresAt: { type: integer, description: "Unix time, 7 days after creation" }
+
+    InvitationAcceptance:
+      type: object
+      additionalProperties: false
+      required: [workspaceId, code]
+      properties:
+        workspaceId: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$" }
+        code: { type: string, pattern: "^[a-f0-9]{32}$" }
+
+    WorkspaceMember:
+      type: object
+      required: [uid, email, role]
+      properties:
+        uid: { type: string }
+        email: { type: string }
+        role: { const: Staff }
+
+    # ---------- shared intake drafts ----------
+    IntakeDraftSummary:
+      type: object
+      additionalProperties: false
+      required: [intakeId, name, updatedAt, updatedBy]
+      properties:
+        intakeId: { type: string }
+        name: { type: string, description: "Profile name, or Untitled intake" }
+        updatedAt: { type: string, format: date-time }
+        updatedBy: { type: [string, "null"] }
+
+    IntakeDraftFields:
+      description: The intake form state saved by Save Draft (src/firebase-bff/models.py DraftFields)
+      type: object
+      additionalProperties: false
+      required: [profile]
+      properties:
+        profile:
+          description: Partially filled profile; every field is optional
+          type: object
+          additionalProperties: false
+          properties:
+            name: { type: string, maxLength: 120, default: "" }
+            sexAtIntake: { type: string, enum: ["", Male, Female, Unknown], default: "" }
+            intakeDate: { type: string, maxLength: 10, default: "", description: "YYYY-MM-DD, or empty" }
+            intakeType: { type: string, maxLength: 120, default: "" }
+            intakeCondition: { type: string, maxLength: 120, default: "" }
+            spayedNeutered: { type: [boolean, "null"], default: null }
+            vaccination: { type: string, enum: [fully, partial, none, unknown], default: unknown }
+            goodWithKids: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+            goodWithDogs: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+            goodWithCats: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+            specialNeeds: { type: string, maxLength: 2000, default: "" }
+            behaviorNotes: { type: string, maxLength: 2000, default: "" }
+        attributes:
+          description: "Species, breed, mixed, age and color with their sources; when present, every field is required"
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [species, speciesSource, breedAtIntake, breedSource, isMixed, ageValue, ageUnit, ageGroup, ageGroupSource, colorAtIntake]
+              properties:
+                species: { type: [string, "null"], enum: [Dog, Cat, null] }
+                speciesSource: { type: string, enum: [rule, staff] }
+                breedAtIntake: { type: string, maxLength: 160 }
+                breedSource: { type: [string, "null"], enum: [rule, staff, null] }
+                isMixed: { type: boolean }
+                ageValue: { type: string, maxLength: 32 }
+                ageUnit: { type: string, enum: [years, months, days] }
+                ageGroup: { type: string, enum: [Puppy, Kitten, Young, Adult, Senior, ""] }
+                ageGroupSource: { type: [string, "null"], enum: [rule, staff, null] }
+                colorAtIntake: { type: string, maxLength: 160 }
+            - { type: "null" }
+        description: { type: string, maxLength: 5000, default: "" }
+        templateDescription: { type: [string, "null"], maxLength: 5000 }
+        generatedDescriptionSource: { type: [string, "null"], enum: [template, llm, null] }
+        descriptionProof: { type: [string, "null"], maxLength: 128 }
+        completedStep: { type: integer, minimum: 0, maximum: 4, default: 0 }
+        coverPhotoId: { type: [string, "null"], pattern: "^[a-f0-9]{32}$" }
+
+    IntakeDraft:
+      type: object
+      additionalProperties: false
+      required: [version, fields, photos]
+      properties:
+        version: { type: integer, minimum: 0 }
+        fields: { oneOf: [{ $ref: "#/components/schemas/IntakeDraftFields" }, { type: object, maxProperties: 0 }] }
+        photos: { type: array, items: { $ref: "#/components/schemas/UploadedPhoto" } }
+        estimate:
+          description: The latest stored /estimate response, or null
+          oneOf: [{ $ref: "#/components/schemas/EstimateResponse" }, { type: "null" }]
+
+    IntakeDraftUpdate:
+      type: object
+      additionalProperties: false
+      required: [version, fields]
+      properties:
+        version: { type: integer, minimum: 0, description: The version last read or saved }
+        fields: { $ref: "#/components/schemas/IntakeDraftFields" }
+
+    # ---------- intake ----------
+    IntakeCreated:
+      type: object
+      additionalProperties: false
+      required: [intakeId, createdAt, status]
+      properties:
+        intakeId: { type: string }
+        createdAt: { type: string, format: date-time }
+        status: { type: string, enum: [draft, published] }
+
+    UploadedPhoto:
+      type: object
+      additionalProperties: false
+      required: [photoId, fileName, url, contentType, uploadedAt]
+      properties:
+        photoId: { type: string }
+        fileName: { type: string }
+        url: { type: string }
+        contentType: { type: string, enum: [image/jpeg, image/png] }
+        uploadedAt: { type: string, format: date-time }
+        photoScore: { $ref: "#/components/schemas/PhotoScore", description: "Stored once the photo was rated (/photos/rate)" }
+
+    PhotoScore:
+      description: Pawpularity (PetFinder.my). displayScore <- display_score_1_100, rawScore <- pawpularity_prediction_raw.
+      type: object
+      additionalProperties: false
+      required: [status, displayScore, rawScore, meaning, reason, sourceInfo]
+      properties:
+        status: { $ref: "#/components/schemas/PredictionStatus" }
+        reason: { type: [string, "null"] }
+        photoId: { type: [string, "null"] }
+        displayScore: { type: [number, "null"], minimum: 1, maximum: 100 }
+        rawScore: { type: [number, "null"] }
+        meaning: { type: [string, "null"] }
+        sourceInfo: { $ref: "#/components/schemas/SourceInfo" }
+
+    RatePhotosResponse:
+      type: object
+      additionalProperties: false
+      required: [ratings, suggestedCoverId, suggestedCoverSource]
+      properties:
+        ratings:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/PhotoScore" }
+        suggestedCoverId: { type: [string, "null"] }
+        suggestedCoverSource: { $ref: "#/components/schemas/SourceInfo" }
+
+    BreedCandidate:
+      type: object
+      additionalProperties: false
+      required: [breed, probability]
+      properties:
+        breed: { type: string, description: "Oxford-IIIT class name, e.g. american_pit_bull_terrier" }
+        probability: { type: number, minimum: 0, maximum: 1 }
+
+    BreedAssessment:
+      description: Module API assessment with camelCase keys (breed_identification/predict.py assess_uncertainty)
+      type: object
+      additionalProperties: false
+      required: [status, isUncertain, requiresHumanReview, displayLabel, reasonCodes, top1Probability, top1Margin, policy]
+      properties:
+        status: { type: string, enum: [candidate, uncertain] }
+        isUncertain: { type: boolean }
+        requiresHumanReview: { type: boolean }
+        displayLabel: { type: [string, "null"] }
+        reasonCodes: { type: array, items: { type: string, enum: [low_top1_confidence, small_top2_margin] } }
+        top1Probability: { type: number, minimum: 0, maximum: 1 }
+        top1Margin: { type: number, minimum: 0, maximum: 1 }
+        policy:
+          type: object
+          additionalProperties: false
+          required: [version, minTop1Probability, minTop1Margin]
+          properties:
+            version: { type: string }
+            minTop1Probability: { type: number }
+            minTop1Margin: { type: number }
+
+    BreedModelResult:
+      type: object
+      additionalProperties: false
+      required: [status, reason, photoId, predictions, assessment, datasetVersion, sourceInfo]
+      properties:
+        status: { $ref: "#/components/schemas/PredictionStatus" }
+        reason: { type: [string, "null"] }
+        photoId: { type: [string, "null"] }
+        predictions:
+          oneOf:
+            - { type: array, minItems: 1, maxItems: 3, items: { $ref: "#/components/schemas/BreedCandidate" } }
+            - { type: "null" }
+        assessment:
+          oneOf:
+            - { $ref: "#/components/schemas/BreedAssessment" }
+            - { type: "null" }
+        datasetVersion: { type: [string, "null"] }
+        sourceInfo: { $ref: "#/components/schemas/SourceInfo" }
+
+    EstimateResponse:
+      description: >
+        The BFF returns only the breed model result. speciesFromBreed.value and austinBreedSuggestion are always null;
+        the frontend applies oxford_species_v1 and oxford_to_austin_breed_v1 (src/config/rules.ts) to breedModel.predictions.
+      type: object
+      additionalProperties: false
+      required: [breedModel, speciesFromBreed, austinBreedSuggestion]
+      properties:
+        breedModel: { $ref: "#/components/schemas/BreedModelResult" }
+        speciesFromBreed:
+          type: object
+          additionalProperties: false
+          required: [value, sourceInfo]
+          properties:
+            value: { type: "null" }
+            sourceInfo:
+              type: object
+              additionalProperties: false
+              required: [source]
+              properties:
+                source: { const: rule }
+        austinBreedSuggestion: { type: "null" }
+
+    PredictionInput:
+      description: >
+        1:1 with Austin PredictionInput (episode_id, intake_month, days_in_shelter derived by the BFF). Only species
+        is required in requests; omitted fields are stored as null, and stored records always contain every field.
+      type: object
+      additionalProperties: false
+      required: [species]
+      properties:
+        species: { $ref: "#/components/schemas/Species" }
+        intakeType: { type: [string, "null"], maxLength: 120 }
+        intakeCondition: { type: [string, "null"], maxLength: 120 }
+        sexAtIntake: { $ref: "#/components/schemas/SexAtIntake" }
+        breedAtIntake: { type: [string, "null"], maxLength: 160 }
+        colorAtIntake: { type: [string, "null"], maxLength: 160 }
+        ageDaysApprox: { type: [number, "null"], minimum: 0, maximum: 36500 }
+
+    Profile:
+      type: object
+      additionalProperties: false
+      properties:
+        spayedNeutered: { type: [boolean, "null"], default: null }
+        vaccination: { type: string, enum: [fully, partial, none, unknown], default: unknown }
+        goodWithKids: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+        goodWithDogs: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+        goodWithCats: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+        specialNeeds: { type: string, maxLength: 2000, default: "" }
+        behaviorNotes: { type: string, maxLength: 2000, default: "" }
+
+    PublishProfile:
+      description: Profile fields sent at publish (Profile + required name)
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        spayedNeutered: { type: [boolean, "null"], default: null }
+        vaccination: { type: string, enum: [fully, partial, none, unknown], default: unknown }
+        goodWithKids: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+        goodWithDogs: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+        goodWithCats: { $ref: "#/components/schemas/YesNoUnknown", default: "unknown" }
+        specialNeeds: { type: string, maxLength: 2000, default: "" }
+        behaviorNotes: { type: string, maxLength: 2000, default: "" }
+
+    IntakeSubmission:
+      description: buildIntakeSubmission() payload (contract §4.5)
+      type: object
+      additionalProperties: false
+      required: [intakeId, submittedAt, ai, final, edits]
+      properties:
+        draftVersion: { type: [integer, "null"], minimum: 0, description: "Workspace accounts: the version from GET/PUT /intakes/{id}; 409 VERSION_CONFLICT if a teammate saved since" }
+        intakeId: { type: string }
+        submittedAt: { type: string, format: date-time }
+        ai:
+          description: What the models suggested, as the frontend saw it. Every field is optional.
+          type: object
+          additionalProperties: false
+          properties:
+            suggestedCoverId: { type: [string, "null"] }
+            breedModelPhotoId: { type: [string, "null"] }
+            speciesFromBreed: { type: [string, "null"], enum: [Dog, Cat, null] }
+            austinBreedSuggestion: { type: [string, "null"], maxLength: 160 }
+            austinBreedPrefilled: { type: boolean, default: false }
+            isUncertain: { type: [boolean, "null"] }
+        final:
+          type: object
+          additionalProperties: false
+          required: [intakeDate, predictionInput, isMixed, profile, description, descriptionSource]
+          properties:
+            coverPhotoId: { type: [string, "null"], default: null }
+            intakeDate: { type: string, format: date, description: Not after today (America/Chicago) }
+            predictionInput: { $ref: "#/components/schemas/PredictionInput" }
+            isMixed: { type: boolean }
+            ageGroup:
+              description: Staff-chosen age group; null = derive from ageDaysApprox
+              oneOf:
+                - { $ref: "#/components/schemas/AgeGroup" }
+                - { type: "null" }
+            profile: { $ref: "#/components/schemas/PublishProfile" }
+            description: { type: string, maxLength: 4000 }
+            descriptionSource: { type: string, enum: [template, llm, staff] }
+            descriptionProof: { type: [string, "null"], maxLength: 128 }
+        edits:
+          type: array
+          maxItems: 4
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, model]
+            properties:
+              field: { type: string, enum: [coverPhoto, species, breed, isMixed] }
+              model: { type: string, enum: [photo_score, breed_identification] }
+              aiValue: { type: [string, "null"], maxLength: 160 }
+              finalValue: { type: [string, "null"], maxLength: 160 }
+
+    # ---------- predictions / animal ----------
+    AdoptionPrediction:
+      type: object
+      additionalProperties: false
+      required: [status, reason, pAdoptNext30, horizonDays, daysInShelter, sourceInfo]
+      properties:
+        status: { $ref: "#/components/schemas/PredictionStatus" }
+        reason: { type: [string, "null"] }
+        pAdoptNext30: { type: [number, "null"], minimum: 0, maximum: 1 }
+        horizonDays: { type: [integer, "null"], enum: [30, null] }
+        daysInShelter: { type: [integer, "null"], minimum: 0, description: "Day d the values are for; above 60 only with status outside_model_window" }
+        sourceInfo: { $ref: "#/components/schemas/SourceInfo" }
+
+    RemainingStayPrediction:
+      type: object
+      additionalProperties: false
+      required: [status, reason, statistic, endpoint, estimatedDays, exceedsPredictionWindow, lowerBoundDays, daysInShelter, sourceInfo]
+      properties:
+        status: { $ref: "#/components/schemas/PredictionStatus" }
+        reason: { type: [string, "null"] }
+        statistic: { const: median }
+        endpoint: { const: any_exit }
+        estimatedDays: { type: [integer, "null"], minimum: 0 }
+        exceedsPredictionWindow: { type: [boolean, "null"] }
+        lowerBoundDays: { type: [integer, "null"], minimum: 0 }
+        daysInShelter: { type: [integer, "null"], minimum: 0, description: "Day d the values are for; above 60 only with status outside_model_window" }
+        sourceInfo: { $ref: "#/components/schemas/SourceInfo" }
+
+    Predictions:
+      type: object
+      additionalProperties: false
+      required: [computedForDate, daysInShelter, adoption30d, remainingStay, photoScore, breed]
+      properties:
+        computedForDate: { type: string, format: date }
+        daysInShelter: { type: integer, minimum: 0 }
+        adoption30d: { $ref: "#/components/schemas/AdoptionPrediction" }
+        remainingStay: { $ref: "#/components/schemas/RemainingStayPrediction" }
+        photoScore: { $ref: "#/components/schemas/PhotoScore" }
+        breed: { $ref: "#/components/schemas/BreedModelResult" }
+
+    SuggestionStatus: { type: string, enum: [open, done, dismissed] }
+
+    Suggestion:
+      type: object
+      additionalProperties: false
+      required: [id, message, actionLabel, status, resolvedBy, sourceInfo, createdAt]
+      properties:
+        id: { type: string }
+        message: { type: string }
+        actionLabel: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/SuggestionStatus" }
+        resolvedBy: { type: [string, "null"], enum: [staff, system, null] }
+        sourceInfo: { $ref: "#/components/schemas/SourceInfo" }
+        createdAt: { type: string, format: date-time }
+
+    ActionLog:
+      type: object
+      additionalProperties: false
+      required: [id, description, staff, date]
+      properties:
+        id: { type: string }
+        description: { type: string }
+        staff: { type: string }
+        date: { type: string, format: date, description: ISO date (v0.1) }
+
+    SuggestionChangeResponse:
+      type: object
+      additionalProperties: false
+      required: [suggestion, actionLog]
+      properties:
+        suggestion: { $ref: "#/components/schemas/Suggestion" }
+        actionLog:
+          oneOf:
+            - { $ref: "#/components/schemas/ActionLog" }
+            - { type: "null" }
+
+    SuggestionConflict:
+      type: object
+      additionalProperties: false
+      required: [error, suggestion]
+      properties:
+        error: { $ref: "#/components/schemas/Error/properties/error" }
+        suggestion: { $ref: "#/components/schemas/Suggestion" }
+
+    AnimalPhotoUploadResponse:
+      type: object
+      additionalProperties: false
+      required: [photoId, photoUrl, photoScore]
+      properties:
+        photoId: { type: string }
+        photoUrl: { type: string }
+        photoScore: { $ref: "#/components/schemas/PhotoScore" }
+        revision: { type: integer, description: Workspace accounts only }
+
+    AnimalPhoto:
+      type: object
+      additionalProperties: false
+      required: [photoId, url, uploadedAt, photoScore]
+      properties:
+        photoId: { type: string }
+        url: { type: string }
+        uploadedAt: { type: string, format: date-time }
+        photoScore: { $ref: "#/components/schemas/PhotoScore" }
+
+    Animal:
+      type: object
+      additionalProperties: false
+      required:
+        [id, episodeId, name, status, intakeDate, exitDate, exitReason, hold, daysInShelter, intakeMonth, predictionInput, species, breed,
+         isMixed, ageGroup, ageGroupSource, profile, description, photos, coverPhotoId, photoUrl, predictions,
+         suggestions, actionHistory, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        episodeId: { type: string, minLength: 1 }
+        name: { type: string }
+        status: { type: string, enum: [in_care, exited] }
+        intakeDate: { type: string, format: date }
+        exitDate: { type: [string, "null"], format: date }
+        exitReason: { $ref: "#/components/schemas/ExitReasonOrNull" }
+        hold: { $ref: "#/components/schemas/HoldOrNull" }
+        daysInShelter: { type: integer, minimum: 0 }
+        intakeMonth: { type: integer, minimum: 1, maximum: 12 }
+        predictionInput: { $ref: "#/components/schemas/PredictionInput" }
+        species: { $ref: "#/components/schemas/Species" }
+        breed: { type: [string, "null"] }
+        isMixed: { type: boolean }
+        ageGroup:
+          oneOf:
+            - { $ref: "#/components/schemas/AgeGroup" }
+            - { type: "null" }
+        ageGroupSource: { type: [string, "null"], enum: [staff, rule, null] }
+        profile: { $ref: "#/components/schemas/Profile" }
+        description:
+          type: object
+          additionalProperties: false
+          required: [text, sourceInfo]
+          properties:
+            text: { type: string }
+            sourceInfo: { $ref: "#/components/schemas/SourceInfo" }
+        photos: { type: array, items: { $ref: "#/components/schemas/AnimalPhoto" } }
+        coverPhotoId: { type: [string, "null"] }
+        photoUrl: { type: [string, "null"] }
+        predictions: { $ref: "#/components/schemas/Predictions" }
+        suggestions: { type: array, items: { $ref: "#/components/schemas/Suggestion" } }
+        actionHistory:
+          description: "Suggestion status changes made by staff, newest first, at most 100 entries"
+          type: array
+          items: { $ref: "#/components/schemas/ActionLog" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        updatedBy: { type: [string, "null"], description: Display name of the staff member who last saved the record }
+        revision: { type: integer, minimum: 0, description: "Workspace accounts only: send back in PATCH and photo calls" }
+
+    ExitReasonOrNull:
+      type: [string, "null"]
+      enum: [adopted, transferred, returned_to_owner, died, euthanized, other, null]
+    HoldReason:
+      type: string
+      enum: [medical, behavior, stray_hold, foster, other]
+    HoldOrNull:
+      description: Still in care but temporarily not open for adoption
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [reason, note, since, setBy]
+          properties:
+            reason: { $ref: "#/components/schemas/HoldReason" }
+            note: { type: [string, "null"], maxLength: 600 }
+            since: { type: string, format: date }
+            setBy: { type: string }
+        - { type: "null" }
+
+    AnimalSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name, species, breed, ageGroup, daysInShelter, photoUrl, status, exitDate, exitReason, hold, predictions]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        species: { $ref: "#/components/schemas/Species" }
+        breed: { type: [string, "null"] }
+        ageGroup:
+          oneOf:
+            - { $ref: "#/components/schemas/AgeGroup" }
+            - { type: "null" }
+        daysInShelter: { type: integer, minimum: 0 }
+        photoUrl: { type: [string, "null"] }
+        status: { type: string, enum: [in_care, exited] }
+        exitDate: { type: [string, "null"], format: date }
+        exitReason: { $ref: "#/components/schemas/ExitReasonOrNull" }
+        hold: { $ref: "#/components/schemas/HoldOrNull" }
+        predictions:
+          type: object
+          additionalProperties: false
+          required: [adoption30d, remainingStay, photoScore]
+          properties:
+            adoption30d: { $ref: "#/components/schemas/AdoptionPrediction" }
+            remainingStay: { $ref: "#/components/schemas/RemainingStayPrediction" }
+            photoScore: { $ref: "#/components/schemas/PhotoScore" }
+
+    AnimalList:
+      type: object
+      additionalProperties: false
+      required: [items, total, page, pageSize, pageCount, openSuggestionCount, asOfDate]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AnimalSummary" } }
+        total: { type: integer, minimum: 0, description: Count after filtering }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        pageCount: { type: integer, minimum: 0, description: 0 when nothing matches }
+        openSuggestionCount: { type: integer, minimum: 0, description: Open suggestions across all animals matching the filters (v0.1) }
+        asOfDate: { type: string, format: date }
+
+    AnimalUpdate:
+      description: >
+        Every field is optional. On an exited animal only status, exitReason and exitDate are accepted (change the
+        outcome, or status in_care to revert the exit); anything else returns 409 ANIMAL_ALREADY_EXITED. Every successful
+        PATCH recomputes the Austin predictions for an animal in care with d <= 60.
+      type: object
+      additionalProperties: false
+      properties:
+        revision: { type: [integer, "null"], minimum: 0, description: "Workspace accounts: the revision from GET /animals/{id}; 409 VERSION_CONFLICT if it changed" }
+        name: { type: string, minLength: 1, maxLength: 120, description: "null returns 422" }
+        coverPhotoId: { type: [string, "null"], description: "null removes the cover" }
+        status: { enum: [exited, in_care], description: "exited is sent together with exitReason (otherwise 422); in_care reverts a recorded exit and is sent without exitReason or exitDate; null returns 422" }
+        exitReason: { type: string, enum: [adopted, transferred, returned_to_owner, died, euthanized, other], description: "Sent together with status exited" }
+        exitDate: { type: [string, "null"], format: date, description: "Only with status exited; between intakeDate and today; omitted or null means today" }
+        hold:
+          description: "Put the animal on an adoption hold (still in care); null releases it. Setting a hold, like an exit, dismisses open suggestions."
+          type: [object, "null"]
+          additionalProperties: false
+          required: [reason]
+          properties:
+            reason: { $ref: "#/components/schemas/HoldReason" }
+            note: { type: [string, "null"], maxLength: 600 }
+        intakeDate: { type: string, format: date, description: "null returns 422" }
+        predictionInput:
+          type: [object, "null"]
+          additionalProperties: false
+          properties:
+            species: { type: [string, "null"], enum: [Dog, Cat, null], description: "null returns 422" }
+            intakeType: { type: [string, "null"], maxLength: 120 }
+            intakeCondition: { type: [string, "null"], maxLength: 120 }
+            sexAtIntake: { $ref: "#/components/schemas/SexAtIntake" }
+            breedAtIntake: { type: [string, "null"], maxLength: 160 }
+            colorAtIntake: { type: [string, "null"], maxLength: 160 }
+            ageDaysApprox: { type: [number, "null"], minimum: 0, maximum: 36500 }
+        isMixed: { type: boolean, description: "null returns 422" }
+        ageGroup:
+          description: Staff-chosen age group; null = derive from ageDaysApprox again
+          oneOf:
+            - { $ref: "#/components/schemas/AgeGroup" }
+            - { type: "null" }
+        profile: { $ref: "#/components/schemas/Profile" }
+        description:
+          type: object
+          additionalProperties: false
+          required: [text]
+          properties:
+            text: { type: string, maxLength: 4000 }
+            source: { type: string, enum: [template, llm, staff], default: staff }
+            descriptionProof: { type: [string, "null"], maxLength: 128 }
+
+    DashboardSummary:
+      type: object
+      additionalProperties: false
+      required: [date, availableForAdoption, onHold, suggestionsActedThisWeek, models, latestPredictionAt]
+      properties:
+        date: { type: string, format: date }
+        availableForAdoption: { type: integer, minimum: 0, description: "In care and not on hold" }
+        onHold: { type: integer, minimum: 0, description: "In care with a hold" }
+        suggestionsActedThisWeek: { type: integer, minimum: 0, description: "actionHistory entries dated within the last 7 days (today - 7 through today, America/Chicago)" }
+        models:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, model, modelVersion]
+            properties:
+              key: { $ref: "#/components/schemas/ModelKey" }
+              model: { type: string }
+              modelVersion: { type: string, description: 'Currently always "configured"' }
+        latestPredictionAt: { $ref: "#/components/schemas/NullableDateTime" }
+
+    # ---------- monitoring ----------
+    BffHealth:
+      type: object
+      additionalProperties: false
+      required: [status, time, version]
+      properties:
+        status: { const: ok }
+        time: { type: string, format: date-time }
+        version: { type: string }
+
+    ServiceHealth:
+      type: object
+      additionalProperties: false
+      required: [checkedAt, services]
+      properties:
+        checkedAt: { type: string, format: date-time }
+        services:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, name, status, httpStatus, latencyMs, latencyIncludesColdStart, healthMeaning, detail]
+            properties:
+              key: { type: string, enum: [austin, moduleApi, bff] }
+              name: { type: string }
+              status: { type: string, enum: [up, down, unknown] }
+              httpStatus: { type: [integer, "null"] }
+              latencyMs: { type: [integer, "null"], minimum: 0 }
+              latencyIncludesColdStart: { type: boolean, description: "true when latencyMs may include a Cloud Run cold start (rev. 5)" }
+              healthMeaning: { type: string, enum: [models_loaded, process_alive] }
+              detail: { type: [string, "null"] }
+
+    StatusCounts:
+      type: object
+      additionalProperties: false
+      required: [ok, not_available, outside_model_window, no_photo, model_error]
+      properties:
+        ok: { type: integer, minimum: 0 }
+        not_available: { type: integer, minimum: 0 }
+        outside_model_window: { type: integer, minimum: 0 }
+        no_photo: { type: integer, minimum: 0 }
+        model_error: { type: integer, minimum: 0 }
+
+    Histogram:
+      type: object
+      required: [binEdges, counts]
+      properties:
+        binEdges: { type: array, items: { type: number }, minItems: 2 }
+        counts: { type: array, items: { type: integer, minimum: 0 } }
+
+    PredictionDistribution:
+      type: object
+      additionalProperties: false
+      required: [asOf, inCare, statusCounts, histograms]
+      properties:
+        asOf: { type: string, format: date }
+        inCare: { type: integer, minimum: 0 }
+        statusCounts:
+          type: object
+          additionalProperties: false
+          required: [adoption30d, remainingStay, photoScore]
+          properties:
+            adoption30d: { $ref: "#/components/schemas/StatusCounts" }
+            remainingStay: { $ref: "#/components/schemas/StatusCounts" }
+            photoScore: { $ref: "#/components/schemas/StatusCounts" }
+        histograms:
+          type: object
+          additionalProperties: false
+          required: [pAdoptNext30, remainingStayDays, photoScore]
+          properties:
+            pAdoptNext30: { $ref: "#/components/schemas/Histogram" }
+            remainingStayDays:
+              allOf: [{ $ref: "#/components/schemas/Histogram" }]
+              required: [lowerBoundOnly]
+              properties:
+                lowerBoundOnly: { type: integer, minimum: 0 }
+            photoScore: { $ref: "#/components/schemas/Histogram" }
+
+    EditRate:
+      type: object
+      additionalProperties: false
+      required: [edited, total, rate]
+      properties:
+        edited: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0 }
+        rate: { type: [number, "null"], minimum: 0, maximum: 1 }
+
+    SuggestionCounts:
+      type: object
+      additionalProperties: false
+      required: [done, dismissed, open]
+      properties:
+        done: { type: integer, minimum: 0 }
+        dismissed: { type: integer, minimum: 0 }
+        open: { type: integer, minimum: 0 }
+
+    StaffFeedback:
+      type: object
+      additionalProperties: false
+      required: [window, publishedIntakes, edits, suggestions]
+      properties:
+        window: { type: string, enum: [all_time, recent] }
+        publishedIntakes: { type: integer, minimum: 0 }
+        edits:
+          type: object
+          additionalProperties: false
+          required: [breed, species, isMixed, coverPhoto]
+          properties:
+            breed: { $ref: "#/components/schemas/EditRate" }
+            species: { $ref: "#/components/schemas/EditRate" }
+            isMixed: { $ref: "#/components/schemas/EditRate" }
+            coverPhoto: { $ref: "#/components/schemas/EditRate" }
+        suggestions:
+          type: object
+          additionalProperties: false
+          required: [rule, staff]
+          properties:
+            rule: { $ref: "#/components/schemas/SuggestionCounts" }
+            staff: { $ref: "#/components/schemas/SuggestionCounts" }
+
+    # ---------- models / shelter ----------
+    ModelKey: { type: string, enum: [adoption30d, remainingStay, photoScore, breed] }
+
+    ModelInfo:
+      type: object
+      additionalProperties: false
+      required: [key, model, question, wandbRun, wandbUrl, image, trainingData, population, validation, limitations, source]
+      properties:
+        key: { $ref: "#/components/schemas/ModelKey" }
+        model: { type: string }
+        question: { type: string }
+        wandbRun: { type: [string, "null"] }
+        wandbUrl: { type: [string, "null"] }
+        image: { type: [string, "null"] }
+        trainingData: { type: string }
+        population: { $ref: "#/components/schemas/Population" }
+        validation:
+          type: object
+          additionalProperties: false
+          required: [split, metrics]
+          properties:
+            split: { type: string }
+            metrics: { type: object, additionalProperties: { type: number } }
+        limitations: { type: array, items: { type: string } }
+        source: { type: string }
+
+    ModelCatalog:
+      type: object
+      additionalProperties: false
+      required: [disclaimer, models]
+      properties:
+        disclaimer: { type: string }
+        models: { type: array, items: { $ref: "#/components/schemas/ModelInfo" } }
+
+    ShelterUpdate:
+      type: object
+      additionalProperties: false
+      description: Omitted fields are saved as null. The BFF checks lengths only, not email or URL formats.
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        address: { type: [string, "null"], maxLength: 400 }
+        phone: { type: [string, "null"], maxLength: 80 }
+        email: { type: [string, "null"], maxLength: 160 }
+        openingHours: { type: [string, "null"], maxLength: 400 }
+        website: { type: [string, "null"], maxLength: 400 }
+        description: { type: [string, "null"], maxLength: 2000 }
+
+    Shelter:
+      type: object
+      additionalProperties: false
+      required: [name, address, phone, email, openingHours, website, description, updatedAt]
+      properties:
+        name: { type: [string, "null"], maxLength: 120 }
+        address: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        openingHours: { type: [string, "null"] }
+        website: { type: [string, "null"] }
+        description: { type: [string, "null"] }
+        updatedAt: { $ref: "#/components/schemas/NullableDateTime" }

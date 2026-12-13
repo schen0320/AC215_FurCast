@@ -1,0 +1,5 @@
+kfp==2.18.0
+google-cloud-aiplatform==1.165.1
+google-cloud-storage==3.17.1
+pytest==9.2.0
+PyYAML==6.0.2

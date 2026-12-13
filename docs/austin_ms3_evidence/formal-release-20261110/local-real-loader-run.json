@@ -1,0 +1,20 @@
+{
+  "stage": "local-real-loader",
+  "argv": [
+    "$TASK/training-interface-20261110/.venv-read/bin/python",
+    "docs/austin_ms3_evidence/formal-release-20261110/validate_bundle.py",
+    "--data-dir",
+    "results/austin_los/combined_competing/v1",
+    "--frozen-dir",
+    "$MS2_REPO/results/austin_los/austin_current_competing",
+    "--source-snapshot",
+    "$TASK/formal-release-20261110/sources/f445d9e3e8ab9356ff45be1c193dc0b57a28bef3",
+    "--report",
+    "$TASK/formal-release-20261110/reports/local-real-loader.json"
+  ],
+  "exit_code": 0,
+  "wall_seconds": 15.917,
+  "source_commit": "682a9e37fd21e953690becdbc8eb514aa9ddbb8b",
+  "log_size": 975,
+  "log_sha256": "e6b78a8632971c91b66659a4316c4ae2b6b2e128e0b4caad5811c958e747526c"
+}

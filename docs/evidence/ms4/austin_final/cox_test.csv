@@ -1,0 +1,3 @@
+landmark_day,n_at_risk,n_finite_median,n_lower_bound,n_invalid,median_exceed_rate,c_index,n_positive_ipcw_weight,effective_weighted_rows
+0,3440,3440,0,0,0.3358634605648637,0.5884385159496478,2830,1923.087375358853
+30,483,477,6,0,0.5363587403555184,0.5351767701087549,264,147.87285136680964

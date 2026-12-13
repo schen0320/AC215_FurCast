@@ -1,0 +1,18 @@
+# Prediction success excerpt; full original stdout follows this header.
+# Original stdout is untimestamped. Wrapper/container times below are UTC.
+# Source commit: 60f08b2eecb16a865a675e2e90990f9afdbf9440
+# Image ID: sha256:86220990a89b61c270db352bf633a9698fd360cab982a2de045043d728bafacf
+# Actual container command: ["python","pawpularity_baseline.py","predict","--artifacts","/outputs/model","--image","/inputs/raw-training-0007de18844b0dbbb5e1f607da0606e0.jpg","--threads","2"]
+# Original stdout: <FURCAST_HANDOFF_ROOT>/reports/recheck-20261022/new-model-cli/actual-new-model-prediction.stdout
+# Original stdout SHA256: 58a169cef5b133e244815f1c4f7ecede194e0dd11bded7ad08c5b4a961afcb7a
+# Original stderr: <FURCAST_HANDOFF_ROOT>/reports/recheck-20261022/new-model-cli/actual-new-model-prediction.stderr; size 0; SHA256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+# Wrapper started UTC: 2026-10-21T21:11:00.558597Z
+# Wrapper finished UTC: 2026-10-21T21:12:47.220236Z
+# Wrapper elapsed_seconds: 106.65759833300001
+# Container started UTC: 2026-10-21T21:11:00.923807568Z
+# Container finished UTC: 2026-10-21T21:12:46.70235544Z
+# Actual container exit code: 0; OOMKilled: false.
+# New approved-fix training model /outputs/model; not historical baseline_v1.
+# Original receipt: <FURCAST_HANDOFF_ROOT>/reports/recheck-20261022/new-model-cli/verification.json; SHA256 ca9caa2f29739988c17d0fc58506d7933b278c66766882241ef8d039eb6fadca
+
+{"pawpularity_prediction_raw": 41.17948804694, "display_score_1_100": 41.17948804694, "meaning": "Estimated photo/profile engagement; not adoption probability."}

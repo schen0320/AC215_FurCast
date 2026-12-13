@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bff-config
+data:
+  FURCAST_FIREBASE_PROJECT_ID: furcast-3ccfe
+  FURCAST_GCS_BUCKET: ac215-furcast
+  FURCAST_GCS_PROJECT_ID: ac215-508611
+  GOOGLE_CLOUD_QUOTA_PROJECT: furcast-3ccfe
+  FURCAST_GATEWAY_URL: http://gateway:8080
+  FURCAST_LLM_ENABLED: 'false'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: breed-artifacts
+data:
+  FURCAST_ARTIFACT_BUCKET: ac215-furcast
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pawpularity-artifacts
+data:
+  FURCAST_ARTIFACT_BUCKET: ac215-furcast
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: austin-artifacts
+data:
+  FURCAST_ARTIFACT_BUCKET: ac215-furcast

@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "method": "actual repository eval_served_median.main; local verified GCS input copies",
+  "source_data_uri": "gs://ac215-furcast/processed/austin_los/current_competing/v1",
+  "model_run": "jdimt3hz",
+  "model_source_commit": "b75cb47401d6a5498f00eaabcb4a7bb50ab49116",
+  "data_dvc_md5": "56c23527573b6ccb47d1503dbf5ebf6e.dir",
+  "preprocessor_sha256": "fd81ad48d96d6f0313a121ef5bbcb86fa975fcc9675ababf73203478e58adc10",
+  "model_sha256": "05b7c724d69bc524270c86a25d997266fd869f282cdad3a022b525fb03761450",
+  "features": 86,
+  "benchmark_expected": {
+    "0": 0.3635714868385962,
+    "30": 0.5688578145014962
+  },
+  "actual": {
+    "0": 0.3635714868385962,
+    "30": 0.5688578145014962
+  },
+  "M1_identical_at_both_landmarks": true,
+  "test_loaded": false
+}

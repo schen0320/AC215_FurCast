@@ -1,3 +1,0 @@
-# Preserve SHA-256-bound manifests, weights, code provenance and reports.
-# This only affects the breed module, not other teammates' files.
-** -text

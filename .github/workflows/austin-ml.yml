@@ -1,0 +1,192 @@
+name: Austin ML workflow
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  push:
+    branches: [main, milestone5, ms5-test]
+    paths:
+      - 'src/data-collector/**'
+      - 'src/data-processor/austin_los/**'
+      - 'src/model-training/austin_los/**'
+      - 'src/model-deploy/austin_los/**'
+      - 'src/ml-workflow/austin_los/**'
+      - 'src/deploy/cloud-run/austin/**'
+      - 'src/common/austin_artifacts.py'
+      - '.github/workflows/austin-ml.yml'
+      - '!**/*.md'
+      - '!**/tests/**'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [simulated, real]
+        default: simulated
+      evaluation_purpose:
+        type: choice
+        options: [promotion, historical-replay]
+        default: promotion
+      force:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+concurrency:
+  group: furcast-demo-deployment
+  cancel-in-progress: false
+jobs:
+  workflow:
+    outputs:
+      eligible: ${{ steps.train.outputs.eligible }}
+      release: ${{ steps.train.outputs.release }}
+      previous: ${{ steps.train.outputs.previous }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MODE: ${{ inputs.mode || (github.ref_name == 'main' && 'real' || 'simulated') }}
+      EVALUATION_PURPOSE: ${{ inputs.evaluation_purpose || 'promotion' }}
+      STATE_NAMESPACE: ${{ format('{0}{1}', inputs.mode || (github.ref_name == 'main' && 'real' || 'simulated'), inputs.evaluation_purpose == 'historical-replay' && '-historical-replay' || '') }}
+      FORCE: ${{ inputs.force || 'false' }}
+      GCS_PREFIX: ${{ vars.AUSTIN_MS5_GCS_PREFIX }}
+      INCUMBENT_URI: ${{ vars.AUSTIN_MS5_INCUMBENT_URI }}
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MPLBACKEND: Agg
+      SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.9'
+      - run: uv sync --locked --project src/model-training/austin_los --python 3.12
+      - name: Authenticate for optional GCS archives
+        if: env.MODE == 'real' && env.GCS_PREFIX != ''
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.AUSTIN_MS5_WIF_PROVIDER }}
+          service_account: ${{ vars.AUSTIN_MS5_SERVICE_ACCOUNT }}
+      - name: Find last completed fingerprint
+        id: prior
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo, {
+              ...context.repo, name: `austin-ms5-state-${process.env.STATE_NAMESPACE}`, per_page: 100
+            });
+            const prior = artifacts.filter(a => !a.expired)
+              .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+            if (prior) {
+              core.setOutput('id', prior.id);
+              core.setOutput('run', prior.workflow_run.id);
+            }
+      - uses: actions/download-artifact@v4
+        if: steps.prior.outputs.id != ''
+        with:
+          artifact-ids: ${{ steps.prior.outputs.id }}
+          run-id: ${{ steps.prior.outputs.run }}
+          github-token: ${{ github.token }}
+          path: outputs/austin-ms5/${{ env.STATE_NAMESPACE }}
+          merge-multiple: true
+      - name: Run Austin training and validation
+        id: train
+        shell: bash
+        run: |
+          args=(--mode "$MODE" --evaluation-purpose "$EVALUATION_PURPOSE" --deploy dry-run --require-durable-state)
+          if [[ "$MODE" == real && -n "$GCS_PREFIX" ]]; then args+=(--gcs-prefix "$GCS_PREFIX"); fi
+          if [[ "$MODE" == real && -n "$INCUMBENT_URI" ]]; then
+            uv run --locked --project src/model-training/austin_los python -m los_cox_deploy.storage \
+              restore --uri "$INCUMBENT_URI" --out outputs/austin-baseline
+            args+=(--incumbent outputs/austin-baseline/release.json)
+          fi
+          if [[ "$FORCE" == true ]]; then args+=(--force); fi
+          uv run --locked --project src/model-training/austin_los \
+            python src/ml-workflow/austin_los/run_ms5.py "${args[@]}"
+          python - <<'PYOUTPUT'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path('outputs/austin-ms5') / os.environ['STATE_NAMESPACE']
+          report = json.loads((root / 'latest.json').read_text())
+          eligible = report.get('status') == 'eligible' and not report.get('simulated') and report.get('evaluation_purpose') == 'promotion'
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
+              stream.write('eligible=' + str(eligible).lower() + '\n')
+              if eligible:
+                  stream.write('release=' + str(root / 'runs' / report['run_id'] / 'release.json') + '\n')
+                  stream.write('previous=' + hashlib.sha256(Path('outputs/austin-baseline/release.json').read_bytes()).hexdigest() + '\n')
+          PYOUTPUT
+      - name: Save completed fingerprint (not advanced on failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: austin-ms5-state-${{ env.STATE_NAMESPACE }}
+          path: |
+            outputs/austin-ms5/${{ env.STATE_NAMESPACE }}/state-schema.json
+            outputs/austin-ms5/${{ env.STATE_NAMESPACE }}/completed.json
+            outputs/austin-ms5/${{ env.STATE_NAMESPACE }}/batches/*/state.json
+            outputs/austin-ms5/${{ env.STATE_NAMESPACE }}/batches/*/consumed.json
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Save reports and candidate artifacts, excluding raw and row-level data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: austin-ms5-${{ github.run_id }}
+          path: |
+            outputs/austin-ms5/*/latest.json
+            outputs/austin-ms5/*/runs/*/run.json
+            outputs/austin-ms5/*/runs/*/release.json
+            outputs/austin-ms5/*/runs/*/metrics.json
+            outputs/austin-ms5/*/runs/*/gate.json
+            outputs/austin-ms5/*/runs/*/uncertainty.json
+            outputs/austin-ms5/*/runs/*/deployment-plan.json
+            outputs/austin-ms5/*/runs/*/publication.json
+            outputs/austin-ms5/*/runs/*/candidate/
+          if-no-files-found: warn
+          retention-days: 14
+  deploy:
+    needs: workflow
+    if: needs.workflow.outputs.eligible == 'true' && vars.ENABLE_AUSTIN_GKE_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    environment: gke-demo
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.9'
+      - run: uv sync --locked --project src/model-training/austin_los --python 3.12
+      - uses: actions/download-artifact@v4
+        with:
+          name: austin-ms5-${{ github.run_id }}
+          path: outputs/austin-ms5
+      - name: Authenticate eligible model deployment
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GKE_ML_WIF_PROVIDER }}
+          service_account: ${{ vars.GKE_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: gke-gcloud-auth-plugin
+      - uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: furcast-demo
+          location: us-central1
+          project_id: ac215-508611
+          context_name: gke_ac215-508611_us-central1_furcast-demo
+      - name: Deploy eligible Austin pair with health check and rollback
+        env:
+          RELEASE: ${{ needs.workflow.outputs.release }}
+          EXPECTED_PREVIOUS: ${{ needs.workflow.outputs.previous }}
+        run: |
+          uv run --locked --project src/model-training/austin_los python -m los_cox_deploy.gke_release \
+            --release "$RELEASE" --expected-previous "$EXPECTED_PREVIOUS" --out outputs/austin-gke
+      - name: Save model rollout evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: austin-gke-${{ github.run_id }}
+          path: |
+            outputs/austin-gke/rollout/
+            outputs/austin-gke/staged/model-release.json
+          if-no-files-found: ignore
+          retention-days: 30

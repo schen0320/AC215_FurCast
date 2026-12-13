@@ -24,7 +24,7 @@ Verified on 2026-12-11. These results come from GitHub-hosted runners.
 | Container unit tests | Passed in the linked run |
 | API integration on every PR | Full-suite selection on every PR; passed |
 | API/backend coverage >=70%, document gaps | 71.56%, full measured gap list linked above |
-| Automatic main-to-Kubernetes deployment | Workflow implemented; identity/Settings and a successful main release still required |
+| Automatic main-to-Kubernetes deployment | Configured for `main`; first automatic release succeeded from `milestone5` on 2026-12-12 ([run 49011516784](https://github.com/schen0320/AC215_FurCast/actions/runs/49011516784)) |
 
 See [CD setup](../../../M5_CD_SETUP.md) for the exact operator and repository-owner
-steps. Do not mark the full CI/CD objective complete until the automatic release succeeds.
+steps.

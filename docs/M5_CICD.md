@@ -1,6 +1,6 @@
 # Milestone 5 CI/CD
 
-2026-12-12 更新：Austin ML workflow 与发布回滚实现已合并到 `milestone5`，CI/CD 以 `ms5-test` 的 M5 CI 为基础。当前云端发布仍待管理员配置，详见 [合并与验收说明](M5_ML_WORKFLOW_INTEGRATION.md)。
+2026-12-12 更新：Austin ML workflow 与发布回滚实现已合并到 `milestone5`，CI/CD 以 `ms5-test` 的 M5 CI 为基础。2026-12-13 起，合并进 `main` 即自动部署到 GKE，详见 [CD setup](M5_CD_SETUP.md) 和 [合并与验收说明](M5_ML_WORKFLOW_INTEGRATION.md)。
 
 This change builds on `m5-gke-integration-local` at `11dbf4f` so the deployment
 workflow uses the same release scripts and Kubernetes resources as the GKE work.
@@ -71,9 +71,9 @@ model bundles. Low-level scientific model code outside the serving scope has
 component tests but does not have a combined coverage claim. AST function ranges
 can overlap for nested functions; consult the HTML report for exact execution.
 
-## Automatic delivery after milestone5 updates
+## Automatic delivery after main updates
 
-A push to `milestone5` starts **M5 GKE application release**. The first job calls
+A push to `main` (normally a merged pull request) starts **M5 GKE application release**. The first job calls
 `m5-ci.yml` from the same commit. The deployment job runs after the CI gate passes
 and uses the push SHA for checkout, image builds and rollout. It checks the branch tip
 before publishing and again before applying the release. Pull requests run the CI suite separately.
@@ -90,7 +90,7 @@ Then configure:
 | Scope | Setting | Value |
 | --- | --- | --- |
 | Repository Actions variable | `ENABLE_GKE_DEPLOY` | `true`, after bootstrap is ready |
-| `gke-demo` environment variable | `GKE_WIF_PROVIDER` | Workload Identity provider restricted to this repository/milestone5 (`github-milestone5`) |
+| `gke-demo` environment variable | `GKE_WIF_PROVIDER` | Workload Identity provider restricted to this repository/main (`github-main`) |
 | `gke-demo` environment variable | `GKE_DEPLOY_SERVICE_ACCOUNT` | Existing deployment service account email |
 | `gke-demo` environment variable | `VITE_FIREBASE_API_KEY` | Public Firebase Web configuration |
 | `gke-demo` environment variable | `VITE_FIREBASE_APP_ID` | Public Firebase Web configuration |
@@ -107,13 +107,15 @@ delivery after merge is the chosen course setup.
 
 1. PR run for the final SHA: M5 CI Gate succeeds; inspect test counts and skip reasons.
 2. Backend report: coverage at least 70%; attach `test-gaps.md` to the submission.
-3. Once bootstrap is ready, merge reviewed work into milestone5 and retain the resulting
+3. Merge reviewed work into main and retain the resulting
    successful release workflow, digest manifest, rollout and public health logs.
 4. Separately verify real login, upload, persistence and model output in a test
    workspace. The CD health check is read-only and does not prove those write paths.
 
-Until the GKE setup is ready and an actual milestone5 release succeeds, CD is configured
-but **not verified against the cloud**. Do not label that remaining acceptance step complete.
+Delivery was first verified from `milestone5` on 2026-12-12
+([run 49011516784](https://github.com/schen0320/AC215_FurCast/actions/runs/49011516784)).
+The trigger then moved to `main`, the submission branch; keep the first successful `main`
+release as the acceptance evidence. See [M5_CD_SETUP.md](M5_CD_SETUP.md).
 
 ## Updated Austin workflow integration
 

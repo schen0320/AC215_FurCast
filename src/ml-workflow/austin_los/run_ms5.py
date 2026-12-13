@@ -11,7 +11,7 @@ import uuid
 
 from los_cox_deploy.release import REPO, sha256, verify_release, evaluate
 from los_cox_data.ms5_data import (INTAKES, OUTCOMES, InsufficientData, canonical_hash, cohorts,
-                      effective_hash, export_bundle, read_current, source_asof)
+                      effective_hash, export_bundle, read_current, source_asof, promotion_window)
 from los_cox.retrain import train_pair
 from los_cox_data.batches import freeze, check_available, reserve
 from los_cox_deploy.storage import seal, publish, claim_batch
@@ -85,9 +85,15 @@ def execute(args):
                 verify_release(args.incumbent)
             legacy_hashes = {name: record['source_hashes'][name] for name in record['source_hashes']
                              if name in ('wter-evkm.json', '9t4d-g238.json')}
+            as_of = args.as_of or ('2028-01-01T00:00:00-06:00' if simulated else datetime.now(timezone.utc).isoformat())
+            if not simulated:
+                as_of = source_asof(raw, args.as_of)
+            # A fresh snapshot can make a new cohort mature even if its rows did
+            # not change. Include the cohort, not the daily wall clock.
+            record['evaluation_cycle'] = promotion_window(as_of, policy['cohorts'])[1].strftime('%Y-%m')
             source_fingerprint = canonical_hash([
                 {name: json.loads(frame.to_json(orient='records')) for name, frame in frames.items()},
-                legacy_hashes, record['code_hash'], policy, baseline_hash, args.as_of])
+                legacy_hashes, record['code_hash'], policy, baseline_hash, args.as_of, record['evaluation_cycle']])
             record['source_fingerprint'] = source_fingerprint
             state = root / 'completed.json'
             previous = json.loads(state.read_text()) if state.exists() else {}
@@ -95,9 +101,6 @@ def execute(args):
             if previous.get('source_fingerprint') == source_fingerprint and not args.force:
                 record['status'] = 'skipped_no_meaningful_change'
                 return record
-            as_of = args.as_of or ('2028-01-01T00:00:00-06:00' if simulated else datetime.now(timezone.utc).isoformat())
-            if not simulated:
-                as_of = source_asof(raw, args.as_of)
             x, y, audit = cohorts(frames, as_of, policy['cohorts'], TRAINING / 'splits/test_ids_v1.csv')
             record['cohorts'] = audit
             data_hash = effective_hash(x, y)
@@ -149,7 +152,7 @@ def execute(args):
                                     'release_sha256': sha256(run / 'release.json')}
             return record
         except InsufficientData as error:
-            record.update(status='blocked', reason=str(error))
+            record.update(status='blocked', reason=str(error), data_support=error.details)
             return record
         except Exception as error:
             record.update(status='failed', reason=str(error))

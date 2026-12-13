@@ -25,7 +25,9 @@ FIELDS = {
 
 
 class InsufficientData(ValueError):
-    pass
+    def __init__(self, message, *, details=None):
+        super().__init__(message)
+        self.details = details or {}
 
 
 def canonical_hash(value):
@@ -96,18 +98,14 @@ def read_current(root):
     return frames, audit
 
 
-def cohorts(frames, as_of, policy, historical_ids):
-    """Each period is built as-of its own cutoff, including pairing/quarantine."""
+def promotion_window(as_of, policy):
+    """Select a fixed month from the source's available observation date."""
     now = pd.Timestamp(as_of)
     if now.tzinfo is None:
         raise ValueError('as_of requires a timezone')
     now = now.tz_convert('America/Chicago').normalize()
     # Freeze a calendar intake month and its observation cutoff. Advancing the
     # wall clock within this release cycle cannot silently change the cohort.
-    purpose = policy.get('evaluation_purpose', 'promotion')
-    if purpose not in ('promotion', 'historical-replay'):
-        raise ValueError('Unknown evaluation purpose')
-    replay = purpose == 'historical-replay'
     batch = policy.get('batch_month')
     if batch:
         import re
@@ -119,6 +117,16 @@ def cohorts(frames, as_of, policy, historical_ids):
         promotion_start = (mature.replace(day=1) - pd.DateOffset(months=1)).normalize()
     promotion_end = promotion_start + pd.DateOffset(months=1)
     observation_end = promotion_end + pd.DateOffset(days=policy['followup_days'])
+    return now, promotion_start, promotion_end, observation_end
+
+
+def cohorts(frames, as_of, policy, historical_ids):
+    """Each period is built as-of its own cutoff, including pairing/quarantine."""
+    now, promotion_start, promotion_end, observation_end = promotion_window(as_of, policy)
+    purpose = policy.get('evaluation_purpose', 'promotion')
+    if purpose not in ('promotion', 'historical-replay'):
+        raise ValueError('Unknown evaluation purpose')
+    replay = purpose == 'historical-replay'
     if (not replay and promotion_start < pd.Timestamp(policy['promotion_not_before'])) or observation_end > now:
         raise InsufficientData('insufficient_evaluation_support: no mature independent promotion window')
     tune_end = promotion_start
@@ -130,6 +138,7 @@ def cohorts(frames, as_of, policy, historical_ids):
                  ('validation', train_end, tune_end, tune_end),
                  ('test', promotion_start, promotion_end, now)]
     labels, features, p99 = [], [], None
+    support = {}
     audit = {'as_of': now.isoformat(), 'batch_id': promotion_start.strftime('%Y-%m'), 'windows': {}, 'historical_test_animals_excluded': len(excluded),
              'evaluation_purpose': purpose,
              'historical_test_policy': 'excluded from fitting; permitted for historical evaluation only' if replay else 'excluded from every split',
@@ -138,10 +147,15 @@ def cohorts(frames, as_of, policy, historical_ids):
     for split, lower, upper, cutoff in intervals:
         y, x, report = build_austin(frames[INTAKES], frames[OUTCOMES], 'current', cutoff.isoformat())
         keep = y.prediction_time.lt(upper)
-        if not (replay and split == 'test'):
-            keep &= ~y.animal_id.isin(excluded)
         if lower is not None:
             keep &= y.prediction_time.ge(lower)
+        eligible = keep & y.cohort_eligible
+        overlap = eligible & y.animal_id.isin(excluded)
+        support[split] = {'eligible_window_rows': int(eligible.sum()),
+                          'historical_test_overlap_rows': int(overlap.sum()),
+                          'historical_test_rows_removed': 0 if replay and split == 'test' else int(overlap.sum())}
+        if not (replay and split == 'test'):
+            keep &= ~y.animal_id.isin(excluded)
         y = y.loc[keep & y.cohort_eligible].copy()
         if split == 'train':
             p99 = float(y.loc[y.event_cause.eq('adoption'), 'duration_days'].quantile(.99))
@@ -150,6 +164,7 @@ def cohorts(frames, as_of, policy, historical_ids):
         bad = y.status.str.startswith('quarantine_') | y.status.eq('unresolved_before_reintake')
         missing = y.event_cause.eq('unresolved') & y.prediction_time.lt(cutoff - pd.Timedelta(p99, unit="D"))
         y = y.loc[~bad & ~missing].copy()
+        support[split]['rows_after_quality_and_history_filters'] = len(y)
         observed = y.event_cause.isin(['adoption', 'other_exit'])
         y['event_type'] = np.where(observed, np.where(y.event_cause.eq('adoption'), 1, 2), 0)
         duration = (y.outcome_time.where(observed, cutoff) - y.prediction_time).dt.total_seconds() / 86400
@@ -168,8 +183,13 @@ def cohorts(frames, as_of, policy, historical_ids):
     x = pd.concat(features, ignore_index=True).set_index('episode_id').loc[y.episode_id].reset_index()
     for split in ('train', 'validation', 'test'):
         part = y.loc[y.split.eq(split)]
+        support[split].update(rows_after_animal_isolation=len(part),
+                              event_counts={str(k): int(v) for k, v in part.event_type.value_counts().items()})
         if len(part) < policy.get('minimum_rows', 30) or not {1, 2} <= set(part.event_type):
-            raise InsufficientData(f'{split}: missing rows or competing event causes')
+            raise InsufficientData(
+                f'{split}: missing rows or competing event causes '
+                f'(rows={len(part)}, minimum_rows={policy.get("minimum_rows", 30)}, '
+                f'event_counts={support[split]["event_counts"]})', details=support)
         if not part.time.gt(90).any():
             raise InsufficientData(f'{split}: no support beyond the served 90-day curve window')
         for d in (0, 30):
@@ -178,7 +198,7 @@ def cohorts(frames, as_of, policy, historical_ids):
                 raise InsufficientData(f'{split}: insufficient adoption support at d{d}')
             if not risk.time.gt(d + 30).any():
                 raise InsufficientData(f'{split}: insufficient follow-up at d{d}')
-    audit.update(train_adoption_p99=p99, cross_period_rows_removed=int(crossing.sum()),
+    audit.update(train_adoption_p99=p99, cross_period_rows_removed=int(crossing.sum()), support=support,
                  split_counts=y.split.value_counts().to_dict())
     return x, y, audit
 

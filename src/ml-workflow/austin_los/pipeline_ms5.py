@@ -46,7 +46,8 @@ def archive_release(image: str, uri: str, raw: dsl.Input[dsl.Dataset],
 @dsl.pipeline(name='furcast-austin-ms5')
 def pipeline(image: str, run_id: str, state_uri: str, archive_uri: str,
              mode: str = 'simulated', batch_month: str = '', as_of: str = '',
-             incumbent_uri: str = '', revision: int = 0, evaluation_purpose: str = 'promotion'):
+             incumbent_uri: str = '', revision: int = 0, evaluation_purpose: str = 'promotion',
+             training_cpu: str = '2', training_memory: str = '8Gi'):
     collect = collect_data(image=image, mode=mode, revision=revision)
     process = preprocess(image=image, mode=mode, batch_month=batch_month, as_of=as_of, evaluation_purpose=evaluation_purpose, raw=collect.outputs['raw'])
     train = train_models(image=image, prepared=process.outputs['prepared'])
@@ -57,3 +58,4 @@ def pipeline(image: str, run_id: str, state_uri: str, archive_uri: str,
     for task in (collect, process, train, validate, archive):
         task.set_caching_options(False).set_cpu_limit('2').set_memory_limit('8Gi')
         task.set_env_variable('OMP_NUM_THREADS', '2').set_env_variable('OPENBLAS_NUM_THREADS', '2')
+    train.set_cpu_limit(training_cpu).set_memory_limit(training_memory)

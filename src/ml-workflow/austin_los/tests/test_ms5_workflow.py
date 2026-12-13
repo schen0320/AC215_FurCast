@@ -360,3 +360,15 @@ def test_historical_reference_incomplete_provenance_still_checks_overlap(fixture
     path.write_text(json.dumps({'complete': False, 'train_validation_animal_sha256': [animal_token(labels.iloc[0].animal_id)]}))
     with pytest.raises(ValueError, match='overlap'):
         check_fit_overlap({'cox_cs': tmp_path}, labels, allow_incomplete=True)
+
+
+def test_support_error_explains_historical_exclusions(fixture):
+    _, frames, ids, _, y, _ = fixture
+    animals = sorted(set(y.loc[y.split.eq('test')].animal_id))
+    ids.write_text('episode_id\n' + ''.join(f'austin_current:{a}:2027-09-01\n' for a in animals))
+    with pytest.raises(data.InsufficientData, match='test: missing rows') as caught:
+        data.cohorts(frames, '2028-01-01T00:00:00-06:00', policy(), ids)
+    detail = caught.value.details['test']
+    assert detail['historical_test_rows_removed'] > 0
+    assert detail['rows_after_animal_isolation'] < policy()['minimum_rows']
+    assert 'event_counts' in detail

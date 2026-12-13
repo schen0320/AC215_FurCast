@@ -19,12 +19,12 @@ on:
     inputs:
       mode:
         type: choice
-        options: [simulated, real]
-        default: simulated
+        options: [real, simulated]
+        default: real
       evaluation_purpose:
         type: choice
-        options: [promotion, historical-replay]
-        default: promotion
+        options: [historical-replay, promotion]
+        default: historical-replay
       force:
         type: boolean
         default: false
@@ -45,8 +45,8 @@ jobs:
     timeout-minutes: 30
     env:
       MODE: ${{ inputs.mode || (github.ref_name == 'main' && 'real' || 'simulated') }}
-      EVALUATION_PURPOSE: ${{ inputs.evaluation_purpose || 'promotion' }}
-      STATE_NAMESPACE: ${{ format('{0}{1}', inputs.mode || (github.ref_name == 'main' && 'real' || 'simulated'), inputs.evaluation_purpose == 'historical-replay' && '-historical-replay' || '') }}
+      EVALUATION_PURPOSE: ${{ inputs.evaluation_purpose || 'historical-replay' }}
+      STATE_NAMESPACE: ${{ format('{0}{1}', inputs.mode || (github.ref_name == 'main' && 'real' || 'simulated'), (inputs.evaluation_purpose || 'historical-replay') == 'historical-replay' && '-historical-replay' || '') }}
       FORCE: ${{ inputs.force || 'false' }}
       GCS_PREFIX: ${{ vars.AUSTIN_MS5_GCS_PREFIX }}
       INCUMBENT_URI: ${{ vars.AUSTIN_MS5_INCUMBENT_URI }}
@@ -74,7 +74,8 @@ jobs:
             const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo, {
               ...context.repo, name: `austin-ms5-state-${process.env.STATE_NAMESPACE}`, per_page: 100
             });
-            const prior = artifacts.filter(a => !a.expired)
+            const branch = context.ref.replace('refs/heads/', '');
+            const prior = artifacts.filter(a => !a.expired && a.workflow_run?.head_branch === branch)
               .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
             if (prior) {
               core.setOutput('id', prior.id);
@@ -100,20 +101,10 @@ jobs:
             args+=(--incumbent outputs/austin-baseline/release.json)
           fi
           if [[ "$FORCE" == true ]]; then args+=(--force); fi
+          exit_code=0
           uv run --locked --project src/model-training/austin_los \
-            python src/ml-workflow/austin_los/run_ms5.py "${args[@]}"
-          python - <<'PYOUTPUT'
-          import hashlib, json, os
-          from pathlib import Path
-          root = Path('outputs/austin-ms5') / os.environ['STATE_NAMESPACE']
-          report = json.loads((root / 'latest.json').read_text())
-          eligible = report.get('status') == 'eligible' and not report.get('simulated') and report.get('evaluation_purpose') == 'promotion'
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
-              stream.write('eligible=' + str(eligible).lower() + '\n')
-              if eligible:
-                  stream.write('release=' + str(root / 'runs' / report['run_id'] / 'release.json') + '\n')
-                  stream.write('previous=' + hashlib.sha256(Path('outputs/austin-baseline/release.json').read_bytes()).hexdigest() + '\n')
-          PYOUTPUT
+            python src/ml-workflow/austin_los/run_ms5.py "${args[@]}" || exit_code=$?
+          python src/ml-workflow/austin_los/ci_report.py --exit-code "$exit_code"
       - name: Save completed fingerprint (not advanced on failure)
         if: always()
         uses: actions/upload-artifact@v4

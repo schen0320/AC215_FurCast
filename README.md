@@ -179,19 +179,19 @@ The step-by-step runbook, including CIDR choices and cost estimates, is [docs/M5
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| [`m5-ci.yml`](.github/workflows/m5-ci.yml) — **M5 CI** | Every pull request; pushes to any branch except `milestone5` | Frontend, BFF, gateway, model worker, data and training suites; six-container browser test; combined backend coverage ≥ 70%. **M5 CI Gate** is the required check on `main`. |
+| [`m5-ci.yml`](.github/workflows/m5-ci.yml) — **M5 CI** | Every pull request; pushes to any branch except `main` (on `main`, the release workflow runs it) | Frontend, BFF, gateway, model worker, data and training suites; six-container browser test; combined backend coverage ≥ 70%. **M5 CI Gate** is the required check on `main`. |
 | [`m5-gke-checks.yml`](.github/workflows/m5-gke-checks.yml) | Pull requests and pushes | Offline GKE release and Pulumi topology tests; no cloud credentials |
-| [`m5-deploy.yml`](.github/workflows/m5-deploy.yml) — **M5 GKE application release** | Push to `milestone5` | Runs M5 CI on the pushed commit. If it passes and `ENABLE_GKE_DEPLOY=true`, it signs in through Workload Identity Federation, verifies the model hashes, builds and pushes six `linux/amd64` images, renders the manifests with image digests, applies them with a server-side dry run first, waits for all six rollouts and the Gateway, then checks public health. It rejects a commit that is no longer the branch tip. |
+| [`m5-deploy.yml`](.github/workflows/m5-deploy.yml) — **M5 GKE application release** | Push to `main` (a merged pull request) | Runs M5 CI on the pushed commit. If it passes and `ENABLE_GKE_DEPLOY=true`, it signs in through Workload Identity Federation, verifies the model hashes, builds and pushes six `linux/amd64` images, renders the manifests with image digests, applies them with a server-side dry run first, waits for all six rollouts and the Gateway, then checks public health. It rejects a commit that is no longer the branch tip. |
 | [`austin-ml.yml`](.github/workflows/austin-ml.yml) — **Austin ML workflow** | Daily at 11:17 UTC; pushes to Austin pipeline paths on `main`, `milestone5`, `ms5-test`; manual | Collect → process → train → evaluate → package the Austin model. See [4.3](#43-austin-retraining-workflow). |
 
-Each release uploads an artifact `gke-release-<sha>` with the image digests, rendered manifests, rollout log, public health log and the URL of the CI run. The first automatic release succeeded on 2026-12-12 ([run 49011516784](https://github.com/schen0320/AC215_FurCast/actions/runs/49011516784)).
+Each release uploads an artifact `gke-release-<sha>` with the image digests, rendered manifests, rollout log, public health log and the URL of the CI run. The first automatic release succeeded on 2026-12-12 from `milestone5` ([run 49011516784](https://github.com/schen0320/AC215_FurCast/actions/runs/49011516784)), before the trigger moved to `main`.
 
 Required GitHub settings (repository administrator):
 
 | Scope | Name | Value |
 |---|---|---|
 | Repository variable | `ENABLE_GKE_DEPLOY` | `true` |
-| Environment `gke-demo` | `GKE_WIF_PROVIDER` | `projects/62288061054/locations/global/workloadIdentityPools/furcast-github/providers/<provider>` |
+| Environment `gke-demo` | `GKE_WIF_PROVIDER` | `projects/62288061054/locations/global/workloadIdentityPools/furcast-github/providers/github-main` |
 | Environment `gke-demo` | `GKE_DEPLOY_SERVICE_ACCOUNT` | `furcast-github-deploy@ac215-508611.iam.gserviceaccount.com` |
 | Environment `gke-demo` | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_APP_ID` | Public Firebase Web config of `furcast-3ccfe` |
 
@@ -311,7 +311,7 @@ On GitHub: **Actions → Austin ML workflow → Run workflow**. Choose `mode` (`
 
 **Deployment and CI/CD**
 
-- **Automatic deployment follows `milestone5`, not `main`.** `m5-deploy.yml` triggers on pushes to `milestone5`; merging into `main` runs CI but does not deploy. Moving CD to `main` means changing the branch in `m5-deploy.yml` (trigger and the two branch-tip checks), switching `m5-ci.yml`'s `branches-ignore` to `main`, and pointing `GKE_WIF_PROVIDER` to the existing `github-main` provider.
+- **Every merge into `main` redeploys all six services**, including documentation-only changes. The release rebuilds the images; the running application is unchanged if the code is.
 - **Pushes to `adoption_prediction` can also deploy** to the same cluster through the `github-adoption` provider. It exists for testing the retraining release path and should be removed when that testing ends.
 - **Single replica, no autoscaling.** Each service runs one Pod; a Pod restart briefly interrupts that service. Scaling is manual (3.6).
 - **HTTPS only.** There is no HTTP-to-HTTPS redirect. The Cloudflare record must stay DNS only, or certificate renewal fails.

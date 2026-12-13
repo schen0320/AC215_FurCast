@@ -1,7 +1,7 @@
 name: M5 GKE application release
 on:
   push:
-    branches: [milestone5]
+    branches: [main]
 permissions:
   contents: read
 defaults:
@@ -34,8 +34,8 @@ jobs:
         env:
           TESTED_SHA: ${{ github.sha }}
         run: |
-          git fetch origin milestone5
-          test "$(git rev-parse origin/milestone5)" = "$TESTED_SHA"
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$TESTED_SHA"
       - name: Check deployment configuration
         env:
           GKE_WIF_PROVIDER: ${{ vars.GKE_WIF_PROVIDER }}
@@ -90,8 +90,8 @@ jobs:
           FURCAST_APPROVE_DEPLOY: furcast-demo
           FURCAST_DEPLOY_PYTHON: infrastructure/gke/.venv/bin/python
         run: |
-          git fetch origin milestone5
-          test "$(git rev-parse origin/milestone5)" = "$TESTED_SHA"
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$TESTED_SHA"
           bash scripts/gke/deploy.sh build/gke/rendered 2>&1 | tee build/gke/deploy.log
           bash scripts/gke/verify.sh 2>&1 | tee build/gke/verify.log
       - name: Exercise rollback after a deliberate post-health failure

@@ -10,8 +10,8 @@ The Austin service has two models. Both are scored on the same animals, at two l
 
 | Model | Predicts | Metric | Meaning | Ideal |
 |---|---|---|---|---|
-| Cox (`cox_cs`) | Expected remaining stay | `c_index` | How well predicted stays rank actual stays | 1 (0.5 = random) |
-| Cox (`cox_cs`) | Expected remaining stay | `median_exceed_rate` | Share of animals whose actual stay exceeds the predicted median | 0.5 |
+| Cox (`cox_cs`) | Median remaining time to any exit | `c_index` | How well predicted stays rank actual stays | 1 (0.5 = random) |
+| Cox (`cox_cs`) | Median remaining time to any exit | `median_exceed_rate` | Share of animals whose actual stay exceeds the predicted median | 0.5 |
 | LightGBM (`lgbm`) | Probability of adoption within 30 days | `brier_adopt_30d` | Mean squared error of that probability | 0 |
 | LightGBM (`lgbm`) | Probability of adoption within 30 days | `bss_adopt_30d` | Brier skill score against a baseline with no animal features | 1 (0 = no better than baseline) |
 | LightGBM (`lgbm`) | Probability of adoption within 30 days | `citl_adopt_30d` | Calibration in the large: mean predicted probability minus observed adoption rate | 0 |
@@ -32,7 +32,7 @@ A retrained model (the **candidate**) is compared with the deployed model (the *
 | 6 | Both | Improvement | At least one of `c_index` (higher) or `brier_adopt_30d` (lower) strictly improves at d0 or d30 |
 | 7 | LightGBM | Uncertainty | Paired bootstrap over animals, 200 repeats, seed 42: the lower bound of the 95% interval for the d0 Brier improvement must be > 0. The d30 interval is recorded for review only. |
 
-In short, the candidate must not get worse on any metric, must get better on at least one primary metric, and its d0 Brier improvement must hold up under resampling.
+The candidate must pass every absolute and comparative guard, improve at least one primary metric, and have a positive d0 Brier improvement interval. BSS must exceed zero; it is not compared against incumbent BSS. Checks are implemented in `promotion.py`; `configs/promotion.json` supplies tolerance, bootstrap repeats and seed.
 
 A run is also rejected, whatever its metrics, if:
 
@@ -44,54 +44,46 @@ A run is also rejected, whatever its metrics, if:
 
 ## 3. Data sufficiency rules
 
-Before training, the workflow checks that there is enough independent, mature data to evaluate a candidate fairly. If not, the run stops with status `blocked` and the deployed model stays in place.
+Strict `promotion` checks for sufficient independent, mature evaluation data before training. If support is missing, it stops with `blocked`. The main default, `historical-replay`, can train on historical data now, but cannot authorize deployment. Both purposes enforce sample and event support checks.
 
 | Rule | Value | Why |
 |---|---|---|
 | Evaluation cohort | One calendar month of intakes | A fixed, frozen cohort; it cannot change by rerunning later |
-| Earliest evaluation month | Must start on or after 2026-10-12 | Animals before this date may have been seen by the current model |
+| Earliest evaluation month | Must start on or after 2026-10-12 | Boundary after the historical final-test snapshot; animal membership is checked separately |
 | Follow-up | 90 days after the cohort month ends | Outcomes must be observable before scoring |
 | Validation window | 120 days before the cohort month | Used for model selection, not for the gate |
 | Minimum rows per split | 30, with both adoption and other outcomes present | Avoid scoring on a tiny sample |
 | Minimum rows per landmark | 20 animals at risk | Same, for d0 and d30 |
 | Minimum adoptions per landmark | 5 within 30 days | The 30-day adoption metrics need events |
 
-The first month that satisfies these rules is November 2026, which becomes evaluable on **2027-03-01**. Until then, real `promotion` runs end with `blocked` and the reason `insufficient_evaluation_support: no mature independent promotion window`. This is intended: the workflow will not promote a model it cannot evaluate on unseen, fully observed animals. Each cohort is marked as used before scoring, so a rejected candidate cannot be retried on the same animals.
+The first month that satisfies these rules is November 2026, which becomes evaluable on **2027-03-01**. Until then, real `promotion` runs end with `blocked` and the reason `insufficient_evaluation_support: no mature independent promotion window`. This is intended: the workflow will not promote a model it cannot evaluate on independent animals with sufficient follow-up (censored observations can remain). Each cohort is marked as used before scoring, so a rejected candidate cannot be retried on the same animals.
 
 To demonstrate the full pipeline before then, run the workflow with `evaluation_purpose: historical-replay`. It trains and scores on past real data but can never deploy.
 
-## 4. Real-data results: historical replay (2026-12-08)
+## 4. Main real-data results: historical replay (2026-12-13)
 
-Run `20261208T215703Z-53304dba`, real Austin Animal Center data. Both models were retrained from scratch and compared with the historical production models (DVC Cox M1 and LightGBM `dgc7360k`, artifact hashes verified against release commit `d207fc7`). Full record: [historical-replay-verification.json](evidence/ms5/austin/historical-replay-verification.json).
+[Main Actions run 49156589301](https://github.com/schen0320/AC215_FurCast/actions/runs/49156589301), commit `9e38bd6b26bf1fa3adadcdf7ea8900e3260cfc13`, completed real-data training and evaluation. Internal run ID: `20261213T195859Z-cd4c0a4f`. Both models were fitted from scratch. The report has `incumbent: null`, so these scores do not demonstrate improvement over the deployed models.
 
-| Split | Intake window | Observed until | Animals |
+| Split | Intake window (end exclusive) | Outcome cutoff | Current episodes |
 |---|---|---|---:|
-| Train | before 2026-04-03 | 2026-04-03 | 9,742 (+55,667 legacy rows for LightGBM) |
+| Train | Before 2026-04-03 | 2026-04-03 | 9,742 |
 | Validation | 2026-04-03 to 2026-08-01 | 2026-08-01 | 3,562 |
-| Evaluation | August 2026 | 2026-11-30 | 1,025 at d0, 192 at d30 |
+| Historical evaluation | 2026-08-01 to 2026-09-01 | 2026-11-30 | 1,025; 192 remain at risk at d30 |
 
-No evaluation animal appears in either model's training or validation data.
+LightGBM additionally uses the legacy training adapter. Current splits are isolated by animal. Historical final-test animals are excluded from fitting but may appear in replay evaluation; this is not independent promotion evidence.
 
-| Model | Metric | Candidate | Incumbent | Check |
-|---|---|---:|---:|---|
-| Cox | d0 `c_index` | 0.652 | 0.596 | pass (improved) |
-| Cox | d30 `c_index` | 0.584 | 0.516 | pass (improved) |
-| Cox | d0 `median_exceed_rate` | 0.290 | 0.322 | **fail** (further from 0.5) |
-| Cox | d30 `median_exceed_rate` | 0.538 | 0.626 | pass |
-| LightGBM | d0 `brier_adopt_30d` | 0.1733 | 0.1769 | pass (improved) |
-| LightGBM | d30 `brier_adopt_30d` | 0.2336 | 0.2304 | **fail** (worse) |
-| LightGBM | d0 `bss_adopt_30d` | 0.285 | 0.270 | pass |
-| LightGBM | d30 `bss_adopt_30d` | 0.036 | 0.050 | pass (above 0) |
-| LightGBM | d0 `citl_adopt_30d` | −0.092 | −0.077 | **fail** (worse calibration) |
-| LightGBM | d30 `citl_adopt_30d` | 0.018 | 0.084 | pass |
-| LightGBM | d0 `auc_adopt_30d` (reported only) | 0.833 | 0.815 | — |
-| LightGBM | d30 `auc_adopt_30d` (reported only) | 0.630 | 0.627 | — |
+| Model | Metric | d0 candidate | d30 candidate |
+|---|---|---:|---:|
+| Cox | `c_index` | 0.6521 | 0.5825 |
+| Cox | `median_exceed_rate` | 0.2896 | 0.5417 |
+| LightGBM | `brier_adopt_30d` | 0.1737 | 0.2314 |
+| LightGBM | `bss_adopt_30d` | 0.2833 | 0.0455 |
+| LightGBM | `citl_adopt_30d` | -0.0898 | 0.0213 |
+| LightGBM | `auc_adopt_30d` (reported only) | 0.8324 | 0.6328 |
 
-Bootstrap, d0 Brier improvement (incumbent − candidate): 95% interval [0.00045, 0.00621], lower bound > 0, **pass**. The d30 interval [−0.0261, 0.0126] includes zero and is recorded for review only.
+**Outcome: historical replay completed; deployment ineligible.** Replay purpose and the missing verified incumbent prevent promotion. Missing comparison checks are not evidence of measured regression. No paired-bootstrap comparison was produced by this run.
 
-**Outcome: rejected.** The candidate ranks animals better and has a lower d0 Brier score, but three checks regressed. A historical replay is never eligible for deployment in any case. This run shows the gate rejecting a candidate that improves some metrics while regressing on others.
-
-Two related checks behaved as designed: rerunning with unchanged inputs returned `skipped_no_meaningful_change`, and a real `promotion` run returned `blocked` before training (section 3).
+[Repeated main run 49157067151](https://github.com/schen0320/AC215_FurCast/actions/runs/49157067151) returned `skipped_no_meaningful_change`. See the [main evidence index](evidence/ms5/austin/README.md) for artifact locations, retention and storage limitations.
 
 ## 5. Breed and Pawpularity
 

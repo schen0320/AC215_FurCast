@@ -149,3 +149,11 @@ OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 bash scripts/ci/austin-model.sh
 ```
 
 Tests cover data isolation, support diagnostics, temporal labels, fingerprinting, batch reservation, validation decisions, artifact integrity and archive failures. Live training and deployment evidence must be verified separately in main workflow runs.
+
+## Main execution evidence
+
+The [main evidence index](../../../docs/evidence/ms5/austin/README.md) records real
+training, unchanged-input skipping and application rollout at commit `9e38bd6`.
+The replay produced both candidates without an incumbent comparison; it did not
+promote a new model. Candidate/report artifacts expire after 14 days, compact state
+after 90 days. That main run did not enable complete GCS dataset archiving.

@@ -184,7 +184,7 @@ The step-by-step runbook, including CIDR choices and cost estimates, is [docs/M5
 | [`m5-deploy.yml`](.github/workflows/m5-deploy.yml) — **M5 GKE application release** | Push to `main` (a merged pull request) | Runs M5 CI on the pushed commit. If it passes and `ENABLE_GKE_DEPLOY=true`, it signs in through Workload Identity Federation, verifies the model hashes, builds and pushes six `linux/amd64` images, renders the manifests with image digests, applies them with a server-side dry run first, waits for all six rollouts and the Gateway, then checks public health. It rejects a commit that is no longer the branch tip. |
 | [`austin-ml.yml`](.github/workflows/austin-ml.yml) — **Austin ML workflow** | Daily at 11:17 UTC; pushes to Austin pipeline paths on `main`, `milestone5`, `ms5-test`; manual | Collect → process → train → evaluate → package the Austin model. See [4.3](#43-austin-retraining-workflow). |
 
-Each release uploads an artifact `gke-release-<sha>` with the image digests, rendered manifests, rollout log, public health log and the URL of the CI run. The first automatic release succeeded on 2026-12-12 from `milestone5` ([run 49011516784](https://github.com/schen0320/AC215_FurCast/actions/runs/49011516784)), before the trigger moved to `main`.
+Each release uploads an artifact `gke-release-<sha>` with the image digests, rendered manifests, rollout log, public health log and the URL of the CI run. The first automatic release succeeded on 2026-12-12 from `milestone5` ([run 49011516784](https://github.com/schen0320/AC215_FurCast/actions/runs/49011516784)), before the trigger moved to `main`. Automatic main delivery passed in [run 49156589405](https://github.com/schen0320/AC215_FurCast/actions/runs/49156589405); current results and recovery evidence are indexed in [M5 CI/CD evidence](docs/evidence/ms5/ci/README.md).
 
 Required GitHub settings (repository administrator):
 
@@ -327,7 +327,7 @@ On GitHub: **Actions → Austin ML workflow → Run workflow**. Choose `mode` (`
 
 **Testing**
 
-- **Combined backend coverage is 71.56%** (minimum 70%) across the configured backend and API files; individual modules may be lower. The [measured gap list](docs/evidence/ms5/ci/README.md) names every partly covered or untested function.
+- **Combined backend coverage is 71.95%** (minimum 70%) across the configured backend and API files; individual modules may be lower. The [measured gap list](docs/evidence/ms5/ci/README.md) names every partly covered or untested function.
 - **Fixture tests do not prove cloud behavior.** The six-container browser test uses fixture identity, in-memory storage and deterministic models. Real Firestore transactions, Cloud Storage and IAM failures, Firebase sign-in and loading released weights are not covered by CI.
 
 **Local environment**

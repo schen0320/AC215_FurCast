@@ -1,6 +1,6 @@
 # Milestone 5 CI/CD
 
-2026-12-12 更新：Austin ML workflow 与发布回滚实现已合并到 `milestone5`，CI/CD 以 `ms5-test` 的 M5 CI 为基础。2026-12-13 起，合并进 `main` 即自动部署到 GKE，详见 [CD setup](M5_CD_SETUP.md) 和 [合并与验收说明](M5_ML_WORKFLOW_INTEGRATION.md)。
+2026-12-14: the submission branch is **main**. Its release workflow runs reusable M5 CI before deploying the exact same commit. [Acceptance evidence](evidence/ms5/ci/README.md) · [model metrics and promotion limits](M5_ML_METRICS.md)
 
 This change builds on `m5-gke-integration-local` at `11dbf4f` so the deployment
 workflow uses the same release scripts and Kubernetes resources as the GKE work.
@@ -9,8 +9,8 @@ It does not create a cluster or change IAM.
 ## Pull requests and tests
 
 Every pull request, including documentation-only PRs and PRs to feature branches,
-runs the full M5 CI suite. Pushes to `main`, `milestone4`, and `milestone5` also
-run the full suite. Ordinary branch pushes retain affected-path selection.
+runs the full M5 CI suite. Main pushes run the full suite inside the release workflow; pushes to
+`milestone4` and `milestone5` also run the full suite. Ordinary branch pushes retain affected-path selection.
 Require **M5 CI Gate** before merging; a repository administrator configures that
 rule. The gate rejects failed, cancelled, missing, or unexpectedly skipped jobs.
 
@@ -112,10 +112,9 @@ delivery after merge is the chosen course setup.
 4. Separately verify real login, upload, persistence and model output in a test
    workspace. The CD health check is read-only and does not prove those write paths.
 
-Delivery was first verified from `milestone5` on 2026-12-12
-([run 49011516784](https://github.com/schen0320/AC215_FurCast/actions/runs/49011516784)).
-The trigger then moved to `main`, the submission branch; keep the first successful `main`
-release as the acceptance evidence. See [M5_CD_SETUP.md](M5_CD_SETUP.md).
+Automatic main delivery passed in [run 49156589405](https://github.com/schen0320/AC215_FurCast/actions/runs/49156589405) for `9e38bd6`: CI, six rollouts and public health succeeded. The later `63f12e6` run passed all 15 CI jobs but hit HTTP 503 immediately after rollout and restored the previous release. It is failure/recovery evidence, not a successful release.
+
+`verify.sh` now uses a bounded public-health wait: at most 12 attempts, 5 seconds between attempts, 10 seconds per request. HTTP 200 and JSON `status=ok` remain mandatory. Persistent errors still fail and preserve rollback. Seven HTTP/connection regressions cover success, recovery, exhaustion and invalid responses. The final main revision must pass its own deployment.
 
 ## Updated Austin workflow integration
 
@@ -127,11 +126,14 @@ modules are not silently omitted. Collector unit tests import the owned
 The real/scheduled ML workflow remains unchanged and does not run on ms5-test pushes.
 The old 73% result belongs to the earlier code; use the new CI artifact for this revision.
 
-## GitHub validation and deployment setup
+## Submission evidence and measured gaps
 
-The GitHub-hosted PR suite passed all 15 jobs; combined coverage is **71.56%**.
-See [measured evidence](evidence/ms5/ci/README.md) and its function-level gap inventory.
-The workflow file is now `.github/workflows/m5-ci.yml`.
-The reviewed model release manifest from the GKE integration branch is included.
-Use [M5_CD_SETUP.md](M5_CD_SETUP.md) for the exact remaining cloud identity and
-GitHub Settings setup. A local Google login does not authenticate GitHub runners.
+Main `63f12e62fc0259607b4ad39c067809f8440591df` passed all 15 CI jobs. Combined API/backend coverage was **2116/2941 = 71.95%**, exceeding the enforced 70%. Individual modules may be lower. [Evidence and measured function/module gaps](evidence/ms5/ci/README.md).
+
+Fresh runs generate `backend-reports` with coverage JSON/XML/HTML and `test-gaps.md`. Keep the final run's reports for submission (14-day retention; release artifacts: 30 days). Earlier percentages are historical snapshots, not current measurements.
+
+[M5_ML_METRICS.md](M5_ML_METRICS.md) documents Austin evaluation and promotion limits. Historical replay cannot authorize model deployment. Application CD does not relax the model quality gates.
+
+## Updating a teammate's local checkout
+
+Run `git status` first and save local edits by committing or using `git stash push -u`. Then run `git fetch origin`, `git switch main`, and `git pull --ff-only origin main`. If the histories diverged, save a backup branch and inspect the difference. `git reset --hard origin/main` discards tracked local edits; use it only after saving or intentionally discarding those edits.

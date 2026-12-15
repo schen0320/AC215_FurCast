@@ -18,7 +18,7 @@ on port 8080.
 Fresh-volume GCS restoration and the complete 13-stage pipeline have passed on
 the validation VM. See [container pipeline validation](CONTAINER_PIPELINE_VALIDATION.md)
 for actual logs, sample input/output and verification boundaries. The
-[Pawpularity evidence](evidence/ms2/pawpularity-20261022/README.md) records an
+[Pawpularity evidence](evidence/ms2/pawpularity-20261022/) records an
 additional component-level recovery, training and browser verification run.
 
 Check completion and export outputs:

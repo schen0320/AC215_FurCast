@@ -8,7 +8,7 @@
 | 基础设施 | `furcast-demo` Autopilot 为 `RUNNING`，计划的 27 项创建已完成，14 条 IAM 绑定均已回读 |
 | 模型与镜像 | 已校验 `distributed/2026-12-08-v1` 的九个真实对象，六个 amd64 镜像已发布，并按实测 digest 部署 |
 | 线上验收 | 集群内只读 smoke 已通过，三个 worker 已就绪。待 DNS/TLS、真实 Firebase 登录、Firestore/GCS 持久化和三个模型的业务输出验收 |
-| BFF 扩缩容 | 待健康基线和审批，执行 `1 → 2 → 1`，留三阶段 UTC 日志与截图 |
+| BFF 扩缩容 | 2026-12-15 实测 `1 → 2 → 1`，三个阶段均达到预期 Ready 副本数，公网健康检查均返回 HTTP 200。已确认额外 Pod 终止。[UTC 命令日志](evidence/ms5/kubernetes/scaling/README.md) |
 | GitHub 交付 | 候选及证据已推送，见 [m5-gke-integration-local](https://github.com/schen0320/AC215_FurCast/tree/m5-gke-integration-local) |
 
 以下为 12 月 5 日的历史记录。

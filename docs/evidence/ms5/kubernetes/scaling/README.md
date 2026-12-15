@@ -12,7 +12,7 @@ Run date: December 15, 2026 UTC. The checkout and the Artifact Registry tag for 
 | 19:59:45 | [Scale up](scale-up.txt) | `firebase-bff-567cf55f6-d57nq`, `firebase-bff-567cf55f6-khld6` | HTTP 200 |
 | 19:59:52 | [Scale down](scale-down.txt) | `firebase-bff-567cf55f6-d57nq` | HTTP 200 |
 
-At 20:00:12 UTC, Kubernetes reported one desired and one Ready replica. Querying `firebase-bff-567cf55f6-khld6` returned `NotFound`. Desktop capture was unavailable in the collection session, so the evidence uses observed command output. [HTTP responses](health-checks.txt) · [Timestamped BFF lifecycle logs](pod-logs.txt)
+At 20:00:12 UTC, Kubernetes reported one desired and one Ready replica. Querying `firebase-bff-567cf55f6-khld6` returned `NotFound`. A second run at 20:04–20:05 UTC was captured as [terminal screenshots](../README.md#run-2-screenshots-2004-2005-utc). [HTTP responses](health-checks.txt) · [Timestamped BFF lifecycle logs](pod-logs.txt)
 
 ## Reproduce the demonstration
 

@@ -1,16 +1,42 @@
 # Milestone 5 Kubernetes audit
 
-## Manual scaling screenshots
+## Manual Kubernetes scaling
 
-On December 15, 2026, a terminal walkthrough captured the live `firebase-bff` Deployment scaling from one replica to two and back to one.
+On December 15, 2026, the live `firebase-bff` Deployment (cluster `furcast-demo`, namespace `furcast`) was scaled from one replica to two and back to one, twice: first with full command transcripts, then again for terminal screenshots. Both runs used ReplicaSet `firebase-bff-567cf55f6` with the same original Pod `firebase-bff-567cf55f6-d57nq`; only the added Pod differs. The cluster is back at one replica.
 
-| Stage | Observed at (UTC) | What the screenshot shows |
+In the commands, `k` is shorthand for the target cluster and namespace:
+
+```bash
+k=(kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast)
+"${k[@]}" scale deployment/firebase-bff --current-replicas=1 --replicas=2
+"${k[@]}" rollout status deployment/firebase-bff --timeout=5m
+"${k[@]}" scale deployment/firebase-bff --current-replicas=2 --replicas=1
+"${k[@]}" rollout status deployment/firebase-bff --timeout=5m
+```
+
+### Run 1: command transcripts (19:58–20:00 UTC)
+
+| Stage | Desired / Ready | BFF Pods | Public health | Transcript |
+|---|---|---|---|---|
+| Baseline | 1 / 1 | `d57nq` | HTTP 200 at 19:58:59 | [baseline.txt](scaling/baseline.txt) |
+| Scale up | 2 / 2 | `d57nq`, `khld6` | HTTP 200 at 19:59:45 | [scale-up.txt](scaling/scale-up.txt) |
+| Scale down | 1 / 1 | `d57nq` | HTTP 200 at 19:59:52 | [scale-down.txt](scaling/scale-down.txt) |
+
+At 20:00:12 UTC the read-back showed one desired and one Ready replica, and `khld6` returned `NotFound`. The Service's ready endpoints went from one to two to one, and all six Deployments stayed Ready. [Health checks](scaling/health-checks.txt) · [Pod lifecycle logs](scaling/pod-logs.txt)
+
+### Run 2: screenshots (20:04–20:05 UTC)
+
+| Stage | Time (UTC) | Screenshot shows |
 |---|---|---|
-| [Baseline](scaling/baseline.png) | 20:04:12 | One desired and one Ready replica. The crop ends above the Pod and health output. |
-| [Scale up](scaling/scale-up.png) | 20:05:03 | Two desired and two Ready replicas, both Pods Running, and HTTP 200 with `status: ok`. |
-| [Scale down](scaling/scale-down.png) | 20:05:34 | One desired and one Ready replica, the extra Pod still Terminating, and HTTP 200 with `status: ok`. |
+| [Baseline](scaling/baseline.png) | 20:04:12 | One desired and one Ready replica. The crop ends above the Pod list; the first line is output from an earlier command. |
+| [Scale up](scaling/scale-up.png) | 20:05:03 | The scale command, two desired and two Ready replicas, Pods `d57nq` and `sxb4s` Running, health HTTP 200 with `status: ok` |
+| [Scale down](scaling/scale-down.png) | 20:05:34 | The scale command, one desired and one Ready replica, `sxb4s` Terminating, health HTTP 200 with `status: ok` |
 
-The command transcripts in [PR #33](https://github.com/schen0320/AC215_FurCast/pull/33) capture the earlier run, including baseline HTTP 200 and a final Kubernetes read-back after the extra Pod disappeared.
+### What this shows
+
+The BFF keeps no local state: data lives in Firestore and Cloud Storage, and all replicas share the `furcast-media` signing key, so an added Pod serves the same application immediately. Changing the Deployment's replica count makes its ReplicaSet create or remove Pods, and the Service routes requests only to Ready Pods. The public API stayed healthy throughout. These runs verify replica reconciliation and availability, not throughput; that would need a load test. [Reproduction commands](scaling/README.md)
+
+## Other evidence
 
 The [application deployment and read-only smoke test](2026-12-08-gke-app-deployment.md) records six ready services, the programmed Gateway, and the remaining public DNS and TLS checks.
 
@@ -19,20 +45,6 @@ The [infrastructure apply and GCP readback](2026-12-08-gke-infrastructure.md) re
 The [release verification and shared backend preview](2026-12-08-gke-preview.md) records nine verified model objects, the initialized demo stack, the actual preview and the operator IAM permission gaps.
 
 The [December 8 preflight](2026-12-08-preflight.md) records GKE API enablement, the empty cluster inventory, release blockers, integration CI and the approval plan.
-
-## Manual Kubernetes Scaling Demonstration
-
-On December 15, 2026, the live `firebase-bff` Deployment on `furcast-demo` in namespace `furcast` scaled from one replica to two and back to one. All six Deployments stayed Ready in the three snapshots.
-
-| Stage | Desired Replicas | Ready Replicas | Result |
-|---|---:|---:|---|
-| Baseline | 1 | 1 | Verified |
-| Scale Up | 2 | 2 | Verified |
-| Scale Down | 1 | 1 | Verified |
-
-The `firebase-bff-567cf55f6` ReplicaSet added a Pod during scale-up and removed it during scale-down. The Service showed one, two, then one Ready endpoint. The final API read-back confirmed that the extra Pod was gone and the original Pod was still Ready. The public BFF health endpoint returned HTTP 200 with `status: ok` at each checkpoint. [Baseline](scaling/baseline.txt) · [Scale up](scaling/scale-up.txt) · [Scale down](scaling/scale-down.txt) · [Health checks](scaling/health-checks.txt) · [Pod logs](scaling/pod-logs.txt)
-
-The Firebase BFF handles API requests and uses Firebase and Cloud Storage for persistent data, so another BFF Pod can serve the same application without copying local data. A Deployment's desired replica count drives the active ReplicaSet, which creates or removes Pods to reach that count. The demo verifies manual replica reconciliation and endpoint health at three checkpoints. Measuring throughput would require a controlled load test. [Reproduction commands](scaling/README.md)
 
 ## Previous audit
 

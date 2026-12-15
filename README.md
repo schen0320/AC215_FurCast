@@ -126,7 +126,7 @@ uv run --locked --project infrastructure/gke python -m unittest discover -s infr
 kubectl kustomize deploy/k8s/overlays/demo > /dev/null   # manifests render
 ```
 
-The [testing guide](docs/ms4/testing.md) covers the browser and six-container system tests. [M5 CI/CD](docs/M5_CICD.md) lists which tests run for each component.
+The [testing guide](docs/ms4/testing.md) covers the browser and six-container system tests. [CI/CD pipeline](docs/ms5/ci-cd.md) lists which tests run for each component.
 
 ---
 
@@ -181,8 +181,8 @@ The step-by-step runbook, including CIDR choices and cost estimates, is [docs/M5
 |---|---|---|
 | [`m5-ci.yml`](.github/workflows/m5-ci.yml) — **M5 CI** | Every pull request; pushes to any branch except `main` (on `main`, the release workflow runs it) | Frontend, BFF, gateway, model worker, data and training suites; six-container browser test; combined backend coverage ≥ 70%. **M5 CI Gate** is the required check on `main`. |
 | [`m5-gke-checks.yml`](.github/workflows/m5-gke-checks.yml) | Pull requests and pushes | Offline GKE release and Pulumi topology tests; no cloud credentials |
-| [`m5-deploy.yml`](.github/workflows/m5-deploy.yml) — **M5 GKE application release** | Push to `main` (a merged pull request) | Runs M5 CI on the pushed commit. If it passes and `ENABLE_GKE_DEPLOY=true`, it signs in through Workload Identity Federation, verifies the model hashes, builds and pushes six `linux/amd64` images, renders the manifests with image digests, applies them with a server-side dry run first, waits for all six rollouts and the Gateway, then checks public health. It rejects a commit that is no longer the branch tip. |
-| [`austin-ml.yml`](.github/workflows/austin-ml.yml) — **Austin ML workflow** | Daily at 11:17 UTC; pushes to Austin pipeline paths on `main`, `milestone5`, `ms5-test`; manual | Collect → process → train → evaluate → package the Austin model. See [4.3](#43-austin-retraining-workflow). |
+| [`m5-deploy.yml`](.github/workflows/m5-deploy.yml) — **M5 GKE application release** | Push to `main` (a merged pull request) | Runs M5 CI on the pushed commit. If it passes and `ENABLE_GKE_DEPLOY=true`, it signs in through Workload Identity Federation, verifies the model hashes, builds and pushes six `linux/amd64` images, renders the manifests with image digests, applies them with a server-side dry run first, waits for all six rollouts and the Gateway, then checks public health (HTTP 200 and `status=ok`, up to 12 attempts 5 s apart). If a rollout or the health check fails, [`rollout.py`](scripts/gke/rollout.py) restores the previous objects and the run fails. It rejects a commit that is no longer the branch tip. |
+| [`austin-ml.yml`](.github/workflows/austin-ml.yml) — **Austin ML workflow** | Daily at 11:17 UTC; pushes to Austin pipeline paths on `main`, `milestone5`, `ms5-test`; manual | Collect → process → train → evaluate the Austin models. Scheduled and push runs use `historical-replay`, which never deploys. See [4.3](#43-austin-retraining-workflow). |
 
 Each release uploads an artifact `gke-release-<sha>` with the image digests, rendered manifests, rollout log, public health log and the URL of the CI run. The first automatic release succeeded on 2026-12-12 from `milestone5` ([run 49011516784](https://github.com/schen0320/AC215_FurCast/actions/runs/49011516784)), before the trigger moved to `main`. Automatic main delivery passed in [run 49156589405](https://github.com/schen0320/AC215_FurCast/actions/runs/49156589405); current results and recovery evidence are indexed in [M5 CI/CD evidence](docs/evidence/ms5/ci/README.md).
 
@@ -233,7 +233,7 @@ kubectl --context=$CTX -n furcast logs deploy/firebase-bff
 
 All BFF replicas share the `furcast-media` Secret, so photo links stay valid across replicas. Cloud Logging can be filtered by cluster `furcast-demo` and namespace `furcast`. Model workers report ready on `/ready` only after their weights load; liveness uses `/health`.
 
-To roll back, re-run `deploy.sh` on the last good `build/gke/rendered` directory, or on the `rendered/` folder in its `gke-release-<sha>` artifact. `kubectl rollout undo` alone does not keep the six services and the model release consistent.
+`deploy.sh` saves the current objects before applying a release and restores them automatically if a rollout or the public health check fails ([evidence of a real restore](docs/evidence/ms5/ci/README.md#recovery-history)). To return to an older release by hand, re-run `deploy.sh` on that release's `rendered/` folder from its `gke-release-<sha>` artifact. `kubectl rollout undo` alone does not keep the six services and the model release consistent.
 
 ---
 
@@ -295,7 +295,7 @@ uv run --locked --project src/model-training/austin_los python src/ml-workflow/a
   --mode real --workdir outputs/austin-ms5
 ```
 
-On GitHub: **Actions → Austin ML workflow → Run workflow**. Choose `mode` (`simulated` or `real`) and `evaluation_purpose` (`promotion` or `historical-replay`). `historical-replay` runs the full pipeline on past real data and compares old and new models, but never deploys. On `main`, scheduled and push runs use `real` mode; on other branches they use `simulated`. Each run uploads `austin-ms5-<run_id>`; open `run.json` and read `status` and `reason`.
+On GitHub: **Actions → Austin ML workflow → Run workflow**. Choose `mode` (`simulated` or `real`) and `evaluation_purpose` (`promotion` or `historical-replay`). `historical-replay` runs the full pipeline on past real data and compares old and new models, but never deploys. Scheduled and push runs use `historical-replay`, in `real` mode on `main` and `simulated` mode on other branches; a manual run defaults to `real` + `historical-replay`. Each run writes its decision to the job summary and uploads `austin-ms5-<run_id>`; open `run.json` for `status` and `reason`. `blocked` and `rejected` are expected decisions and do not fail the job; only execution errors do.
 
 | `status` | Meaning |
 |---|---|
@@ -320,14 +320,14 @@ On GitHub: **Actions → Austin ML workflow → Run workflow**. Choose `mode` (`
 
 **Models and retraining**
 
-- **Real Austin promotion is blocked until about 2027-03-01.** A fair comparison needs animals that entered the shelter after 2026-10-12 (unseen by the current model) and were then observed for 90 days. The first such month is November 2026, observable from 2027-03-01. Until then, real `promotion` runs return `blocked` with `insufficient_evaluation_support: no mature independent promotion window`, and the job currently ends with exit code 2, so it shows as failed on `main`. Use `historical-replay` to demonstrate the full pipeline.
+- **Real Austin promotion is blocked until about 2027-03-01.** A fair comparison needs animals that entered the shelter after 2026-10-12 (unseen by the current model) and were then observed for 90 days. The first such month is November 2026, observable from 2027-03-01. Until then, a manual real `promotion` run returns `blocked` with `insufficient_evaluation_support: no mature independent promotion window`. Scheduled runs use `historical-replay` instead, which trains on real data but cannot deploy. See [docs/M5_ML_METRICS.md](docs/M5_ML_METRICS.md).
 - **Automatic Austin model rollout to GKE is off.** It needs `ENABLE_AUSTIN_GKE_DEPLOY`, a Workload Identity provider that trusts `austin-ml.yml`, and durable workflow state in Cloud Storage (`AUSTIN_MS5_GCS_PREFIX`); none are configured. New Austin weights reach GKE through 3.5.
 - **Only the Austin model has a quality gate.** Breed and Pawpularity releases are checked for file integrity (SHA-256) only, not for accuracy. See [docs/M5_ML_METRICS.md](docs/M5_ML_METRICS.md).
 - **Austin data caveats.** Censoring for animals with no recorded outcome uses an inherited heuristic, and animal identity across the legacy and current data sources is only partly matched.
 
 **Testing**
 
-- **Combined backend coverage is 71.95%** (minimum 70%) across the configured backend and API files; individual modules may be lower. The [measured gap list](docs/evidence/ms5/ci/README.md) names every partly covered or untested function.
+- **Combined backend coverage is 71.95%** (minimum 70%) across the configured backend and API files; individual modules may be lower. The [measured gap list](docs/ms5/test-gaps.md) names every partly covered or untested function.
 - **Fixture tests do not prove cloud behavior.** The six-container browser test uses fixture identity, in-memory storage and deterministic models. Real Firestore transactions, Cloud Storage and IAM failures, Firebase sign-in and loading released weights are not covered by CI.
 
 **Local environment**
@@ -337,4 +337,4 @@ On GitHub: **Actions → Austin ML workflow → Run workflow**. Choose `mode` (`
 
 ---
 
-**More documentation:** [M5 deployment runbook](docs/M5_DEPLOYMENT.md) · [model metrics and thresholds](docs/M5_ML_METRICS.md) · [M5 CI/CD](docs/M5_CICD.md) · [CD setup](docs/M5_CD_SETUP.md) · [deployment evidence](docs/evidence/ms5/kubernetes/README.md) · [Austin workflow evidence](docs/evidence/ms5/austin/README.md) · [application design](APPLICATION_DESIGN.md) · [testing guide](docs/ms4/testing.md)
+**More documentation:** [M5 deployment runbook](docs/M5_DEPLOYMENT.md) · [model metrics and thresholds](docs/M5_ML_METRICS.md) · [CI/CD pipeline](docs/ms5/ci-cd.md) · [CD setup](docs/M5_CD_SETUP.md) · [deployment evidence](docs/evidence/ms5/kubernetes/README.md) · [Austin workflow evidence](docs/evidence/ms5/austin/README.md) · [application design](APPLICATION_DESIGN.md) · [testing guide](docs/ms4/testing.md)

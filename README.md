@@ -181,7 +181,7 @@ The step-by-step runbook, including CIDR choices and cost estimates, is [docs/M5
 |---|---|---|
 | [`m5-ci.yml`](.github/workflows/m5-ci.yml) — **M5 CI** | Every pull request; pushes to any branch except `main` (on `main`, the release workflow runs it) | Frontend, BFF, gateway, model worker, data and training suites; six-container browser test; combined backend coverage ≥ 70%. **M5 CI Gate** is the required check on `main`. |
 | [`m5-gke-checks.yml`](.github/workflows/m5-gke-checks.yml) | Pull requests and pushes | Offline GKE release and Pulumi topology tests; no cloud credentials |
-| [`m5-deploy.yml`](.github/workflows/m5-deploy.yml) — **M5 GKE application release** | Push to `main` (a merged pull request) | Runs M5 CI on the pushed commit. If it passes and `ENABLE_GKE_DEPLOY=true`, it signs in through Workload Identity Federation, verifies the model hashes, builds and pushes six `linux/amd64` images, renders the manifests with image digests, applies them with a server-side dry run first, waits for all six rollouts and the Gateway, then checks public health (HTTP 200 and `status=ok`, up to 12 attempts 5 s apart). If a rollout or the health check fails, [`rollout.py`](scripts/gke/rollout.py) restores the previous objects and the run fails. It rejects a commit that is no longer the branch tip. |
+| [`m5-deploy.yml`](.github/workflows/m5-deploy.yml) — **M5 GKE application release** | Eligible pushes to `main` | Runs M5 CI on the pushed commit. If it passes and `ENABLE_GKE_DEPLOY=true`, it signs in through Workload Identity Federation, verifies the model hashes, builds and pushes six `linux/amd64` images, renders the manifests with image digests, applies them with a server-side dry run first, waits for all six rollouts and the Gateway, then checks public health (HTTP 200 and `status=ok`, up to 12 attempts 5 s apart). If a rollout or the health check fails, [`rollout.py`](scripts/gke/rollout.py) restores the previous objects and the run fails. It rejects a commit that is no longer the branch tip. |
 | [`austin-ml.yml`](.github/workflows/austin-ml.yml) — **Austin ML workflow** | Daily at 11:17 UTC; pushes to Austin pipeline paths on `main`, `milestone5`, `ms5-test`; manual | Collect → process → train → evaluate the Austin models. Scheduled and push runs use `historical-replay`, which never deploys. See [4.3](#43-austin-retraining-workflow). |
 
 Each release uploads an artifact `gke-release-<sha>` with the image digests, rendered manifests, rollout log, public health log and the URL of the CI run. The first automatic release succeeded on 2026-12-12 from `milestone5` ([run 49011516784](https://github.com/schen0320/AC215_FurCast/actions/runs/49011516784)), before the trigger moved to `main`. Automatic main delivery passed in [run 49156589405](https://github.com/schen0320/AC215_FurCast/actions/runs/49156589405); current results and recovery evidence are indexed in [M5 CI/CD evidence](docs/evidence/ms5/ci/README.md).
@@ -199,20 +199,26 @@ The deploy identity can push images to `furcast215`, view the cluster, read `gs:
 
 ### 3.4 Manual release
 
-Use this when CI/CD is unavailable. Run from the repository root with the cluster credentials above; `GIT_SHA` must be a commit that passed CI.
+Use this when CI/CD is unavailable. From the repository root, start with a clean checkout of the commit that passed M5 CI. The build uses the checked-out files, so use that commit's SHA for the image tags. Sign in to Google Cloud with an account that can read the model objects, push images to Artifact Registry, and deploy to the `furcast` namespace.
 
 ```sh
+git status --short
+GIT_SHA="$(git rev-parse HEAD)"
+gcloud auth configure-docker us-central1-docker.pkg.dev
+gcloud container clusters get-credentials furcast-demo --region us-central1 --project ac215-508611
+uv sync --locked --project infrastructure/gke --python 3.12
 export VITE_FIREBASE_API_KEY=... VITE_FIREBASE_APP_ID=...
 export FURCAST_APPROVE_PUBLISH=furcast-demo FURCAST_APPROVE_DEPLOY=furcast-demo
 export FURCAST_DEPLOY_PYTHON="$PWD/infrastructure/gke/.venv/bin/python"
-mkdir -p build/gke
-bash scripts/gke/release-images.sh "$GIT_SHA" config/gke-model-release.json build/gke/release.json
-python3 scripts/gke/render_release.py build/gke/release.json build/gke/rendered
-bash scripts/gke/deploy.sh build/gke/rendered
+release_dir="build/gke/$GIT_SHA"
+mkdir -p "$release_dir"
+bash scripts/gke/release-images.sh "$GIT_SHA" config/gke-model-release.json "$release_dir/release.json" &&
+python3 scripts/gke/render_release.py "$release_dir/release.json" "$release_dir/rendered" &&
+bash scripts/gke/deploy.sh "$release_dir/rendered" &&
 bash scripts/gke/verify.sh
 ```
 
-The `FURCAST_APPROVE_*` variables are guards against accidental runs. `release-images.sh` refuses to overwrite an existing release manifest, so each release directory stays available for rollback.
+The `FURCAST_APPROVE_*` variables are guards against accidental runs. Keep the rendered release directory for rollback. Choose a fresh output directory when rerunning a build for the same commit because `release-images.sh` refuses to overwrite a manifest.
 
 ### 3.5 Publishing new model weights
 
@@ -222,13 +228,39 @@ The `FURCAST_APPROVE_*` variables are guards against accidental runs. `release-i
 
 ### 3.6 Scaling, monitoring and rollback
 
+On December 15, 2026, the live `firebase-bff` Deployment went from one Ready replica to two and back to one. The command logs record HTTP 200 with `status: ok` at all three checkpoints and confirm deletion of the extra Pod. [Terminal screenshots](docs/evidence/ms5/kubernetes/README.md#manual-scaling-screenshots) · [Command logs](https://github.com/schen0320/AC215_FurCast/tree/7309c96f094a318a9b7c649d9f3d0feedaa3fa75/docs/evidence/ms5/kubernetes/scaling)
+
+Use the GKE credentials from §3.2. Before scaling, confirm there is no HPA targeting the BFF, no release rollout is in progress, and the baseline shows one desired and one Ready BFF replica and HTTP 200.
+
 ```sh
 CTX=gke_ac215-508611_us-central1_furcast-demo
-kubectl --context=$CTX -n furcast get deployments,pods,gateway,httproute
-kubectl --context=$CTX -n furcast scale deployment/firebase-bff --replicas=2
-kubectl --context=$CTX -n furcast rollout status deployment/firebase-bff
-kubectl --context=$CTX -n furcast scale deployment/firebase-bff --replicas=1
-kubectl --context=$CTX -n furcast logs deploy/firebase-bff
+kubectl --context="$CTX" -n furcast get hpa
+bff_snapshot() {
+  date -u +'%Y-%m-%dT%H:%M:%SZ'
+  kubectl --context="$CTX" -n furcast get deployment/firebase-bff \
+    -o 'custom-columns=NAME:.metadata.name,DESIRED:.spec.replicas,READY:.status.readyReplicas'
+  kubectl --context="$CTX" -n furcast get pods -l app=firebase-bff
+  curl -fsS --max-time 20 --write-out '\nHTTP %{http_code}\n' https://furcast.dpdns.org/api/v1/health
+}
+bff_snapshot
+```
+
+Scale up and confirm two Ready replicas, two Running and Ready Pods, and HTTP 200 before scaling back down.
+
+```sh
+kubectl --context="$CTX" -n furcast scale deployment/firebase-bff --current-replicas=1 --replicas=2
+kubectl --context="$CTX" -n furcast rollout status deployment/firebase-bff --timeout=5m
+bff_snapshot
+```
+
+Restore the baseline and check that the Deployment has one Ready replica and the health endpoint returns HTTP 200. Set `removed_pod` to the Pod name removed during scale-down, then wait for Kubernetes to confirm its deletion.
+
+```sh
+kubectl --context="$CTX" -n furcast scale deployment/firebase-bff --current-replicas=2 --replicas=1
+kubectl --context="$CTX" -n furcast rollout status deployment/firebase-bff --timeout=5m
+bff_snapshot
+removed_pod=NAME_OF_REMOVED_BFF_POD
+kubectl --context="$CTX" -n furcast wait --for=delete "pod/$removed_pod" --timeout=4m
 ```
 
 All BFF replicas share the `furcast-media` Secret, so photo links stay valid across replicas. Cloud Logging can be filtered by cluster `furcast-demo` and namespace `furcast`. Model workers report ready on `/ready` only after their weights load; liveness uses `/health`.
@@ -311,7 +343,7 @@ On GitHub: **Actions → Austin ML workflow → Run workflow**. Choose `mode` (`
 
 **Deployment and CI/CD**
 
-- **Every merge into `main` redeploys all six services**, including documentation-only changes. The release rebuilds the images; the running application is unchanged if the code is.
+- **Eligible pushes to `main` trigger the release workflow.** It rebuilds and deploys all six services if M5 CI passes and `ENABLE_GKE_DEPLOY=true`. The screenshot-only merge passed its pull request checks and skipped the post-merge workflow. [PR #34](https://github.com/schen0320/AC215_FurCast/pull/34)
 - **Pushes to `adoption_prediction` can also deploy** to the same cluster through the `github-adoption` provider. It exists for testing the retraining release path and should be removed when that testing ends.
 - **Single replica, no autoscaling.** Each service runs one Pod; a Pod restart briefly interrupts that service. Scaling is manual (3.6).
 - **HTTPS only.** There is no HTTP-to-HTTPS redirect. The Cloudflare record must stay DNS only, or certificate renewal fails.

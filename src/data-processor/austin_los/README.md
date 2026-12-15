@@ -139,11 +139,12 @@ Default: latest complete intake calendar month whose end plus 90 days is covered
 `--batch-month YYYY-MM` fixes an explicit month. The observation cutoff is that month's end + 90 days,
 not the date of every subsequent execution. Train ends 120 calendar days before the month starts;
 validation runs from that training boundary to the month start. Each split has its own outcome cutoff.
-Months starting before 2026-10-12 are rejected; therefore the first full eligible month is November 2026,
+For strict promotion, months starting before 2026-10-12 are rejected; therefore the first full eligible month is November 2026,
 which matures at 2027-03-01 Austin midnight. This deliberately changes the previous rolling-day protocol.
 The actual sample/support checks still must pass on that date.
 
-The same animal cannot cross splits; historical final-test animal IDs are excluded. Training adoption
+The same animal cannot cross splits. Historical final-test animals are excluded from fitting
+in both purposes, and from evaluation in strict promotion. Training adoption
 p99 is fitted only on train. Approved ambiguous statuses and bad timelines quarantine the whole animal
 across both sources. Snapshot quality checks are retrospective; this is not a historical database replay.
 Unmatched intakes use the inherited p99 censoring heuristic, not verified shelter inventory.
@@ -151,16 +152,18 @@ Unmatched intakes use the inherited p99 censoring heuristic, not verified shelte
 `current/` contains matrices, raw features, labels/splits, fitted preprocessing and audit. `combined/`
 adds legacy training through the existing adapter and preserves current validation/test labels.
 `batches/<month>/manifest.json` freezes exact episode/animal IDs and effective feature/label hash.
-`state.json` is a compact checksum for CI; `consumed.json` is written before real evaluation. Changed
+`state.json` is a compact checksum for CI; `consumed.json` is written before strict real promotion evaluation. Changed
 frozen rows block; consumed batches cannot be rescored by a modified candidate or `--force`.
 These files are local first; GCS persistence is handled by model-deploy/storage.py, not preprocessing.
 
+The support audit records historical overlap, filtering, animal isolation and event counts.
 Minimum support (30 rows/split, 20 rows/landmark, 5 adoptions) is a configurable operational guard,
 not a statistical power calculation. Old downloaded snapshots cannot gain follow-up by advancing `--as-of`.
 
 
 MS5 historical replay is explicitly separated from real promotion. See
-[workflow replay instructions](../../ml-workflow/austin_los/README.md#2026-12-08-run-a-complete-historical-replay-now).
+[workflow replay instructions](../../ml-workflow/austin_los/README.md#evaluation-purposes).
 Replay uses real past data, may reuse historical evaluation animals only for evaluation,
-and can never authorize deployment. Training remains from scratch; both releases are
-scored on the same rows using their own preprocessing.
+and can never authorize deployment. Training remains from scratch. When an incumbent is supplied, both releases are
+scored on the same rows using their own preprocessing. Without one, candidate metrics
+can still be recorded, but deployment eligibility fails closed.

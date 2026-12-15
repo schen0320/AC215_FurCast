@@ -28,8 +28,13 @@ def main(argv=None):
             shutil.copyfile(path, target)
     provenance = capture(args.out / 'code')
     release = json.loads((args.out / 'release.json').read_text())
+    purpose = release.get('evaluation_purpose', 'promotion')
+    status = ('simulated_completed' if release['simulated'] else
+              'historical_replay_completed' if purpose == 'historical-replay' else
+              'eligible' if release['gate']['eligible_for_deployment'] else 'rejected')
     (args.out / 'run.json').write_text(json.dumps({**provenance, 'run_id': release['run_id'],
-        'status': release['status'], 'simulated': release['simulated'], 'production_deployed': False}, indent=2))
+        'status': status, 'evaluation_purpose': purpose, 'gate': release['gate'],
+        'simulated': release['simulated'], 'production_deployed': False}, indent=2))
     seal(args.out)
     if args.uri:
         publish(args.out, args.uri)

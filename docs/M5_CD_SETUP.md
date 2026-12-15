@@ -1,57 +1,58 @@
 # Enable M5 automatic delivery
 
-CI runs without cloud credentials. CD requires an operator to perform the one-time setup below.
-The connected account `beiran129` has push access but no repository administration access.
-This is a personal repository: `schen0320` must configure its Settings.
+CI runs without cloud credentials. Automatic delivery to GKE needs the one-time cloud identity and GitHub Settings below. `schen0320` owns the repository and configures its Settings; a GCP project owner configures the cloud identity.
 
-## Current verified state (2026-12-11)
+## How delivery works
 
-- Project `ac215-508611` exists; GKE `furcast-demo` is RUNNING.
-- On 2026-12-11, readback found the existing `furcast-github` pool, `github-main` provider, and `furcast-github-deploy` service account. Inspect them before setup; do not recreate them. A milestone5-specific trust configuration has not been verified.
-- The verified model release from `m5-gke-integration-local` is now included as
-  `config/gke-model-release.json`; its production code and source branch are unchanged.
-- A push to `milestone5` starts `m5-deploy.yml`. Its first job calls the full `m5-ci.yml` suite from the pushed commit. Its deployment job requires that suite to pass.
+A pull request into `main` runs the full **M5 CI** suite; **M5 CI Gate** must pass before merging. Merging pushes to `main`, which starts **M5 GKE application release** ([`m5-deploy.yml`](../.github/workflows/m5-deploy.yml)). Its first job runs `m5-ci.yml` on the pushed commit. The deployment job runs only if that suite passes and `ENABLE_GKE_DEPLOY=true`. It signs in to Google Cloud through Workload Identity Federation, so no service-account key is stored in GitHub.
 
-## GCP operator: review and provision the deployment identity
+Other branches do not deploy, with one exception: `adoption_prediction` has its own trust configuration for testing the retraining release path.
 
-The existing pool and deployment service account are reused. An administrator must inspect their permissions and create the milestone5 provider if absent. This is a separate branch trust from the previously approved adoption_prediction provider. This merge does not execute IAM changes.
+## Cloud identity (in place)
+
+Verified on 2026-12-13 in project `ac215-508611`:
+
+| Item | Value |
+| --- | --- |
+| Workload Identity pool | `furcast-github` |
+| Provider used for `main` | `github-main`: accepts only repository `1420585970` (owner `129431284`), `refs/heads/main`, and `.github/workflows/m5-deploy.yml@refs/heads/main` |
+| Other providers | `github-adoption` (`adoption_prediction` branch); `github-milestone5` (former deployment branch, no longer used; can be deleted) |
+| Deployment service account | `furcast-github-deploy@ac215-508611.iam.gserviceaccount.com`, no keys |
+| Its permissions | `iam.workloadIdentityUser` for identities from this repository in the pool; `artifactregistry.writer` on `furcast215`; `container.clusterViewer` on the project; `storage.objectViewer` on `gs://ac215-furcast/distributed/` only; namespace Role `furcast-deployer` ([`bootstrap-rbac.yaml`](../deploy/k8s/bootstrap-rbac.yaml)) |
+
+The namespace Role allows creating and updating application objects and reading Pods, events and the `furcast-media` Secret. It does not allow changing RBAC, deleting resources, creating namespaces or writing Secrets. Because it can change application workloads, only reviewed commits should reach `main`.
+
+To recreate the `main` provider if it is ever deleted:
 
 ```bash
-gcloud iam workload-identity-pools providers create-oidc github-milestone5 \
+gcloud iam workload-identity-pools providers create-oidc github-main \
   --project=ac215-508611 --location=global --workload-identity-pool=furcast-github \
   --issuer-uri=https://token.actions.githubusercontent.com \
   --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" \
-  --attribute-condition="assertion.repository_owner_id == '129431284' && assertion.repository_id == '1420585970' && assertion.ref == 'refs/heads/milestone5' && assertion.workflow_ref == 'schen0320/AC215_FurCast/.github/workflows/m5-deploy.yml@refs/heads/milestone5'"
+  --attribute-condition="assertion.repository_owner_id == '129431284' && assertion.repository_id == '1420585970' && assertion.ref == 'refs/heads/main' && assertion.workflow_ref == 'schen0320/AC215_FurCast/.github/workflows/m5-deploy.yml@refs/heads/main'"
 ```
 
-Verify the existing service-account federation binding, Artifact Registry writer access, cluster viewer access, read access to approved model objects, and namespace RBAC before enabling delivery. Do not expand roles automatically. This provider accepts only the application release workflow; Austin model deployment uses a separately authorized identity.
+## GitHub Settings (repository owner)
 
-## Repository owner: configure GitHub Settings
-
-Create environment **gke-demo**, restrict deployment branches to **milestone5**, and add these environment variables:
+Environment **gke-demo**: allow deployments from **main** (and `adoption_prediction` while its testing continues), with these environment variables:
 
 | Variable | Value |
 | --- | --- |
-| GKE_WIF_PROVIDER | projects/62288061054/locations/global/workloadIdentityPools/furcast-github/providers/github-milestone5 |
-| GKE_DEPLOY_SERVICE_ACCOUNT | furcast-github-deploy@ac215-508611.iam.gserviceaccount.com |
-| VITE_FIREBASE_API_KEY | Existing Firebase Web app's public apiKey |
-| VITE_FIREBASE_APP_ID | Existing Firebase Web app's public appId |
+| `GKE_WIF_PROVIDER` | `projects/62288061054/locations/global/workloadIdentityPools/furcast-github/providers/github-main` |
+| `GKE_DEPLOY_SERVICE_ACCOUNT` | `furcast-github-deploy@ac215-508611.iam.gserviceaccount.com` |
+| `VITE_FIREBASE_API_KEY` | Public `apiKey` of the Firebase Web app in `furcast-3ccfe` |
+| `VITE_FIREBASE_APP_ID` | Public `appId` of the same Web app |
 
-Set repository Actions variable **ENABLE_GKE_DEPLOY=true** only after setup and
-public DNS/TLS are ready. Use the Firebase Web configuration, never a service-account
-JSON key or personal access token. The Google login on a developer's PC is not used by Actions.
+Repository Actions variable: **`ENABLE_GKE_DEPLOY=true`**.
 
-Protect milestone5 with required check **M5 CI Gate** (the job name).
-Keep the existing **M5 GKE offline checks** requirement if configured.
-For delivery without a manual approval step, do not add required environment reviewers.
+Branch rule on **main**: require status check **M5 CI Gate**. Do not add required reviewers to `gke-demo` if delivery should start without a manual approval.
 
-## Final cloud acceptance
+Use the Firebase Web configuration only; never a service-account JSON key or personal access token.
 
-1. Review PR #17 and integrate the tested M5 application into milestone5 through a PR.
-2. The milestone5 push must automatically start **M5 GKE application release**. In that run, confirm the full M5 CI succeeded and the deployment job applied the same commit.
-3. Retain the successful release URL and its `gke-release-<sha>` artifact:
-   image digests, rendered resources, CI provenance, rollout and public health logs.
-4. A skipped deployment does not satisfy this requirement. A manual deployment
-   does not prove automatic delivery after milestone5 merges.
+## Acceptance
 
-No IAM, repository Settings or live application was changed while preparing this guide.
+1. Merge a reviewed pull request into `main`.
+2. The resulting push starts **M5 GKE application release**. Confirm that its CI job passed and its deploy job applied the same commit.
+3. Keep the run URL and its `gke-release-<sha>` artifact: image digests, rendered resources, CI run URL, rollout and public health logs.
+
+A skipped deploy job does not show automatic delivery, and neither does a manual deployment.

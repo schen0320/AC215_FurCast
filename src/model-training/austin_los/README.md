@@ -411,23 +411,26 @@ and alpha selection use validation. Source IDs do not provide a verified cross-s
 A historical model needs genuine fit provenance; do not mark an inferred membership list complete.
 
 `promotion.py` owns matched new/incumbent scoring, overlap checks and the validation gate.
-`configs/promotion.json` owns its thresholds. Same raw evaluation animals, each model's own preprocessor,
+Metric guards are implemented in `promotion.py`; `configs/promotion.json` supplies comparison
+tolerance, bootstrap repeats and seed. When comparing releases, the same raw evaluation animals, each model's own preprocessor,
 and the same training reference are used. Historical final-test labels are never loaded by this workflow.
 
 Both d0/d30 must pass Brier/BSS, C-index and calibration guards; at least one primary metric improves.
-Additionally, 200 paired animal-cluster bootstrap draws compute 95% percentile intervals for IPCW Brier
+When an incumbent is supplied, 200 paired animal-cluster bootstrap draws compute 95% percentile intervals for IPCW Brier
 improvement. The preselected d0 interval must have lower bound > 0. The d30 interval is reported;
 this is not a simultaneous significance claim for all metrics or a substitute for power analysis.
-No incumbent, missing/invalid metrics, overlapping animals or unsupported follow-up fail closed.
+No incumbent, missing/invalid metrics, overlapping animals or unsupported follow-up prevent promotion.
+A missing incumbent does not prevent historical candidate training and candidate-only scoring.
 Simulation can never be eligible, regardless of scores.
 
 Training writes `candidate/<model>/local/metrics.json` (validation metrics). Release evaluation writes
-run-level `metrics.json` (candidate/incumbent comparison), `uncertainty.json`, and `gate.json`.
+run-level `metrics.json` and `gate.json`, plus `uncertainty.json` when a comparison is available.
 See [workflow guide](../../ml-workflow/austin_los/README.md) for full local/GCS examples.
 
 
 MS5 historical replay is explicitly separated from real promotion. See
-[workflow replay instructions](../../ml-workflow/austin_los/README.md#2026-12-08-run-a-complete-historical-replay-now).
+[workflow replay instructions](../../ml-workflow/austin_los/README.md#evaluation-purposes).
 Replay uses real past data, may reuse historical evaluation animals only for evaluation,
-and can never authorize deployment. Training remains from scratch; both releases are
-scored on the same rows using their own preprocessing.
+and can never authorize deployment. Training remains from scratch. When an incumbent is supplied, both releases are
+scored on the same rows using their own preprocessing. Without one, candidate metrics
+can still be recorded, but deployment eligibility fails closed.

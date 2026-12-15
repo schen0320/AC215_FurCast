@@ -1,30 +1,35 @@
-# M5 GitHub Actions evidence
+# CI/CD release evidence
 
-Verified on 2026-12-11. These results come from GitHub-hosted runners.
+On December 14, 2026, [PR #25](https://github.com/schen0320/AC215_FurCast/pull/25) merged into [main at `1143dd8`](https://github.com/schen0320/AC215_FurCast/commit/1143dd821732d55037348fc5d186d6e379fc5a8d). The push triggered [GitHub Actions run 49225998236](https://github.com/schen0320/AC215_FurCast/actions/runs/49225998236).
 
-- [M5 CI: successful PR run, attempt 2](https://github.com/schen0320/AC215_FurCast/actions/runs/48202680970)
-- Source branch commit: `52a1d89c906b62849f894710fa298c1b8729f6cd`.
-- Tested PR merge commit: `ae8673bd97fade23d3ae930465e2c3ac7ac755b3`.
-- All 15 CI jobs passed, including **M5 CI Gate**, all four runtime images,
-  BFF/collector container units, frontend checks, API/TCP integration,
-  six-service Compose workflow, Austin/Breed/Pawpularity component regressions,
-  coverage and GKE release/topology tests.
-- Combined API/backend line coverage: **1980 / 2767 = 71.56%**; enforced minimum: **70%**.
-- [Measured module/function gaps from that run](test-gaps-ae8673b.md).
-  Future runs generate their own inventory in the `backend-reports` artifact.
-- Real-data Austin tests intentionally skip in credential-free PR CI if the DVC
-  dataset is absent. Synthetic processing/training/deployment tests still run;
-  every PR exercises the exposed API. The previously completed local data check
-  is historical and is not presented as a GitHub result.
-
-## Requirement status
-
-| Requirement | Evidence/status |
+| Check | Observed result |
 | --- | --- |
-| Container unit tests | Passed in the linked run |
-| API integration on every PR | Full-suite selection on every PR; passed |
-| API/backend coverage >=70%, document gaps | 71.56%, full measured gap list linked above |
-| Automatic main-to-Kubernetes deployment | Workflow implemented; identity/Settings and a successful main release still required |
+| [Pull request](https://github.com/schen0320/AC215_FurCast/actions/runs/49225485243) | All 15 CI jobs passed, including the container suites and API integration tests. |
+| [Backend coverage](https://github.com/schen0320/AC215_FurCast/actions/runs/49225998236/job/151438500672) | 2,116 of 2,941 lines covered (71.95%). [Module and function report](../../../ms5/test-gaps.md) |
+| [Merge commit](https://github.com/schen0320/AC215_FurCast/actions/runs/49225998236/job/151439830646) | All 15 CI jobs passed again on `main`. |
+| [GKE deployment](https://github.com/schen0320/AC215_FurCast/actions/runs/49225998236/job/151439888208) | Six deployments ready. The public health check passed on the first attempt. |
 
-See [CD setup](../../../M5_CD_SETUP.md) for the exact operator and repository-owner
-steps. Do not mark the full CI/CD objective complete until the automatic release succeeds.
+## Deployment log excerpt (UTC)
+
+```
+2026-12-14T06:27:28.9218356Z deployment "austin" successfully rolled out
+2026-12-14T06:27:29.1491271Z deployment "breed" successfully rolled out
+2026-12-14T06:27:29.3817579Z deployment "firebase-bff" successfully rolled out
+2026-12-14T06:27:29.5952919Z deployment "frontend" successfully rolled out
+2026-12-14T06:27:29.8218247Z deployment "gateway" successfully rolled out
+2026-12-14T06:27:30.1188223Z deployment "pawpularity" successfully rolled out
+2026-12-14T06:27:30.5391520Z deployment.apps/austin         1/1     1            1           5d4h
+2026-12-14T06:27:30.5392185Z deployment.apps/breed          1/1     1            1           5d4h
+2026-12-14T06:27:30.5392818Z deployment.apps/firebase-bff   1/1     1            1           5d4h
+2026-12-14T06:27:30.5393812Z deployment.apps/frontend       1/1     1            1           5d4h
+2026-12-14T06:27:30.5394421Z deployment.apps/gateway        1/1     1            1           5d4h
+2026-12-14T06:27:30.5394936Z deployment.apps/pawpularity    1/1     1            1           5d4h
+2026-12-14T06:27:31.1332409Z Public health passed on attempt 1/12
+2026-12-14T06:27:31.1432741Z {"status": "deployed_and_healthy", "rehearsal": false, "deployments": ["austin", "breed", "firebase-bff", "frontend", "gateway", "pawpularity"], "rollback": "not_needed"}
+```
+
+## Recovery history
+
+In [run 49193779199](https://github.com/schen0320/AC215_FurCast/actions/runs/49193779199), the public endpoint returned HTTP 503 after rollout. The previous deployment was restored and the run failed. [PR #25](https://github.com/schen0320/AC215_FurCast/pull/25) added retries and [seven regression tests](../../../../scripts/gke/tests/test_public_health.py).
+
+[CI/CD pipeline](../../../ms5/ci-cd.md) · [Earlier coverage baseline](test-gaps-ae8673b.md)

@@ -1,39 +1,68 @@
-# Milestone 5：Austin ML workflow 合并说明
+# M5 Austin ML workflow
 
-2026-12-12：在已有 `origin/milestone5`（`673d99f`）上合并 `adoption_prediction`（`9cd02c2`）。`ms5-test`（`9c6c36b`）此前已经进入 milestone5；保留其 CI/CD 作为基础，并保留 milestone5 已有 frontend/API 和疫苗建议修复。
+The current workflow on `main` trains Austin candidates from real data using historical replay by default. Strict promotion is a separate evaluation purpose. Training a candidate, approving a model, and deploying an application are distinct operations.
 
-## 三项课程要求对应实现
+## Implementation and verified scope
 
-| 要求 | 代码与证据 |
+| Requirement | Implementation | Verified scope |
+|---|---|---|
+| Integrated preprocessing, training and evaluation | `run_ms5.py` orchestrates the collector, processor, trainer and release evaluator; `pipeline_ms5.py` provides the five-stage KFP DAG | Real-data training and evaluation completed on main |
+| Retraining on data or code changes | `austin-ml.yml` handles relevant pushes, scheduled collection and manual runs; input/code/configuration fingerprints decide whether to retrain | A main push triggered real training; a repeated real run skipped unchanged effective inputs |
+| Performance validation before deployment | `promotion.py` checks metrics; `release.py` checks artifacts, serving compatibility, provenance and evaluation purpose | Historical replay is ineligible for deployment; no successful real candidate promotion is claimed |
+| Application delivery | `m5-deploy.yml` runs CI, builds digest-pinned application images and rolls out GKE resources | Main application delivery and health checks succeeded using existing model artifacts |
+
+Successful application delivery does not prove that a newly trained model was promoted. End-to-end automatic replacement still requires a verified incumbent, sufficient independent evaluation data, a passing candidate and ML-workflow cloud identity/configuration.
+
+## Task ownership
+
+| Task | Files |
 |---|---|
-| 集成预处理、训练、评估 | `src/ml-workflow/austin_los/run_ms5.py` 编排；`pipeline_ms5.py` 提供 KFP pipeline；任务分别在 `src/data-collector/austin_los`、`src/data-processor/austin_los`、`src/model-training/austin_los`、`src/model-deploy/austin_los`。每次运行输出 run、metrics、gate、release 等 JSON |
-| 新数据/代码触发重新训练 | `.github/workflows/austin-ml.yml` 定时采集及相关代码 push；内容和代码 fingerprint 检测无变化则跳过。push 覆盖 main、milestone5、ms5-test；保持原有 main 默认 real、其他分支默认 simulated 的规则。真实模式可通过 workflow_dispatch 选择，必须配置数据归档和可信 incumbent |
-| 达到门槛才发布 | `src/model-training/austin_los/configs/promotion.json` 定义指标门槛，`promotion.py` 执行，`src/model-deploy/austin_los/release.py` 验证来源、隔离及文件。`gke_release.py` 仅允许真实 promotion 且通过 gate 的模型发布；模拟和历史回放不能发布 |
+| Collection | `src/data-collector/austin_los/ms5_task.py`, `fetch_public.py`, `snapshots.py` |
+| Preprocessing and batch isolation | `src/data-processor/austin_los/ms5_data.py`, `batches.py`, `ms5_task.py` |
+| From-scratch fitting | `src/model-training/austin_los/retrain.py` |
+| Matched scoring and metric checks | `src/model-training/austin_los/promotion.py` |
+| Artifact validation and persistence | `src/model-deploy/austin_los/release.py`, `storage.py`, `archive_task.py` |
+| Model rollout | `src/model-deploy/austin_los/gke_release.py`, `scripts/gke/rollout.py` |
+| Orchestration and CI decisions | `src/ml-workflow/austin_los/run_ms5.py`, `ci_report.py`, `pipeline_ms5.py`, `cli.py` |
 
-Cox 在 d0/d30 的 C-index 须高于 0.5 且不低于旧模型；中位数校准偏差不能扩大。LightGBM 的 Brier 不能变差，BSS 须为正，校准偏差不能扩大；还需主要指标改善及代码中定义的配对重采样检查。新旧模型使用同批评估动物，真实晋级继续要求完整来源与独立 cohort。最低样本检查不等于统计功效计算。详细协议见各任务 README 和 promotion 配置。
+The processor owns cohort policy in `configs/ms5.json`. Metric checks are implemented in `promotion.py`; training `configs/promotion.json` contains comparison tolerance, bootstrap settings and seed. The workflow configuration references these task configurations.
 
-## CI/CD 以 ms5-test 为基础
+## Training and promotion
 
-- 主 CI 文件保持 `.github/workflows/m5-ci.yml`，名称 **M5 CI**，门控 **M5 CI Gate**。没有重新引入 m4-ci.yml。
-- 保留 ms5-test 的 backend coverage 测试及 ci 依赖组；去掉合并产生的重复测试调用。
-- collector 变更同时触发 Austin 和 backend 容器测试。保留 70% coverage 门槛。
-- 应用 CD 保持 `M5 CI` 完成事件、`milestone5` 分支、`ENABLE_GKE_DEPLOY` 开关、同 commit 校验。没有引入 adoption_prediction 专用 push 发布通道。
-- `scripts/gke/deploy.sh` 调用 `rollout.py`：保存前版、server dry-run、部署、就绪/公网健康检查；异常恢复前版并复查。`GKE_REHEARSE_ROLLBACK=true` 才执行实际回滚演练。
-- 训练 job 不绑定部署环境；通过门槛的真实候选由独立 deploy job 下载已校验的候选 artifact，再进入受保护的 `gke-demo`。环境分支规则仍可能拒绝 milestone5，需管理员配置，不绕过保护。
-- 应用镜像发布继续使用 `config/gke-model-release.json`。Austin 新模型发布额外受 `ENABLE_AUSTIN_GKE_DEPLOY`、可信旧版本绑定、独立评估及专用身份限制。
+Historical replay uses real past data. Historical final-test animals remain excluded from candidate fitting but can appear in replay evaluation. Current training, validation and evaluation animals remain disjoint. Historical results are not fresh independent evidence and cannot authorize deployment.
 
-## 保存位置及如何找证据
+Strict promotion excludes historical final-test animals from every split. It requires sufficient follow-up, minimum sample/event support, verified model provenance, same-batch comparison and consumption of the batch before scoring. The current complete-month boundary first permits November 2026 admissions, observed through March 1, 2027. Meeting that date alone does not guarantee adequate support or passing metrics.
 
-本地运行默认在 `outputs/austin-ms5/<mode>/runs/<run-id>/`。真实归档由配置指定 `gs://ac215-furcast/austin/ms5/`；runner 磁盘不作为永久存储。镜像存 Artifact Registry；已部署模型前缀为 `distributed/2026-12-08-v1`，新模型接口使用独立版本前缀。
+The default main replay can train before those promotion conditions are met. A repeated run skips when effective inputs are unchanged; there is no minimum count of newly added rows that must accumulate before retraining. The evaluation month participates in the fingerprint so a newly mature month can be reconsidered.
 
-GitHub → Actions → 对应 commit：
+## Main execution evidence
 
-1. **M5 CI**：查看 Austin、backend、frontend、Compose、镜像和 gate 结果，以及各自 report artifacts。
-2. **Austin ML workflow**：查看 `austin-ms5-<run-id>` 中的 run/metrics/gate/release；成功运行不等于通过晋级。
-3. **M5 GKE application release**：查看 `gke-release-<commit>` 中的 release.json、deploy.log、verify.log、rollout/previous.json、target.json、result.json；演练报告在 rollback-rehearsal/。
+All runs below use commit `9e38bd6b26bf1fa3adadcdf7ea8900e3260cfc13` on main:
 
-## 尚未完成的云端前提
+| Run | Result |
+|---|---|
+| [Real training, 49156589301](https://github.com/schen0320/AC215_FurCast/actions/runs/49156589301) | Push-triggered; `simulated=false`, `historical_replay_completed`; Cox and LightGBM model packages and candidate metrics generated |
+| [Repeated real run, 49157067151](https://github.com/schen0320/AC215_FurCast/actions/runs/49157067151) | Manually triggered; `skipped_no_meaningful_change` |
+| [Application release, 49156589405](https://github.com/schen0320/AC215_FurCast/actions/runs/49156589405) | CI and deployment succeeded on retry after correcting the provider reference to `github-main`; `deployed_and_healthy`; rollback rehearsal skipped |
 
-本次是代码合并，不更改 IAM、仓库 default branch、环境变量或线上服务。此前 adoption_prediction provider 的授权不覆盖 milestone5；管理员需要按 `docs/M5_CD_SETUP.md` 配置并核实 milestone5 的信任。`workflow_run` 监听配置须存在于仓库默认分支。定时任务和手动运行入口也需要按 GitHub 默认分支规则配置；合并到非默认分支不代表定时任务已启用。
+The training run did not load an incumbent: `metrics.json` has `incumbent: null`. Its scores do not establish improvement over the deployed model, and no paired-bootstrap result is claimed. The application release kept existing model artifacts; it did not deploy the replay candidate. The scheduled trigger is configured but these runs do not demonstrate an observed scheduled execution.
 
-真实模型晋级缺少足够证据时仍保留旧模型。实际 GKE 自动发布、健康检查与回滚的云端验收尚未完成，不能把离线测试或 skipped run 当作上线证据。
+## Storage and operation
+
+Run directories are `outputs/austin-ms5/<namespace>/runs/<run_id>/`. The namespace separates real promotion, simulated and historical-replay state. Raw snapshots, processed matrices, models and code are first written locally.
+
+With `--gcs-prefix`, the complete run is archived to `<prefix>/<namespace>/runs/<run_id>/` using create-only writes and checksum readback. The verified main replay did not enable GCS archiving. Its candidate models and reports are in GitHub Artifacts for 14 days; compact state is retained for 90 days. Runner-local raw and processed data are ephemeral.
+
+Open Actions -> Austin ML workflow -> Run workflow -> main. Choose `mode=real`, `evaluation_purpose=historical-replay`, and `force=false`. Use `force=true` only for an intentional replay retrain. Choose `promotion` explicitly for strict eligibility checks; `--force` never bypasses them.
+
+Inspect Summary and the `austin-ms5-<Actions-run-id>` artifact. `run.json` identifies the commit, purpose and split counts; `metrics.json` holds candidate/comparison scores; `gate.json` explains eligibility. An expected blocked/rejected decision can complete CI with `eligible=false`; execution errors still fail CI.
+
+## Execution backend and remaining release prerequisites
+
+Actions trains on its Ubuntu runner through `run_ms5.py`. KFP execution is available through `cli.py`, but the main Actions workflow does not submit Vertex jobs. The KFP DAG ends at archive, not GKE deployment.
+
+Moving training to Vertex requires an immutable task image, exact workflow/branch WIF trust, job submission and service-account permissions, runtime data/image access, waiting for terminal completion, report retrieval and durable fingerprint/batch state. Submission success must not authorize deployment.
+
+Existing application identity trust is specific to `m5-deploy.yml`; it does not authorize `austin-ml.yml`. The latter additionally requires its own configured identity, model-prefix permissions and `ENABLE_AUSTIN_GKE_DEPLOY` before a genuinely eligible model can be released.
+
+See the [workflow runbook](../src/ml-workflow/austin_los/README.md), [metrics and thresholds](M5_ML_METRICS.md), and [main evidence index](evidence/ms5/austin/README.md).

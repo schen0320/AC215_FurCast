@@ -31,6 +31,10 @@ def main(argv=None):
     parser.add_argument('--as-of', default='')
     parser.add_argument('--incumbent-uri', default='')
     parser.add_argument('--revision', type=int, default=0)
+    parser.add_argument('--training-cpu', choices=['2', '4', '8', '16'], default='2')
+    parser.add_argument('--training-memory', default='8Gi')
+    parser.add_argument('--async', dest='asynchronous', action='store_true',
+                        help='Save the cloud job identity and return without waiting for training')
     args = parser.parse_args(argv)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     compiler.Compiler().compile(pipeline, package_path=str(args.output))
@@ -51,14 +55,17 @@ def main(argv=None):
         root += '-historical-replay'
     parameters = dict(evaluation_purpose=args.evaluation_purpose, image=args.image, run_id=run_id, state_uri=root,
         archive_uri=root + '/runs/' + run_id, mode=args.mode, batch_month=args.batch_month,
-        as_of=args.as_of, incumbent_uri=args.incumbent_uri, revision=args.revision)
+        as_of=args.as_of, incumbent_uri=args.incumbent_uri, revision=args.revision,
+        training_cpu=args.training_cpu, training_memory=args.training_memory)
     aiplatform.init(project=args.project, location=args.region)
     job = aiplatform.PipelineJob(display_name='austin-ms5', template_path=str(args.output),
         pipeline_root=root + '/pipeline', parameter_values=parameters, enable_caching=False)
     job.submit(service_account=args.service_account)
     (args.output.parent / f'{run_id}.json').write_text(json.dumps({'job': job.resource_name,
         'parameters': parameters, 'production_deployed': False}, indent=2))
-    job.wait()
+    print(f'Vertex job: {job.resource_name}', flush=True)
+    if not args.asynchronous:
+        job.wait()
 
 
 if __name__ == '__main__':

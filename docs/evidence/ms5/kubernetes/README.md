@@ -50,7 +50,3 @@ Explicit approval is pending for infrastructure changes and IAM, image publicati
 | `scale-1-restored` | Scale command, rollout, Deployment `1/1`, removed Pod termination, health response and a screenshot. Record scheduling issues if observed. |
 
 See the [deployment runbook](../../../M5_DEPLOYMENT.md) for the commands and cleanup sequence. Keep tokens, signed photo URLs, credentials and real shelter records out of the evidence. Capture observed results when each step runs.
-
-## TA presentation script
-
-“I worked on FurCast’s deployment and service integration. I reviewed our existing GKE Autopilot setup for six services and added a release check that verifies the model files in Cloud Storage before publishing the container images. I validated the Kubernetes configuration and reran the backend tests, which reached 76% combined line coverage. Live GKE verification is pending cloud access and approval. In the live demo, I’ll show the Firebase backend go from one ready Pod to two and back to one, and check that staff can still access a saved intake record.”

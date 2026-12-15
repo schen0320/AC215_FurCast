@@ -16,7 +16,7 @@ Verified on 2026-12-13 in project `ac215-508611`:
 | --- | --- |
 | Workload Identity pool | `furcast-github` |
 | Provider used for `main` | `github-main`: accepts only repository `1420585970` (owner `129431284`), `refs/heads/main`, and `.github/workflows/m5-deploy.yml@refs/heads/main` |
-| Other providers | `github-adoption` (`adoption_prediction` branch); `github-milestone5` (former deployment branch, no longer used; can be deleted) |
+| Other providers | `github-adoption` (`adoption_prediction` branch). The former `github-milestone5` provider was deleted after delivery moved to `main`. |
 | Deployment service account | `furcast-github-deploy@ac215-508611.iam.gserviceaccount.com`, no keys |
 | Its permissions | `iam.workloadIdentityUser` for identities from this repository in the pool; `artifactregistry.writer` on `furcast215`; `container.clusterViewer` on the project; `storage.objectViewer` on `gs://ac215-furcast/distributed/` only; namespace Role `furcast-deployer` ([`bootstrap-rbac.yaml`](../deploy/k8s/bootstrap-rbac.yaml)) |
 

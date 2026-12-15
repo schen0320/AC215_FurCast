@@ -1,5 +1,17 @@
 # Milestone 5 Kubernetes audit
 
+## Manual scaling screenshots
+
+On December 15, 2026, a terminal walkthrough captured the live `firebase-bff` Deployment scaling from one replica to two and back to one.
+
+| Stage | Observed at (UTC) | What the screenshot shows |
+|---|---|---|
+| [Baseline](scaling/baseline.png) | 20:04:12 | One desired and one Ready replica. The crop ends above the Pod and health output. |
+| [Scale up](scaling/scale-up.png) | 20:05:03 | Two desired and two Ready replicas, both Pods Running, and HTTP 200 with `status: ok`. |
+| [Scale down](scaling/scale-down.png) | 20:05:34 | One desired and one Ready replica, the extra Pod still Terminating, and HTTP 200 with `status: ok`. |
+
+The command transcripts in [PR #33](https://github.com/schen0320/AC215_FurCast/pull/33) capture the earlier run, including baseline HTTP 200 and a final Kubernetes read-back after the extra Pod disappeared.
+
 The [application deployment and read-only smoke test](2026-12-08-gke-app-deployment.md) records six ready services, the programmed Gateway, and the remaining public DNS and TLS checks.
 
 The [infrastructure apply and GCP readback](2026-12-08-gke-infrastructure.md) records the running Autopilot cluster, IAM grants, static IP and certificate status.

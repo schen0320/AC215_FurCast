@@ -20,6 +20,20 @@ The [release verification and shared backend preview](2026-12-08-gke-preview.md)
 
 The [December 8 preflight](2026-12-08-preflight.md) records GKE API enablement, the empty cluster inventory, release blockers, integration CI and the approval plan.
 
+## Manual Kubernetes Scaling Demonstration
+
+On December 15, 2026, the live `firebase-bff` Deployment on `furcast-demo` in namespace `furcast` scaled from one replica to two and back to one. All six Deployments stayed Ready in the three snapshots.
+
+| Stage | Desired Replicas | Ready Replicas | Result |
+|---|---:|---:|---|
+| Baseline | 1 | 1 | Verified |
+| Scale Up | 2 | 2 | Verified |
+| Scale Down | 1 | 1 | Verified |
+
+The `firebase-bff-567cf55f6` ReplicaSet added a Pod during scale-up and removed it during scale-down. The Service showed one, two, then one Ready endpoint. The final API read-back confirmed that the extra Pod was gone and the original Pod was still Ready. The public BFF health endpoint returned HTTP 200 with `status: ok` at each checkpoint. [Baseline](scaling/baseline.txt) · [Scale up](scaling/scale-up.txt) · [Scale down](scaling/scale-down.txt) · [Health checks](scaling/health-checks.txt) · [Pod logs](scaling/pod-logs.txt)
+
+The Firebase BFF handles API requests and uses Firebase and Cloud Storage for persistent data, so another BFF Pod can serve the same application without copying local data. A Deployment's desired replica count drives the active ReplicaSet, which creates or removes Pods to reach that count. The demo verifies manual replica reconciliation and endpoint health at three checkpoints. Measuring throughput would require a controlled load test. [Reproduction commands](scaling/README.md)
+
 ## Previous audit
 
 Offline validation passed in the previous audit. Live GKE inventory, deployment, application smoke test and manual scaling were pending. The audit made no cloud changes.
@@ -48,7 +62,7 @@ The stack proposes a dedicated VPC, subnet, Cloud Router and NAT, private Autopi
 
 At the six configured requests of 4 vCPU, 10 GiB memory and 10 GiB ephemeral storage in aggregate, the workload estimate is about **$5.49/day**. Cluster management before credits, the forwarding rule and a small NAT bring the standing estimate to about **$8.70/day**. Use **$10–15/day** as a planning allowance for a low-traffic demo before billing and actual usage are checked. A second Firebase BFF Pod adds about **$0.027/hour** at its declared requests. Registry/GCS storage, data transfer, logs and admission adjustments can affect actual charges. [GKE pricing](https://cloud.google.com/kubernetes-engine/pricing) · [Load balancer pricing](https://cloud.google.com/load-balancing/pricing) · [NAT pricing](https://cloud.google.com/nat/pricing)
 
-Explicit approval is pending for infrastructure changes and IAM, image publication and application deployment, public HTTPS/DNS, test writes and scaling, and any cleanup that changes live resources. The actual Pulumi preview should be attached to the approval request when available.
+The earlier audit called for explicit approval for infrastructure changes and IAM, image publication and application deployment, public HTTPS/DNS, test writes and scaling, and any cleanup that changes live resources. The actual Pulumi preview should be attached to the approval request when available.
 
 ## Cloud evidence still to collect
 
@@ -57,8 +71,5 @@ Explicit approval is pending for infrastructure changes and IAM, image publicati
 | `deployment` | UTC time, commit, six image digests, model release ID, GKE cluster details, six rollout statuses, Pod readiness and Service endpoints. |
 | `public-https` | If approved, DNS answer, TLS certificate state, Gateway and HTTPRoute conditions, BFF health through nginx and an unauthenticated API request rejected with 401. |
 | `smoke` | Staff sign-in, test intake, photo upload, Breed and Pawpularity outputs, Austin prediction on an eligible record, then refresh and confirm persistence. Capture request IDs or redacted logs and verify service connectivity. |
-| `scale-1-baseline` | Command output with UTC time, Deployment `1/1`, original Pod name and a screenshot. |
-| `scale-2-ready` | Scale command, rollout, Deployment `2/2`, both Pod names, health response, authenticated record access, redacted logs and a screenshot. |
-| `scale-1-restored` | Scale command, rollout, Deployment `1/1`, removed Pod termination, health response and a screenshot. Record scheduling issues if observed. |
 
 See the [deployment runbook](../../../M5_DEPLOYMENT.md) for the commands and cleanup sequence. Keep tokens, signed photo URLs, credentials and real shelter records out of the evidence. Capture observed results when each step runs.

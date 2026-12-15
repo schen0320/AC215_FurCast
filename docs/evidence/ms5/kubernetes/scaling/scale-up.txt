@@ -1,0 +1,67 @@
+
+Scale up
+2026-12-15T19:59:00Z
+Cluster gke_ac215-508611_us-central1_furcast-demo | project ac215-508611 | region us-central1 | namespace furcast
+2026-12-15T19:59:00Z
+$ git rev-parse HEAD
+6d4b43b3a3886c452f028c6bb54190c8ef34c56d
+2026-12-15T19:59:00Z
+$ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast scale deployment/firebase-bff --current-replicas=1 --replicas=2
+deployment.apps/firebase-bff scaled
+2026-12-15T19:59:01Z
+$ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast rollout status deployment/firebase-bff --timeout=5m
+Waiting for deployment "firebase-bff" rollout to finish: 1 of 2 updated replicas are available...
+deployment "firebase-bff" successfully rolled out
+2026-12-15T19:59:43Z
+$ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast get deployments\,pods -o wide
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS     IMAGES                                                                                                                                             SELECTOR
+deployment.apps/austin         1/1     1            1           6d17h   austin         us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-austin@sha256:fcdb0ce566213683b88aaa9efc6f170f43c5a8092068e9bd07015045a90b25cc        app=austin
+deployment.apps/breed          1/1     1            1           6d17h   breed          us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-breed@sha256:e15e5824d45681557d7df83ba8a7b6c5404a5729f49f47aaeb2a3f8d0e91041f         app=breed
+deployment.apps/firebase-bff   2/2     2            2           6d17h   firebase-bff   us-central1-docker.pkg.dev/ac215-508611/furcast215/firebase-bff@sha256:e74583c2e2461ed6a09eb641c6b85ed278935cabdca258ecbbb8c73ac2fb96e2            app=firebase-bff
+deployment.apps/frontend       1/1     1            1           6d17h   frontend       us-central1-docker.pkg.dev/ac215-508611/furcast215/frontend@sha256:ffe57432789c10bbda7b944003063d9e087f2c4ca1bf319f2ad05d07d94744a0                app=frontend
+deployment.apps/gateway        1/1     1            1           6d17h   gateway        us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-gateway@sha256:143eb7fa11a6e052c2be5b5ecf63ba24fe8e6835e4e217061adcc66e457266da       app=gateway
+deployment.apps/pawpularity    1/1     1            1           6d17h   pawpularity    us-central1-docker.pkg.dev/ac215-508611/furcast215/inference-pawpularity@sha256:785649623d40a294d2dd876e2a4fff7fc4ba7e5963d8e95b90bb66ed2ecb66fa   app=pawpularity
+
+NAME                               READY   STATUS    RESTARTS   AGE    IP            NODE                                          NOMINATED NODE   READINESS GATES
+pod/austin-745776cdd5-7lj8s        1/1     Running   0          169m   10.88.1.14    gk3-furcast-demo-nap-ss6zmxv2-f8257e28-7zkw   <none>           <none>
+pod/breed-746d6b5d48-w72xl         1/1     Running   0          169m   10.88.0.11    gk3-furcast-demo-nap-ss6zmxv2-9806c965-ghjz   <none>           <none>
+pod/firebase-bff-567cf55f6-d57nq   1/1     Running   0          169m   10.88.0.12    gk3-furcast-demo-nap-ss6zmxv2-9806c965-ghjz   <none>           <none>
+pod/firebase-bff-567cf55f6-khld6   1/1     Running   0          43s    10.88.0.183   gk3-furcast-demo-nap-ss6zmxv2-e9b6fdc9-saod   <none>           <none>
+pod/frontend-584c4dfd5-glk5z       1/1     Running   0          169m   10.88.0.13    gk3-furcast-demo-nap-ss6zmxv2-9806c965-ghjz   <none>           1/1
+pod/gateway-6f7858889c-h8ml5       1/1     Running   0          169m   10.88.0.14    gk3-furcast-demo-nap-ss6zmxv2-9806c965-ghjz   <none>           <none>
+pod/pawpularity-786954fc55-grjsz   1/1     Running   0          169m   10.88.0.15    gk3-furcast-demo-nap-ss6zmxv2-9806c965-ghjz   <none>           <none>
+2026-12-15T19:59:44Z
+$ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast get deployments -o json
+DEPLOYMENT	DESIRED	UPDATED	READY	AVAILABLE	GENERATION	OBSERVED
+austin	1	1	1	1	15	15
+breed	1	1	1	1	13	13
+firebase-bff	2	2	2	2	14	14
+frontend	1	1	1	1	13	13
+gateway	1	1	1	1	13	13
+pawpularity	1	1	1	1	13	13
+2026-12-15T19:59:45Z
+$ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast get replicasets -l app=firebase-bff
+NAME                      DESIRED   CURRENT   READY   AGE
+firebase-bff-567cf55f6    2         2         2       169m
+firebase-bff-66698c778d   0         0         0       11h
+firebase-bff-6cd6594875   0         0         0       3h1m
+firebase-bff-cd8664d9b    0         0         0       5h8m
+2026-12-15T19:59:45Z
+$ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast get pods -l app=firebase-bff -o json
+pod/firebase-bff-567cf55f6-d57nq	Running	Ready=True	firebase-bff-567cf55f6
+pod/firebase-bff-567cf55f6-khld6	Running	Ready=True	firebase-bff-567cf55f6
+2026-12-15T19:59:45Z
+$ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast get endpointslices -l kubernetes.io/service-name=firebase-bff -o json
+firebase-bff-8b5md	firebase-bff-567cf55f6-d57nq	ready=true
+firebase-bff-8b5md	firebase-bff-567cf55f6-khld6	ready=true
+
+Scale up public BFF health
+2026-12-15T19:59:45Z
+Cluster gke_ac215-508611_us-central1_furcast-demo | project ac215-508611 | region us-central1 | namespace furcast
+2026-12-15T19:59:45Z
+$ git rev-parse HEAD
+6d4b43b3a3886c452f028c6bb54190c8ef34c56d
+2026-12-15T19:59:45Z
+$ curl --silent --show-error --fail --max-time 20 --output /private/tmp/furcast-ms5-kube/health.gaVKUR --write-out %\{http_code\} https://furcast.dpdns.org/api/v1/health
+HTTP 200
+{"status":"ok","time":"2026-12-15T19:59:46.079051+00:00","version":"firebase-v1"}

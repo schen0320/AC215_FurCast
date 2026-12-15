@@ -173,7 +173,7 @@ kubectl --context=$CTX -n furcast create secret generic furcast-media \
 kubectl --context=$CTX apply -f deploy/k8s/bootstrap-rbac.yaml
 ```
 
-The step-by-step runbook, including CIDR choices and cost estimates, is [docs/M5_DEPLOYMENT.md](docs/M5_DEPLOYMENT.md).
+After `pulumi up`, point DNS at the reserved IP (`pulumi stack output publicIp`): in Cloudflare, add an `A` record for `@` with that IPv4 address, proxy status **DNS only**, TTL Auto. Do not add an AAAA record. The Google-managed certificate becomes `ACTIVE` once the record resolves and the Gateway references it; check with `gcloud compute ssl-certificates describe furcast-demo-tls --global --project ac215-508611`. Network ranges and other stack settings are in [`Pulumi.demo.yaml`](infrastructure/gke/Pulumi.demo.yaml).
 
 ### 3.3 Automatic deployment (CI/CD)
 
@@ -222,6 +222,8 @@ The `FURCAST_APPROVE_*` variables are guards against accidental runs. `release-i
 
 ### 3.6 Scaling, monitoring and rollback
 
+On December 15, 2026, the live `firebase-bff` Deployment was scaled from one replica to two and back to one; the public API returned HTTP 200 at every step. [Screenshots and command logs](docs/evidence/ms5/kubernetes/README.md#manual-kubernetes-scaling) · [Reproduction steps](docs/evidence/ms5/kubernetes/scaling/README.md)
+
 ```sh
 CTX=gke_ac215-508611_us-central1_furcast-demo
 kubectl --context=$CTX -n furcast get deployments,pods,gateway,httproute
@@ -234,6 +236,32 @@ kubectl --context=$CTX -n furcast logs deploy/firebase-bff
 All BFF replicas share the `furcast-media` Secret, so photo links stay valid across replicas. Cloud Logging can be filtered by cluster `furcast-demo` and namespace `furcast`. Model workers report ready on `/ready` only after their weights load; liveness uses `/health`.
 
 `deploy.sh` saves the current objects before applying a release and restores them automatically if a rollout or the public health check fails ([evidence of a real restore](docs/evidence/ms5/ci/README.md#recovery-history)). To return to an older release by hand, re-run `deploy.sh` on that release's `rendered/` folder from its `gke-release-<sha>` artifact. `kubectl rollout undo` alone does not keep the six services and the model release consistent.
+
+### 3.7 Cost and clean-up
+
+Estimated with on-demand `us-central1` prices on 2026-12-08, before credits. The six Pods request 4 vCPU, 10 GiB memory and 10 GiB ephemeral storage in total.
+
+| Item | USD per day |
+|---|---:|
+| Autopilot CPU (4 vCPU) | 4.27 |
+| Autopilot memory (10 GiB) | 1.18 |
+| Ephemeral storage (10 GiB) | 0.03 |
+| Cluster management fee | 2.40 |
+| Global forwarding rule | 0.60 |
+| Cloud NAT (excluding traffic) | 0.19–0.25 |
+| **Fixed total** | **about 8.7** |
+
+Plan on USD 10–15 per day for a low-traffic demo. Storage, logging and network traffic are billed by usage. A second BFF replica adds about USD 0.03 per hour. Sources: [GKE pricing](https://cloud.google.com/kubernetes-engine/pricing), [network pricing](https://cloud.google.com/vpc/network-pricing).
+
+Scaling Pods to zero does not stop cluster, load-balancer or NAT charges. To remove the demo, in this order:
+
+1. Set repository variable `ENABLE_GKE_DEPLOY` to `false`, and keep the last successful `gke-release-<sha>` artifact.
+2. Delete the HTTPRoute and Gateway in namespace `furcast`, then confirm in Google Cloud that the load balancer and its network endpoint groups are gone.
+3. Set `furcast-gke:deletionProtection` to `"false"` in `Pulumi.demo.yaml`, run `pulumi up`, then `pulumi destroy` after checking that the plan touches only this stack.
+4. Delete the Cloudflare `A` record.
+5. Delete the GitHub deploy identity (WIF providers, `furcast-github-deploy`), which Pulumi does not manage.
+
+Keep the shared bucket `ac215-furcast`, the `furcast215` repository and the Firebase project. Do not delete the whole GCP project. Afterwards, check GKE, forwarding rules, static IPs, NAT and Billing.
 
 ---
 
@@ -316,7 +344,7 @@ On GitHub: **Actions → Austin ML workflow → Run workflow**. Choose `mode` (`
 - **Single replica, no autoscaling.** Each service runs one Pod; a Pod restart briefly interrupts that service. Scaling is manual (3.6).
 - **HTTPS only.** There is no HTTP-to-HTTPS redirect. The Cloudflare record must stay DNS only, or certificate renewal fails.
 - **Public health check is read-only.** `verify.sh` checks `/api/v1/health`; it does not sign in, write data or call the models. Real sign-in, photo upload, persistence and model output must be checked by hand in a test workspace.
-- **Cost.** The demo cluster costs roughly USD 9–15 per day while running, even when idle; scaling Pods to zero does not stop cluster, load-balancer and NAT charges. Clean-up order is in [docs/M5_DEPLOYMENT.md §9](docs/M5_DEPLOYMENT.md).
+- **Cost.** The demo cluster costs roughly USD 9–15 per day while running, even when idle; scaling Pods to zero does not stop cluster, load-balancer and NAT charges. See [3.7](#37-cost-and-clean-up) for the estimate and clean-up order.
 
 **Models and retraining**
 
@@ -337,4 +365,4 @@ On GitHub: **Actions → Austin ML workflow → Run workflow**. Choose `mode` (`
 
 ---
 
-**More documentation:** [M5 deployment runbook](docs/M5_DEPLOYMENT.md) · [model metrics and thresholds](docs/M5_ML_METRICS.md) · [CI/CD pipeline](docs/ms5/ci-cd.md) · [CD setup](docs/M5_CD_SETUP.md) · [deployment evidence](docs/evidence/ms5/kubernetes/README.md) · [Austin workflow evidence](docs/evidence/ms5/austin/README.md) · [application design](APPLICATION_DESIGN.md) · [testing guide](docs/ms4/testing.md)
+**More documentation:** [model metrics and thresholds](docs/M5_ML_METRICS.md) · [CI/CD pipeline](docs/ms5/ci-cd.md) · [CD setup](docs/M5_CD_SETUP.md) · [deployment evidence](docs/evidence/ms5/kubernetes/README.md) · [Austin workflow evidence](docs/evidence/ms5/austin/README.md) · [application design](APPLICATION_DESIGN.md) · [testing guide](docs/ms4/testing.md)

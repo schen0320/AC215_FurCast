@@ -84,4 +84,4 @@ The earlier audit called for explicit approval for infrastructure changes and IA
 | `public-https` | If approved, DNS answer, TLS certificate state, Gateway and HTTPRoute conditions, BFF health through nginx and an unauthenticated API request rejected with 401. |
 | `smoke` | Staff sign-in, test intake, photo upload, Breed and Pawpularity outputs, Austin prediction on an eligible record, then refresh and confirm persistence. Capture request IDs or redacted logs and verify service connectivity. |
 
-See the [deployment runbook](../../../M5_DEPLOYMENT.md) for the commands and cleanup sequence. Keep tokens, signed photo URLs, credentials and real shelter records out of the evidence. Capture observed results when each step runs.
+See the [README deployment section](../../../../README.md#3-deployment) for the commands and the [clean-up order](../../../../README.md#37-cost-and-clean-up). Keep tokens, signed photo URLs, credentials and real shelter records out of the evidence. Capture observed results when each step runs.

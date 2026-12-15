@@ -199,17 +199,19 @@ The deploy identity can push images to `furcast215`, view the cluster, read `gs:
 
 ### 3.4 Manual release
 
-Use this when CI/CD is unavailable. Run from the repository root with the cluster credentials above; `GIT_SHA` must be a commit that passed CI.
+Use this when CI/CD is unavailable. Run from the repository root on a clean checkout of a commit that passed CI, with the cluster credentials from 3.2.
 
 ```sh
+GIT_SHA="$(git rev-parse HEAD)"
+gcloud auth configure-docker us-central1-docker.pkg.dev
+uv sync --locked --project infrastructure/gke --python 3.12
 export VITE_FIREBASE_API_KEY=... VITE_FIREBASE_APP_ID=...
 export FURCAST_APPROVE_PUBLISH=furcast-demo FURCAST_APPROVE_DEPLOY=furcast-demo
 export FURCAST_DEPLOY_PYTHON="$PWD/infrastructure/gke/.venv/bin/python"
 mkdir -p build/gke
 bash scripts/gke/release-images.sh "$GIT_SHA" config/gke-model-release.json build/gke/release.json
 python3 scripts/gke/render_release.py build/gke/release.json build/gke/rendered
-bash scripts/gke/deploy.sh build/gke/rendered
-bash scripts/gke/verify.sh
+bash scripts/gke/deploy.sh build/gke/rendered     # applies, waits for rollouts, runs verify.sh, restores on failure
 ```
 
 The `FURCAST_APPROVE_*` variables are guards against accidental runs. `release-images.sh` refuses to overwrite an existing release manifest, so each release directory stays available for rollback.
@@ -339,7 +341,7 @@ On GitHub: **Actions → Austin ML workflow → Run workflow**. Choose `mode` (`
 
 **Deployment and CI/CD**
 
-- **Every merge into `main` redeploys all six services**, including documentation-only changes. The release rebuilds the images; the running application is unchanged if the code is.
+- **Every merge into `main` redeploys all six services**, including documentation-only changes, unless the merge commit message contains `[skip ci]`. The release rebuilds the images; the running application is unchanged if the code is.
 - **Pushes to `adoption_prediction` can also deploy** to the same cluster through the `github-adoption` provider. It exists for testing the retraining release path and should be removed when that testing ends.
 - **Single replica, no autoscaling.** Each service runs one Pod; a Pod restart briefly interrupts that service. Scaling is manual (3.6).
 - **HTTPS only.** There is no HTTP-to-HTTPS redirect. The Cloudflare record must stay DNS only, or certificate renewal fails.

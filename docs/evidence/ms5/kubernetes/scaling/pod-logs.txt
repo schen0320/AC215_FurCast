@@ -1,0 +1,45 @@
+
+Baseline BFF container lifecycle log excerpts
+2026-12-15T19:58:59Z
+Cluster gke_ac215-508611_us-central1_furcast-demo | project ac215-508611 | region us-central1 | namespace furcast
+2026-12-15T19:58:59Z
+$ git rev-parse HEAD
+6d4b43b3a3886c452f028c6bb54190c8ef34c56d
+2026-12-15T19:58:59Z
+$ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast logs pod/firebase-bff-567cf55f6-d57nq -c firebase-bff --timestamps --tail=120
+2026-12-15T17:10:57.416640194Z INFO:     Started server process [1]
+2026-12-15T17:10:57.416699044Z INFO:     Waiting for application startup.
+2026-12-15T17:10:57.793610766Z INFO:     Application startup complete.
+2026-12-15T17:10:57.795489015Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+
+Scale up BFF container lifecycle log excerpts
+2026-12-15T19:59:46Z
+Cluster gke_ac215-508611_us-central1_furcast-demo | project ac215-508611 | region us-central1 | namespace furcast
+2026-12-15T19:59:46Z
+$ git rev-parse HEAD
+6d4b43b3a3886c452f028c6bb54190c8ef34c56d
+2026-12-15T19:59:46Z
+$ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast logs pod/firebase-bff-567cf55f6-d57nq -c firebase-bff --timestamps --tail=120
+2026-12-15T17:10:57.416640194Z INFO:     Started server process [1]
+2026-12-15T17:10:57.416699044Z INFO:     Waiting for application startup.
+2026-12-15T17:10:57.793610766Z INFO:     Application startup complete.
+2026-12-15T17:10:57.795489015Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+2026-12-15T19:59:46Z
+$ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast logs pod/firebase-bff-567cf55f6-khld6 -c firebase-bff --timestamps --tail=120
+2026-12-15T19:59:37.226310179Z INFO:     Started server process [1]
+2026-12-15T19:59:37.226433304Z INFO:     Waiting for application startup.
+2026-12-15T19:59:38.747511200Z INFO:     Application startup complete.
+2026-12-15T19:59:38.749764993Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+
+Scale down BFF container lifecycle log excerpts
+2026-12-15T19:59:52Z
+Cluster gke_ac215-508611_us-central1_furcast-demo | project ac215-508611 | region us-central1 | namespace furcast
+2026-12-15T19:59:52Z
+$ git rev-parse HEAD
+6d4b43b3a3886c452f028c6bb54190c8ef34c56d
+2026-12-15T19:59:52Z
+$ kubectl --context=gke_ac215-508611_us-central1_furcast-demo -n furcast logs pod/firebase-bff-567cf55f6-d57nq -c firebase-bff --timestamps --tail=120
+2026-12-15T17:10:57.416640194Z INFO:     Started server process [1]
+2026-12-15T17:10:57.416699044Z INFO:     Waiting for application startup.
+2026-12-15T17:10:57.793610766Z INFO:     Application startup complete.
+2026-12-15T17:10:57.795489015Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)

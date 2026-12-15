@@ -1,0 +1,33 @@
+
+Baseline public BFF health
+2026-12-15T19:58:59Z
+Cluster gke_ac215-508611_us-central1_furcast-demo | project ac215-508611 | region us-central1 | namespace furcast
+2026-12-15T19:58:59Z
+$ git rev-parse HEAD
+6d4b43b3a3886c452f028c6bb54190c8ef34c56d
+2026-12-15T19:58:59Z
+$ curl --silent --show-error --fail --max-time 20 --output /private/tmp/furcast-ms5-kube/health.6j0Oyg --write-out %\{http_code\} https://furcast.dpdns.org/api/v1/health
+HTTP 200
+{"status":"ok","time":"2026-12-15T19:58:59.710209+00:00","version":"firebase-v1"}
+
+Scale up public BFF health
+2026-12-15T19:59:45Z
+Cluster gke_ac215-508611_us-central1_furcast-demo | project ac215-508611 | region us-central1 | namespace furcast
+2026-12-15T19:59:45Z
+$ git rev-parse HEAD
+6d4b43b3a3886c452f028c6bb54190c8ef34c56d
+2026-12-15T19:59:45Z
+$ curl --silent --show-error --fail --max-time 20 --output /private/tmp/furcast-ms5-kube/health.gaVKUR --write-out %\{http_code\} https://furcast.dpdns.org/api/v1/health
+HTTP 200
+{"status":"ok","time":"2026-12-15T19:59:46.079051+00:00","version":"firebase-v1"}
+
+Scale down public BFF health
+2026-12-15T19:59:52Z
+Cluster gke_ac215-508611_us-central1_furcast-demo | project ac215-508611 | region us-central1 | namespace furcast
+2026-12-15T19:59:52Z
+$ git rev-parse HEAD
+6d4b43b3a3886c452f028c6bb54190c8ef34c56d
+2026-12-15T19:59:52Z
+$ curl --silent --show-error --fail --max-time 20 --output /private/tmp/furcast-ms5-kube/health.YKdM4n --write-out %\{http_code\} https://furcast.dpdns.org/api/v1/health
+HTTP 200
+{"status":"ok","time":"2026-12-15T19:59:52.932574+00:00","version":"firebase-v1"}

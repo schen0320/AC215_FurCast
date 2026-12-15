@@ -341,8 +341,6 @@ On GitHub: **Actions → Austin ML workflow → Run workflow**. Choose `mode` (`
 
 **Deployment and CI/CD**
 
-- **Every merge into `main` redeploys all six services**, including documentation-only changes, unless the merge commit message contains `[skip ci]`. The release rebuilds the images; the running application is unchanged if the code is.
-- **Pushes to `adoption_prediction` can also deploy** to the same cluster through the `github-adoption` provider. It exists for testing the retraining release path and should be removed when that testing ends.
 - **Single replica, no autoscaling.** Each service runs one Pod; a Pod restart briefly interrupts that service. Scaling is manual (3.6).
 - **HTTPS only.** There is no HTTP-to-HTTPS redirect. The Cloudflare record must stay DNS only, or certificate renewal fails.
 - **Public health check is read-only.** `verify.sh` checks `/api/v1/health`; it does not sign in, write data or call the models. Real sign-in, photo upload, persistence and model output must be checked by hand in a test workspace.

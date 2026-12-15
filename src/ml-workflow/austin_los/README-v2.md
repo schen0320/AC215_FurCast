@@ -4,9 +4,8 @@ Historical cloud entry point: `cli.py --legacy-v2`. DAG: Data Collector → Data
 Each component owns its Docker shell and entrypoint. Collector, Processor and
 Training provide explicit build/push scripts. Workflow only compiles and submits
 from a local container; its image does not need to be published.
-See the [training handoff](../../../docs/pipeline_handoff.md).
 The v2 workflow rebuilds both current and combined datasets and trains one selected model;
-it does not implement the handoff's frozen-v1 dual-model quality-gate workflow.
+it does not implement the frozen-v1 dual-model quality-gate workflow.
 
 Publish component images from the repository root:
 
